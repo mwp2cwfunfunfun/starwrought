@@ -10,12 +10,12 @@ entry 269 to 280, the 0.28.0 entry 281 to 289, the 0.29.0 entry 290 to 296, the 
 297 to 304, the 0.31.0 entry 305 to 310, the 0.32.0 entry 311 to 321, the 0.33.0 entry 322
 to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 entry 361 to
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
-392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419 and the 0.40.1 entry 420 to
-428). Since
+392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
+428 and the 0.41.0 entry 429 to 440). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.40.1**.
+too (section 5). System version **0.41.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -1023,6 +1023,45 @@ The value is written with
 and the grid's cell read it as any rolled Initiative, and the Combatant has rolled as far as a
 second Begin is concerned. Adversaries do not roll; they carry an Initiative Threshold and the GM
 writes the order down.
+
+**Since 0.41.0 the Activity's Constellation is an offer, chosen at the roll** (rulings 429 to 440;
+Mike, of Hustle: "I want make sure when someone is using that exploration activity, it gives them
+an option to roll initiative with Endure"). Through 0.40.1 Begin the encounter fixed the
+Constellation: a member who was Hustling always rolled Endure. Now it writes what the Activity
+offers on the Combatant (`initiativeOptions`) and leaves `initiativeConstellation` empty until one
+is picked or rolled.
+
+- **Roll Initiative from the character sheet or the party's grid** opens a short window first:
+  one button for each Constellation, the member's usual one (Awareness) and the Activity's, each
+  with the total its roll opens on, the higher first, and the Activity's first on a tie
+  ("Endure +1", "Awareness +1"). The pick opens the usual roll window, and the card names what
+  was rolled. Closing the first window rolls nothing. Shift-click asks nothing and rolls the
+  higher.
+- **The tracker's die and Roll All** open no window, so they take the higher total, the
+  Activity's on a tie (ruling 435), and write which it was on the Combatant before the die is
+  thrown.
+- **The member is asked on every roll from the sheet or the grid**, a second roll too: what is
+  written on the Combatant is only what was last rolled.
+- **Every Activity's Initiative Constellation is an offer** (ruling 434), the ones built before
+  the words existed included: Avoid Notice offers Stealth where it always rolled it, and Look
+  Harmless offers Guile.
+- **A Constellation that is the member's usual one offers nothing**, and so does one nobody can
+  roll (a Lore deleted since it was picked).
+- **A kept road roll writes the Constellation it used**, so the Combatant names that one and not
+  the higher total.
+- **A Combat started by hand offers nothing**, as before: the offer is made by Begin the
+  encounter.
+- **A cleared Initiative reopens the choice.** The tracker's Clear Initiative and Reset
+  Initiative take the recorded Constellation off a member whose Activity offers one, so the
+  next roll asks again and the tracker's die takes the higher as the totals stand then.
+- **What the Activities give** (a Scout's +1) is counted in both totals of the window, with one
+  member's Activity counted once and two members' adding.
+- **A lowered visor counts on both totals**: -1 Gear on an Initiative rolled with any
+  Constellation. Through 0.40.1 an Initiative rolled with Endure, Evade or Guard took none, an
+  older fault that the review of 0.41.0 found: with the two totals now compared, it would have
+  tipped the choice.
+- **The party grid's Initiative number**, while the choice is open, is the higher of the two as
+  the roll will count them, a result pending on the member (an ally's Aid) included.
 
 ### The grid, and Total Reach
 
@@ -2059,7 +2098,12 @@ when the Effect rolls it), the Constellation it rolls for Initiative (Awareness 
 otherwise: Hustle Endure, Look Harmless Guile, Avoid Notice Stealth, Investigate the pick), and an
 effect tag for the two Activities that do something at the start of an encounter rather than roll
 (scout, defend, by name), so the panel reads the Item and holds no table of its own, and a row
-Mike adds needs no code unless it does something new. The eight rows are the book's eight (Travel,
+Mike adds needs no code unless it does something new. **Since 0.41.0 the Activity's own Automation
+cell says these** (`[TRAVEL SPEED half]`, `[CHECK Endure]`, `[INIT OPTION Endure]`, and Scout's
+`[EFFECT INIT: 1 situation; FOR: allies]`; section 7, An Activity says what it is on the road),
+and the Constellation it names for Initiative is one the member MAY roll: the row's tag reads
+"Initiative: Awareness or Endure". The stored fields are read only where the Item's cell has no
+block for the same thing, so the Activities built before the words existed work as they did. The eight rows are the book's eight (Travel,
 Hustle, Search, Avoid Notice, Scout, Defend, Look Harmless, Investigate) under the document ids
 the roster rows had. One row per member: portrait, name, the Activity select (the folder's Items in folder
 order, cached per session as the Basic Maneuvers are; a world action Item of the same name and
@@ -2170,6 +2214,24 @@ before the die." Nothing rolls here: players roll their own Initiative from
 the tracker or the sheet, the GM rolls for the absent, and every roll reads the flags (see
 Initiative, under What the system works out for you); since 0.7.3 a roll already made on the road
 may be kept instead (next).
+
+**Since 0.41.0** (rulings 430, 431, 434, 438 and 439) Begin the encounter writes a third flag,
+`initiativeOptions`, the Constellation the member's Activity offers, and leaves
+`initiativeConstellation` empty where there is an offer, so the member chooses at the roll
+(Initiative, section 2). The card says "Tess (Hustle) rolls Awareness or Endure for Initiative,
++1 from Scout (Wren)." All three flags are written on every run for every Combatant that has not
+rolled, so a second Begin on an unstarted Combat leaves no stale pick and doubles nothing. **What
+the Activities give** is read from each present member's Activity: its `[EFFECT INIT: <value>
+<type>; FOR: allies]` lines go to the other members present, `FOR: self+allies` to all of them
+and no `FOR` to the member alone, each entry labelled "Scout (Wren)" and carrying that member as
+its source, so one member's Activity counts once on a roll (the stronger of its lines) and two
+Scouts add. A Scout with no line, as in a compendium built before 0.41.0, still gives its +1 by
+its name; a Scout whose line is written and cannot be read as a gift (a `LIMIT` on it, a
+distance) gives nothing, as its Item window says. Look Harmless's line now begins "if Tess rolls Guile for Initiative, compare that roll
+by hand", since Guile is a choice, and an Investigator's note reads "Toric may roll the
+Constellation chosen for Investigate at the GM's discretion: the GM's call, before the die." (his
+reworded Effect, ruling 432). The keep box of the next paragraph is offered when the road roll
+used a Constellation on offer (ruling 440).
 
 **Keeping a road roll as Initiative** (0.7.3; ruling 109). The book says that when an encounter
 begins a character "can roll" their Activity's Constellation; a roll already made in that
@@ -2578,18 +2640,20 @@ Without it, a stale stylesheet looks exactly like a bug in the new one.
 
 ---
 
-## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the twenty-seven kinds
+## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty kinds
 
 **What it is, and what it is not** (0.9.0 to 0.16.0, 0.21.0 for the seventeenth kind, 0.22.0 for
 the eighteenth and nineteenth, 0.24.0 for the twentieth, 0.25.0 for the twenty-first, 0.28.0
 for the twenty-second, 0.30.0 for the twenty-third, 0.32.0 for the twenty-fourth, 0.34.0 for
-the twenty-fifth, 0.37.0 for the twenty-sixth and 0.38.0 for the twenty-seventh; rulings 118
-to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 349, 375 to 392). Since
+the twenty-fifth, 0.37.0 for the twenty-sixth, 0.38.0 for the twenty-seventh, 0.40.0 for the
+twenty-eighth and 0.41.0 for the twenty-ninth and thirtieth; rulings 118
+to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 349, 375 to 392,
+403 to 419, 429 to 440). Since
 0.9.0 every
 Talent sheet in `data/*.xlsx` may carry an
 **Automation** column, as the action sheets already did, and the system has a framework for
 reading it: the column is parsed, stored on the Item, indexed on the Actor and shown on the Item
-sheet. Twenty-eight kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
+sheet. Thirty kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
 `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`), two creation kinds
 (`grant`, `aura`), ten feature kinds
 (`trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`, `talent`, `choice`) that say
@@ -2613,7 +2677,9 @@ window's As read line says `listed while: Prone or Supine`. And `check` (0.34.0)
 Maneuver's own row that says what the Maneuver rolls and against what: `[CHECK Athletics vs
 Evade or Guard]` (its own part, below). And `resolve` (0.40.0), a block that says the system's
 own code runs the row: `[RESOLVE strike]` on a Maneuver's row, `[RESOLVE parry]` on the row of the
-Talent that gives the Reaction (its own part, next). Nothing else reads a rule: no Strike's commitment,
+Talent that gives the Reaction (its own part, next). And `travel` and `initiative` (0.41.0), two
+blocks on an Exploration Activity's own row: `[TRAVEL SPEED half]` and `[INIT OPTION Endure]`
+(their own part, after that one). Nothing else reads a rule: no Strike's commitment,
 no damage step, because no kind for them exists, and Mike's instruction stands ("we will build
 automation syntax hooks one at a time").
 
@@ -2651,6 +2717,53 @@ the Reaction.
   `[RESOLVE pary]` on a Maneuver's row is told Parry is a Reaction, written on its Talent's row.
 - **Not built**: a word for an Exploration Activity or an Endeavor (ruling 407); Cover the Angle,
   which has no code to name (ruling 418); a Cast chooser on the Cast row.
+
+**An Activity says what it is on the road** (0.41.0; rulings 429 to 440; Mike, of
+`[EFFECT INIT: OPTION endure]` on Hustle: "I want make sure when someone is using that exploration
+activity, it gives them an option to roll initiative with Endure"). The system has always known
+three things about an Exploration Activity: its Travel Speed, the check it rolls on the road and
+the Constellation its Initiative is rolled with. Three columns of the sheet said them. Now the
+Activity's own Automation cell does:
+
+| The cell | It means |
+|---|---|
+| `[TRAVEL SPEED full]` (or `double`, `half`) | the Travel Speed while on this Activity |
+| `[CHECK Endure]`, `[CHECK relevant]` | the check the Activity rolls on the road (the row's Roll button) |
+| `[INIT OPTION Endure]` | the member may roll Endure for Initiative, in place of their usual Constellation |
+| `[INIT OPTION relevant]` | the member may roll the Constellation they picked for this Activity |
+| `[EFFECT INIT: 1 situation; FOR: allies]` | when the encounter begins, every other party member there gets it on their Initiative |
+
+- **`INIT OPTION` is a block of its own.** `[EFFECT INIT: ...]` stays a bonus to Initiative, as
+  `[EFFECT CHECK: ...]` is a bonus beside the `[CHECK ...]` block. Each form written the other
+  way is refused and told what to write: `[EFFECT INIT: OPTION endure]`, `[INIT: OPTION Endure]`,
+  `[INIT 1 situation]`, `[EFFECT INIT 1 situation]`, and `[TRAVEL: SPEED half]` with its stray
+  colon. A component after a comma is told the semicolon, with the whole block printed with its
+  semicolons; it is told to write that block only when the block reads, and otherwise what else
+  on the line is wrong.
+- **After `OPTION`** comes one Constellation by the name the trees print, most often a Skill or a
+  Defense, or `relevant`. A Maneuver, a Lore, the Origin and a group are refused.
+- **`CHECK` on an Activity's row** names one Constellation or `relevant`, with no `vs` and no
+  `or`: the roll has no Threshold and the GM applies it.
+- **It is an offer** (ruling 434): the member chooses at the roll, and a roll with no window
+  takes the higher total (Initiative, section 2).
+- **The `INIT` line is the Activity's gift**, read once, when Begin the encounter is pressed:
+  `FOR: allies` is the other party members on the scene, `FOR: self+allies` all of them, no
+  `FOR` the member alone. It reads its value, its type and its `FOR`; a distance, `FOR: enemies`,
+  a `LIMIT` or an `IF` on it stops the build, and in the Item window such a line is marked in
+  amber with why it gives nothing. One Activity counts once on a roll; two members' add.
+- **A copy of an Activity on a character's sheet adds nothing**: the line is never filed as that
+  character's bonus, so it acts once.
+- **The cell wins.** A row that still has a Movement Speed, Check or Initiative column is read
+  from the column where it has no block; a block and a column that differ are a build warning
+  and the block is the one read. One of each to a row.
+- **The words are read on an Activity's row alone.** `TRAVEL SPEED` or `INIT OPTION` on a
+  Maneuver's or an Endeavor's row stops the build, and the Item window of such a world Item says
+  nothing reads the block.
+- **The Item window** reads them back under As read: "travels at half Speed on this Activity",
+  "rolls Endure", "offers Endure for Initiative (the member's usual Constellation is the other
+  choice)", and under the list what the Activity's gift is.
+- **The compendium's Activities need no rebuild**: one with no blocks is read from its stored
+  fields, and the choice at the roll reaches it at once.
 
 **Effects are read by name** (0.31.0; rulings 305 to 310; Mike, 2026-11-17: "assuming each Actor
 has an Effects list of whatever effects they have, conditions, etc.", a line "should just look
@@ -3732,6 +3845,16 @@ before; the sources and the index are.
   Initiative, the GM rolls for the absent, and no adversary Threshold reaches a player. The book's
   sentences for all of this (the party's Travel Speed, the Fatigued row, Initiative when Activities
   differ, the Avoid Notice row) are a proposal for Mike to accept, not yet an edition.
+- **What the Activity words leave** (0.41.0). The offer is made by Begin the encounter, so a
+  Combat started by hand offers nothing. "At the GM's discretion" is the table's: Investigate's
+  Constellation is offered and nothing is refused. The choice is made at the roll, never ahead of
+  time on the road tab. An Activity's check has no Threshold and no choice of two Constellations.
+  An Activity's line reaches party members and nobody else, reads no distance and waits on no
+  rank. Hustle's hours and its Fatigued, and Look Harmless's results against each enemy's
+  Awareness, are by hand. Three things still run by the row's name: Defend's raised shield, Look
+  Harmless's warnings, and the line that announces the Scout's Step. The GM's keep box for a road
+  roll is as it was, though no Activity's text grants it any longer (ruling 440). No cell of the
+  shipped Activities carries a block until Mike's sheet is built.
 - **Downtime is a panel, not a mode** (0.7.5; rulings 112 to 114). The party's days are an integer
   the GM types, and nothing counts them down, spends them or refuses anything for want of them: no
   clock, no calendar, no per-member day counters. The Endeavors (Retrain and Train since PHB

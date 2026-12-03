@@ -41,7 +41,7 @@
 import { KIND_WORD, kindOf } from "./kinds/index.mjs";
 import { RuleSyntaxError, isNotApplicable, CONDITION_ROW, CONDITION_ROW_TAGS } from "./syntax.mjs";
 // 0.16.0: the two layers of the Fantasy Grounds shape (AUTOMATION_GRAMMAR.md sections 2 and 3).
-import { isFeatureLine, readFeatureLine, FEATURE_KEYWORD_LIST } from "./features.mjs";
+import { isFeatureLine, readFeatureLine, FEATURE_KEYWORDS, FEATURE_KEYWORD_LIST, KEYWORD_AND_TAG } from "./features.mjs";
 import { effectTagOf, readEffectLine, splitComponents, EFFECT_TAGS, COMPONENTS, componentAsBlock } from "./effects.mjs";
 import { isBonusShape } from "./check.mjs";
 
@@ -140,10 +140,31 @@ export function parseAutomation(text, context = {}) {
     // An effect, from a block's inside or a bare line: the tag's kind reads it (./effects.mjs).
     // Inside an `[AURA ...; ...]` block (0.18.0) the ring is the FOR: `ring` is the parsed aura,
     // and the effect's recipients are whom the ring is about, within its range.
+    // Why an effect line still does not read, or null when it does: the reader, the Condition's
+    // row, an AURA block's ring and the tag's kind, storing nothing and warning of nothing. Asked
+    // by the effect reader of a line it has mended (a comma before a component), so "write ..."
+    // is said only of a line that reads (the review of 0.41.0).
+    const whyNot = (effectText, ring = null) => {
+      let kind = null;
+      try {
+        const effect = readEffectLine(effectText, { context, mended: true });
+        if (onConditionRow && !CONDITION_ROW_TAGS.includes(effect.tag)) return `${effect.tag.toUpperCase()} is not read on a Condition's row yet`;
+        if (ring) {
+          if (effect.ops.for) return "the ring is the FOR: an effect inside [AURA ...] reaches whom the ring is about, within its range; drop the FOR";
+          effect.ops.for = { who: ring.affects, range: ring.range };
+        }
+        kind = kindOf(effect.kind);
+        kind.parse(splitLine(effectText).args, { ...context, line, text: effectText, kind: kind.id, form: "effect", effect, warn: () => {} });
+        return null;
+      } catch (error) {
+        return kindFailure(kind, error);
+      }
+    };
+
     const parseEffect = (effectText, blockText, extra = {}, ring = null) => {
       let effect;
       try {
-        effect = readEffectLine(effectText, { context });
+        effect = readEffectLine(effectText, { context, written: blockText, stillWrong: mendedLine => whyNot(mendedLine, ring) });
         // A Condition's row (0.33.0): the tags `CONDITION_ROW_TAGS` lists and no other yet
         // (bonuses and penalties; since then IMMUNE, COST and CANNOT). Each other word comes
         // with the release that gives it a meaning there.
@@ -216,7 +237,8 @@ export function parseAutomation(text, context = {}) {
             const keyword = FEATURE_KEYWORD_LIST.find(k => (k !== "EFFECT") && (k.toLowerCase() === inner.word));
             // CHECK is both a block and a tag (0.34.0): `[EFFECT CHECK 1 condition, aid]` is the
             // bonus with its colon lost, and is told the colon, not the block.
-            const bonus = (keyword === "CHECK") && isBonusShape(inner.args);
+            // INIT is both too since 0.41.0 (`[INIT OPTION Endure]` and the bonus to Initiative).
+            const bonus = !!keyword && KEYWORD_AND_TAG.includes(keyword.toLowerCase()) && isBonusShape(inner.args);
             // Any other tag with its colon lost (`[EFFECT SKILL 1 situation]`, `[EFFECT IMMUNE
             // prone]`; the review of 0.36.0) is told the colon too, not the list of tags.
             const tagWord = (!keyword && Object.hasOwn(EFFECT_TAGS, inner.word)) ? inner.word.toUpperCase() : null;
@@ -226,7 +248,7 @@ export function parseAutomation(text, context = {}) {
             errors.push({
               line, text: block.text,
               message: component ? componentAsBlock(component) : bonus
-                ? `CHECK is an effect tag and takes a colon: write \`[EFFECT CHECK: ${inner.args}]\``
+                ? `${keyword} is an effect tag and takes a colon: write \`[EFFECT ${keyword}: ${inner.args}]\``
                 : keyword
                   ? `${keyword} is a block of its own, not an effect: write \`[${keyword} ${inner.args || "..."}]\``
                   : tagWord
@@ -312,7 +334,8 @@ export function parseAutomation(text, context = {}) {
     }
     // A feature keyword typed as a line (`trait: Human`): never the 0.13.0 form, just unbracketed.
     // (`check 1 condition, aid` is the bonus's tag with its colon lost, not the CHECK block: 0.34.0.)
-    const keyword = FEATURE_KEYWORD_LIST.find(k => (k.toLowerCase() === word) && !((k === "CHECK") && isBonusShape(args)));
+    // (`init 1 situation` likewise, since 0.41.0 made INIT a block as well as a tag.)
+    const keyword = FEATURE_KEYWORD_LIST.find(k => (k.toLowerCase() === word) && !(KEYWORD_AND_TAG.includes(k.toLowerCase()) && isBonusShape(args)));
     // An effect kind's own id typed as a line (`substitute: Presence, Origin, aid`; 0.21.0): the
     // kind is read through its tag, so the message names the tag and not a block that does not
     // exist. `bonus` and `prevent` never reach here (the retired form, above), and `mark`, `reroll`
@@ -332,8 +355,17 @@ export function parseAutomation(text, context = {}) {
       });
       return;
     }
-    if (keyword || kindOf(word)) {
-      const shown = keyword ?? word.toUpperCase();
+    if (keyword || named) {
+      // A feature kind's own id typed as a line (`initiative: OPTION Endure`; the review of
+      // 0.41.0): the block is written with the kind's KEYWORD, which is not always its id.
+      const ofKind = named ? Object.keys(FEATURE_KEYWORDS).find(k => FEATURE_KEYWORDS[k] === named.id) : null;
+      const shown = keyword ?? (ofKind ?? word).toUpperCase();
+      // INIT and CHECK are tags as well: a bonus written under the kind's name is told the tag.
+      if (!keyword && ofKind && KEYWORD_AND_TAG.includes(ofKind) && isBonusShape(args)) {
+        const data = args.replace(/^:\s*/, "");
+        errors.push({ line, text: trimmed, message: `${shown} is an effect tag and takes a colon: write ${bareIsTheForm ? `\`${shown}: ${data}\`` : `\`[EFFECT ${shown}: ${data}]\``}` });
+        return;
+      }
       errors.push({ line, text: trimmed, message: `${shown} is a feature and is written in brackets: \`[${shown} ${args || "..."}]\`` });
       return;
     }

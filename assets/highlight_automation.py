@@ -423,6 +423,34 @@ def why(message, text, data, vocab, item_name=""):
         return "no kind yet", "this asks for something no tag or keyword of the grammar does; a kind would have to be written for it"
     if "is not a trait word" in low:
         return "mis-typed", "a trait is letters, digits, spaces, apostrophes and hyphens"
+    # The Activity words (0.41.0): `[TRAVEL SPEED half]` and `[INIT OPTION Endure]`, blocks of an
+    # Exploration Activity's own row, and the slips that write one as an effect line. Each message
+    # says what to write, so the hint is the message's own offer where it makes one.
+    offer = re.search(r"write (`[^`]+`)", message)
+    # Keyed on a message's OPENING words: the tag's own shape message ends with the same sentence
+    # about the block, and is no offer written as a bonus (the review of 0.41.0).
+    if low.startswith("what an activity offers for initiative"):
+        return "wrong shape", (f"write {offer.group(1)}: " if offer else "") + "what an Activity offers is a block of its own, with no EFFECT and no colon; `[EFFECT INIT: ...]` is a bonus to Initiative"
+    if low.startswith("travel has no colon"):
+        speeds = re.findall(r"`\[TRAVEL SPEED [^`]+\]`", message)
+        return "mis-typed", "no colon after TRAVEL: write " + (speeds[0] if len(speeds) == 1 else "`[TRAVEL SPEED full]`, `[TRAVEL SPEED double]` or `[TRAVEL SPEED half]`")
+    if "is a component, and a component follows a semicolon" in low:
+        # The message offers the mended line only when that line reads; else it says what is left.
+        if "which still does not read" in low:
+            return "mis-typed", "a comma where a semicolon goes, and something more: the message prints the line with its semicolons and says what else is wrong"
+        return "mis-typed", (f"a comma where a semicolon goes: write {offer.group(1)}" if offer else "a component (IF, IFT, FOR, LIMIT, UNTIL, VALUE) follows a semicolon, not a comma")
+    if low.startswith("a bonus to initiative is an effect"):
+        return "wrong shape", "a bonus is `[EFFECT INIT: 1 situation]`; what an Activity offers for Initiative is `[INIT OPTION Endure]`"
+    if low.startswith("init has option after it") or low.startswith("travel has speed after it"):
+        return "mis-typed", (f"write {offer.group(1)}" if offer else "a word is missing after the keyword")
+    if "is not a travel speed" in low or low.startswith("travel speed takes one word") or low.startswith("travel is written"):
+        return "wrong shape", "write `[TRAVEL SPEED full]`, `[TRAVEL SPEED double]` or `[TRAVEL SPEED half]`"
+    # The BLOCK's shape alone: the bonus tag's own shape message opens "INIT is written `INIT: ...".
+    if low.startswith("init is written `[init option") or low.startswith("init option names one constellation"):
+        return "wrong shape", "write `[INIT OPTION Endure]`: one Constellation the member may roll for Initiative, or `relevant` for their own pick"
+    if (low.startswith("travel speed is written on an exploration activity's own row")
+            or low.startswith("init option is written on an exploration activity's own row")):
+        return "wrong shape", "this block belongs on an Exploration Activity's own row of an actions workbook, and nowhere else"
     # Durations in rounds (0.39.0). First, since several of these messages share words with the
     # hints below ("on a Condition's row", "does not take").
     if "is a component, not a line of its own" in low or "is a component and takes a colon" in low:

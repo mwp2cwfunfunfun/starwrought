@@ -48,6 +48,8 @@ import { flagKey, ruleCarrierKey, ATTRIBUTES, slugify, plainName, CONDITIONS, co
 // 0.33.0: the Conditions a creature has, closed over what each includes, and the row's item type.
 import { conditionSetOf, VIA_TORSO } from "./condition-set.mjs";
 import { CONDITION_ROW } from "./syntax.mjs";
+// 0.41.0: an Exploration Activity's INIT line is Begin the encounter's, never a roll's.
+import { isInitLine } from "./activity.mjs";
 // 0.22.0: what a Maneuver gives. The table and the pending result's carrier are pure data (./given.mjs).
 import { buildTable, sameGiven, givenCarrier, GIVE_DEGREES } from "./given.mjs";
 // 0.24.0: the owner's rank against an alteration's condition, when a Maneuver is used (pure).
@@ -65,6 +67,16 @@ import { traitKeysOf, coveredGroup, immunityWords } from "./immunity.mjs";
  * not have.
  */
 export const RULE_ITEM_TYPES = Object.freeze(["talent", "action", "constellation"]);
+
+/**
+ * Is this Item an Exploration Activity (0.41.0)? The model's own flag when the Item carries one,
+ * else its category, which is what the model derives the flag from (a plain object in the
+ * self-test, or an Item read before its own data was prepared).
+ */
+function isExplorationActivity(item) {
+  if (!item || (item.type !== "action")) return false;
+  return item.system?.isExploration ?? (item.system?.category === "Exploration Mode");
+}
 
 /**
  * CHARACTER EFFECTS (0.16.0): the pseudo-Item type of a custom effect's carrier. A character's
@@ -269,6 +281,12 @@ export function collectRules(actor) {
         unknown.push({ rule, item, reason: `unknown rule kind "${rule.kind ?? ""}"` });
         continue;
       }
+      // 0.41.0 (ruling 438): an Exploration Activity's INIT line acts once, when the encounter
+      // begins, through the Party Sheet's Begin the encounter, which reads it off the Activity and
+      // writes it on the members' Combatants. A copy of the Activity on a character's sheet files
+      // no such line: filed, Scout's `INIT: 1 situation; FOR: allies` would reach every ally on
+      // the scene at every Initiative, on top of the one the Combatant already carries.
+      if (isInitLine(rule) && isExplorationActivity(item)) continue;
       const entry = { rule, item };
       all.push(entry);
       (byKind[kind.id] ??= []).push(entry);

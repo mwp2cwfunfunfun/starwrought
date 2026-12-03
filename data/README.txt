@@ -540,10 +540,12 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
   Frequency, Range, Target, Duration (0.20.0): strings carried to the Item and printed on its
     sheet, its card, the app and the docx. Duration is an Endeavor's clock on the Downtime panel
     ("7 days"); Movement Speed is an Activity's Travel Speed word (Full, Half, Double; blank reads
-    as Full); Check and Initiative (actions_activities.xlsx) name the Constellation or Defense an Activity
-    rolls now and for Initiative, "choice" for the member's own pick (Investigate), blank for
-    nothing now and Awareness for Initiative. Scout's bonus and Defend's shield are effects set by
-    the row's name.
+    as Full); Check and Initiative name the Constellation or Defense an Activity rolls now and
+    for Initiative, "choice" for the member's own pick (Investigate), blank for nothing now and
+    Awareness for Initiative. SINCE 0.41.0 THE AUTOMATION CELL SAYS ALL THREE (THE ACTIVITY WORDS,
+    below), and these three columns are read only where a row has no block for the same thing;
+    a block and a column that disagree are a warning, and the block is the one read. Defend's
+    shield is an effect set by the row's name, and so is a Scout's +1 where the row has no line.
   The "(LORE_NAME)" placeholder is stripped from an action's name and its Constellation cell
     (Well-Read on the Lore Actions sheet), as it is from the Lore template's Talent names.
   Cost takes glyphs or words: ❶, ❷, ❸ (up to ❻), ⓿ (free), ↺ beside a cost for a Reaction
@@ -672,9 +674,32 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     A row with NO block keeps the old guess from its prose (the Constellation column, "attempt
     ... check" in the Effect, the word after "vs."), and the build lists those rows by name.
     CHECK with no colon is this block. CHECK: with a colon, inside [EFFECT ...], is still a bonus
-    to checks. Not for an Activity (its Check column, else its Constellation column, is the
-    source) or an Endeavor, and nothing reads it on the rows the system runs itself (Strike,
-    Gain Control, Recenter, Reload, Pass, Raise a Shield).
+    to checks. On an ACTIVITY'S row it names one Constellation or "relevant" and nothing after it
+    (0.41.0; next). Not for an Endeavor, and nothing reads it on the rows the system runs itself
+    (Strike, Gain Control, Recenter, Reload, Pass, Raise a Shield).
+  THE ACTIVITY WORDS (0.41.0; rulings 429 to 440; Mike, 2026-12-03, of Hustle's cell: "I want
+    make sure when someone is using that exploration activity, it gives them an option to roll
+    initiative with Endure"). On an Exploration Activity's own row (a row whose Type cell says
+    Activity), the Automation cell says what the three columns used to:
+          [TRAVEL SPEED half]                         the Travel Speed on this Activity (full, double, half)
+          [CHECK Endure]                              the check it rolls on the road (the Roll button)
+          [CHECK relevant]                            ... the member's own pick (Investigate)
+          [INIT OPTION Endure]                        the member MAY roll Endure for Initiative
+          [INIT OPTION relevant]                      ... or the Constellation they picked
+          [EFFECT INIT: 1 situation; FOR: allies]     Scout: the other members get it on their Initiative
+    INIT OPTION is a block of its own: [EFFECT INIT: ...] stays a bonus to Initiative, so
+    [EFFECT INIT: OPTION endure] is refused and told to write [INIT OPTION Endure]. The offer is a
+    CHOICE: in Foundry the member is asked at the roll, their usual Constellation (Awareness) or
+    the Activity's, each with its total, the higher first; the tracker's own die takes the higher,
+    the Activity's on a tie. CHECK on an Activity's row has no "vs" and no "or": the GM applies
+    the roll. The INIT line is the Activity's GIFT, read once, when Begin the encounter is pressed:
+    FOR: allies is the other party members on the scene, FOR: self+allies all of them, no FOR the
+    member alone; it reads its value, its type and its FOR and nothing else (a distance, FOR:
+    enemies, a LIMIT or an IF on it stops the build). One Activity counts once on a roll, the
+    stronger of its lines; two Scouts add. A Scout row with no line still gives its +1.
+    One of each to a row. TRAVEL SPEED or INIT OPTION on a Maneuver's or an Endeavor's row stops
+    the build; any other effect line on an Activity nobody is granted is a warning (nothing reads
+    it). The eight cells are in AUTOMATION_GRAMMAR.md, section 5, The Exploration Activities.
   Aura (0.5.1): the range the action draws around its user, in the same grammar as on a talent
     sheet: "30 ft", "15 ft allies", "15 ft enemies", "visible" appended to show the ring by
     default, blank (or "none") for no aura. A blank cell is never questioned, whatever the

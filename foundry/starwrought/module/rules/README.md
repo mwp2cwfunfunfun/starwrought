@@ -1,4 +1,64 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0)
+
+**0.41.0 (2026-12-03).** TWO NEW KINDS, `travel` AND `initiative`, EACH WITH NO HOOK AND NO HOOK
+POINT (rulings 429 to 440; thirty kinds). Mike wrote `[EFFECT INIT: OPTION endure]` on Hustle ("I
+want make sure when someone is using that exploration activity, it gives them an option to roll
+initiative with Endure") and chose by question: ask at the roll, and Scout's +1 as his own line,
+mended.
+
+- **`activity.mjs`** (pure; it imports `syntax.mjs`, `check.mjs` and the config, none of which
+  reaches the registry, so a kind's file may import it) is THE ONE READING of an Exploration
+  Activity. `readTravel` reads `[TRAVEL SPEED full|double|half]` (stored `{ kind: "travel", speed
+  }`); `readInitOption` reads `[INIT OPTION <Constellation>|relevant]` (stored `{ kind:
+  "initiative", relevant, constellation, name }`; a Maneuver, a Lore, the Origin and a group
+  refused); `activityPlanOf(rules, stored, storedCheck)` answers `{ travel, check, initiative,
+  gives, effect, declared }`: the row's blocks first, else the stored fields
+  (`system.exploration`), so the Activities built before the words existed keep working.
+  `relevant` is the stored word `SW.ACTIVITY_CHOICE`. The action model derives
+  `system.activityPlan`, `explorationOf` in `helpers/party.mjs` returns it, and the build asks the
+  same function (`assets/lib/activity_build.mjs`). **A new reader of "what is this Activity" asks
+  the plan, never `system.exploration`.**
+- **`INIT` IS A KEYWORD AND A TAG, AS `CHECK` IS** (`KEYWORD_AND_TAG` in `features.mjs`):
+  `[INIT OPTION Endure]` is the block and `[EFFECT INIT: 1 situation]` the bonus. Each written the
+  other way is told what to write (`[EFFECT INIT: OPTION endure]`, `[INIT: OPTION Endure]`, `[INIT
+  1 situation]`, `[EFFECT INIT 1 situation]`), and the self-test reads every offer back. A third
+  word that is both goes in that list, and is then handled wherever `CHECK` is (`readBlock`
+  twice, `grammar.mjs` three times, `effects.mjs` once).
+- **AN OFFER, NOT AN ORDER (ruling 434).** `bestOption(options)` (the higher total, the
+  Activity's on a tie) and `orderedOptions` are the one answer for the window
+  (`apps/initiative-picker.mjs`), the tracker's die (`SwCombat.rollInitiative`) and the
+  Combatant's own getter.
+- **THE GIFT.** An Activity's `[EFFECT INIT: <value> <type>; FOR: allies]` is an ordinary `bonus`
+  rule; what is new is who reads it. `isInitLine`, `giftProblem(rule)` (a target, a distance,
+  `FOR: enemies`, a LIMIT, an IF: the build stops, the Item window warns) and `giftOf(rule)` ->
+  `{ value, type, who }` are asked by `activityGifts` in `helpers/party.mjs` for Begin the
+  encounter, never by a roll. `declared.init` on the plan says the row WRITES an INIT line,
+  readable or not (the review): a Scout whose line has a problem gives nothing, and only a row
+  with no line at all gives the +1 by its name. **`collectRules` (`engine.mjs`, `isExplorationActivity`) does not
+  file an INIT line carried by an Exploration Activity on the character who owns a copy**, or the
+  line would reach every ally on every Initiative on top of the gift.
+- **NO PARSE CONTEXT CAN TELL AN ACTIVITY'S ROW FROM A MANEUVER'S** (both are `itemType:
+  "action"`), so the two blocks read on any action's row and THE BUILD refuses them off an
+  Activity's (`readActionRow` in `assets/lib/activity_build.mjs`); the Item window says so for a
+  world Item (`STARWROUGHT.Rules.activityOnly`).
+- **`CHECK` on an Activity's row** is the `check` kind unchanged; the build holds it to one
+  Constellation or `relevant` with nothing after it (ruling 436).
+- **`effects.mjs`**: `readEffectLine(text, { context, written, stillWrong, mended })`. A component
+  after a comma is told the semicolon, with the whole block mended as it was typed
+  (`mendCommas`: the commas outside parentheses and quotes alone). **"write ..." is said only of
+  a line that READS** (the review of 0.41.0): the grammar hands `stillWrong`, which reads the
+  mended line through its kind and an AURA block's ring, and a line with a second slip is told
+  "With semicolons the line is ..., which still does not read: ...". **A new message that offers
+  a mended line must check that the line reads, or not say "write".**
+- **What the review of the grammar added, and a later change must keep**: a slip written where no
+  block is read (the custom effects field, a Condition's row: `NO_BLOCK_CARRIERS` in
+  `effects.mjs`) is never told to write a block; a feature kind's own name typed as a line is
+  told its KEYWORD (`initiative:` is `INIT`, `sense:` is `SENSES`; `grammar.mjs`); `features.mjs`
+  imports `travelSpeedWords` from `activity.mjs`, which imports nothing of the grammar's; an
+  AURA block's line on an Activity's row is told about the block (`giftProblem` reads the rule's
+  own text); **in `RULES` (`assets/build_report.py`) and in the red-cell tool's hints a row is
+  keyed on a message's OPENING words, never on a sentence another message carries too**, and the
+  carrier refusal's row sits above the INIT row.
 
 **0.40.1 (2026-12-02).** NO NEW KIND, TAG OR HOOK POINT: two words after `VISIBLE` (rulings 420
 to 428). Mike wrote `[VISIBLE bind or exposed]` on Recenter and was refused ("Exposed *is* a
@@ -525,7 +585,7 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `effects.mjs` | The effect line (0.16.0; section 3): `effectTagOf`, `readEffectLine(text, { context })` reading `TAG: value type, descriptors` and the components `IF:`, `IFT:`, `FOR:`, `LIMIT:` with their conditions (`RANK`, `SEEN`, `ALLIES`, `CLAIM`, `RESULT`, `TRAIT`, `MARKED`, the Threat words, `CHECK`) into the same `ops` record the 0.13.0 reader filled (`EFFECT_TAGS`, `MODIFIER_TAGS`, `COMPONENTS`, `CONDITIONS`). `EFFECT_TAGS` ends with `use: "substitute"` since 0.21.0: a tag that is not a modifier tag hands its kind descriptors alone. Pure. |
 | `operators.mjs` | The shared vocabularies and readings (the 0.13.0 reader `readLine` is gone with the form, 0.17.0): `emptyOps`, `splitOperands`, `readRank`, `readRange`, `readWho`, `readDegree`, `readIf`, `readFor`, `readWhile`, `readAgainst`, `splitComparison`; `readTargetName(written, resolve)` (0.21.0), the one reading of a target's name that `bonus`, `reroll` and `substitute` share (through 0.20.1 `bonus` and `reroll` each kept a copy): with the caller's resolver the canonical name, the slug and the type, the resolver's own record under `found` (its `group` and `parent` a kind's to read, never to store), or null when the resolver knows nothing by the name; without one the name as written, the slug made here (a Maneuver's glyphs never reach it) and a null type; the refusals stay each kind's own; `refuseComponents` and `refuseOutcome` for a kind's refusals; and for the hooks `rankMeets`, `whoMatches`, `compare`, `hasTrait`, `traitKey`, `againstHolds`, `markedHolds`, `needsMoment`, `summarizeOperators`. `OPERATORS` stays for the document gate on section 9. Pure. |
 | `scene.mjs` | The one Foundry-aware file here (0.13.0): `sceneContextFor(actor, token?)` (the tokens on the scene with `relation`, `gap` and, since 0.14.0, `sees`, line of sight by `canSeeToken`), `encounterContext()`, `threatContext(maneuver)` (the Threat, its reach and the attack's `traits`), `writeRuleMarks(actor, marks)` (written here when this client may, else relayed as `rules:marks` over the system socket to the GM's client or an active owner's; `onRulesSocket` serves it, 0.18.1). The callers put what it builds on the roll context; the engine and the kinds read it and never import this file. |
-| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the twenty-eight kinds. |
+| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the thirty kinds. |
 | `kinds/bonus.mjs` | The `bonus` kind: a typed bonus or penalty to a Constellation's or a Maneuver's roll, or to a scope of rolls (Defenses, Checks, Attacks, Initiative, Speed), made by the tags `CHECK`, `ATK`, `DEF`, `INIT`, `SPEED` in an `[EFFECT ...]` block. |
 | `kinds/grant.mjs` | The `grant` kind (0.13.0): Talent Points at creation, `[POINT ...]` and `[<Constellation> trained]` (0.16.0, a directed point carrying `constellation`); `toGrantField` is the wizard's field. No hook. |
 | `kinds/aura.mjs` | The `aura` kind (0.13.0): the ring on the map, `[AURA ...]`; `toAuraField` is `system.aura`. No hook. |
@@ -543,6 +603,9 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `kinds/resolve.mjs` | The `resolve` kind (0.40.0): the system's own code runs this row, by the block `[RESOLVE <word>]` on a Maneuver's own row or on the row of the Talent that gives a Reaction. No hook, and no import but `syntax.mjs` and `native.mjs`: its parse and its summary. |
 | `native.mjs` | The words of it (0.40.0), pure: `NATIVE_WORDS`, `nativeEntry`, `readNativeWord`, `nativeWords(family)`, `writtenWord`, `nearestNativeWord`, and `nativeWordOf(item, family)` (the Item's own block, else its name, and which). Imports `config/names.mjs` alone. What a word RUNS is `RESOLVERS` in `module/documents/maneuvers.mjs` and `SW.REACTIONS`; `nativeOf` in `cost.mjs` joins a row to its resolver. |
 | `visible.mjs` | The pure half of it (0.28.0), and of the tab: `readVisible` (the words), `visibleWords` and `termWords` (the same in English), `checkCondition` (true, false, or null for "cannot tell"), `availability` (a block fails only when every alternative is known false), `visibleFor(rules, engine)` (the row's own blocks, else the system's for the word the row is run by), `maneuverStatus(row, situation)` (the four reasons a row is left out), `freeHands` and `arrangeManeuvers` (Favorites first, no row twice). Imports `syntax.mjs` and the config. |
+| `kinds/travel.mjs` | The `travel` kind (0.41.0): an Exploration Activity's Travel Speed, by the block `[TRAVEL SPEED full\|double\|half]` on the Activity's own row. No hook, and no import but `syntax.mjs` and `activity.mjs`: its parse and its summary. |
+| `kinds/initiative.mjs` | The `initiative` kind (0.41.0): the Constellation an Activity OFFERS for Initiative, by the block `[INIT OPTION <Constellation>\|relevant]` on the Activity's own row. No hook; it imports `syntax.mjs`, `activity.mjs` and `check.mjs`. `[EFFECT INIT: ...]` is still the `bonus` kind's. |
+| `activity.mjs` | The one reading of an Exploration Activity (0.41.0), pure: `readTravel`, `readInitOption`, `travelSummary`, `initSummary`, `activityPlanOf(rules, stored, storedCheck)` (the blocks first, else the stored fields), `isInitLine`, `giftProblem` and `giftOf` (an Activity's INIT line as what it gives the party), `bestOption` and `orderedOptions` (the higher total, the Activity's on a tie). Imports `syntax.mjs`, `check.mjs` and the config; the action model, `helpers/party.mjs`, `documents/combat.mjs`, the Item window and `assets/lib/activity_build.mjs` import it. |
 | `kinds/cost.mjs` | The `cost` kind (0.37.0): what a creature uses costs more actions while it has a Condition, by the tag `COST` on a Condition's row (`[EFFECT COST: 1; IF: TRAIT(Concentrate)]`). No hook, and no import that reaches the registry: its parse, its summary and `COST_RAISE_MAX`. |
 | `kinds/cannot.mjs` | The `cannot` kind (0.38.0): a creature that has a Condition cannot answer with a Defense, by the tag `CANNOT` on a Condition's row (`[EFFECT CANNOT: evade]`). No hook, and no import that reaches the registry: its parse and its summary. |
 | `clock.mjs` | Rounds counted from a moment (0.39.0), pure and importing nothing: `stampOf` and `momentIn` (the Combat, the fighter whose Opportunity is running, that fighter's Initiative, the round), `standIn(stamp, order)` (who counts for an anchor that is out of the fight: the next after its place, ties by id, the unrolled last), `roundsPassed(stamp, change, order)`, and for a window `isRoundWindow`, `roundWindowOver`, `endsInRound`; for a Condition's own value `fadeOf`, `fadesOf`, `fadesDisagree` (what its row says: `UNTIL: each round -1`), `clockOf(moment, holder)`, `clockRuns(clock, combat, holders)`, `sameClock`, `tickFade`. `given.mjs`, `applied.mjs`, `effects-state.mjs`, `scene.mjs`, `documents/actor/conditions.mjs` and the Conditions build import it. |

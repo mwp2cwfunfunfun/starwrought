@@ -229,6 +229,16 @@ registerKind(cannot);
 import resolve from "./resolve.mjs";
 registerKind(resolve);
 
+// 0.41.0: an Exploration Activity's own words, on the Activity's row: `[TRAVEL SPEED half]` and
+// `[INIT OPTION Endure]`, where three columns of the sheet said them. Neither has a hook: the
+// party's road reads the plan off the Item (../activity.mjs, `activityPlanOf`). `INIT` is a
+// keyword and an effect tag both, as `CHECK` is. Their files import ../syntax.mjs, ../check.mjs
+// and ../activity.mjs alone.
+import travel from "./travel.mjs";
+registerKind(travel);
+import initiative from "./initiative.mjs";
+registerKind(initiative);
+
 // 0.16.0: the feature kinds, what owning a Talent does to the character, each read from a
 // `[KEYWORD data]` block (../features.mjs); none has an engine hook.
 import { FEATURE_KINDS } from "./features.mjs";

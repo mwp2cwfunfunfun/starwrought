@@ -89,6 +89,7 @@ import { effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
 import { costCensus, builtInTraitNotes, nativeOf } from "../foundry/starwrought/module/rules/cost.mjs";
 // 0.40.0: which rows the system's own code runs, and how it knows each (rulings 407 and 416).
 import { nativeCensus } from "./lib/native_census.mjs";
+import { readActionRow } from "./lib/activity_build.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -1293,7 +1294,8 @@ function guessedCheck(a) {
  */
 const checkNotes = { declared: [], guessed: [], warnings: [] };
 const CHECKS = new Map();
-function declaredChecks(a) {
+/** A row's rules as read, the lines that did not read left out. */
+function rowRules(a) {
   let rules = a.rules;
   if (!Array.isArray(rules)) {
     // A JSON no step pre-parsed (written by hand, or the converter run alone): read the cell here,
@@ -1303,8 +1305,9 @@ function declaredChecks(a) {
       ? parseAutomation(cell, { itemName: a.name, itemType: "action", resolve: resolveRuleTarget }).rules
       : [];
   }
-  return rules.filter(rule => rule && !rule.error && (rule.kind === "check"));
+  return rules.filter(rule => rule && !rule.error);
 }
+const declaredChecks = a => rowRules(a).filter(rule => rule.kind === "check");
 function checkOf(a) {
   if (CHECKS.has(a)) return CHECKS.get(a);
   const where = `${actionSource(a)} / ${actionGroup(a)} / ${a.name}`;
@@ -1346,35 +1349,71 @@ function checkOf(a) {
 }
 
 /**
- * AN ACTIVITY'S PART IN THE ROAD (0.7.2, ruling 104; the row's own columns since 0.20.0). `travel`
- * is the Movement Speed word, lowercased, a key of SW.ACTIVITY_SPEEDS ("" when the sheet has none,
- * which the road reads as Full); `check` the Check column, else the Constellation the row rolls
- * (Treat Wounds' Medicine), "" when it rolls nothing, or `choice` for the member's own pick
- * (Investigate); `initiative` the Initiative column the same way, "" meaning Awareness; `effect`
- * what Begin the encounter does for it beyond the Initiative Constellation, by name (scout,
- * defend). A named check-now Constellation is also the Item's own check, so an owned copy of Search
- * rolls Awareness from the sheet exactly as the road's Roll does; `choice` opens the picker (ruling
- * 107). Nothing here is Mike's hand-kept JSON any more: the roster's `explorationActions` and
- * `downtimeActions` blocks went with 0.20.0.
+ * AN ACTIVITY'S PART IN THE ROAD (0.7.2, ruling 104; the row's own columns since 0.20.0; ITS
+ * AUTOMATION CELL since 0.41.0, rulings 429 to 440). Mike, 2026-12-03, of `[EFFECT INIT: OPTION
+ * endure]` on Hustle: "I want make sure when someone is using that exploration activity, it gives
+ * them an option to roll initiative with Endure". An Activity says these in its cell now:
+ *
+ *   [TRAVEL SPEED half]      `travel`, a key of SW.ACTIVITY_SPEEDS ("" reads as Full on the road)
+ *   [CHECK Endure]           `check`, the Constellation it rolls on the road; `[CHECK relevant]`
+ *                            is `choice`, the member's own pick (Investigate); "" rolls nothing
+ *   [INIT OPTION Endure]     `initiative`, the Constellation a member MAY roll for Initiative
+ *                            (`[INIT OPTION relevant]` is `choice`); "" offers none
+ *
+ * THE BLOCK WINS, AND A COLUMN IS STILL READ WHERE THERE IS NO BLOCK (ruling 437): a row with a
+ * Movement Speed, Check or Initiative column and no block is read as it was through 0.40.1 (the
+ * Check column, else the Constellation the row rolls, Treat Wounds' Medicine). The reading and its
+ * refusals are assets/lib/activity_build.mjs, which asks the system's own `activityPlanOf`, so the
+ * stored fields are what the running system would read off the rules anyway; they are written for
+ * every reader that has only ever had them.
+ *
+ * `effect` is still what Begin the encounter does for the row BY ITS NAME (scout, defend): the
+ * Scout's Step line and the Defender's shield, and the +1 of a Scout row that carries no INIT line
+ * (ruling 439). A named check-now Constellation is also the Item's own check, so an owned copy of
+ * Search rolls Awareness from the sheet exactly as the road's Roll does; `choice` opens the picker
+ * (ruling 107).
+ *
+ * Every row goes through `readActionRow`, a Maneuver's and an Endeavor's too: no kind can tell an
+ * Activity's row from a Maneuver's while it parses, so a TRAVEL SPEED or an INIT OPTION block on
+ * the wrong row, and a CHECK block on an Endeavor's, are refused here, where the Type cell is known.
  */
-function explorationOf(a) {
-  if (modeOf(a) !== "exploration") return {};
-  const travel = String(a.speed ?? "").trim().toLowerCase();
-  if (travel && !ACTIVITY_SPEEDS[travel]) {
-    fail(`${actionSource(a)}: "${a.name}" has Movement Speed "${a.speed}"; it must be one of `
-      + `${Object.keys(ACTIVITY_SPEEDS).map(k => k[0].toUpperCase() + k.slice(1)).join(", ")}, or blank.`);
+const activityNotes = { warnings: [] };
+const ROW_READINGS = new Map();
+function rowReading(a) {
+  if (ROW_READINGS.has(a)) return ROW_READINGS.get(a);
+  const mode = modeOf(a);
+  const source = `${actionSource(a)} / ${actionGroup(a)} / ${a.name}`;
+  let columns = {};
+  let guess = {};
+  let effect = "";
+  if (mode === "exploration") {
+    const travel = String(a.speed ?? "").trim().toLowerCase();
+    if (travel && !ACTIVITY_SPEEDS[travel]) {
+      fail(`${actionSource(a)}: "${a.name}" has Movement Speed "${a.speed}"; it must be one of `
+        + `${Object.keys(ACTIVITY_SPEEDS).map(k => k[0].toUpperCase() + k.slice(1)).join(", ")}, or blank.`);
+    }
+    columns = {
+      travel,
+      check: activityConstellation(a.check, a.name, "Check", actionSource(a)),
+      initiative: activityConstellation(a.initiative, a.name, "Initiative", actionSource(a))
+    };
+    guess = { check: rolledConstellation(a), relevant: /relevant\s+check/i.test(plainText(a.effect)) };
+    const effectSlug = slugify(a.name);
+    effect = EXPLORATION_EFFECTS[effectSlug] ? effectSlug : "";
   }
-  const check = activityConstellation(a.check, a.name, "Check", actionSource(a)) || rolledConstellation(a);
-  const rolls = activityConstellation(a.initiative, a.name, "Initiative", actionSource(a));
-  const effectSlug = slugify(a.name);
-  const effect = EXPLORATION_EFFECTS[effectSlug] ? effectSlug : "";
-  const named = check && (check !== ACTIVITY_CHOICE);
-  const relevant = /relevant\s+check/i.test(plainText(a.effect)) || (check === ACTIVITY_CHOICE);
-  return {
-    exploration: { travel, check, initiative: rolls, effect },
-    ...(named ? { check: { enabled: true, constellation: check, defense: "" } }
-      : relevant ? { check: { enabled: true, constellation: "", defense: "" } } : {})
-  };
+  const reading = readActionRow({
+    source, mode, basic: !isGranted(a), rules: rowRules(a), columns, guess, effect,
+    nameOf: slug => activityNames.get(slug) ?? slug
+  });
+  if (reading.errors.length) fail(reading.errors.join("\n  "));
+  activityNotes.warnings.push(...reading.warnings);
+  ROW_READINGS.set(a, reading);
+  return reading;
+}
+function explorationOf(a) {
+  const reading = rowReading(a);
+  if (!reading.exploration) return {};
+  return { exploration: reading.exploration, ...(reading.check ? { check: reading.check } : {}) };
 }
 
 for (const a of shippedSheetActions) {
@@ -1387,16 +1426,12 @@ for (const a of shippedSheetActions) {
 }
 let actionAutomation;
 for (const a of shippedSheetActions) {
-  // An Activity's check is its row's Check column, else its Constellation column and Effect,
-  // which the road reads (ruling 104), and an Endeavor rolls nothing through the system: a
-  // `[CHECK ...]` block on either would be read by nothing, so it is refused here, where the
-  // row's mode is known (0.34.0; the kind cannot see it).
-  if (modeOf(a) && declaredChecks(a).length) {
-    fail(`${actionSource(a)} / ${actionGroup(a)} / ${a.name}: a CHECK block is written on a Maneuver's row. `
-      + (modeOf(a) === "exploration"
-        ? "An Activity's check is its Check column where the sheet has one, else its Constellation column, which the party's road reads; take the block out and name the Constellation there"
-        : "An Endeavor rolls no check through the system; take the block out"));
-  }
+  // What the row's mode may carry (0.41.0; assets/lib/activity_build.mjs): an Activity's blocks
+  // are read and held to their rules, a TRAVEL SPEED or an INIT OPTION block on a Maneuver's or an
+  // Endeavor's row stops the build, and so does a CHECK block on an Endeavor's, which rolls
+  // nothing through the system (0.34.0; an Activity's CHECK block is read since 0.41.0). Asked
+  // here, for every row, where the row's mode is known: the kinds cannot see it.
+  rowReading(a);
   const actionDoc = item("actions", {
     key: actionKey(a),
     name: a.name,
@@ -1429,8 +1464,8 @@ for (const a of shippedSheetActions) {
         source: `${actionSource(a)} / ${actionGroup(a)} / ${a.name}`,
         resolve: resolveRuleTarget,
         // For the Effects census (0.32.0): does the Maneuver roll a check of its own? An Activity
-        // or an Endeavor is not asked: its check is the road's, and "declare a CHECK block" would
-        // be advice the build then refuses (the review of 0.34.0).
+        // or an Endeavor is not asked: an Activity's check is the road's, and for an Endeavor
+        // "declare a CHECK block" would be advice the build then refuses (the review of 0.34.0).
         ...(modeOf(a) ? {} : { rolls: !!checkOf(a).check?.enabled })
       }, a.rules)),
       // An action's ring may be an `aura:` line too (0.13.0), as a Talent's.
@@ -2133,6 +2168,9 @@ for (const line of nativeNotes.lines) console.log(`  ${line}`);
 // The declared checks (0.34.0): a block and a prose that disagree, and which rows are still read
 // from their Effect's prose, by name, so the author can see which are left to declare.
 for (const warning of checkNotes.warnings) console.warn(`  WARNING: ${warning}`);
+// The Activities' own words (0.41.0): a block and a column that disagree, and a line on an
+// Activity's row that nothing reads.
+for (const warning of activityNotes.warnings) console.warn(`  WARNING: ${warning}`);
 if (checkNotes.declared.length || checkNotes.guessed.length) {
   console.log(`  checks: ${plural(checkNotes.declared.length, "row")} declare the check with a CHECK block`
     + (checkNotes.guessed.length ? `; ${checkNotes.guessed.length} still read from the Effect's prose (${checkNotes.guessed.join(", ")})` : ""));

@@ -768,10 +768,11 @@ export class SwPartySheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           ui.notifications.warn(L("STARWROUGHT.Notify.noCombatant"));
           return;
         }
-        // The Constellation the Combatant is flagged to roll (Begin the encounter's, ruling 105),
-        // Awareness when nothing flagged it; through 0.7.1 this passed Awareness and would have
-        // overridden the Activity (plan, risk 10).
-        return combat.rollInitiativeWithCheck(combatant.id, combatant.initiativeConstellation);
+        // No Constellation is named here, so the roll reads the Combatant: what Begin the
+        // encounter wrote (ruling 105) and, since 0.41.0, what the member's Activity offers, which
+        // the roll asks about (ruling 430). Naming one, as this did through 0.40.1, would skip the
+        // question. Shift-click asks nothing, as on the sheets.
+        return combat.rollInitiativeWithCheck(combatant.id, null, { dialog });
       }
       default:
         return actor.rollCheck(target.dataset.slug, { dialog });

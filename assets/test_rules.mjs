@@ -50,7 +50,7 @@ import {
 import { markUpdates } from "../foundry/starwrought/module/rules/effects-state.mjs";
 // 0.17.0: the effect reader behind every tag (the operator reader's successor) and the feature
 // keyword list, each checked on its own as readLine was.
-import { readEffectLine, EFFECT_TAGS, CONDITIONS, EFFECT_STATES } from "../foundry/starwrought/module/rules/effects.mjs";
+import { readEffectLine, mendCommas, EFFECT_TAGS, CONDITIONS, EFFECT_STATES } from "../foundry/starwrought/module/rules/effects.mjs";
 // 0.21.0: the pure half of a check made with other terms, and the list of kinds the Effects tab
 // switches (the module's top level names no Foundry global, so it imports here).
 import { swapTerms, substitutionRecord, chooseVariant, mergeMarks } from "../foundry/starwrought/module/dice/check/substitute.mjs";
@@ -126,6 +126,12 @@ import { conditionNameFree, conditionNameKey, conditionEffect, conditionFlavor, 
 import { FATIGUED_MAX, FATIGUED_REST_STEP, fatiguedAfterRest } from "../foundry/starwrought/module/config.mjs";
 // 0.40.0: the table of Reactions, which the Reaction words of `[RESOLVE ...]` are held level with.
 import { REACTIONS, ROOT_REACTIONS } from "../foundry/starwrought/module/config.mjs";
+// 0.41.0: the Activity words (`[TRAVEL SPEED ...]`, `[INIT OPTION ...]`), the one reading of an
+// Activity, the choice at the roll, and the build's reading of an Activity's row.
+import { travelSpeedWords, activityPlanOf, isInitLine, giftOf, giftProblem, GIFT_WHO, bestOption, orderedOptions } from "../foundry/starwrought/module/rules/activity.mjs";
+import { KEYWORD_AND_TAG } from "../foundry/starwrought/module/rules/features.mjs";
+import { ACTIVITY_CHOICE } from "../foundry/starwrought/module/config.mjs";
+import { readActionRow, travelWordOf } from "./lib/activity_build.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -137,7 +143,7 @@ Number.isNumeric ??= n => (typeof n === "number") && !Number.isNaN(n);
  * since 0.10.0, Mike's first (Humanity's "+1 Condition bonus on checks to Aid"), with its own
  * checks below. Each kind that lands adds its id here and its section of checks.
  */
-const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "language", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "vigor", "visible"];
+const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
 
 /**
  * The word every "unknown kind" check uses. Reserved: no kind may ever register it, and the check
@@ -6937,6 +6943,335 @@ check("resolve: the words' file, the kind's and the table's may each be the firs
   same([...source("rules/native.mjs").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]), ["../config/names.mjs"], "the words' file imports the name rules and nothing else");
   same([...source("rules/kinds/resolve.mjs").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]), ["../syntax.mjs", "../native.mjs"], "the kind's file imports the syntax and the words alone");
   must(!/^\s*import\s/m.test(source("documents/maneuvers.mjs")), "the table of what a word runs still imports nothing");
+});
+
+/* -------------------------------------------- */
+/*  The Activity words (0.41.0)                 */
+/* -------------------------------------------- */
+
+console.log("\nThe Activity words: `[TRAVEL SPEED ...]`, `[INIT OPTION ...]`, and CHECK and INIT on an Activity's row (0.41.0)");
+
+/** A resolver that knows the road's Constellations beside the suite's own. */
+const ROAD = {
+  endure: { type: "constellation", slug: "endure", name: "Endure", category: "Defense" },
+  awareness: { type: "constellation", slug: "awareness", name: "Awareness", category: "Defense" },
+  medicine: { type: "constellation", slug: "medicine", name: "Medicine", category: "Skill" }
+};
+const roadResolve = name => ROAD[slugify(plainName(name))] ?? groupResolve(name);
+const onActivityRow = { resolve: roadResolve, itemType: "action" };
+/** A cell on an Activity's row, parsed: its rules, with no line unread. */
+const roadRules = cell => {
+  const parsed = parseAutomation(cell, onActivityRow);
+  must(parsed.errors.length === 0, `"${cell}" should parse, got: ${parsed.errors.map(e => e.message).join("; ")}`);
+  return parsed.rules;
+};
+const roadError = cell => bonusError(cell, onActivityRow);
+
+check("activity words: `travel` and `initiative` are registered with no hook, and INIT is a keyword and a tag (rulings 429, 433)", () => {
+  for (const id of ["travel", "initiative"]) {
+    const kind = kindOf(id);
+    must(kind && (kind.id === id), `the ${id} kind is registered`);
+    same(Object.keys(kind.hooks ?? {}), [], `${id} has no hook: the road and Begin the encounter read the plan off the Item`);
+    must(!EFFECT_KINDS.includes(id), `${id} is no effect: the Effects tab has no switch for it`);
+  }
+  same(FEATURE_KEYWORD_LIST.slice(FEATURE_KEYWORD_LIST.indexOf("AURA"), FEATURE_KEYWORD_LIST.indexOf("VISIBLE") + 1), ["AURA", "TRAVEL", "INIT", "VISIBLE"], "the two keywords are listed after AURA");
+  same([FEATURE_KEYWORD_LIST.at(-1), [...KEYWORD_AND_TAG]], ["EFFECT", ["check", "init"]], "EFFECT stays last, and CHECK and INIT are the two words that are a block and a tag");
+  same([EFFECT_TAGS.init, EFFECT_TAGS.check], ["bonus", "bonus"], "INIT: with its colon is still the tag of a bonus to Initiative");
+  same(bonusRule("[TRAVEL SPEED half]", onActivityRow), { speed: "half", kind: "travel", line: 1, text: "[TRAVEL SPEED half]" }, "a Travel Speed's stored rule, whole");
+  same(bonusRule("[INIT OPTION Endure]", onActivityRow), { relevant: false, constellation: "endure", name: "Endure", kind: "initiative", line: 1, text: "[INIT OPTION Endure]" }, "an offer's stored rule, whole");
+  same(bonusRule("[INIT OPTION relevant]", onActivityRow), { relevant: true, constellation: null, name: "", kind: "initiative", line: 1, text: "[INIT OPTION relevant]" }, "the member's own pick");
+  same(["[travel speed HALF]", "[TRAVEL SPEED Double]", "[TRAVEL SPEED full]"].map(cell => bonusRule(cell, onActivityRow).speed), ["half", "double", "full"], "the three Travel Speeds, case blind");
+  same(["[init option endure]", "[INIT OPTION Guard]", "[INIT OPTION Stealth]", "[INIT OPTION Armored Fighting]"].map(cell => bonusRule(cell, onActivityRow).constellation), ["endure", "guard", "stealth", "armored-fighting"], "a Defense, a Skill, a name of two words");
+  same([bonusRule("[INIT OPTION Relevant Check]", onActivityRow).relevant, bonusRule("[INIT OPTION relevant skill]", onActivityRow).relevant], [true, true], "`relevant` with its noun reads too");
+  same([summarize(bonusRule("[TRAVEL SPEED double]", onActivityRow)), summarize(bonusRule("[INIT OPTION Endure]", onActivityRow))],
+    ["travels at double Speed on this Activity", "offers Endure for Initiative (the member's usual Constellation is the other choice)"], "As read");
+  must(/^offers the Constellation the member picked for this Activity for Initiative/.test(summarize(bonusRule("[INIT OPTION relevant]", onActivityRow))), "the pick, As read");
+  same([travelSpeedWords(), travelSpeedWords().every(word => Object.hasOwn(ACTIVITY_SPEEDS, word))], [["full", "double", "half"], true], "the words a cell may write are the config's Travel Speeds, in the book's order");
+  // Whole rows, each block its own rule.
+  same(roadRules("[TRAVEL SPEED double]\n[CHECK Endure]\n[INIT OPTION Endure]").map(r => r.kind), ["travel", "check", "initiative"], "Hustle's cell");
+  same(roadRules("[TRAVEL SPEED half][EFFECT INIT: 1 situation; FOR: allies]").map(r => r.kind), ["travel", "bonus"], "Scout's cell: its gift is an ordinary bonus rule");
+  same(roadRules("[TRAVEL SPEED half]\n[CHECK relevant]\n[INIT OPTION relevant]").map(r => r.kind), ["travel", "check", "initiative"], "Investigate's cell");
+  // With no resolver the name is taken as written, and with no carrier named either block reads.
+  same(parseAutomation("[INIT OPTION Endure]", { itemType: "action" }).rules[0].constellation, "endure", "no resolver: the slug from the name");
+  same([parseAutomation("[TRAVEL SPEED half]", {}).errors.length, parseAutomation("[INIT OPTION Endure]", {}).errors.length], [0, 0], "a bare parse reads both");
+});
+
+check("activity words: every slip is told what to write, and what it is told reads", () => {
+  same(roadError("[TRAVEL]"), "TRAVEL is written `[TRAVEL SPEED <full | double | half>]`, as in `[TRAVEL SPEED half]`", "an empty block is told the shape");
+  same(roadError("[TRAVEL SPEED]"), roadError("[TRAVEL]"), "and so is SPEED with nothing after it");
+  same(roadError("[TRAVEL half]"), "TRAVEL has SPEED after it: write `[TRAVEL SPEED half]`", "the word with SPEED left out");
+  same(roadError("[TRAVEL SPEED fast]"), "\"fast\" is not a Travel Speed: write full, double or half, as in `[TRAVEL SPEED half]`", "a word that is no Travel Speed");
+  must(/A Travel Speed is a word, not a number$/.test(roadError("[TRAVEL SPEED x2]")) && /A Travel Speed is a word, not a number$/.test(roadError("[TRAVEL SPEED 1/2]")), "a multiplier is told a word");
+  must(/^TRAVEL SPEED takes one word, full, double or half/.test(roadError("[TRAVEL SPEED half double]")), "two words");
+  same(roadError("[EFFECT TRAVEL SPEED half]"), "TRAVEL is a block of its own, not an effect: write `[TRAVEL SPEED half]`", "wrapped in EFFECT it is told its own block");
+  must(/^TRAVEL is a feature and is written in brackets/.test(roadError("travel speed half")), "typed as a line it is told the brackets");
+  // The keyword with a stray colon (the review of 0.41.0): the block, in the word typed when it is
+  // a Travel Speed, else in the three the block reads.
+  same(roadError("[TRAVEL: SPEED half]"), "TRAVEL has no colon: write `[TRAVEL SPEED half]`", "a stray colon after TRAVEL");
+  same([roadError("[TRAVEL: SPEED fast]"), roadError("[TRAVEL: half]")].map(m => m === "TRAVEL has no colon: write `[TRAVEL SPEED full]`, `[TRAVEL SPEED double]` or `[TRAVEL SPEED half]`"), [true, true],
+    "and with no Travel Speed after it, the three that read");
+
+  must(/^INIT is written `\[INIT OPTION <Constellation>\]`, as in `\[INIT OPTION Endure\]`/.test(roadError("[INIT]")) && (roadError("[INIT OPTION]") === roadError("[INIT]")), "an empty block, and OPTION with nothing after it");
+  must(/^INIT has OPTION after it: write `\[INIT OPTION Endure\]`\. .* an Activity never fixes one$/.test(roadError("[INIT Endure]")), "the Constellation with OPTION left out");
+  must(/^INIT has OPTION after it: write `\[INIT OPTION relevant\]`/.test(roadError("[INIT relevant]")), "and `relevant`");
+  for (const cell of ["[INIT OPTION Endure or Stealth]", "[INIT OPTION Endure, Stealth]"]) {
+    same(roadError(cell), "INIT OPTION names one Constellation, as in `[INIT OPTION Endure]`: the member's usual Constellation is always the other choice", `${cell}: one Constellation to a block`);
+  }
+  must(/^"Aid" is a Maneuver: INIT OPTION names the Constellation a member may roll for Initiative/.test(roadError("[INIT OPTION Aid]")), "a Maneuver");
+  same(roadError("[INIT OPTION Archery]"), "\"Archery\" is a group and has no rank of its own; offer Ranged instead", "a group is told its parent");
+  must(/^a Lore is each character's own, so no row can name one: write `\[INIT OPTION relevant\]`/.test(roadError("[INIT OPTION Lore]")), "a Lore is told `relevant`");
+  must(/^Origin is a rank a rule may ask about/.test(roadError("[INIT OPTION Origin]")), "Origin is not rolled");
+  must(/^"Juggling" names no Constellation: INIT OPTION names one Constellation by the name the trees print, most often a Skill or a Defense, or `relevant`/.test(roadError("[INIT OPTION Juggling]")), "a name nobody knows, and no closed list of sorts");
+
+  // INIT is a block and a tag, and each written as the other is told the right one.
+  same(roadError("[INIT 1 situation]"), "\"INIT\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write `[EFFECT INIT: 1 situation]`", "a bonus written as the block");
+  must(/^"INIT:" begins an effect line, and an effect goes in an EFFECT block: write `\[EFFECT INIT: 1 situation\]`; what an Activity offers for Initiative has no colon, as in `\[INIT OPTION Endure\]`$/.test(roadError("[INIT: 1 situation]")), "the tag without its EFFECT is told both forms");
+  same(roadError("[INIT: OPTION Endure]"), "what an Activity offers for Initiative has no colon: write `[INIT OPTION Endure]`", "the offer with a stray colon is told its block at once");
+  same(roadError("[INIT :OPTION Endure]"), roadError("[INIT: OPTION Endure]"), "and so is the colon one space on (it was sent to the EFFECT form and back)");
+  const shape = "write `[INIT OPTION <Constellation>]`, as in `[INIT OPTION Endure]`";
+  same([roadError("[INIT: OPTION]"), roadError("[INIT :OPTION]")], Array(2).fill(`what an Activity offers for Initiative has no colon: ${shape}`), "OPTION alone is told the shape, never a block that does not read");
+  must(roadError("[EFFECT INIT: OPTION]").startsWith(`what an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: ${shape}. `), "and so is the bonus tag with OPTION alone");
+  same(roadError("[EFFECT INIT 1 situation]"), "INIT is an effect tag and takes a colon: write `[EFFECT INIT: 1 situation]`", "wrapped in EFFECT with its colon lost");
+  same(roadError("init 1 situation"), "INIT is an effect tag and takes a colon: write `[EFFECT INIT: 1 situation]`", "the tag typed as a line");
+  must(/^what an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: write `\[INIT OPTION endure\]`\. `INIT:` after EFFECT is a bonus to Initiative/.test(roadError("[EFFECT INIT: OPTION endure]")), "Mike's own first draft is told the block");
+  same(roadError("[EFFECT INIT OPTION Endure]"), "INIT is a block of its own, not an effect: write `[INIT OPTION Endure]`", "the offer wrapped in EFFECT");
+  must(/^INIT is a feature and is written in brackets/.test(roadError("init option Endure")), "the offer typed as a line");
+  // The KIND's own name typed as a line (the review of 0.41.0): the block is written with the
+  // kind's keyword, which is not always its name, and a bonus under that name is told the tag.
+  same(roadError("initiative: OPTION Endure"), "INIT is a feature and is written in brackets: `[INIT OPTION Endure]`", "the kind's name is told its keyword");
+  same([roadError("initiative: 1 situation"), roadError("initiative 1 situation")], Array(2).fill("INIT is an effect tag and takes a colon: write `[EFFECT INIT: 1 situation]`"), "a bonus under the kind's name is told the tag");
+  same(bonusError("initiative: 1 situation", { resolve, itemType: "effect" }), "INIT is an effect tag and takes a colon: write `INIT: 1 situation`", "in the custom effects field, in its bare form");
+  same(bonusError("sense: darkvision 60", { resolve, itemType: "talent" }), "SENSES is a feature and is written in brackets: `[SENSES darkvision 60]`", "and every feature kind whose keyword is not its name");
+  // No message sends the author round in a circle: what each says to write, reads.
+  for (const cell of ["[TRAVEL half]", "[TRAVEL: SPEED half]", "[TRAVEL: SPEED fast]", "[EFFECT TRAVEL SPEED half]", "[INIT Endure]", "[INIT 1 situation]", "[INIT: 1 situation]", "[INIT: OPTION Endure]", "[INIT :OPTION Endure]", "[EFFECT INIT 1 situation]", "[EFFECT INIT: OPTION endure]", "[EFFECT INIT OPTION Endure]", "init 1 situation", "initiative: 1 situation", "[EFFECT INIT: 1 situation, FOR: allies]"]) {
+    const offer = roadError(cell).match(/write `([^`]+)`/)?.[1];
+    must(offer && (parseAutomation(offer, onActivityRow).errors.length === 0), `${cell} is told to write ${offer}, which must read`);
+  }
+  same(bonusRule("[EFFECT INIT: 1 situation]", { resolve, itemType: "talent" }).to, { name: "Initiative", slug: "initiative", type: "scope" }, "and a bonus to Initiative reads as it always has");
+
+  // A component after a comma (Mike's first draft of Scout's line).
+  same(roadError("[EFFECT INIT: 1 situation, FOR: allies]"), "\"FOR:\" is a component, and a component follows a semicolon, not a comma: write `[EFFECT INIT: 1 situation; FOR: allies]`", "the block is printed mended, brackets and all");
+  // "write" is said only of a line that reads (the review of 0.41.0). His draft had a second slip,
+  // so it is told the semicolons AND what is left, never a block that is refused next.
+  same(roadError("[EFFECT INIT: 1 situation, FOR: allies, LIMIT: 1 check]"),
+    "\"FOR:\" is a component, and a component follows a semicolon, not a comma. With semicolons the line is `[EFFECT INIT: 1 situation; FOR: allies; LIMIT: 1 check]`, which still does not read: LIMIT is written `LIMIT: round` or `LIMIT: encounter`",
+    "Mike's first draft: the semicolons, and the slip that is left");
+  must(!/write `\[EFFECT INIT/.test(roadError("[EFFECT INIT: 1 situation, FOR: allies, LIMIT: 1 check]")), "and it is not told to write it");
+  const ringFor = parseAutomation("[AURA 15 allies; DEF: 1 situation, FOR: allies]", { resolve, itemType: "talent" });
+  must((ringFor.errors.length === 1) && /With semicolons the line is `\[AURA 15 allies; DEF: 1 situation; FOR: allies\]`, which still does not read: the ring is the FOR/.test(ringFor.errors[0].message), "inside an AURA block the ring's own refusal is the slip that is left");
+  // Only a comma outside parentheses and quotes is mended: a CLAIM's text keeps its own.
+  const claimed = bonusError("[EFFECT CHECK: 1 condition, aid, IF: CLAIM(you spoke first, FOR: them)]", { resolve, itemType: "talent" });
+  same(claimed, "\"IF:\" is a component, and a component follows a semicolon, not a comma: write `[EFFECT CHECK: 1 condition, aid; IF: CLAIM(you spoke first, FOR: them)]`", "a comma inside parentheses is left where it is");
+  same(parseAutomation(claimed.match(/write `([^`]+)`/)[1], { resolve, itemType: "talent" }).errors, [], "and what it is told to write reads");
+  same([mendCommas("INIT: 1 situation, FOR: allies,LIMIT: round"), mendCommas("CHECK: 1 condition, aid"), mendCommas("CHECK: 1 condition; IF: CLAIM(\"a, FOR: b\"), LIMIT: round"), mendCommas("CHECK: 1 condition; IF: CLAIM(it's late, IF: so), UNTIL: x"), mendCommas(""), mendCommas(null)],
+    ["INIT: 1 situation; FOR: allies; LIMIT: round", "CHECK: 1 condition, aid", "CHECK: 1 condition; IF: CLAIM(\"a, FOR: b\"); LIMIT: round", "CHECK: 1 condition; IF: CLAIM(it's late, IF: so); UNTIL: x", "", ""],
+    "the mend itself: a comma before a component, at depth 0 and outside quotes; an apostrophe in a word is no quote");
+  same(bonusError("INIT: 1 situation, FOR: allies", { resolve, itemType: "effect" }), "\"FOR:\" is a component, and a component follows a semicolon, not a comma: write `INIT: 1 situation; FOR: allies`", "in the custom effects field, in its bare form");
+  const ringed = parseAutomation("[AURA 15 allies; DEF: 1 situation, IF: SEEN]", { resolve, itemType: "talent" });
+  must((ringed.errors.length === 1) && /write `\[AURA 15 allies; DEF: 1 situation; IF: SEEN\]`$/.test(ringed.errors[0].message), "and inside an AURA block, whose ring still reads");
+  same(bonusRule("[EFFECT CHECK: 1 condition, aid; IF: RANK(Origin >= trained)]", { resolve, itemType: "talent" }).to.slug, "aid", "a descriptor after a comma is still a descriptor");
+
+  // The carriers: an action's row alone.
+  for (const itemType of ["talent", "effect", "constellation"]) {
+    must(/^TRAVEL SPEED is written on an Exploration Activity's own row/.test(bonusError("[TRAVEL SPEED half]", { resolve: roadResolve, itemType })), `TRAVEL SPEED is refused on a ${itemType}`);
+    must(/^INIT OPTION is written on an Exploration Activity's own row.*A bonus to Initiative is an effect, `\[EFFECT INIT: 1 situation\]`$/.test(bonusError("[INIT OPTION Endure]", { resolve: roadResolve, itemType })), `INIT OPTION is refused on a ${itemType}`);
+  }
+  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines/.test(conditionRowError("[TRAVEL SPEED half]")) && /^a Condition's row takes `\[EFFECT \.\.\.\]` lines/.test(conditionRowError("[INIT OPTION Endure]")), "and on a Condition's row, as every feature block is");
+  same(bonusError("[INIT 1 situation]", { resolve, itemType: "talent" }), roadError("[INIT 1 situation]"), "a bonus written as the block is told the effect form on any carrier, never sent to an Activity's row");
+  must(/^INIT is written `INIT: <value> <type>`.*not "OPTION endure"$/.test(bonusError("INIT: OPTION endure", { resolve, itemType: "effect" })), "the custom effects field reads no block, so it is told the tag's own shape");
+  must(/^INIT is written `INIT: <value> <type>`.*not "OPTION endure"$/.test(conditionRowError("[EFFECT INIT: OPTION endure]", "N")) && /not "fast"$/.test(conditionRowError("[EFFECT INIT: fast]", "N")),
+    "and neither does a Condition's row, so it is never told to write a block (the review of 0.41.0)");
+});
+
+check("activity words: one reading of an Activity, the row's blocks first and the stored fields where there is none (ruling 437)", () => {
+  const none = { travel: false, check: false, initiative: false, gives: false, init: false };
+  const hustle = roadRules("[TRAVEL SPEED double]\n[CHECK Endure]\n[INIT OPTION Endure]");
+  same(activityPlanOf(hustle), { travel: "double", check: "endure", initiative: "endure", gives: [], effect: "", declared: { travel: true, check: true, initiative: true, gives: false, init: false } }, "the blocks alone");
+  same(activityPlanOf([], { travel: "half", check: "stealth", initiative: "stealth", effect: "" }), { travel: "half", check: "stealth", initiative: "stealth", gives: [], effect: "", declared: none },
+    "the stored fields alone: an Activity built before 0.41.0 answers as it did");
+  same(activityPlanOf(undefined, undefined), { travel: "", check: "", initiative: "", gives: [], effect: "", declared: none }, "nothing at all");
+  const mixed = activityPlanOf(roadRules("[INIT OPTION Guile]"), { travel: "half", check: "awareness", initiative: "stealth", effect: "scout" });
+  same([mixed.travel, mixed.check, mixed.initiative, mixed.effect, mixed.declared], ["half", "awareness", "guile", "scout", { ...none, initiative: true }], "field by field: the block where there is one, the stored field where there is none");
+  const investigate = activityPlanOf(roadRules("[TRAVEL SPEED half]\n[CHECK relevant]\n[INIT OPTION relevant]"));
+  same([investigate.check, investigate.initiative, ACTIVITY_CHOICE], ["choice", "choice", "choice"], "`relevant` is the stored word for the member's own pick");
+  same([activityPlanOf([], {}, { enabled: true, constellation: "medicine" }).check, activityPlanOf([], { check: "awareness" }, { enabled: true, constellation: "medicine" }).check, activityPlanOf([], {}, { enabled: false, constellation: "medicine" }).check],
+    ["medicine", "awareness", ""], "the Item's own check is the older fallback for what an Activity rolls, read only when enabled");
+  same(activityPlanOf([null, 7, { error: "did not read", line: 1, text: "x" }, ...hustle]).travel, "double", "a line that did not read, and junk, are passed by");
+  same(activityPlanOf([{ kind: "travel", speed: "sprint" }], { travel: "half" }).travel, "half", "a stored rule whose word has left the list falls to the stored field");
+  const scout = activityPlanOf(roadRules("[TRAVEL SPEED half]\n[EFFECT INIT: 1 situation; FOR: allies]"), { effect: "scout" });
+  same([scout.gives, scout.declared.gives, scout.declared.init, scout.effect], [[{ value: 1, type: "situation", who: "allies" }], true, true, "scout"], "the gift, beside what the row does by its name");
+  // The review of 0.41.0: a row that WRITES an INIT line which cannot be read as a gift says so
+  // (`declared.init`), so the caller never falls back to the +1 a Scout with no line gives by name.
+  const broken = activityPlanOf(roadRules("[TRAVEL SPEED half]\n[EFFECT INIT: 2 condition; FOR: allies; LIMIT: round]"), { effect: "scout" });
+  same([broken.gives, broken.declared.gives, broken.declared.init], [[], false, true], "a line with a problem gives nothing, and the row is known to have written one");
+  const half = activityPlanOf(roadRules("[EFFECT INIT: 1 situation; FOR: allies 30]\n[EFFECT INIT: 2 condition; FOR: allies]"), { effect: "scout" });
+  same([half.gives, half.declared.init], [[{ value: 2, type: "condition", who: "allies" }], true], "a good line beside a bad one gives the good one alone");
+  same(activityPlanOf(roadRules("[TRAVEL SPEED half]\n[EFFECT CHECK: 1 situation]"), { effect: "scout" }).declared.init, false, "a bonus to anything but Initiative is no INIT line");
+});
+
+check("activity words: an Activity's INIT line gives its value, its type and its FOR, and no more (rulings 431, 438)", () => {
+  const line = cell => roadRules(cell).find(rule => rule.kind === "bonus") ?? roadRules(cell)[0];
+  must(isInitLine(line("[EFFECT INIT: 1 situation; FOR: allies]")), "a bonus to Initiative is an INIT line");
+  same([isInitLine(line("[EFFECT CHECK: 1 situation]")), isInitLine(line("[EFFECT DEF: 1 situation, guard]")), isInitLine(line("[INIT OPTION Endure]")), isInitLine(null), isInitLine({ error: "x", kind: "bonus", to: { type: "scope", slug: "initiative" } })],
+    [false, false, false, false, false], "a bonus to anything else, the offer, nothing and a line that did not read are not");
+  same(giftOf(line("[EFFECT INIT: 1 situation; FOR: allies]")), { value: 1, type: "situation", who: "allies" }, "Scout's line: the other members");
+  same(giftOf(line("[EFFECT INIT: 2 condition; FOR: self+allies]")), { value: 2, type: "condition", who: "self+allies" }, "everyone, the member included, and the sheet's own number and type");
+  same([giftOf(line("[EFFECT INIT: -1 gear]")), giftOf(line("[EFFECT INIT: 1 situation; FOR: self]"))], [{ value: -1, type: "gear", who: "self" }, { value: 1, type: "situation", who: "self" }], "no FOR is the member alone, and a penalty is a gift too");
+  same([...GIFT_WHO], ["self", "allies", "self+allies"], "who a line may name");
+  const problem = cell => giftProblem(line(cell));
+  same(problem("[EFFECT INIT: 1 situation; FOR: allies]"), null, "a line an Activity can carry has no problem");
+  must(/^`FOR: enemies` is not read on an Activity's row/.test(problem("[EFFECT INIT: 1 situation; FOR: enemies]")) && /^`FOR: all` is not read/.test(problem("[EFFECT INIT: 1 situation; FOR: all]")), "the line goes to party members");
+  must(/^a distance after FOR is not read on an Activity's row/.test(problem("[EFFECT INIT: 1 situation; FOR: allies 30]")), "a distance");
+  // An AURA block's ring is a FOR nobody typed (the review of 0.41.0): told about the block.
+  must(/^an AURA block is not read on an Activity's row: an Activity has no ring/.test(problem("[AURA 15 allies; INIT: 1 situation]")) && /^an AURA block is not read/.test(problem("[AURA 15 enemies; INIT: 1 situation]")),
+    "an aura is told about the block, whoever its ring is about");
+  const parts = [
+    ["[EFFECT INIT: 1 situation; IFT: TRAIT(Fear)]", /^IFT: TRAIT\(\.\.\.\) is not read/],
+    ["[EFFECT INIT: 1 situation; FOR: allies; LIMIT: round]", /^LIMIT: is not read on an Activity's row/],
+    ["[EFFECT INIT: 1 situation; IF: RANK(Origin >= trained)]", /^IF: RANK\(\.\.\.\) is not read/],
+    ["[EFFECT INIT: 1 situation; IF: CLAIM(you led the way)]", /^IF: CLAIM\(\.\.\.\) is not read/],
+    ["[EFFECT INIT: 1 situation; FOR: allies; IF: SEEN]", /^IF: SEEN is not read/],
+    ["[EFFECT INIT: 1 situation; IF: ALLIES(>=1, 10)]", /^a count of who is near \(IF: ALLIES\(\.\.\.\)\) is not read/],
+    ["[EFFECT INIT: 1 situation; IF: EFFECT(Blessed)]", /^EFFECT\(\.\.\.\) is not read/]
+  ];
+  for (const [cell, pattern] of parts) {
+    must(pattern.test(problem(cell)) && /an Activity's INIT line says its value, its type and its FOR/.test(problem(cell)), `${cell}: ${problem(cell)}`);
+    same(giftOf(line(cell)), null, `${cell} gives nothing`);
+  }
+});
+
+check("activity words: the higher total is taken, and on a tie the Activity's (rulings 430, 435)", () => {
+  const usual = { slug: "awareness", total: 5, offered: false };
+  const offer = { slug: "endure", total: 7, offered: true };
+  same([bestOption([usual, offer]).slug, bestOption([{ ...usual, total: 9 }, offer]).slug], ["endure", "awareness"], "the higher total, whichever it is");
+  same([bestOption([{ ...usual, total: 7 }, offer]).slug, bestOption([offer, { ...usual, total: 7 }]).slug], ["endure", "endure"], "a tie is the Activity's, in either order");
+  same([bestOption([{ slug: "a", total: -2 }, { slug: "b", total: -3, offered: true }]).slug, bestOption([{ slug: "a", total: 4 }, { slug: "b", total: 4 }]).slug], ["a", "a"], "below zero the higher still wins, and a tie between two that are not offered is the earlier");
+  same([bestOption([usual]).slug, bestOption([]), bestOption(null), bestOption([null, offer]).slug], ["awareness", null, null, "endure"], "one option, none, and junk");
+  same(orderedOptions([usual, offer]).map(o => o.slug), ["endure", "awareness"], "the window lists the higher first");
+  same(orderedOptions([{ ...usual, total: 9 }, offer]).map(o => o.slug), ["awareness", "endure"], "whichever it is");
+  same(orderedOptions([{ ...usual, total: 7 }, offer]).map(o => o.slug), ["endure", "awareness"], "and on a tie the Activity's first, as the die takes it");
+  const list = [usual, offer];
+  orderedOptions(list);
+  same(list.map(o => o.slug), ["awareness", "endure"], "the list handed in is not reordered");
+  same(orderedOptions([usual, offer])[0].slug, bestOption([usual, offer]).slug, "the first listed is the one the die takes");
+});
+
+check("activity words: a copy of an Activity on a sheet adds nothing to its owner's Initiative (ruling 438)", () => {
+  const gift = roadRules("[EFFECT INIT: 1 situation]\n[EFFECT CHECK: 1 situation, stealth]");
+  const scout = { type: "action", name: "Scout", system: { isExploration: true, category: "Exploration Mode", rules: gift } };
+  same(collectRules(fakeActor([scout])).all.map(e => e.rule.to.slug), ["stealth"], "the INIT line is not filed on the owner; the row's other line is");
+  same(ruleModifiers(fakeActor([scout]), { kind: "initiative", slug: "awareness" }).applied, [], "so the owner's Initiative reads nothing from the copy");
+  const byCategory = { type: "action", name: "Scout", system: { category: "Exploration Mode", rules: gift } };
+  same(collectRules(fakeActor([byCategory])).all.length, 1, "known by its category where no model has derived the flag");
+  const maneuver = { type: "action", name: "Lead the Way", system: { isExploration: false, category: "Movement Maneuvers", rules: gift } };
+  same(collectRules(fakeActor([maneuver])).all.map(e => e.rule.to.slug), ["initiative", "stealth"], "a Maneuver's INIT line is its owner's bonus, as it always was");
+  same(ruleModifiers(fakeActor([maneuver]), { kind: "initiative", slug: "awareness" }).applied.map(m => [m.label, m.value]), [["Lead the Way", 1]], "and it reaches the owner's Initiative");
+  same(collectRules(fakeActor([{ type: "talent", name: "Vanguard", system: { rules: gift } }])).all.length, 2, "and so is a Talent's");
+});
+
+check("activity words: the build reads an Activity from its blocks, then its columns, and says which rows may carry them", () => {
+  const named = slug => (slug ? slug[0].toUpperCase() + slug.slice(1) : "");
+  const row = (cell, extra = {}) => readActionRow({ source: "Sheet / Row", mode: "exploration", rules: cell ? roadRules(cell) : [], nameOf: named, ...extra });
+  const none = { travel: false, check: false, initiative: false, gives: false, init: false };
+  // The eight cells of 0.41.0 against what the last build's three columns said.
+  const EIGHT = [
+    ["Travel", "[TRAVEL SPEED full]", { travel: "full", check: "", initiative: "" }],
+    ["Hustle", "[TRAVEL SPEED double]\n[CHECK Endure]\n[INIT OPTION Endure]", { travel: "double", check: "endure", initiative: "endure" }],
+    // The column said Awareness for Initiative, which is the usual Constellation: no offer says the same.
+    ["Search", "[TRAVEL SPEED half]\n[CHECK Awareness]", { travel: "half", check: "awareness", initiative: "" }],
+    ["Avoid Notice", "[TRAVEL SPEED half]\n[CHECK Stealth]\n[INIT OPTION Stealth]", { travel: "half", check: "stealth", initiative: "stealth" }],
+    ["Scout", "[TRAVEL SPEED half]\n[EFFECT INIT: 1 situation; FOR: allies]", { travel: "half", check: "", initiative: "" }],
+    ["Defend", "[TRAVEL SPEED half]", { travel: "half", check: "", initiative: "" }],
+    ["Look Harmless", "[TRAVEL SPEED half]\n[INIT OPTION Guile]", { travel: "half", check: "", initiative: "guile" }],
+    ["Investigate", "[TRAVEL SPEED half]\n[CHECK relevant]\n[INIT OPTION relevant]", { travel: "half", check: "choice", initiative: "choice" }]
+  ];
+  for (const [name, cell, want] of EIGHT) {
+    const effect = ["scout", "defend"].includes(slugify(name)) ? slugify(name) : "";
+    const read = row(cell, { effect });
+    same([read.errors, read.warnings, read.exploration], [[], [], { ...want, effect }], `${name}'s cell`);
+  }
+  // The Item's own check, for a copy used from a sheet.
+  same([row("[CHECK Endure]").check, row("[CHECK relevant]").check, row("[TRAVEL SPEED half]").check],
+    [{ enabled: true, constellation: "endure", defense: "" }, { enabled: true, constellation: "", defense: "" }, null], "a named Constellation, the picker, and nothing");
+  // The columns alone, as through 0.40.1.
+  const columns = row("", { columns: { travel: "half", check: "stealth", initiative: "stealth" } });
+  same([columns.errors, columns.warnings, columns.exploration, columns.check, columns.declared],
+    [[], [], { travel: "half", check: "stealth", initiative: "stealth", effect: "" }, { enabled: true, constellation: "stealth", defense: "" }, none], "a row with the three columns and no block is read from them");
+  same(row("", { guess: { check: "medicine" } }).exploration.check, "medicine", "with no Check column, the Constellation the row rolls (Treat Wounds)");
+  same([row("", { guess: { relevant: true } }).check, row("[TRAVEL SPEED half]", { guess: { relevant: true } }).check, row("[CHECK Endure]", { guess: { relevant: true } }).check],
+    [{ enabled: true, constellation: "", defense: "" }, { enabled: true, constellation: "", defense: "" }, { enabled: true, constellation: "endure", defense: "" }], "an Effect that asks for a Relevant Check opens the picker, unless a block names the check");
+  same(row("").exploration, { travel: "", check: "", initiative: "", effect: "" }, "a row that says nothing");
+  // A block and a column: agreeing, nothing is said; differing, the block is read and both are named.
+  same(row("[TRAVEL SPEED half]\n[CHECK Stealth]\n[INIT OPTION Stealth]", { columns: { travel: "half", check: "stealth", initiative: "stealth" } }).warnings, [], "both, agreeing");
+  const differing = row("[TRAVEL SPEED half]\n[CHECK Endure]\n[INIT OPTION Endure]", { columns: { travel: "double", check: "stealth", initiative: "stealth" } });
+  same(differing.warnings, [
+    "Sheet / Row: the TRAVEL SPEED block says \"half\" and the row's Movement Speed column says \"Double\"; the block is the one read, so mend whichever is wrong",
+    "Sheet / Row: the Activity's CHECK block says \"Endure\" and the row's Check column says \"Stealth\"; the block is the one read, so mend whichever is wrong",
+    "Sheet / Row: the INIT OPTION block says \"Endure\" and the row's Initiative column says \"Stealth\"; the block is the one read, so mend whichever is wrong"
+  ], "both, differing: one warning for each");
+  same([differing.errors, differing.exploration], [[], { travel: "half", check: "endure", initiative: "endure", effect: "" }], "and the block wins");
+  same(row("[CHECK Endure]", { guess: { check: "medicine" } }).warnings, ["Sheet / Row: the Activity's CHECK block says \"Endure\" and the row's Constellation column and Effect read as \"Medicine\"; the block is the one read, so mend whichever is wrong"], "a block against what the row's prose rolls");
+  same(row("[INIT OPTION relevant]", { columns: { initiative: "stealth" } }).warnings, ["Sheet / Row: the INIT OPTION block says \"relevant\" and the row's Initiative column says \"Stealth\"; the block is the one read, so mend whichever is wrong"], "the member's pick is printed `relevant`");
+  // What stops the build on an Activity's row.
+  same(row("[TRAVEL SPEED half]\n[TRAVEL SPEED full]").errors, ["Sheet / Row: the row has 2 TRAVEL SPEED blocks; an Activity has one Travel Speed, so keep one"], "two Travel Speeds");
+  same(row("[INIT OPTION Endure]\n[INIT OPTION Stealth]").errors, ["Sheet / Row: the row has 2 INIT OPTION blocks; an Activity offers one Constellation for Initiative, and the member's usual one is always the other choice, so keep one"], "two offers");
+  same(row("[CHECK Endure]\n[CHECK Stealth]").errors, ["Sheet / Row: the row has 2 CHECK blocks; an Activity rolls one check, so keep one"], "two checks");
+  for (const cell of ["[CHECK Endure vs 15]", "[CHECK Stealth vs Awareness]"]) {
+    same(row(cell).errors, ["Sheet / Row: an Activity's CHECK block names what is rolled and nothing after it, as in `[CHECK Endure]`: the GM applies the roll, so take the `vs` and what follows it out"], `${cell}: no \`vs\` on an Activity (ruling 436)`);
+  }
+  same(row("[CHECK Endure or Athletics]").errors, ["Sheet / Row: an Activity's CHECK block names one Constellation, as in `[CHECK Endure]`, or `[CHECK relevant]` for the member's own pick; a choice written with `or` is not read on an Activity's row"], "no choice of two");
+  const limited = row("[EFFECT INIT: 1 situation; FOR: allies; LIMIT: round]");
+  must((limited.errors.length === 1) && /^Sheet \/ Row: an Activity's INIT line is read once, when the encounter begins: LIMIT: is not read on an Activity's row.* \("\[EFFECT INIT: 1 situation; FOR: allies; LIMIT: round\]"\)$/.test(limited.errors[0]), `an INIT line with a part an Activity cannot read: ${limited.errors[0]}`);
+  must(/`FOR: enemies` is not read/.test(row("[EFFECT INIT: 1 situation; FOR: enemies]").errors[0]), "and one that names the foes");
+  // A line only an owner's rolls read, on a row nobody owns.
+  const stray = row("[TRAVEL SPEED half]\n[EFFECT CHECK: 1 situation, stealth]");
+  must((stray.errors.length === 0) && (stray.warnings.length === 1)
+    && /^Sheet \/ Row: this line is read on a character who owns the row, and no Talent grants this Activity, so nothing reads it \("\[EFFECT CHECK: 1 situation, stealth\]"\)\. The effect line an Activity's own row carries is `\[EFFECT INIT: \.\.\.\]`, which Begin the encounter reads$/.test(stray.warnings[0]),
+  `a bonus on an Activity nobody owns: ${stray.warnings[0]}`);
+  same(row("[TRAVEL SPEED half]\n[EFFECT CHECK: 1 situation, stealth]", { basic: false }).warnings, [], "the same line on an Activity a Talent grants has an owner to read it");
+  same(row("[EFFECT INIT: 1 situation; FOR: allies]").warnings, [], "the INIT line is the Activity's own");
+  same(row("[VISIBLE not prone]\n[EFFECT APPLY: prone]").warnings, [], "and what the row's own use reads is nothing to warn of");
+  // The other rows: the two blocks are an Activity's alone.
+  const maneuver = cell => readActionRow({ source: "Sheet / Trip", mode: null, rules: roadRules(cell) });
+  same(maneuver("[TRAVEL SPEED half]").errors, ["Sheet / Trip: a TRAVEL SPEED block is written on a Maneuver's row. Only an Exploration Activity has a Travel Speed (a row whose Type cell says Activity); take the block out"], "a Travel Speed on a Maneuver's row");
+  same(maneuver("[INIT OPTION Endure]").errors, ["Sheet / Trip: an INIT OPTION block is written on a Maneuver's row. Only an Exploration Activity offers a Constellation for Initiative (a row whose Type cell says Activity); take the block out"], "an offer on a Maneuver's row");
+  same(maneuver("[CHECK Athletics vs Guard]\n[EFFECT INIT: 1 situation]"), { errors: [], warnings: [], exploration: null, check: null, declared: null }, "a Maneuver's own check and its INIT bonus are not this reader's to judge");
+  const endeavor = cell => readActionRow({ source: "Sheet / Train", mode: "downtime", rules: roadRules(cell) });
+  same(endeavor("[CHECK Athletics]").errors, ["Sheet / Train: a CHECK block is written on an Endeavor's row. An Endeavor rolls no check through the system; take the block out"], "an Endeavor rolls nothing through the system");
+  same(endeavor("[TRAVEL SPEED half]\n[INIT OPTION Endure]").errors.map(e => e.replace(/\. Only.*$/, "")), ["Sheet / Train: a TRAVEL SPEED block is written on an Endeavor's row", "Sheet / Train: an INIT OPTION block is written on an Endeavor's row"], "and carries neither block");
+  same(readActionRow(), { errors: [], warnings: [], exploration: null, check: null, declared: null }, "nothing handed in is a Maneuver's row with nothing on it");
+  // The Speed word the web app and the compendium document print.
+  same([travelWordOf(roadRules("[TRAVEL SPEED half]")), travelWordOf(roadRules("[TRAVEL SPEED double]\n[CHECK Endure]")), travelWordOf(roadRules("[CHECK Endure]")), travelWordOf(null), travelWordOf([{ kind: "travel", speed: "sprint" }])],
+    ["Half", "Double", "", "", ""], "the block's word, as the column wrote it; nothing where there is no block");
+});
+
+check("activity words: the strings the choice and the gift print exist, and the two Scout strings are gone", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const lang = JSON.parse(readFileSync(fileURLToPath(new URL("lang/en.json", root)), "utf8"));
+  for (const key of ["Travel.activityBonus", "Travel.encounterActivityBonus", "Travel.initiativeOr", "Travel.gridInitiativeChoiceTip", "Travel.gridInitiativeTip",
+    "Initiative.pickTitle", "Initiative.pickText", "Initiative.pickNote", "Initiative.pickButton", "Rules.activityOnly", "Rules.activityGift", "Rules.activityGiftProblem"]) {
+    must((typeof lang[`STARWROUGHT.${key}`] === "string") && lang[`STARWROUGHT.${key}`].length, `STARWROUGHT.${key} is a string`);
+  }
+  const gone = ["STARWROUGHT.Travel.scoutBonus", "STARWROUGHT.Travel.encounterScoutBonus"];
+  for (const key of gone) must(!(key in lang), `${key} is gone from the language file`);
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const files = [...walk(new URL("module/", root)), ...walk(new URL("templates/", root))].filter(url => /\.(mjs|hbs)$/.test(url.pathname));
+  must(files.length > 100, `the module and the templates were read (${files.length} files)`);
+  const asked = files.filter(url => gone.some(key => readFileSync(fileURLToPath(url), "utf8").includes(key))).map(url => url.pathname.split("/").at(-1));
+  same(asked, [], "and no module or template still asks for them");
+});
+
+check("activity words: the words' file, the two kinds' and the build's reader may each be the first module imported", () => {
+  const first = url => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url.href)}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  const module = path => new URL(`../foundry/starwrought/module/${path}`, import.meta.url);
+  for (const url of [module("rules/activity.mjs"), module("rules/kinds/travel.mjs"), module("rules/kinds/initiative.mjs"), new URL("./lib/activity_build.mjs", import.meta.url)]) {
+    const run = first(url);
+    must(run.status === 0, `${url.pathname.split("/").at(-1)} imported first: ${String(run.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + run.status}`);
+  }
+  same([first(module("rules/kinds/travel.mjs")).stdout.trim(), first(module("rules/kinds/initiative.mjs")).stdout.trim()], ["default", "default"], "each kind's file exports the kind alone");
+  const imports = path => [...readFileSync(fileURLToPath(module(path)), "utf8").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]);
+  same(imports("rules/activity.mjs"), ["./syntax.mjs", "../config.mjs", "./check.mjs"], "the words' file imports the syntax, the config and the check's words, none of which reaches the registry");
+  same([imports("rules/kinds/travel.mjs"), imports("rules/kinds/initiative.mjs")], [["../syntax.mjs", "../activity.mjs"], ["../syntax.mjs", "../activity.mjs", "../check.mjs"]], "and the kinds' files import those alone");
 });
 
 /* -------------------------------------------- */

@@ -92,6 +92,12 @@ const CONDITION_DROP_TAGS = Object.freeze(["check", "skill", "atk", "def", "init
 export const COMPONENTS = Object.freeze(["IF", "IFT", "FOR", "LIMIT", "UNTIL", "VALUE"]);
 
 /**
+ * The carriers that read no feature block: the custom effects field and a Condition's row. A slip
+ * written there is never told to write a block (the review of 0.41.0).
+ */
+const NO_BLOCK_CARRIERS = Object.freeze(["effect", CONDITION_ROW]);
+
+/**
  * What a COMPONENT is told when it is written as a line of its own, in a block or inside EFFECT
  * (`[UNTIL each round -1]`, `[EFFECT UNTIL: each round -1]`; the review of 0.39.0, where the
  * answers were the list of feature keywords and the list of tags). `UNTIL` is the one a
@@ -133,9 +139,15 @@ export function effectTagOf(line) {
  * @param {string} text        The trimmed line.
  * @param {object} [options]
  * @param {object} [options.context]  The grammar's context (`resolve` is read from it).
+ * @param {string} [options.written]  The words as they were typed (the whole block), for a message
+ *                                    that prints the line mended.
+ * @param {Function} [options.stillWrong]  `(mendedLine) => string|null`: why a line this reader
+ *                                    has mended still does not read, or null. The grammar hands its
+ *                                    own (through the kind and an AURA block's ring).
+ * @param {boolean} [options.mended]  The line is one this reader mended: it is not mended twice.
  * @returns {{tag: string, kind: string, value: number|null, type: string|null, descriptors: string[], ops: object, components: string[]}}
  */
-export function readEffectLine(text, { context = {} } = {}) {
+export function readEffectLine(text, { context = {}, written = null, stillWrong = null, mended = false } = {}) {
   const line = String(text ?? "").trim().replace(/\.$/, "");
   const components = splitComponents(line);
   if (!components.length) throw new RuleSyntaxError("an effect line is written `TAG: value type, descriptors; IF: ...`");
@@ -174,12 +186,21 @@ export function readEffectLine(text, { context = {} } = {}) {
       if (words.length > 2) throw new RuleSyntaxError(`"${first}": the value and its type, then a comma before any descriptor`);
       type = words[1] ?? null;
       descriptors = parts.map(p => p.trim()).filter(Boolean);
+    } else if ((tag === "init") && words.length && /^option$/i.test(words[0]) && !NO_BLOCK_CARRIERS.includes(context?.itemType)) {
+      // `[EFFECT INIT: OPTION endure]` (0.41.0; Mike's own first draft): what an Activity offers
+      // for Initiative, written as the bonus tag. Told its own block, in the words that were typed;
+      // with nothing after OPTION the shape is printed, never a block that does not read.
+      const block = (words.length > 1) ? `write \`[INIT ${first}]\`` : "write `[INIT OPTION <Constellation>]`, as in `[INIT OPTION Endure]`";
+      throw new RuleSyntaxError(`what an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: ${block}. \`INIT:\` after EFFECT is a bonus to Initiative, as in \`[EFFECT INIT: 1 situation]\``);
     } else if (!words.length || !/^[+-]?\d+$/.test(words[0])) {
       // An example is a line that reads: a GIVE needs its degree (the review of 2026-11-14).
       const example = tag === "give" ? "1 situation, chosen; IF: RESULT(success)" : `1 condition${tag === "check" ? ", aid" : tag === "def" ? ", guard" : ""}`;
       // `[EFFECT CHECK: Athletics vs Evade]` (0.34.0): the check a Maneuver rolls, written as the
       // bonus tag. Told its own block, beside the tag's shape.
-      const block = (tag === "check") ? ". The check a Maneuver rolls is a block of its own, with no EFFECT and no colon: `[CHECK Athletics vs Evade]`" : "";
+      const block = (tag === "check") ? ". The check a Maneuver rolls is a block of its own, with no EFFECT and no colon: `[CHECK Athletics vs Evade]`"
+        // 0.41.0: INIT is both too. Not said in the custom effects field or on a Condition's
+        // row, where no block is read.
+        : ((tag === "init") && !NO_BLOCK_CARRIERS.includes(context?.itemType)) ? ". What an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: `[INIT OPTION Endure]`" : "";
       // The shape of the tag itself: only CHECK, DEF and GIVE take a descriptor.
       const shape = ["check", "def", "give"].includes(tag) ? "<value> <type>, <descriptor>" : "<value> <type>";
       throw new RuleSyntaxError(`${tag.toUpperCase()} is written \`${tag.toUpperCase()}: ${shape}\`, as in \`${tag.toUpperCase()}: ${example}\`: a signed whole number first, not "${first}"${block}`);
@@ -194,9 +215,79 @@ export function readEffectLine(text, { context = {} } = {}) {
     descriptors = splitOperands(rest).map(p => p.trim()).filter(Boolean);
   }
 
+  // A component written after a comma (`INIT: 1 situation, FOR: allies`; 0.41.0, Mike's first
+  // draft of Scout's line): a component follows a semicolon. Told so with the line mended, where
+  // the kind would only have said the tag takes no descriptor.
+  const AFTER_COMMA = new RegExp(`^(${COMPONENTS.join("|")})\\s*:`, "i");
+  const stray = (descriptors ?? []).find(d => AFTER_COMMA.test(d));
+  if (stray) {
+    const said = `"${stray.match(AFTER_COMMA)[1].toUpperCase()}:" is a component, and a component follows a semicolon, not a comma`;
+    // A line this reader has already mended is never mended again.
+    if (mended) throw new RuleSyntaxError(said);
+    // Mended in the words as they were typed, brackets and all, where the caller hands them over
+    // (`written`: the whole block, an AURA block's included), else in the line itself. Only a
+    // comma outside parentheses and quotes is one (a `CLAIM(...)` text keeps its own).
+    const shown = mendCommas(String(written ?? line).trim());
+    // "write" is said only of a line that READS (the review of 0.41.0: Mike's first draft of
+    // Scout's line was told to write a block whose `LIMIT: 1 check` was refused next). The caller
+    // may hand a fuller test (`stillWrong`: the grammar reads the mended line through its kind and
+    // an AURA block's ring); without one the line is read again here, as far as this reader goes.
+    let reason = null;
+    try {
+      const mendedLine = mendCommas(line);
+      if (typeof stillWrong === "function") reason = stillWrong(mendedLine);
+      else readEffectLine(mendedLine, { context, mended: true });
+    } catch (error) {
+      reason = String(error?.message ?? error);
+    }
+    throw new RuleSyntaxError(reason
+      ? `${said}. With semicolons the line is \`${shown}\`, which still does not read: ${reason}`
+      : `${said}: write \`${shown}\``);
+  }
+
   const ops = emptyOps();
   for (const component of components.slice(1)) readComponent(component, ops, context, tag);
   return { tag, kind: EFFECT_TAGS[tag], value, type, ...(scale ? { scale } : {}), descriptors, ops, components };
+}
+
+/**
+ * A line with every comma that stands before a component (`, FOR:`) turned into a semicolon: the
+ * commas outside parentheses and quotes alone, as `splitOperands` counts them, so a comma inside
+ * a `CLAIM(...)` text or a quoted name is left where it is. Never throws.
+ * @param {string} text
+ * @returns {string}
+ */
+export function mendCommas(text) {
+  const source = String(text ?? "");
+  const BEFORE_COMPONENT = new RegExp(`^,\\s*(?=(?:${COMPONENTS.join("|")})\\s*:)`, "i");
+  let out = "";
+  let depth = 0;
+  let quote = null;
+  let before = "";
+  let offset = 0;
+  let skip = 0;
+  for (const ch of source) {
+    const at = offset;
+    offset += ch.length;
+    if (skip > 0) { skip -= ch.length; continue; }
+    const prev = before;
+    before = ch;
+    if (quote) { out += ch; if (ch === quote) quote = null; continue; }
+    if ((ch === '"') || ((ch === "'") && !WORD_CHAR.test(prev))) { quote = ch; out += ch; continue; }
+    if (ch === "(") depth += 1;
+    else if ((ch === ")") && (depth > 0)) depth -= 1;
+    if ((ch === ",") && (depth === 0)) {
+      const match = source.slice(at).match(BEFORE_COMPONENT);
+      if (match) {
+        out += "; ";
+        skip = match[0].length - 1;
+        before = " ";
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
 }
 
 /** Split a line on the semicolons outside parentheses and quotes, trimmed, empties dropped. */

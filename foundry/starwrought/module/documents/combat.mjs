@@ -42,6 +42,9 @@ import {
   announcePassWhilePreparing, persistentDamageOf, endureThresholdOf
 } from "./cards/round.mjs";
 import { registerOpportunityCards } from "./cards/opportunity.mjs";
+// 0.41.0: the Constellation an Exploration Activity offers for Initiative, chosen at the roll.
+import { bestOption } from "../rules/activity.mjs";
+import { pickInitiative } from "../apps/initiative-picker.mjs";
 
 /** The Combat flag holding how many Passes in a row the table has made this round. */
 const FLAG_STREAK = "passStreak";
@@ -124,16 +127,84 @@ export class SwCombatant extends Combatant {
   get initiativeConstellation() {
     const flagged = this.getFlag(SW.SYSTEM_ID, "initiativeConstellation");
     const actor = this.actor;
-    // A slug nobody can name (a Lore deleted since it was chosen, a Constellation renamed) is not
-    // rolled under a made-up name at Might +0: it reads as Awareness, as a blank pick does.
-    const known = slug => !!slug && (!!actor?.system?.constellations?.[slug] || !!SW.constellations[slug]
-      || Object.values(SW.DEFENSES).some(d => d.slug === slug));
+    const known = slug => this.#knows(slug);
     if (flagged === SW.ACTIVITY_CHOICE) {
       const pick = actor?.system.exploration?.constellation;
       return known(pick) ? pick : SW.DEFENSES.awareness.slug;
     }
     if (flagged) return known(flagged) ? flagged : SW.DEFENSES.awareness.slug;
+    // 0.41.0 (ruling 430): nothing is fixed. Where the member's Activity offers a Constellation
+    // the answer is the higher total, the Activity's on a tie, until one is picked or rolled and
+    // written above; so the tracker's own die, which asks nobody, rolls the better of the two.
+    const choices = this.initiativeChoices();
+    if (choices.length > 1) return bestOption(choices).slug;
     return actor?.system.initiative?.slug || SW.DEFENSES.awareness.slug;
+  }
+
+  /**
+   * A slug nobody can name (a Lore deleted since it was chosen, a Constellation renamed) is not
+   * rolled under a made-up name at Might +0: it reads as Awareness, as a blank pick does.
+   */
+  #knows(slug) {
+    const actor = this.actor;
+    return !!slug && (!!actor?.system?.constellations?.[slug] || !!SW.constellations[slug]
+      || Object.values(SW.DEFENSES).some(d => d.slug === slug));
+  }
+
+  /**
+   * The Constellations this combatant may roll Initiative with (0.41.0; rulings 430, 434): the
+   * usual one first (the actor's default, Awareness), then what the member's Exploration Activity
+   * OFFERS, as the Party Sheet's Begin the encounter wrote it on the `initiativeOptions` flag
+   * (`[INIT OPTION Endure]` on Hustle's row). One entry, the usual, when nothing is offered, and
+   * always for an adversary, whose Initiative is a number the GM typed.
+   * @type {Array<{slug: string, offered: boolean}>}
+   */
+  get initiativeOptions() {
+    const actor = this.actor;
+    const awareness = SW.DEFENSES.awareness.slug;
+    const own = actor?.system.initiative?.slug;
+    const options = [{ slug: this.#knows(own) ? own : awareness, offered: false }];
+    if (!actor || (actor.type === "npc")) return options;
+    const raw = this.getFlag(SW.SYSTEM_ID, "initiativeOptions");
+    for (const entry of Array.isArray(raw) ? raw : []) {
+      const slug = String(entry ?? "").trim();
+      if (!this.#knows(slug) || options.some(o => o.slug === slug)) continue;
+      options.push({ slug, offered: true });
+    }
+    return options;
+  }
+
+  /**
+   * The options with what each would roll now: its name, and the total the check engine would
+   * open the Initiative roll with (`previewTotal`, the Combatant's modifiers counted, a result
+   * pending on the character left where it is). What the window of `rollInitiativeWithCheck`
+   * lists, and what `initiativeConstellation` picks the higher of.
+   * @param {Array|null} [modifiers]  The typed modifiers to count; null reads the flag.
+   * @param {object} [options]
+   * @param {boolean} [options.pending]  Count a result pending on the character (an ally's Aid),
+   *   as the roll through the check engine will. The tracker's own die does not (it could carry
+   *   one and never use it up), so the default leaves it, as `_getInitiativeFormula` does.
+   * @returns {Array<{slug: string, name: string, offered: boolean, total: number}>}
+   */
+  initiativeChoices(modifiers = null, { pending = false } = {}) {
+    const actor = this.actor;
+    const options = this.initiativeOptions;
+    if (!actor || (options.length < 2)) return options.map(o => ({ ...o, name: this.#nameOf(o.slug), total: 0 }));
+    const counted = modifiers ?? this.initiativeModifiers;
+    return options.map(o => ({
+      ...o,
+      name: this.#nameOf(o.slug),
+      total: SwCheck.previewTotal(actor, {
+        kind: "initiative", slug: o.slug, modifiers: counted.map(m => ({ ...m })), ...(pending ? {} : { leavePending: true })
+      })
+    }));
+  }
+
+  /** A Constellation's printed name: a Defense's own label, else the character's or the registry's. */
+  #nameOf(slug) {
+    const def = Object.values(SW.DEFENSES).find(d => d.slug === slug);
+    if (def) return game.i18n.localize(def.label);
+    return (this.actor?.system?.constellations?.[slug] ?? SW.getConstellation(slug))?.name ?? slug;
   }
 
   /**
@@ -149,6 +220,28 @@ export class SwCombatant extends Combatant {
     if (!Array.isArray(raw)) return [];
     return raw.filter(m => m && Number.isNumeric(m.value));
   }
+
+  /**
+   * A CLEARED INITIATIVE REOPENS THE CHOICE (the review of 0.41.0). The Constellation written on a
+   * Combatant is what was last rolled. When the roll is cleared (the tracker's Clear Initiative,
+   * `update({ initiative: null })`) and the member's Activity offers a Constellation, that record
+   * goes with it in the same update: left behind, the tracker's die would roll the recorded one
+   * and not the higher, and the road tab would say "rolls Endure" as a fact. A change that names
+   * a Constellation of its own is left as written. `SwCombat#resetAll` does the same for Reset
+   * Initiative, which replaces the Combatants whole and never comes through here.
+   */
+  async _preUpdate(changes, options, user) {
+    const allowed = await super._preUpdate(changes, options, user);
+    if (allowed === false) return false;
+    const key = `flags.${SW.SYSTEM_ID}.initiativeConstellation`;
+    if (Object.hasOwn(changes ?? {}, "initiative") && (changes.initiative === null)
+      && !foundry.utils.hasProperty(changes, key)
+      && this.getFlag(SW.SYSTEM_ID, "initiativeConstellation")
+      && (this.initiativeOptions.length > 1)) {
+      foundry.utils.setProperty(changes, key, "");
+    }
+    return allowed;
+  }
 }
 
 /* -------------------------------------------- */
@@ -157,6 +250,22 @@ export class SwCombatant extends Combatant {
 
 export class SwCombat extends Combat {
   /**
+   * Reset Initiative clears every roll, and with it the Constellation each member last rolled
+   * where their Activity offers one, so the choice is open again (the review of 0.41.0; see
+   * `SwCombatant#_preUpdate`). Core's reset sends the Combatants whole, so the record is cleared
+   * on the source first and travels with that one update.
+   * @inheritdoc
+   */
+  async resetAll(options = {}) {
+    for (const combatant of this.combatants) {
+      if (combatant.getFlag(SW.SYSTEM_ID, "initiativeConstellation") && (combatant.initiativeOptions.length > 1)) {
+        combatant.updateSource({ [`flags.${SW.SYSTEM_ID}.initiativeConstellation`]: "" });
+      }
+    }
+    return super.resetAll(options);
+  }
+
+  /**
    * Roll initiative, letting a player nominate the Constellation that matches what they were
    * actually doing when the world sped up.
    * @param {string[]} ids
@@ -164,12 +273,27 @@ export class SwCombat extends Combat {
    * @param {string} [options.constellation]  Force a Constellation for every combatant rolled.
    */
   async rollInitiative(ids, options = {}) {
+    ids = (typeof ids === "string") ? [ids] : Array.from(ids ?? []);
     if (options.constellation) {
       const updates = ids.map(id => ({
         _id: id,
         [`flags.${SW.SYSTEM_ID}.initiativeConstellation`]: options.constellation
       }));
       await this.updateEmbeddedDocuments("Combatant", updates);
+    } else {
+      // 0.41.0 (ruling 430): the tracker's die, one row's or Roll All's, opens no window, so a
+      // member whose Activity offers a Constellation rolls the higher total. That choice is
+      // written before the die is thrown, so what was rolled is on record, and so two clients
+      // that read the totals a moment apart cannot name different Constellations for one roll.
+      const stamps = [];
+      for (const id of ids) {
+        const combatant = this.combatants.get(id);
+        if (!combatant?.actor || (combatant.actor.type === "npc") || !combatant.isOwner) continue;
+        if (combatant.getFlag(SW.SYSTEM_ID, "initiativeConstellation")) continue;
+        if (combatant.initiativeOptions.length < 2) continue;
+        stamps.push({ _id: id, [`flags.${SW.SYSTEM_ID}.initiativeConstellation`]: combatant.initiativeConstellation });
+      }
+      if (stamps.length) await this.updateEmbeddedDocuments("Combatant", stamps);
     }
     return super.rollInitiative(ids, options);
   }
@@ -190,7 +314,7 @@ export class SwCombat extends Combat {
    * @param {object} [options]
    * @param {Array|null} [options.modifiers]  Typed modifiers for the die; null reads the flag.
    */
-  async rollInitiativeWithCheck(combatantId, slug = null, { modifiers = null } = {}) {
+  async rollInitiativeWithCheck(combatantId, slug = null, { modifiers = null, dialog = true } = {}) {
     const combatant = this.combatants.get(combatantId);
     const actor = combatant?.actor;
     if (!actor) return null;
@@ -201,8 +325,22 @@ export class SwCombat extends Combat {
       return value;
     }
 
-    slug ??= combatant.initiativeConstellation;
     modifiers ??= combatant.initiativeModifiers;
+    // THE CHOICE (0.41.0; ruling 430; Mike: "it gives them an option to roll initiative with
+    // Endure"). A caller that names no Constellation is asked which, whenever the member's
+    // Activity offers one beside their usual: a short window, each with its total, the higher
+    // first; closing it rolls nothing. It is asked on every such roll, a reroll too, since the
+    // flag below only records what was last rolled. With no window (Shift) the higher is taken.
+    if (slug === null) {
+      // The totals as this roll will open on, a result pending on the character counted.
+      const choices = combatant.initiativeChoices(modifiers, { pending: true });
+      if (choices.length > 1) {
+        slug = dialog ? await pickInitiative(actor, choices) : bestOption(choices).slug;
+        if (!slug) return null;
+      } else {
+        slug = combatant.initiativeConstellation;
+      }
+    }
     const meta = actor.system.constellations?.[slug] ?? SW.getConstellation(slug);
     const result = await SwCheck.roll({
       actor,
@@ -210,6 +348,7 @@ export class SwCombat extends Combat {
       slug,
       label: game.i18n.localize("STARWROUGHT.Roll.initiative"),
       subtitle: meta.name,
+      dialog,
       // Copies: the flag's own objects are the Combatant's data, and the check engine's dialog
       // marks what it applies.
       modifiers: modifiers.map(m => ({ ...m }))

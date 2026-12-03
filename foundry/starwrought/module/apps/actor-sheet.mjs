@@ -1319,7 +1319,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noCombatant"));
       return;
     }
-    return combat.rollInitiativeWithCheck(combatant.id);
+    // 0.41.0: where the Activity offers a Constellation the roll asks which (ruling 430);
+    // Shift-click asks nothing and rolls the higher total, with no roll window either.
+    return combat.rollInitiativeWithCheck(combatant.id, null, { dialog: !event.shiftKey });
   }
 
   static async #onToggleFlare(event, target) {

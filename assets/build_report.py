@@ -182,6 +182,55 @@ RULES = [
      "Move the APPLY or REMOVE line to a Maneuver that is used from its own row, or ask for the built-in to apply the Effect itself; the line reads and does nothing where it is."),
     (r"this Maneuver rolls no check, so its APPLY and REMOVE lines that wait on a result", "Fix", "Data",
      "Declare the check on the row with a block, as in [CHECK Athletics vs Evade or Guard] (0.34.0), or remove IF: RESULT from the line so it stands whenever the Maneuver is used."),
+    # 0.41.0: the Activity words (TRAVEL SPEED, INIT OPTION, CHECK on an Activity, an Activity's
+    # INIT line). Above the 0.34.0 rows, whose patterns the CHECK messages here would otherwise meet.
+    (r"a TRAVEL SPEED block is written on (a Maneuver's|an Endeavor's) row", "Error", "Data",
+     "Take the [TRAVEL SPEED ...] block off this row, or set the row's Type cell to Activity if it is an Exploration Activity: only an Activity has a Travel Speed."),
+    (r"an INIT OPTION block is written on (a Maneuver's|an Endeavor's) row", "Error", "Data",
+     "Take the [INIT OPTION ...] block off this row, or set the row's Type cell to Activity if it is an Exploration Activity. A bonus to Initiative on a Maneuver or a Talent is [EFFECT INIT: 1 situation]."),
+    (r"a CHECK block is written on an Endeavor's row", "Error", "Data",
+     "Take the [CHECK ...] block off this Endeavor's row: an Endeavor rolls nothing through the system."),
+    (r"the row has (\d+) TRAVEL SPEED blocks; an Activity has one Travel Speed", "Error", "Data",
+     "Keep one [TRAVEL SPEED ...] block on the row."),
+    (r"the row has (\d+) INIT OPTION blocks; an Activity offers one Constellation", "Error", "Data",
+     "Keep one [INIT OPTION ...] block on the row: an Activity offers one Constellation, and the member's usual one is always the other choice."),
+    (r"the row has (\d+) CHECK blocks; an Activity rolls one check", "Error", "Data",
+     "Keep one [CHECK ...] block on the Activity's row."),
+    (r"an Activity's CHECK block names what is rolled and nothing after it", "Error", "Data",
+     "Write the block with the Constellation alone, as in [CHECK Endure]: on an Activity the GM applies the roll, so nothing follows `vs`."),
+    (r"an Activity's CHECK block names one Constellation", "Error", "Data",
+     "Name one Constellation in the Activity's block, as in [CHECK Endure], or write [CHECK relevant] for the member's own pick."),
+    (r"an Activity's INIT line is read once, when the encounter begins", "Error", "Data",
+     "Write the line with its value, its type and its FOR alone, as in [EFFECT INIT: 1 situation; FOR: allies]: FOR: allies is the other party members, FOR: self+allies everyone, and no FOR the member alone."),
+    (r"this line is read on a character who owns the row, and no Talent grants this Activity", "Fix", "Data",
+     "Nothing reads the line where it is. Take it off the Activity's row, or have a Talent grant the Activity with [MANEUVER <name>] if a character is meant to own it; what an Activity gives at the start of an encounter is written [EFFECT INIT: 1 situation; FOR: allies]."),
+    (r"the TRAVEL SPEED block says \"([^\"]*)\" and the row's Movement Speed column says \"([^\"]*)\"", "Fix", "Data",
+     "The block is the one read ('{1}'). If the column is right ('{2}'), change the block; if the block is right, mend the column or delete it."),
+    (r"the Activity's CHECK block says \"([^\"]*)\" and the row's (?:Check column says|Constellation column and Effect read as) \"([^\"]*)\"", "Fix", "Data",
+     "The block is the one read ('{1}'). If the row's column is right ('{2}'), change the block; if the block is right, mend the column or reword the Effect so they agree."),
+    (r"the INIT OPTION block says \"([^\"]*)\" and the row's Initiative column says \"([^\"]*)\"", "Fix", "Data",
+     "The block is the one read ('{1}'). If the column is right ('{2}'), change the block; if the block is right, mend the column or delete it."),
+    # The same words as failures of a cell ("Automation cell", which the Red cells analysis fills).
+    # The carrier refusal FIRST: the INIT OPTION one ends with a sentence about a bonus to
+    # Initiative, and each row below is keyed on a message's own opening words, never on a sentence
+    # another message carries too (the review of 0.41.0).
+    (r"(TRAVEL SPEED|INIT OPTION) is written on an Exploration Activity's own row", "Fix", "Automation cell",
+     "Move the [{1} ...] block to the Exploration Activity's own row in the actions workbook; it is read nowhere else."),
+    (r"TRAVEL is written `\[TRAVEL SPEED|TRAVEL has SPEED after it|TRAVEL has no colon|TRAVEL SPEED takes one word|is not a Travel Speed|TRAVEL is a block of its own",
+     "Fix", "Automation cell", "Write [TRAVEL SPEED full], [TRAVEL SPEED double] or [TRAVEL SPEED half]: one block, one word, no colon."),
+    (r"INIT is written `\[INIT OPTION|INIT has OPTION after it|INIT OPTION names one Constellation|INIT is a block of its own, not an effect"
+     r"|what an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: write"
+     r"|what an Activity offers for Initiative has no colon: write|a bonus to Initiative is an effect: write"
+     r"|INIT OPTION names the Constellation a member may roll|has no rank of its own; offer "
+     r"|so no row can name one: write `\[INIT OPTION relevant\]`|name the one the member may roll for Initiative"
+     r"|names no Constellation: INIT OPTION names",
+     "Fix", "Automation cell",
+     "What an Activity offers for Initiative is a block of its own, [INIT OPTION Endure] (or [INIT OPTION relevant] for the member's own pick): "
+     "one Constellation with a rank of its own, never a Maneuver, a group, a Lore or the Origin. "
+     "A bonus to Initiative is an effect line, [EFFECT INIT: 1 situation]."),
+    (r"is a component, and a component follows a semicolon", "Fix", "Automation cell",
+     "Put a semicolon, not a comma, before IF, IFT, FOR, LIMIT, UNTIL or VALUE. The message prints the line with its semicolons, "
+     "and says so when something else on the line still does not read."),
     # 0.34.0: a Maneuver's check, declared.
     (r"the CHECK block says \"([^\"]*)\" and the row's Constellation column and Effect read as \"([^\"]*)\"", "Fix", "Data",
      "The block is the one read ('{1}'). If the row's column and Effect are right ('{2}'), change the block; if the block is right, mend the Constellation column or reword the Effect so they agree."),
@@ -191,8 +240,6 @@ RULES = [
      "A row with a {1} line is used through that line and rolls nothing. Take the [CHECK ...] block off, or move the check to a Maneuver of its own."),
     (r"the row has (\d+) CHECK blocks; a Maneuver rolls one check", "Error", "Data",
      "Keep one [CHECK ...] block on the row. A choice is written inside it with 'or', as in [CHECK Athletics or Acrobatics vs Evade or Guard]."),
-    (r"a CHECK block is written on a Maneuver's row\. An (Activity|Endeavor)", "Error", "Data",
-     "Take the [CHECK ...] block off this {1}'s row. An Activity's check is its Check column where the sheet has one, else its Constellation column; an Endeavor rolls nothing through the system."),
     (r"checks: \d+ rows? declare the check with a CHECK block; (\d+) still read from the Effect's prose", "Note", "Data",
      "{1} rows still have their check guessed from prose. AUTOMATION_GRAMMAR.md section 5, 'Declaring a check', prints the block for each; paste them when you reach those rows."),
     # 0.40.0: RESOLVE, the row the system's own code runs. The first three are failures of a cell
@@ -520,7 +567,9 @@ def findings_from_step(step):
                       # 0.34.0: build_foundry's two CHECK failures and its checks summary carry no prefix.
                       or "CHECK block" in s or s.startswith("checks: ")
                       # 0.40.0: its two RESOLVE failures and its two summary lines carry none either.
-                      or "RESOLVE block" in s or s.startswith("resolve: "))
+                      or "RESOLVE block" in s or s.startswith("resolve: ")
+                      # 0.41.0: the Activity words' failures carry none (the CHECK ones are caught above).
+                      or "TRAVEL SPEED block" in s or "INIT OPTION block" in s or "Activity's INIT line" in s)
         if not is_finding:
             continue
         if s.startswith("granted by a Talent"):

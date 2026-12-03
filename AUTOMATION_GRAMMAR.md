@@ -55,11 +55,15 @@ Every block the cell reads, one example each. Case never matters.
 | `[CHECK Athletics vs Guard]` | on a Maneuver's own row: the check the Maneuver rolls, and the Defense it is read against (0.34.0) | 2 |
 | `[CHECK Athletics or Acrobatics vs Evade or Guard]` | ... `or` is a choice, made by whoever it affects: left of `vs` the one using the Maneuver, right of it the target | 2 |
 | `[CHECK relevant]`, `[CHECK Crafting vs 15]` | ... any Constellation, picked when it is rolled; a Threshold the row names | 2 |
+| `[TRAVEL SPEED half]` | on an **Exploration Activity's own row**: the Travel Speed while on the Activity, `full`, `double` or `half` (0.41.0) | 2, 4 |
+| `[INIT OPTION Endure]` | on an Exploration Activity's own row: a member on it may roll that Constellation for Initiative, in place of their usual one. `[INIT OPTION relevant]` offers the one they picked for the Activity (0.41.0) | 2, 4 |
+| `[CHECK Endure]`, `[CHECK relevant]` | on an Exploration Activity's own row: the check it rolls on the road, one Constellation or the member's own pick, with no `vs` (0.41.0) | 2, 4 |
 | `[EFFECT CHECK: 1 condition, aid]` | a bonus to checks of a Constellation or Maneuver (none named: every roll and Threshold, 0.36.0) | 3 |
 | `[EFFECT SKILL: 1 situation]` | a bonus to checks that are no attack and no Defense, and to an Initiative rolled with a Skill (0.36.0) | 3 |
 | `[EFFECT ATK: 1 condition]` | a bonus to every Strike and Cast | 3 |
 | `[EFFECT DEF: 1 situation, guard]` | a bonus to a Defense (none named: all four) | 3 |
 | `[EFFECT INIT: 1 situation]` | a bonus to Initiative | 3 |
+| `[EFFECT INIT: 1 situation; FOR: allies]` | on an Exploration Activity's own row: the Activity's gift. When the encounter begins every other party member there gets it on their Initiative (Scout; 0.41.0) | 4 |
 | `[EFFECT SPEED: 1 situation]` | feet on a Move | 3 |
 | `[EFFECT IMMUNE: prone]`, `[EFFECT IMMUNE: expose]` | a Condition, or an Expose, does not land | 3 |
 | `[EFFECT IMMUNE: TRAIT(Visual)]` | on a Condition's row: whoever has the Condition is immune to anything with the trait (0.35.0) | 4, 11 |
@@ -178,7 +182,9 @@ Each block is one rule.
 | `[AURA 15 allies]` | the ring on the map: range in feet, whom it is about (`allies`, `enemies`, `all`). Every ring is preview-only until its owner shows it from the Auras window (0.17.0; the old `visible` word is refused) | `aura` |
 | `[AURA 15 allies; DEF: 1 situation; IF: SEEN; IFT: TRAIT(Fear); LIMIT: round]` | the ring **carrying its effect** (0.18.0): after the semicolon, one effect line (section 3) whose `FOR` is the ring, so "15 feet, allies" is said once; a `FOR:` inside the block is refused. Stored as two rules, the ring and the effect. A second effect on the same ring is a second block with the same range and audience, drawn once; two rings on one Talent draw the first | `aura`, and the effect's kind |
 | `[VISIBLE prone or supine]` | on a **Maneuver's own row**: when the Maneuvers tab lists the row (0.28.0; the keyword is `VISIBLE` since 0.40.0). The tab lists the row only while every block on it holds; `or` inside a block gives alternatives, `not` turns a word round, and a second block is a condition that must also hold. Nothing is refused by it. The words are in section 4 | `visible` |
-| `[CHECK Athletics vs Evade or Guard]` | on a **Maneuver's own row**: the check the Maneuver rolls (0.34.0). Left of `vs`, what is rolled: a Constellation, several joined by `or` (the user's own pick), or `relevant`. Right of it, what the roll is read against: a Defense, several joined by `or` (the target's pick), or a number. With no `vs` the Threshold is typed when it is rolled. The forms are in section 4. `CHECK:` with a colon, inside `[EFFECT ...]`, is a different thing: a bonus to checks (section 3) | `check` |
+| `[CHECK Athletics vs Evade or Guard]` | on a **Maneuver's own row**: the check the Maneuver rolls (0.34.0). Left of `vs`, what is rolled: a Constellation, several joined by `or` (the user's own pick), or `relevant`. Right of it, what the roll is read against: a Defense, several joined by `or` (the target's pick), or a number. With no `vs` the Threshold is typed when it is rolled. The forms are in section 4. `CHECK:` with a colon, inside `[EFFECT ...]`, is a different thing: a bonus to checks (section 3). On an **Exploration Activity's own row** the block is the check the Activity rolls on the road: one Constellation or `relevant`, and no `vs` (0.41.0) | `check` |
+| `[TRAVEL SPEED half]` | on an **Exploration Activity's own row**: the Travel Speed while a member is on the Activity, `full`, `double` or `half` (0.41.0). One block to a row. Section 4 | `travel` |
+| `[INIT OPTION Endure]` | on an **Exploration Activity's own row**: the Constellation a member on the Activity MAY roll for Initiative, in place of their usual one; `[INIT OPTION relevant]` offers the one the member picked for the Activity (0.41.0). One block to a row. `INIT:` with a colon, inside `[EFFECT ...]`, is a different thing: a bonus to Initiative (section 3). Section 4 | `initiative` |
 | `[EFFECT ...]` | an effect block: section 3 | the tag's kind |
 
 **The chassis is written on the Root.** The Human's `[TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8]`
@@ -219,7 +225,7 @@ and never a value or a type. No bonus is untyped.
 | `SKILL: 1 situation` | every check that is no attack and no Defense, an Initiative rolled with a Constellation among them (ruling 111). Never a check or an Initiative rolled with a Defense's Constellation, so not the default Initiative (it rolls Awareness) and not an adversary's. The narrow word, and what a bare `CHECK` meant through 0.35.1 (0.36.0, ruling 368) | none: to name a Constellation or a Maneuver write it after `CHECK` | `bonus` |
 | `ATK: 1 condition` | every Strike and Cast | none | `bonus` |
 | `DEF: 1 situation, guard` | a Defense's roll and Threshold; with no descriptor all four | `evade`, `guard`, `endure`, `awareness` | `bonus` |
-| `INIT: 1 situation` | Initiative | none | `bonus` |
+| `INIT: 1 situation` | Initiative. On an **Exploration Activity's own row** the line is the Activity's gift: `INIT: 1 situation; FOR: allies` goes to the other party members when the encounter begins, and is read by nothing else (0.41.0; section 4, `initiative`) | none | `bonus` |
 | `SPEED: 1 situation` | feet on a Move (not a Step, a Rush or a Leap) | none | `bonus` |
 | `IMMUNE: prone` | the Condition does not land; `IMMUNE: expose` a Zone a Stop would Expose stays closed (FG's own `IMMUNE: [condition]`) | a Condition by name, or `expose`; on a Condition's row, `TRAIT(<Trait>)` (0.35.0, section 4) | `prevent` |
 | `MARK: enemies` | using the Talent or Maneuver names one creature, the player's target, until the encounter ends; `enemies` or `all` | who may be named | `mark` |
@@ -1138,8 +1144,10 @@ names two Constellations, and could not say a Threshold.
 [CHECK Crafting vs 15]                      a Threshold of 15, which the roll window may still change
 ```
 
-- **Where.** On a Maneuver's own row, beside its `VISIBLE`, `RESOLVE` and `EFFECT` blocks, and nowhere
-  else: on a Talent or a custom effect it is refused. A Maneuver a Talent grants is a copy of its
+- **Where.** On a Maneuver's own row, beside its `VISIBLE`, `RESOLVE` and `EFFECT` blocks, and
+  since 0.41.0 on an Exploration Activity's own row, in the narrower form `initiative` describes
+  below (one Constellation or `relevant`, no `vs`). Nowhere else: on a Talent or a custom effect
+  it is refused. A Maneuver a Talent grants is a copy of its
   row, so a Talent that needs a roll grants one (`[MANEUVER <Name>]`) and the row carries the check.
 - **Left of `vs`: what is rolled.** `relevant`, or a Constellation by the name the trees print: a
   Skill, a Defense, Melee, Ranged, a Combat Style. Never a Maneuver, never Origin, and never a
@@ -1197,8 +1205,8 @@ in its check panel.
 **The build says so** when a block is on a row the system runs itself (Strike, Gain Control,
 Recenter, Reload, Pass, Raise a Shield: nothing reads it) or beside a line that takes the whole
 use (`MARK`, `PERMIT`, `SUBORDINATE`: the check is never rolled), and it refuses one on an
-Activity (its check is its Check column where the sheet has one, else its Constellation column)
-and on an Endeavor. A row the system only PAYS for another way (Leap, whose cost is the drag's)
+Endeavor, which rolls nothing through the system. (Through 0.40.1 it refused one on an Activity
+too, whose check was a column of the sheet; since 0.41.0 the block is how an Activity says it.) A row the system only PAYS for another way (Leap, whose cost is the drag's)
 is still used from its row, and does roll a declared check.
 
 **Not read, and the table's:** the Threshold of a Constellation that is no Defense (Seek against
@@ -1418,10 +1426,124 @@ way (`cast`, `close` and the six movement words) the row is still used from the 
 card and its check, so Leap rolls its `CHECK`; it pays nothing and its `APPLY` lines put nothing
 on. The `VISIBLE` blocks are read on every row.
 
-**Not read, and no word yet:** an Exploration Activity or an Endeavor the system runs (Travel,
-Search, Scout, Defend, Look Harmless, Investigate, Train), left for now by Mike's word (ruling
-407); Cover the Angle, which has a row in the system's table and no code that offers it (ruling
+**Not read, and no word yet:** what the system does for an Exploration Activity or an Endeavor
+by its NAME (Defend's raised shield, Look Harmless's warnings, the line that announces the Scout's
+Step, Train), left for now by Mike's word (ruling 407). What an Activity says of its Travel
+Speed, its check and its Initiative has words of its own since 0.41.0 (`travel` and `initiative`,
+below), and none of them is a `RESOLVE` word; Cover the Angle, which has a row in the system's table and no code that offers it (ruling
 418); a Cast chooser on the Cast row.
+
+### `travel`
+
+An Exploration Activity's Travel Speed, said on the Activity's own row (0.41.0; ruling 429).
+Through 0.40.1 a Movement Speed column of the sheet said it.
+
+```
+[TRAVEL SPEED full]      Travel
+[TRAVEL SPEED double]    Hustle
+[TRAVEL SPEED half]      Search, Avoid Notice, Scout, Defend, Look Harmless, Investigate
+```
+
+- **Where.** On an Exploration Activity's own row (a row whose Type cell says Activity), and
+  nowhere else. On a Talent, a Constellation, a Condition's row and a custom effect the block is
+  refused. On a Maneuver's or an Endeavor's row the build stops: nothing can tell those rows from
+  an Activity's while the cell is read, so the build is where it is said.
+- **One word:** `full`, `double` or `half`. A number is refused (`x2`, `1/2`).
+- **One block to a row.** Two stop the build.
+- **The block wins over the column** (ruling 437). A sheet that still has a Movement Speed column
+  is read from it where a row has no block; where both speak and differ the build warns, and the
+  block is the one read. A row with neither travels at full Speed.
+
+Stored `{ kind: "travel", speed }`. As read: `travels at half Speed on this Activity`. No hook and
+no hook point: the party's road reads the Activity's plan off the Item.
+
+**In play.** The party's Travel Speed is the slowest member's Speed at the pace of their Activity,
+as it was (the party sheet's On the road tab). The Activities table of the web app and of the
+compendium document prints the block's word in its Speed column.
+
+### `initiative`
+
+The Constellation an Exploration Activity OFFERS for Initiative, said on the Activity's own row
+(0.41.0; rulings 430 and 432 to 435). Mike, of `[EFFECT INIT: OPTION endure]` on Hustle: "I want
+make sure when someone is using that exploration activity, it gives them an option to roll
+initiative with Endure." Through 0.40.1 an Initiative column of the sheet named the Constellation,
+and it was no option: a member who was Hustling always rolled Endure.
+
+```
+[INIT OPTION Endure]      Hustle
+[INIT OPTION Stealth]     Avoid Notice
+[INIT OPTION Guile]       Look Harmless
+[INIT OPTION relevant]    Investigate: the Constellation the member picked for the Activity
+```
+
+- **An offer, never an order** (ruling 434). The member's usual Constellation (Awareness, unless
+  the character's own default is another) is always the other choice. So a block names ONE
+  Constellation by the name the trees print, most often a Skill or a Defense (any Constellation
+  with a rank of its own reads), or `relevant`. A Maneuver, a Lore (write `relevant`), Origin and
+  a group (name its parent) are refused, and so are two names joined by `or` or a comma.
+- **Where.** As `TRAVEL SPEED`: an Exploration Activity's own row alone, one block to a row, and
+  the block wins over an Initiative column.
+- **`INIT` and `INIT:` are two things,** as `CHECK` and `CHECK:` are (ruling 433). `[INIT OPTION
+  Endure]` is the offer; `[EFFECT INIT: 1 situation]` is a bonus to Initiative, as it has been
+  since 0.16.0. Each written the other way is told the form that was meant.
+
+Stored `{ kind: "initiative", relevant, constellation, name }`. As read: `offers Endure for
+Initiative (the member's usual Constellation is the other choice)`. No hook and no hook point.
+
+**In play** (ruling 430; Mike: "Ask at the roll").
+
+- **The road tab** prints both on the member's row: "Initiative: Awareness or Endure".
+- **Begin the encounter** writes the offer onto the member's Combatant and fixes nothing. Its card
+  says the same.
+- **Roll Initiative**, from the character sheet or the party's Skills grid, opens a short window
+  first: one button for each Constellation, with the total its roll opens on, the higher first.
+  Then the usual roll window. Closing the first rolls nothing. A Shift-click skips both and rolls
+  the higher.
+- **The tracker's own die and Roll All** open no window, so they take the higher total and record
+  which it was. On a tie the Activity's is taken (ruling 435).
+- **Every Activity's Initiative Constellation is an offer** since this release, the Activities
+  already in the compendium among them (ruling 434): Avoid Notice offers Stealth where it always
+  rolled it.
+- **The offer is made by Begin the encounter.** A Combat started by hand offers nothing.
+- **`relevant` with no pick made** offers nothing, until the member picks a Constellation for the
+  Activity on the road tab.
+
+**The Activity's gift: `[EFFECT INIT: ...]` on its row** (rulings 431, 438 and 439). An INIT line
+on an Exploration Activity's own row is an ordinary bonus line with one reader: Begin the
+encounter, for the party members who are on the scene.
+
+```
+[EFFECT INIT: 1 situation; FOR: allies]        Scout: every other member there gets +1 Situation
+[EFFECT INIT: 1 situation; FOR: self+allies]   everyone there, the member included
+[EFFECT INIT: 1 situation]                     the member alone
+```
+
+- **It reads its value, its type and its `FOR`, and nothing else.** A distance, `FOR: enemies` or
+  `all`, a `LIMIT`, an `IF`, an `IFT` and an `UNTIL` on such a line stop the build, and so does
+  the line written inside an `[AURA ...]` block (an Activity has no ring): it is read once, with
+  no roll, no map and no round to ask a condition of.
+- **One Activity counts once on a roll.** Two lines of one Activity that reach the same member
+  give the stronger, as a Talent's lines do. Two members on Scout still give +1 each.
+- **A copy of the Activity on a character's sheet adds nothing.** The line is never a bonus on
+  its owner's own rolls.
+- **A Scout row with no line still gives its +1 Situation, by its name** (ruling 439), so a world
+  on the compendium as it was built before 0.41.0 loses nothing.
+- **Any other line that only an owner's rolls read** (a `CHECK`, a `DEF`, an `IMMUNE`) is read on
+  a character who owns the row. On an Activity no Talent grants nobody does, and the build warns.
+
+**The check an Activity rolls on the road** is the `check` block, in a narrower form on an
+Activity's row (ruling 436): `[CHECK Endure]` names one Constellation, and `[CHECK relevant]` the
+member's own pick. There is no `vs` and no `or`: the GM applies the roll. The road tab's Roll
+button rolls it, and a copy of the Activity used from a sheet rolls the same.
+
+**Not read, and the table's:** Hustle's hours and its Fatigued; Look Harmless's results against
+each enemy's Awareness; a Threshold on an Activity's check, or a choice of two Constellations for
+it; a choice made ahead of time on the road tab; a gift that reaches enemies, reads a distance or
+waits on a rank; and what the system still does for an Activity by its NAME (Defend's raised
+shield, Look Harmless's warnings, the line that announces the Scout's Step), which waits for
+`RESOLVE` words of its own. The GM's "keep the road roll" box at Begin the encounter is left as it
+was (ruling 440): offered when the road roll used a Constellation the member may roll for
+Initiative.
 
 ### `grant`
 Talent Points at creation: `[POINT ...]` by scope, `[<Constellation> trained]` directed at one Root.
@@ -1850,6 +1972,29 @@ Anticipate (against Guile), Stabilize (10 + Dying + Wounds) and Hide and Sneak (
 Awareness) are read against something the block cannot say yet, so their blocks name what is
 rolled and the Threshold is typed.
 
+### The Exploration Activities (0.41.0)
+
+The eight rows of the Exploration Activities tab, each with its cell. Paste the cell in place of
+what the row's Automation cell holds.
+
+```
+  Travel           [TRAVEL SPEED full]
+  Hustle           [TRAVEL SPEED double] [CHECK Endure] [INIT OPTION Endure]
+  Search           [TRAVEL SPEED half] [CHECK Awareness]
+  Avoid Notice     [TRAVEL SPEED half] [CHECK Stealth] [INIT OPTION Stealth]
+  Scout            [TRAVEL SPEED half] [EFFECT INIT: 1 situation; FOR: allies]
+  Defend           [TRAVEL SPEED half]
+  Look Harmless    [TRAVEL SPEED half] [INIT OPTION Guile]
+  Investigate      [TRAVEL SPEED half] [CHECK relevant] [INIT OPTION relevant]
+```
+
+The four `CHECK` blocks keep the Roll button those rows have on the road. Look Harmless had one
+too in the last build, since Guile sat in its Check column as well as its Initiative column: the
+cell above takes it away, and `[CHECK Guile]` beside the offer keeps it. Search offers nothing
+for Initiative, because Awareness is the usual Constellation already. Scout's line is Mike's own,
+with semicolons where his first draft had commas and without `LIMIT: 1 check`: Initiative is
+rolled once, so there is nothing to limit. An Endeavor has no words yet, and `N/A` is its mark.
+
 ## 6. Character Effects
 
 The character sheet's **Effects** tab (0.16.0, the Overview's panel through 0.16.0; Mike: FG's
@@ -2073,6 +2218,15 @@ written on the Maneuver's row.
   for one word, the system finds the one that carries the block first (Recenter's cost, Gain
   Control, Reload). A Talent that declares a Reaction is offered in the Combat window under the
   Reaction's own name.
+- **An Activity's words are read on the road and when the encounter begins** (0.41.0; rulings
+  429 to 440; section 4, `travel` and `initiative`). `[TRAVEL SPEED ...]`, `[CHECK ...]` and
+  `[INIT OPTION ...]` on an Exploration Activity's row are one plan on the Item: the row's blocks
+  first, else the fields the build stored from the sheet's old columns, so an Activity built
+  before the words existed answers as it did. The Constellation named for Initiative is an offer:
+  Begin the encounter writes it on the member's Combatant, the roll asks which, and a die thrown
+  with no window takes the higher total, on a tie the Activity's. An Activity's `[EFFECT INIT:
+  ...]` line is given by Begin the encounter to the party members who are there, and is never a
+  bonus on the rolls of a character who owns a copy of the Activity.
 - **Sight is read, hearing is not.** `SEEN` is line of sight between token centres against
   sight-blocking walls plus three statuses; light, sight range and hearing are the table's.
   `[VISIBLE foe in sight]` (0.29.0) is the same reading, asked by the Maneuvers tab of every
@@ -2143,7 +2297,7 @@ written on the Maneuver's row.
 | `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so) |
 | `<TAG>: a comma with nothing after it; name the target after the comma, or take the comma out` | `[EFFECT CHECK: 1 situation, ]`: a target was deleted and its comma left. Refused, since with no target the line would mean every roll (0.36.0) |
 | `EFFECT is written \`[EFFECT <tag>: ...]\`, as in \`[EFFECT IMMUNE: prone; LIMIT: encounter]\`` | an empty `[EFFECT]` |
-| `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, AURA, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
+| `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, AURA, TRAVEL, INIT, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
 | `VISIBLE is a block of its own, not an effect: write \`[VISIBLE prone]\`` | a feature keyword wrapped in `[EFFECT ...]` (0.28.0); every keyword is told the same in its own word |
 | `VISIBLE is written on the Maneuver's own row: it says when the Maneuvers tab lists that Maneuver` | a `[VISIBLE ...]` block on a Talent or a custom effect |
 | `RESOLVE names what the system's own code runs, as in \`[RESOLVE strike]\`: <the words>` | an empty `[RESOLVE]` (0.40.0) |
@@ -2173,10 +2327,31 @@ written on the Maneuver's row.
 | `"CHECK:" begins an effect line, and an effect goes in an EFFECT block: write \`[EFFECT CHECK: ...]\`; the check a Maneuver rolls has no colon, as in \`[CHECK Athletics vs Guard]\`` | `[CHECK: 1 condition, aid]`: a tag that lost its EFFECT (any effect tag is told to wrap itself; a word that is no tag, such as `[TRAIT: Human]`, or is a feature keyword first, such as `[SPEED: 6]`, is told the keywords) |
 | `CHECK is written \`CHECK: <value> <type>, <descriptor>\` ... The check a Maneuver rolls is a block of its own, with no EFFECT and no colon: \`[CHECK Athletics vs Evade]\`` | `[EFFECT CHECK: Athletics vs Evade]`: the block written as the tag |
 | `<row>: the row has 2 CHECK blocks; a Maneuver rolls one check, and a choice is written with \`or\` inside the one block` | two `[CHECK ...]` blocks on one row; the build stops |
-| `<row>: a CHECK block is written on a Maneuver's row. An Activity's check is its Check column where the sheet has one, else its Constellation column ...` / `An Endeavor rolls no check through the system ...` | a `[CHECK ...]` block on an Activity or an Endeavor; the build stops |
+| `<row>: a CHECK block is written on an Endeavor's row. An Endeavor rolls no check through the system; take the block out` | a `[CHECK ...]` block on an Endeavor; the build stops. On an Activity's row the block is read since 0.41.0 |
 | WARNING: `<row>: the CHECK block says "<check>" and the row's Constellation column and Effect read as "<check>"; the block is the one read, so mend whichever is wrong` | a block names a Constellation or a Defense other than the one the row's column and Effect read as |
 | WARNING: `<row>: the system runs this Maneuver itself (its own button or method), so its CHECK block is read by nothing` | a block on Strike, Gain Control, Recenter, Reload, Pass or Raise a Shield |
 | WARNING: `<row>: a PERMIT line takes the whole use of this Maneuver, so the check its CHECK block declares is never rolled` | a block beside a `MARK`, `PERMIT` or `SUBORDINATE` line |
+| `TRAVEL is written \`[TRAVEL SPEED <full \| double \| half>]\`, as in \`[TRAVEL SPEED half]\`` | an empty `[TRAVEL]` or `[TRAVEL SPEED]` (0.41.0) |
+| `TRAVEL has SPEED after it: write \`[TRAVEL SPEED half]\`` | `[TRAVEL half]` |
+| `TRAVEL has no colon: write \`[TRAVEL SPEED half]\`` | `[TRAVEL: SPEED half]`: the keyword with a stray colon. With no Travel Speed after it the three blocks that read are printed |
+| `"<word>" is not a Travel Speed: write full, double or half, as in \`[TRAVEL SPEED half]\`` / `TRAVEL SPEED takes one word, full, double or half ...` | a word that is no Travel Speed (a number is told that a Travel Speed is a word); two words |
+| `TRAVEL SPEED is written on an Exploration Activity's own row: it says how fast a member travels while on that Activity` / `INIT OPTION is written on an Exploration Activity's own row: ...` | either block on a Talent, a Constellation or a custom effect |
+| `INIT is written \`[INIT OPTION <Constellation>]\`, as in \`[INIT OPTION Endure]\`: ...` | an empty `[INIT]` or `[INIT OPTION]` |
+| `INIT has OPTION after it: write \`[INIT OPTION Endure]\`. The member may roll it for Initiative or keep their usual Constellation; an Activity never fixes one` | `[INIT Endure]`, `[INIT relevant]` |
+| `INIT OPTION names one Constellation, as in \`[INIT OPTION Endure]\`: the member's usual Constellation is always the other choice` | `[INIT OPTION Endure or Stealth]`, or a comma |
+| `"<name>" is a Maneuver: INIT OPTION names the Constellation a member may roll for Initiative ...` / `"<name>" is a group and has no rank of its own; offer <parent> instead` / `a Lore is each character's own, so no row can name one: write \`[INIT OPTION relevant]\` ...` / `Origin is a rank a rule may ask about ...` / `"<name>" names no Constellation: INIT OPTION names one Constellation by the name the trees print, most often a Skill or a Defense ...` | what follows OPTION is a Maneuver, a group, a Lore, Origin, or nothing the data knows |
+| `"INIT" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT INIT: 1 situation]\`` | `[INIT 1 situation]`: a bonus to Initiative written as the block, on any carrier |
+| `"INIT:" begins an effect line, and an effect goes in an EFFECT block: write \`[EFFECT INIT: ...]\`; what an Activity offers for Initiative has no colon, as in \`[INIT OPTION Endure]\`` | `[INIT: 1 situation]`: the tag that lost its EFFECT |
+| `what an Activity offers for Initiative has no colon: write \`[INIT OPTION Endure]\`` | `[INIT: OPTION Endure]`, `[INIT :OPTION Endure]`. With nothing after `OPTION` the shape is printed, `[INIT OPTION <Constellation>]`, with the example |
+| `what an Activity offers for Initiative is a block of its own, with no EFFECT and no colon: write \`[INIT OPTION endure]\`. \`INIT:\` after EFFECT is a bonus to Initiative, as in \`[EFFECT INIT: 1 situation]\`` | `[EFFECT INIT: OPTION endure]`: the offer written as the bonus tag (Mike's first draft). With nothing after `OPTION` the shape is printed. In the custom effects field and on a Condition's row, which read no block, the tag's own shape is told |
+| `"FOR:" is a component, and a component follows a semicolon, not a comma: write \`[EFFECT INIT: 1 situation; FOR: allies]\`` | a component (`IF`, `IFT`, `FOR`, `LIMIT`, `UNTIL`, `VALUE`) written after a comma, on any effect line (0.41.0); the block is printed with its semicolons, and only a comma outside parentheses and quotes is changed |
+| `"FOR:" is a component, and a component follows a semicolon, not a comma. With semicolons the line is \`[EFFECT INIT: 1 situation; FOR: allies; LIMIT: 1 check]\`, which still does not read: LIMIT is written \`LIMIT: round\` or \`LIMIT: encounter\`` | the same slip on a line that has another. "write" is said only of a line that reads, so the slip that is left is told with the first |
+| `<row>: a TRAVEL SPEED block is written on a Maneuver's row. Only an Exploration Activity has a Travel Speed ...` / `<row>: an INIT OPTION block is written on an Endeavor's row. Only an Exploration Activity offers a Constellation for Initiative ...` | the build, which stops: either block on a row whose Type cell does not say Activity |
+| `<row>: the row has 2 TRAVEL SPEED blocks; an Activity has one Travel Speed, so keep one` / `... 2 INIT OPTION blocks; an Activity offers one Constellation for Initiative ...` / `... 2 CHECK blocks; an Activity rolls one check, so keep one` | the build, which stops: a block written twice on an Activity's row |
+| `<row>: an Activity's CHECK block names what is rolled and nothing after it, as in \`[CHECK Endure]\`: the GM applies the roll ...` / `<row>: an Activity's CHECK block names one Constellation ...` | the build, which stops: a `vs`, or a choice written with `or`, in an Activity's `[CHECK ...]` block |
+| `<row>: an Activity's INIT line is read once, when the encounter begins: LIMIT: is not read on an Activity's row ... ("<line>")` | the build, which stops: an Activity's `[EFFECT INIT: ...]` line with a distance, `FOR: enemies` or `all`, a `LIMIT`, an `IF`, an `IFT` or an `UNTIL`, or one written inside an `[AURA ...]` block (told `an AURA block is not read on an Activity's row ...`) |
+| WARNING: `<row>: the TRAVEL SPEED block says "half" and the row's Movement Speed column says "Double"; the block is the one read, so mend whichever is wrong` | a block and the sheet's column disagree. The same is said of `the Activity's CHECK block` (against the Check column, or the row's Constellation column and Effect) and of `the INIT OPTION block` (against the Initiative column) |
+| WARNING: `<row>: this line is read on a character who owns the row, and no Talent grants this Activity, so nothing reads it ("<line>"). ...` | a `CHECK`, `SKILL`, `ATK`, `DEF`, `SPEED`, `IMMUNE`, `REROLL`, `IGNORE` or `USE` line on an Activity that no Talent grants |
 | `checks: <n> rows declare the check with a CHECK block; <m> still read from the Effect's prose (<names>)` | not an error: which rows are left to declare |
 | `"<word>" is not something VISIBLE can check: write a Condition (...), supine, bind, spell, shield, shield raised, rigid, free hand, holding, weapon, ...` | a word section 4's table does not list |
 | `"<words>": say how near, as in \`foe adjacent\`, \`foe in reach\`, \`foe in sight\` or \`ally within 30\`` | `foe`, `ally` or `creature` with no distance, or one that is none |
@@ -2242,7 +2417,7 @@ written on the Maneuver's row.
 | `<TAG> does not read EFFECT(...) beside a FOR that reaches others (an aura's ring is one): ...` | `EFFECT(...)` with `FOR: allies ...`, or inside an `[AURA ...]` block (0.31.0) |
 | `IF: EFFECT(<name>) is given twice` | the same name twice after the same prefix; one after `IF:` and one after `IFT:` is fine |
 | `TRAIT is a feature and is written in brackets: \`[TRAIT Human]\`` | a feature keyword typed as a line, without its brackets |
-| `"substitute" is the kind's name, and its tag is USE: write \`[EFFECT USE: Presence, Origin, aid]\`` | a kind's stored name typed as a line (`substitute: Presence, Origin, aid`; 0.21.0): an effect is written with its tag. On a custom effect row the message offers the bare `USE: Presence, Origin, aid` |
+| `"substitute" is the kind's name, and its tag is USE: write \`[EFFECT USE: Presence, Origin, aid]\`` | a kind's stored name typed as a line (`substitute: Presence, Origin, aid`; 0.21.0): an effect is written with its tag. On a custom effect row the message offers the bare `USE: Presence, Origin, aid`. A feature kind's name is told its keyword, which is not always the name (`initiative: OPTION Endure` is told `[INIT OPTION Endure]`, `sense: ...` is told `[SENSES ...]`; 0.41.0), and a bonus under it is told the tag (`initiative: 1 situation` is told `[EFFECT INIT: 1 situation]`) |
 | `USE is an effect tag and takes a colon: write \`[EFFECT USE: Presence, Origin, aid]\`` | a tag typed without its colon (`use Presence, Origin, aid`; 0.21.0); any tag is told the same in its own word (`CHECK is an effect tag and takes a colon: ...` when what follows reads like a bonus; `check Athletics vs Guard` is told its brackets), but `SPEED`, which is a feature keyword first |
 | `a [ has no closing ]` | a bracket left open |
 | `CHECK is written \`CHECK: <value> <type>, <descriptor>\` ... a signed whole number first` | the value is missing or not a number. `GIVE` is told the same with its own example, `GIVE: 1 situation, chosen; IF: RESULT(success)` |
@@ -2638,6 +2813,19 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   takes a Zone as Exposed does. Both read the Zone, never the status that mirrors it, and only
   `VISIBLE` reads them. No kind, tag or hook point is new. Critically Hit is four statuses on the
   token since this release, one row of the Conditions sheet for the four (section 11).
+
+- **0.41.0** (2026-12-03): the Activity words (rulings 429 to 440). Mike wrote `[EFFECT INIT:
+  OPTION endure]` on Hustle and was asked for a number: "I want make sure when someone is using
+  that exploration activity, it gives them an option to roll initiative with Endure." Two kinds
+  are new, the twenty-ninth and thirtieth, both feature blocks with no hook, read on an
+  Exploration Activity's own row: **`travel`** (`[TRAVEL SPEED half]`) and **`initiative`**
+  (`[INIT OPTION Endure]`). `INIT` is a keyword and a tag now, as `CHECK` is. The `check` block is
+  read on an Activity's row too, naming one Constellation or `relevant`, and an Activity's
+  `[EFFECT INIT: ...]` line is its gift to the party when the encounter begins (Scout). The
+  Constellation an Activity names for Initiative is an offer, chosen at the roll (430). The three
+  columns the sheet had (Movement Speed, Check, Initiative) are still read where a row has no
+  block (437). A component written after a comma is told the semicolon, on every effect line, and
+  is told to write the mended line only when that line reads.
 
 ## 11. The Conditions workbook
 

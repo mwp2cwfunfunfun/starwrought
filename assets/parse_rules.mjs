@@ -54,6 +54,7 @@ import { plainName, costGlyphs, registerTerrainKinds, registerConditions } from 
 import { buildResolver } from "./lib/rule_targets.mjs";
 // 0.33.0: the Conditions workbook's rows, read (the cells, the registry, the two outputs).
 import { buildConditions, registryRows } from "./lib/conditions_build.mjs";
+import { travelWordOf } from "./lib/activity_build.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = HERE;
@@ -300,6 +301,19 @@ for (const action of sheetActions) {
   parseCell(action, {
     itemName: action.name, constellation: group, itemType: "action", source: `${workbook} / ${group} / ${action.name}`
   });
+  // An Activity's Travel Speed is its `[TRAVEL SPEED ...]` block since 0.41.0 (ruling 429), where a
+  // Movement Speed column said it before. The web app and the compendium document print a Speed
+  // column from the record's `speed`, so the block's word is written there: the block wins
+  // (ruling 437), and a column that says something else is a warning. A row with no block keeps
+  // what its column said. The Foundry build reads the block itself (assets/lib/activity_build.mjs).
+  if (String(action.type ?? "").trim().toLowerCase() === "activity") {
+    const word = travelWordOf(action.rules);
+    const column = String(action.speed ?? "").trim();
+    if (word && column && (column.toLowerCase() !== word.toLowerCase())) {
+      warnings.push(`${workbook} / ${group} / ${action.name}: the TRAVEL SPEED block says "${word.toLowerCase()}" and the row's Movement Speed column says "${column}"; the block is the one read, so mend whichever is wrong`);
+    }
+    if (word) action.speed = word;
+  }
 }
 
 for (const background of backgrounds.data) {

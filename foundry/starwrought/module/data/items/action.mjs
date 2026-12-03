@@ -13,6 +13,7 @@ import { costFields, migrateCost, prepareCost } from "./cost.mjs";
 import { auraFields, prepareAura, applyAuraRule, migrateAuraVisible } from "./aura.mjs";
 import { rulesFields, prepareRules } from "./rules.mjs";
 import { planOf } from "../../rules/check.mjs";
+import { activityPlanOf } from "../../rules/activity.mjs";
 
 const fields = foundry.data.fields;
 
@@ -133,6 +134,17 @@ export class SwActionData extends SwItemData {
     // reader asks this plan, so a world Item whose Automation box gains or loses a block follows
     // at once, with no build: `{ enabled, declared, relevant, rolls, defenses, threshold, extra }`.
     this.checkPlan = planOf(this.rules, this.check);
+    // AN ACTIVITY'S PART IN THE ROAD (0.41.0; rules/activity.mjs; rulings 429 to 440): its Travel
+    // Speed, the check it rolls, the Constellation it OFFERS for Initiative and what it gives the
+    // other members when the encounter begins. The row's blocks win (`[TRAVEL SPEED half]`,
+    // `[CHECK Endure]`, `[INIT OPTION Endure]`, `[EFFECT INIT: 1 situation; FOR: allies]`); a row
+    // with none is read from the `exploration` fields above, as the build stored them from the
+    // columns. helpers/party.mjs `explorationOf` returns it, so a world Activity whose Automation
+    // box carries the blocks works with no build. Null on anything that is no Activity.
+    this.activityPlan = this.isExploration ? activityPlanOf(this.rules, this.exploration, this.check) : null;
+    if (this.activityPlan) {
+      this.exploration.multiplier = SW.ACTIVITY_SPEEDS[this.activityPlan.travel]?.multiplier ?? 1;
+    }
   }
 
   /** The rules, when the action has them written separately from its flavour. */

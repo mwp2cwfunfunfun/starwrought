@@ -10,6 +10,7 @@ import * as SW from "../../config.mjs";
 import { SwCheck } from "../../dice/check.mjs";
 import { enabledConstellations } from "../../helpers/content.mjs";
 import { constellationName } from "../../helpers/party.mjs";
+import { bestOption } from "../../rules/activity.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -87,15 +88,30 @@ export function prepareGrid(actors) {
     // one it shows the number the cell will actually roll: the flagged Constellation's terms and
     // the Scouts' bonus, through the same assembly the roll uses, so a Combatant flagged Stealth
     // at +0 never reads "+2" (live test, 0.7.2).
-    const mod = inCombat
-      ? SwCheck.previewTotal(actor, {
-        kind: "initiative", slug: combatant.initiativeConstellation, modifiers: combatant.initiativeModifiers ?? []
-      })
-      : (Number(actor.system.initiative?.mod) || 0);
+    // Read once (0.41.0): where the Activity offers a Constellation and none is picked yet, the
+    // getter works out the higher total, so asking it twice would do that twice.
+    // What the cell says it rolls: one Constellation, or the two the member may choose between,
+    // the number being the higher (0.41.0, ruling 430).
+    const choices = inCombat ? combatant.initiativeOptions : [];
+    const open = (choices.length > 1) && !combatant.getFlag(SW.SYSTEM_ID, "initiativeConstellation");
+    // While the choice is open the number is the higher of the two AS THE ROLL WILL COUNT THEM, a
+    // result pending on the member included, which is what the window lists first (the review of
+    // 0.41.0: the getter leaves a pending result out, so the cell could show the lower).
+    const best = open ? bestOption(combatant.initiativeChoices(null, { pending: true })) : null;
+    const rolls = !inCombat ? "" : (best?.slug ?? combatant.initiativeConstellation);
+    const mod = !inCombat ? (Number(actor.system.initiative?.mod) || 0)
+      : best ? (Number(best.total) || 0)
+        : SwCheck.previewTotal(actor, {
+          kind: "initiative", slug: rolls, modifiers: combatant.initiativeModifiers ?? []
+        });
+    const names = choices.map(o => constellationName(actor, o.slug));
+    const pair = (names.length === 2)
+      ? F("STARWROUGHT.Travel.initiativeOr", { usual: names[0], offered: names[1] })
+      : names.join(", ");
     const tooltip = inCombat
-      ? `${F("STARWROUGHT.Party.initiativeLiveTip", { mod: signed(mod) })} ${F("STARWROUGHT.Travel.gridInitiativeTip", {
-        constellation: constellationName(actor, combatant.initiativeConstellation)
-      })}`
+      ? `${F("STARWROUGHT.Party.initiativeLiveTip", { mod: signed(mod) })} ${open
+        ? F("STARWROUGHT.Travel.gridInitiativeChoiceTip", { constellations: pair })
+        : F("STARWROUGHT.Travel.gridInitiativeTip", { constellation: constellationName(actor, rolls) })}`
       : F("STARWROUGHT.Party.initiativeNotInCombat", { mod: signed(mod) });
     return base(actor, {
       kind: "initiative",

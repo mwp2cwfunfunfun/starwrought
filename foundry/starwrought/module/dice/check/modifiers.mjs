@@ -259,6 +259,19 @@ export function baseModifiers(actor, cfg, candidate = null) {
     if ((cfg.kind === "initiative") && sys.bonuses?.initiative) {
       parts.push({ label: game.i18n.localize("STARWROUGHT.Field.initiativeBonus"), value: sys.bonuses.initiative });
     }
+    // A lowered visor is -1 Gear to Initiative, whatever Constellation rolls it. Awareness carries
+    // it inside its own modifiers; Endure, Evade and Guard do not, so an Initiative rolled with one
+    // of them took none (found by the review of 0.41.0, and older than it: Hustle's Endure). It
+    // matters more now that the two totals are compared: the choice must weigh like with like.
+    if ((cfg.kind === "initiative") && (cfg.slug !== SW.DEFENSES.awareness.slug)) {
+      const visor = Number(sys.visorPenalty) || 0;
+      if (visor) {
+        parts.push({
+          label: game.i18n.format("STARWROUGHT.Defense.visorLowered", { piece: sys.worn?.head?.name ?? "" }),
+          value: visor, type: "gear"
+        });
+      }
+    }
     // The rules the sheet's pass could not read (0.13.0): those that need the map (`FOR` reaching
     // others, `WHILE`), the Threat (`AGAINST`) or the round (`FIRST`, `ONCE`). Asked here with
     // `momentOnly`, so the static ones the Defense already folded in are never counted twice.

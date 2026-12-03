@@ -52,7 +52,16 @@ export async function prepareRoad(party) {
     const remembered = roadRoll(actor, item);
     const combatant = actor.combatant;
     const rolled = !!combatant && (combatant.initiative !== null) && (combatant.initiative !== undefined);
-    const flagged = combatant ? constellationName(actor, combatant.initiativeConstellation) : "";
+    // What the Combatant will roll: one Constellation, or (0.41.0, ruling 430) the two the member
+    // chooses between at the roll while none is picked yet.
+    const choices = combatant ? combatant.initiativeOptions : [];
+    const open = !!combatant && (choices.length > 1) && !combatant.getFlag(SW.SYSTEM_ID, "initiativeConstellation");
+    const choiceNames = choices.map(o => constellationName(actor, o.slug));
+    const flagged = !combatant ? ""
+      : !open ? constellationName(actor, combatant.initiativeConstellation)
+        : (choiceNames.length === 2)
+          ? F("STARWROUGHT.Travel.initiativeOr", { usual: choiceNames[0], offered: choiceNames[1] })
+          : choiceNames.join(", ");
     const options = needsConstellation ? constellationOptions(actor, pick) : [];
     return {
       uuid: actor.uuid,

@@ -958,6 +958,110 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.41.0 (Mike, 2026-12-03; rulings 429 to 440): the Activity words: `TRAVEL SPEED`, `INIT
+OPTION`, `CHECK` on an Activity, and Scout's line.** Mike wrote `[EFFECT INIT: OPTION endure]` on
+Hustle and the build asked for a number: "I want make sure when someone is using that exploration
+activity, it gives them an option to roll initiative with Endure. is there a better way to do
+this?", then "Yes, plan it" (`dazzling-floating-simon.md`; his decisions by question: ask at the
+roll, and Scout's +1 as his own line, mended; and of Investigate, "I changed teh text to this:
+When an encounter begins, you can choose your Relevant skill for Initiative, subject to your GM's
+discretion"). **Two kinds are new, `travel` and `initiative`, the twenty-ninth and thirtieth, each
+with NO HOOK.** **The words, on an Exploration Activity's own row**: `[TRAVEL SPEED
+full|double|half]` (`{ kind: "travel", speed }`), `[INIT OPTION <Constellation>|relevant]`
+(`{ kind: "initiative", relevant, constellation, name }`; a Maneuver, a Lore, the Origin and a
+group refused), `[CHECK <Constellation>|relevant]` (the `check` kind unchanged; on an Activity one
+Constellation, no `vs`, no `or`, ruling 436) and `[EFFECT INIT: <value> <type>; FOR: allies]` (an
+ordinary `bonus` rule, the Activity's GIFT). **`INIT` IS A KEYWORD AND A TAG, AS `CHECK` IS**
+(`KEYWORD_AND_TAG` in `module/rules/features.mjs`; `TRAVEL` and `INIT` sit before `VISIBLE` in
+`FEATURE_KEYWORD_LIST`): `[INIT OPTION Endure]` is the block and `[EFFECT INIT: 1 situation]` the
+bonus, each form written the other way is told what to write, and the self-test reads every
+offer back. **ONE READING: `activityPlanOf(rules, stored, storedCheck)` in
+`module/rules/activity.mjs`** (pure) answers `{ travel, check, initiative, gives, effect,
+declared }`, the row's blocks first, else the stored `system.exploration` fields, so the
+Activities built before the words keep working (`relevant` is the stored word
+`SW.ACTIVITY_CHOICE`); the action model derives `system.activityPlan`; `explorationOf`
+(`module/helpers/party.mjs`) returns it in the shape it had, plus `gives`. **A new reader of "what
+is this Activity" asks the plan, never `system.exploration`.** **AN OFFER, NOT AN ORDER (rulings
+430, 434, 435)**: `initiativeFor(actor, item)` answers `options`, `usual`, `offered`,
+`offeredName` and the joined `name` ("Awareness or Endure"; an offer equal to the usual, or one
+nobody can roll, offers nothing); `beginEncounter` writes THREE flags on every unrolled member
+Combatant, on every run: `initiativeOptions` (the offered slugs), `initiativeConstellation` (""
+while a choice is open, else the usual) and `initiativeModifiers`; `SwCombatant#initiativeOptions`,
+`#initiativeChoices(modifiers, { pending })` (each option with its `previewTotal`; a lone option's
+total is not worked out) and `#initiativeConstellation` (the flag, else `bestOption`: the higher
+total, the Activity's on a tie); `SwCombat#rollInitiativeWithCheck(id, null, { dialog })` asks
+through `pickInitiative` (`module/apps/initiative-picker.mjs`) whenever more than one is on offer
+and no Constellation is named, takes `bestOption` with `dialog: false`, and writes the flag after
+the roll, so the member is asked again on a second roll; `SwCombat#rollInitiative` stamps the
+higher on an owned member Combatant BEFORE the tracker's die. **The character sheet's Roll
+Initiative and the party grid's cell pass NO Constellation**: naming one skips the question.
+**THE GIFT (rulings 431, 438, 439)**: `activityGifts(item)` (the row's INIT lines through
+`giftOf`; a `scout`-effect row with none gives +1 Situation to allies, by its name) is read by
+`beginEncounter` alone: `FOR: allies` the other members present, `FOR: self+allies` all of them,
+no FOR the member; each entry is `{ label: "Scout (Wren)", value, type, source: "activity:<member
+uuid>" }`, so one member's Activity counts once and two Scouts add; `giftProblem(rule)` (a target,
+a distance, `FOR: enemies`, a LIMIT, an IF) stops the build and is an amber note in the Item
+window. **A SHEET COPY ADDS NOTHING**: `collectRules` (`module/rules/engine.mjs`,
+`isExplorationActivity`) does not file an INIT line of an owned Exploration Activity, or the line
+would reach every ally on every Initiative on top of the gift. **THE BUILD**
+(`assets/lib/activity_build.mjs`, pure: `readActionRow`, `travelWordOf`; `rowReading` in
+`assets/build_foundry.mjs` calls it for every row): **no parse context can tell an Activity's row
+from a Maneuver's (both are `itemType: "action"`), so the BUILD refuses `TRAVEL SPEED` and `INIT
+OPTION` off an Activity's row**, and `CHECK` on an Endeavor's; two of one block, a CHECK with `vs`
+or `or`, and a gift problem are errors; a block and a column that disagree, and an owned-only
+effect line on an Activity no Talent grants, are warnings; the block wins and a column is read
+where there is no block (ruling 437); `assets/parse_rules.mjs` writes the block's word onto the
+action record's `speed`, so the web app and the docx keep printing the Speed column. **NO WARNING
+FOR A BLOCK NOT WRITTEN** (the standing rule above): a row with no `TRAVEL SPEED` block travels at
+Full and is not reported. Each new message has its row in `RULES` and its hint in
+`assets/highlight_automation.py`. **The Item window** (`runNotes` in
+`module/apps/item-sheet.mjs`): `Rules.activityGift`, `Rules.activityGiftProblem`,
+`Rules.activityOnly`. **What the review of the runtime added, and a later change must keep**:
+**the by-name Scout +1 is for a row with NO INIT line** (`declared.init` on the plan, `wroteGift`
+out of `explorationOf`): a row that writes a line which cannot be read as a gift gives nothing,
+as its Item window says; **a cleared Initiative reopens the choice** (`SwCombatant#_preUpdate`
+takes the recorded Constellation off when `initiative` is set to null and an offer stands, and
+`SwCombat#resetAll` does the same on the sources before core's reset, which replaces the
+Combatants whole and never reaches `_preUpdate`); **a lowered visor is on an Initiative rolled
+with ANY Constellation** (`module/dice/check/modifiers.mjs`: the Defense branch adds it for
+Endure, Evade and Guard, an older fault that would have tipped the choice; Awareness carries it
+inside its own modifiers); the party grid's number, while the choice is open, is
+`bestOption(combatant.initiativeChoices(null, { pending: true }))`, as the window counts; the
+Begin card prints no "+0 from ...". **Stated and not changed**: the sheet-copy guard drops an
+Activity's INIT lines and no other line (a Talent may grant an Activity, whose other lines are
+its owner's as they were; the build warns of one on an Activity nobody is granted); a Combat
+begun before 0.41.0 and not yet rolled keeps its fixed Constellation until Begin is pressed
+again, and a change of Activity or a Combatant added after Begin is not followed until then;
+`Combatant#rollInitiative(formula)` from a macro rolls the higher and records nothing.
+**What the review of the grammar added, and a later change must keep**: **a message says
+"write ..." only of a line that READS** (`readEffectLine`'s comma branch in
+`module/rules/effects.mjs` reads the mended line again, through the grammar's `stillWrong`
+where the grammar calls it, which goes on through the kind and an AURA block's ring, and says
+"With semicolons the line is ..., which still does not read: ..." when it does not; `mendCommas`
+changes a comma outside parentheses and quotes alone); a slip written where no block is read
+(`NO_BLOCK_CARRIERS`: the custom effects field, a Condition's row) is never told to write a
+block; a feature kind's own name typed as a line is told its KEYWORD (`initiative:` is `INIT`,
+`sense:` is `SENSES`), and a bonus under it the tag; an AURA block's line on an Activity's row
+is told about the block (`giftProblem` reads the rule's own text); `[TRAVEL: SPEED half]` and
+`[INIT :OPTION Endure]` are told the block with no colon; **in `RULES` and in the red-cell
+tool's hints a row is keyed on a message's OPENING words, never on a sentence another message
+carries too**, and the carrier refusal's row sits above the INIT row. Stated and not changed:
+with no resolver in the parse context any word after `OPTION` reads.
+**Found against the plan and told to Mike**: the committed sheet's Look
+Harmless had Guile in its Check column as well as its Initiative column, so the planned cell
+(`[TRAVEL SPEED half]` `[INIT OPTION Guile]`) takes its road Roll button away; `[CHECK Guile]`
+keeps it. **The release carries the code and the records**: the eight cells are printed in the
+0.41.0 changelog entry and `AUTOMATION_GRAMMAR.md` section 5 for him to paste; the compendium's
+Activities are unchanged and work from their stored fields, and the choice at the roll reaches
+them at once (Hustle offers Endure, Avoid Notice Stealth, Look Harmless Guile). **The repository's
+built files were not rebuilt** (they are from his own content run of 2026-12-02 22:46): the build
+was proven in scratch copies, and only the Grammar journal's source was brought across (the
+gitignored `packs/_source/index.json` is still his run's, so the test world's pending Sync
+content offer is his build's and was closed, not applied). **`build-report.xlsx` was rewritten by this
+release's `--check` runs** (his dated copy `build-report.20261202-2246.xlsx` stands). His workbooks
+in progress, the Conditions sheet and the handbook among them, were not converted, built, staged
+or written.
+
 **0.40.1 (Mike, 2026-12-02; rulings 420 to 428): `exposed` and `critically hit` after `VISIBLE`,
 and Critically Hit as a Condition.** Mike wrote `[VISIBLE bind or exposed]` on Recenter and was
 refused: "Exposed *is* a condition"; then "yes to exposed, but change 'critical hit' to 'critically
@@ -2865,6 +2969,9 @@ content build writes them again.
   build, never red, counted apart by the red-cell tool; a blank cell is a row not reached yet); **on a Maneuver's row the
   cell also declares the check it rolls, `[CHECK Athletics vs Evade or Guard]`** (0.34.0;
   a row with no block rolls what the build guesses from its Constellation column and Effect);
+  **on an Exploration Activity's row it says the Travel Speed, the check, what is offered for
+  Initiative and what the Activity gives the party** (0.41.0: `[TRAVEL SPEED half]`, `[CHECK
+  Endure]`, `[INIT OPTION Endure]`, `[EFFECT INIT: 1 situation; FOR: allies]`);
   an Effect cell may carry
   `@Maneuver[Name]`, expanded by the step), **Traits** (0.14.0, optional, comma separated:
   `system.traits` on the Talent, so a spell can carry the trait a defender's `IFT: TRAIT(...)`
@@ -2968,7 +3075,10 @@ content build writes them again.
   converter warns which actions of the last build are on no sheet now. The name column is
   Action, Activity or Endeavor; Constellation, Frequency, Range, Target, Duration, Movement Speed,
   Category, Check and Initiative are carried to `actions.json` and the Item (`frequency`, `range`,
-  `target`, `duration`). An Activity is an Exploration Mode Item under its old `exploration:` id
+  `target`, `duration`). **Since 0.41.0 an Activity's Automation cell says what the Movement
+  Speed, Check and Initiative columns said** (`[TRAVEL SPEED half]`, `[CHECK Endure]`, `[INIT
+  OPTION Endure]`; rulings 429 and 437): the block wins, a column is still read where the row has
+  no block for the same thing, and the two disagreeing is a warning. An Activity is an Exploration Mode Item under its old `exploration:` id
   and an Endeavor a Downtime Mode one under `downtime:`, whichever sheet it sits on; the roster's
   `explorationActions` and `downtimeActions` blocks are gone, and since 0.40.0 its `actions` block
   too (ruling 406: the sheets are the only source for a Maneuver). Basic (ruling 207): every Maneuver,
@@ -3138,15 +3248,18 @@ content build writes them again.
   (`config/exchange.mjs`) and its i18n strings.
 - **The next rule kind comes from the next Talent** (`automation-plan.md`, `AUTOMATION_GRAMMAR.md`).
   (0.31.0 added no kind: it gave the grammar a condition, `EFFECT(<name>)`, and `visible` three
-  words.) Twenty-eight kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
+  words.) Thirty kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
   0.22.0, `permit` since 0.24.0, `subordinate` since 0.25.0, `visible` since 0.28.0 (under an older name
   through 0.39.0), `reach` since 0.30.0,
-  `apply` since 0.32.0, `check` since 0.34.0, `cost` since 0.37.0, `cannot` since 0.38.0, `resolve` since 0.40.0): the effect
+  `apply` since 0.32.0, `check` since 0.34.0, `cost` since 0.37.0, `cannot` since 0.38.0, `resolve` since 0.40.0,
+  `travel` and `initiative` since 0.41.0): the effect
   kinds `bonus`, `prevent`, `mark`, `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`,
   `subordinate`, `apply`, `cost`, `cannot`, the creation kinds `grant` and `aura`,
   the feature kinds `trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`,
   `talent`, `choice`, and `visible`, `check` and `resolve`, the blocks on a Maneuver's own row (and,
-  for `resolve`, a Reaction Talent's) that the Maneuvers tab, the use and the Combat window read; the
+  for `resolve`, a Reaction Talent's) that the Maneuvers tab, the use and the Combat window read, and
+  `travel` and `initiative`, the blocks on an Exploration Activity's own row that the party's road
+  and Begin the encounter read; the
   level-1 Human, the two Cultures, the
   three Backgrounds, the Calling Roots and the three Talent Maneuvers are written whole in the
   Fantasy Grounds shape. What the grammar does not yet read: a `prevent` of a Condition on an ally
@@ -3284,6 +3397,38 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.41.0 leaves to the table or to Mike** (the Activity words): **the eight cells wait for him
+  to type**, in the Exploration Activities tab of `data/actions_basic.xlsx` (the 0.41.0 changelog
+  entry, What to type, and `AUTOMATION_GRAMMAR.md` section 5): Travel, Hustle, Search, Avoid
+  Notice, Scout, Defend, Look Harmless, Investigate. As he saved the tab, five cells are red
+  (each told what to write) and the lenient content loop builds the Activities with their speeds
+  read, Avoid Notice at Full, no check and no offer, and Scout's +1 by its name. **Look Harmless
+  loses its road "Roll Guile" button with the planned cell**; `[CHECK Guile]` beside the offer
+  keeps it (an open decision). Rulings 433 to 440 are Claude's readings and his to overrule
+  (`assets/open_decisions.json`); the two to know are 434 (every Activity's Initiative
+  Constellation is an offer now, the compendium's included: Avoid Notice offers Stealth where it
+  always rolled it) and 440 (the GM's "keep the road roll" box stays, ticked by default, though
+  no Activity's text grants it any longer). His speed words sit under the Frequency header of
+  that tab (each Activity would print "Frequency: Double"); his two Endeavor cells hold prose and
+  stay red (`N/A` is the mark until an Endeavor has words); "Intiative" on Hustle and Avoid
+  Notice and "when an encounter begins" twice on Defend are his to mend. Not built: `RESOLVE`
+  words for the Activities and Endeavors the system runs (Defend's raised shield, Look Harmless's
+  warnings and the Scout's Step still go by the row's name); Look Harmless's results against each
+  enemy's Awareness; Hustle's hours and its Fatigued; a Threshold on an Activity's check, or two
+  Constellations for it; a choice made ahead of time on the road tab; a gift that reaches
+  enemies, reads a distance or waits on a rank; a red cell for `TRAVEL SPEED` on a Maneuver's row
+  (the build says it; the red-cell tool cannot tell the rows apart). Not driven live: a table
+  with no GM. **`build-report.xlsx` was rewritten by this release's `--check` runs** (his dated
+  copy stands). The test world was driven on 0.41.0 with a GM tab and a player tab (Foundry
+  restarted for the manifest) and left as found (450 messages, his Combat with testpc8 active at
+  round 4, the tokens where they were), **its pending "Sync content" offer of his 2 December
+  build closed and NOT applied** (it is his to apply: 36 to create, 120 to update, 82 to
+  delete), and eight fixtures on purpose: WORLD Activities Travel, Hustle, Search, Avoid Notice,
+  Scout, Defend, Look Harmless and Investigate with the cells above (flagged `testFixture:
+  "0.41.0"`), which stand over the pack's Activities there until deleted. The world has no party
+  Actor (the drive made one and deleted it). To try 0.41.0 there: make a party, add Tess and
+  Wren, open its On the road tab, set Tess to Hustle and read "Initiative: Awareness or
+  Endure"; press Begin the encounter, then Roll Initiative on Tess's sheet.
 - **0.40.1 leaves to the table or to Mike** (`exposed`, `critically hit`, Critically Hit the
   Condition): **one cell waits for him**, Recenter's, in `data/actions_basic.xlsx`: `[VISIBLE bind
   or exposed or critically hit]` and `[RESOLVE recenter]` (the 0.40.1 changelog entry). His
@@ -3335,8 +3480,8 @@ content build writes them again.
   meanwhile. **Owed next, each its own plan**: the Conditions sheet's new words
   (`CANNOT: move`, `ACTIONS: lose N`, `DROP: held`, `MUST: escape`, `SPEED -N`, `IFT: X`, an
   `Enabled?` column, a Grabbing row: the sheet does not build as saved, so Frightened's pasted
-  line is not live); RESOLVE for the Activities and Endeavors the system runs, with his `[TRAVEL
-  SPEED half]` and `[INIT OPTION Stealth]` words; and the end of the name fallback. Not built:
+  line is not live); RESOLVE for the Activities and Endeavors the system runs (his `[TRAVEL
+  SPEED half]` and `[INIT OPTION Stealth]` words are built, 0.41.0); and the end of the name fallback. Not built:
   Cover the Angle, a Cast chooser (the word for an Exposed Zone after VISIBLE is built, 0.40.1). Stated by the reviews and not changed: for a row that is not Basic, `findNative` reads
   the whole Actions pack once; a tab with a Talent column, an action's name column and no Tier is
   a sheet of actions wherever it sits; an Ancestry new to the roster holds no Vigor until its
@@ -3887,6 +4032,43 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-03 (the Activity words, system 0.41.0; rulings 429 to 440 in the 0.41.0 changelog
+entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: ask at the roll,
+Scout's +1 as his own line mended, and Investigate reading like the others): `[EFFECT INIT:
+OPTION endure]` asked for a number, with no way to say an Activity lets a member roll another
+Constellation for Initiative, now the block `[INIT OPTION Endure]` (the `initiative` kind, the
+thirtieth, with no hook); an Activity's Travel Speed, check and Initiative read from three
+columns his new tab does not have, now also its Automation cell, `[TRAVEL SPEED half]` (the
+`travel` kind, the twenty-ninth) and `[CHECK Endure]`, with one reading of an Activity
+(`activityPlanOf`) that falls back to the stored fields; the Initiative Constellation fixed by
+the Activity (Hustle always rolled Endure), now an offer chosen at the roll in a short window,
+the higher total first, the tracker's die taking the higher; Scout's +1 by the row's name, now
+the row's own line, `[EFFECT INIT: 1 situation; FOR: allies]`, with the name standing for a row
+that has none; a sheet copy of an Activity, which would have given every ally its line on every
+Initiative, now adding nothing. Mended beside it, older than the release and found by the
+review: a lowered visor missing from an Initiative rolled with Endure, Evade or Guard. Checked
+by 299 self-test checks, `node --check` on every module, `build_all.mjs --check` (handbook drift
+alone), the style check (one failure, the em-dash in Dwarf Lore B13), the builds proven in
+scratch copies (the committed data: the Grammar journal alone moves; the committed Activities
+sheet with its three columns taken out and cells that say what they said: the eight documents
+unchanged; his own tab: five red cells as saved, none with the cells above), an independent
+review by two readers (no high-severity finding; one medium and seven low on the runtime side,
+eleven low on the grammar and build side, all about what a slip is told; all mended but the
+few stated) and live in the test world with a GM tab and a player tab, before the review and
+again for its mends (the 0.41.0 changelog entry lists what). Found against the plan and told to
+him: Look Harmless's road Roll button. Not built, and said so: `RESOLVE` for the Activities,
+Look Harmless's results, Hustle's hours, the handbook sync (deferred by Mike until the module
+is finalized). The release carries the code and the records: the eight cells are his to type,
+and his workbooks in progress, the Conditions sheet and the handbook among them, were not
+converted, built, staged or written. `data/SYNC.json` is untouched. Committed on 2026-12-03 at
+his word and tagged `v0.41.0`. Left out of the commit: his workbooks in progress (the three new
+actions workbooks, `talents_ancestries`, `talents_callings`, `talents_skills`), the Conditions
+sheet, the deletion of the three old actions workbooks, the handbook and his deletion of the
+older editions, and the built files his own content run of 2026-12-02 left (the web app, the
+viewer, `trees.json`, `roster.json`, `actions.json`, the pack sources but the Grammar journal,
+the system's content files, the plates, the build reports, `build/report-seen.json` and
+`build/conditions.staged.json`). Not pushed until he says.
 
 Cleared 2026-12-02 (`exposed` and `critically hit` after `VISIBLE`, and Critically Hit as a
 Condition, system 0.40.1; rulings 420 to 428 in the 0.40.1 changelog entry; planned in

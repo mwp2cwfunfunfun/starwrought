@@ -7,6 +7,322 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.41.0 (2026-12-03): the Activity words: `TRAVEL SPEED`, `INIT OPTION`, `CHECK` on an Activity, and Scout's line
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike wrote `[EFFECT INIT: OPTION endure]` on Hustle and the build asked for a number. His words:
+
+- **"I want make sure when someone is using that exploration activity, it gives them an option to
+  roll initiative with Endure. is there a better way to do this?"** There was no way to say it:
+  after `EFFECT`, `INIT` is a bonus to Initiative.
+- **"Yes, plan it"**, and by question: **ask at the roll** (a short window, the higher total
+  first; a roll with no window takes the higher), and **Scout's +1 is his own line, mended**.
+- Of Investigate: **"I changed teh text to this: When an encounter begins, you can choose your
+  Relevant skill for Initiative, subject to your GM's discretion."** So no Activity's text says
+  any longer that a road roll is used again as Initiative.
+
+The system already knew three things about an Activity: its Travel Speed, the check it rolls on
+the road, and the Constellation its Initiative is rolled with. It read them from three columns
+(Movement Speed, Check, Initiative). His new Exploration Activities tab has none of the three and
+says them in the Automation cell. **Two kinds are new, `travel` and `initiative`, the
+twenty-ninth and thirtieth, each with no hook.** `CHECK` is read on an Activity's row too, and an
+Activity's `[EFFECT INIT: ...]` line is what it gives the party when the encounter begins. His
+workbooks in progress (the three actions workbooks, the Ancestries, Callings and Skills
+workbooks, the Conditions sheet) were not converted, built, staged or written.
+
+### What to type
+
+**The eight cells, in `data/actions_basic.xlsx`, the Exploration Activities tab:**
+
+```
+  Travel           [TRAVEL SPEED full]
+
+  Hustle           [TRAVEL SPEED double]
+                   [CHECK Endure]
+                   [INIT OPTION Endure]
+
+  Search           [TRAVEL SPEED half]
+                   [CHECK Awareness]
+
+  Avoid Notice     [TRAVEL SPEED half]
+                   [CHECK Stealth]
+                   [INIT OPTION Stealth]
+
+  Scout            [TRAVEL SPEED half]
+                   [EFFECT INIT: 1 situation; FOR: allies]
+
+  Defend           [TRAVEL SPEED half]
+
+  Look Harmless    [TRAVEL SPEED half]
+                   [INIT OPTION Guile]
+
+  Investigate      [TRAVEL SPEED half]
+                   [CHECK relevant]
+                   [INIT OPTION relevant]
+```
+
+What differs from the cells as you saved them:
+
+- **`[EFFECT INIT: OPTION endure]` becomes `[INIT OPTION Endure]`**, on Hustle, Avoid Notice,
+  Look Harmless and Investigate. The red cell says so, with the block to write.
+- **The four `CHECK` blocks are new.** They keep the Roll button those rows have on the road
+  today. Your Constellation cells are `N/A`, so without the block the row rolls nothing.
+- **Avoid Notice has no `TRAVEL SPEED` block** in your cell. `half` is what the last build had.
+- **Scout's line**: semicolons where you have commas, and `LIMIT: 1 check` goes. Initiative is
+  rolled once, so there is nothing to limit.
+- **Look Harmless loses its "Roll Guile" button on the road with the cell above.** The old sheet
+  had Guile in its Check column as well as its Initiative column, which the plan missed. Your
+  new Effect makes the Guile roll the Initiative roll, so the cell above follows it. To keep the
+  button too, add `[CHECK Guile]`.
+- **Your speed words sit under the Frequency header** (Full, Double, Half). With the blocks in
+  place those cells can be emptied; left as they are, each Activity prints "Frequency: Double".
+- **Your two Endeavor cells hold prose** ("Exchange one talent for another", "Flare a
+  Constellation"), so they stay red. An Endeavor has no words yet; `N/A` is the mark for now.
+
+### The words
+
+| You write | It means |
+|---|---|
+| `[TRAVEL SPEED full]` (or `double`, `half`) | the Travel Speed while on this Activity |
+| `[INIT OPTION Endure]` | the member may roll Endure for Initiative, in place of their usual Constellation |
+| `[INIT OPTION relevant]` | the member may roll the Constellation they picked for this Activity |
+| `[CHECK Endure]`, `[CHECK relevant]` | the check the Activity rolls on the road |
+| `[EFFECT INIT: 1 situation; FOR: allies]` | when the encounter begins, every other party member there gets it on their Initiative |
+
+- **`INIT OPTION` is a block of its own, not an `EFFECT` line.** `[EFFECT INIT: ...]` stays a
+  bonus. It is the split you already have for checks: `[CHECK Athletics vs Evade]` says what is
+  rolled, `[EFFECT CHECK: 1 condition]` is a bonus.
+- **Each form written the other way is told what to write**: `[EFFECT INIT: OPTION endure]`,
+  `[INIT: OPTION Endure]`, `[INIT 1 situation]`, `[EFFECT INIT 1 situation]` and
+  `[TRAVEL: SPEED half]`. A component after a comma (`[EFFECT INIT: 1 situation, FOR: allies]`)
+  is told the semicolon, with the whole block printed with its semicolons. It is told to write
+  that block only when the block reads. Your first draft of Scout's line had a second slip, so
+  it is told both: "With semicolons the line is `[EFFECT INIT: 1 situation; FOR: allies; LIMIT:
+  1 check]`, which still does not read: LIMIT is written `LIMIT: round` or `LIMIT: encounter`".
+- **After `OPTION`**: one Constellation by the name the trees print, most often a Skill or a
+  Defense, or `relevant`. A Maneuver, a Lore, the Origin and a group are refused.
+- **`CHECK` on an Activity's row** names one Constellation, or `relevant` for the member's own
+  pick, with no `vs` and no `or`: the GM applies the roll.
+- **On Scout's line**, `FOR: allies` is the other party members, `FOR: self+allies` is everyone
+  including the Scout, and no `FOR` is the member alone.
+- **All four are read on an Activity's row.** `TRAVEL SPEED` or `INIT OPTION` on a Maneuver's or
+  an Endeavor's row stops the build and says so.
+
+### At the table
+
+- **The road tab** says "Initiative: Awareness or Endure" on a member who is Hustling. Say the
+  plan prints the same.
+- **Begin the encounter** says the same on its card ("Tess (Hustle) rolls Awareness or Endure for
+  Initiative, +1 from Scout (Wren)."), and no longer fixes the Constellation.
+- **Roll Initiative**, from the character sheet or the party's grid, opens a short window first:
+  one button for each Constellation with the total its roll opens on, the higher first. Then the
+  usual roll window, and the card names what was rolled. Closing the first window rolls nothing.
+  Shift-click skips both and rolls the higher.
+- **The tracker's die and Roll All** open no window. They take the higher total and record which
+  it was. On a tie, the Activity's.
+- **Scout** gives its +1 as before, labelled with the Activity's name. Two Scouts still add.
+- **Look Harmless's line on the card** now begins "if Tess rolls Guile for Initiative, compare
+  that roll by hand", since Guile is a choice.
+- **Investigate's note on the card** reads "may roll the Constellation chosen for Investigate at
+  the GM's discretion: the GM's call, before the die."
+- **The Item window** says, under As read, that an Activity's `INIT` line is its gift when the
+  encounter begins, warns of a line that would give nothing and why, and warns of a `TRAVEL
+  SPEED` or `INIT OPTION` block on an action that is no Activity.
+
+### The rules of the words
+
+- **The cell wins.** A row that still has a Movement Speed, Check or Initiative column is read
+  from the column where it has no block. Where both speak and differ, the build warns and the
+  block is the one read.
+- **One of each to a row.** Two `TRAVEL SPEED` blocks, two `INIT OPTION` blocks, two `CHECK`
+  blocks, or a `CHECK` with `or` or `vs` on an Activity's row, stop the build.
+- **An Activity's `INIT` line reads its value, its type and its `FOR`.** A distance, `FOR:
+  enemies`, a `LIMIT`, an `IF`, or any other part on that line stops the build.
+- **Any other effect line on an Activity nobody is granted is a warning**: nobody owns such an
+  Activity, so nothing reads the line.
+- **One Activity counts once on a roll.** Two lines on one Activity that reach the same member
+  give the stronger, as a Talent's lines do. Two members' Activities add.
+- **A copy of an Activity on a character's sheet adds nothing.** The line acts once, when the
+  encounter begins.
+- **Nothing here suggests a block you have not written.** A row with no `TRAVEL SPEED` block
+  travels at Full Speed and is not reported.
+
+### Rulings
+
+Mike's:
+
+- **429. An Activity says its Travel Speed, its check and its Initiative in the Automation
+  cell.**
+- **430. The Initiative Constellation is chosen at the roll**, the higher total first; a roll
+  with no window takes the higher.
+- **431. Scout's +1 is a line on the row**, `[EFFECT INIT: 1 situation; FOR: allies]`.
+- **432. Investigate offers the member's Relevant Constellation for Initiative**, as the others
+  offer theirs, at the GM's discretion.
+
+Claude's readings, his to overrule:
+
+- **433. The word is a block, `[INIT OPTION <Constellation>]`.** `EFFECT INIT:` stays a bonus.
+- **434. Every Activity's Initiative Constellation is an offer**, the Activities already in the
+  compendium included. Avoid Notice now offers Stealth where it always rolled it.
+- **435. On a tie the Activity's Constellation is taken.**
+- **436. An Activity's `CHECK` names one Constellation or `relevant`, with no `vs`.**
+- **437. The block wins over the column, and a column is still read where there is no block.**
+- **438. An Activity's `INIT` line goes to the party members present when the encounter
+  begins**, and one Activity counts once on a roll.
+- **439. A Scout row with no line still gives +1, by its name**, so worlds on today's
+  compendium lose nothing.
+- **440. The GM's "keep the road roll" box is left as it is**: offered when the road roll used
+  a Constellation on offer, ticked by default. No Activity's text grants it any longer.
+
+### Worth knowing
+
+- **The keep box is the one thing here that no longer has a sentence behind it** (ruling 440).
+  Say if you want it unticked by default, or gone.
+- **"GM's discretion" is the table's.** The system offers Investigate's Constellation and refuses
+  nothing.
+- **The offer is made by Begin the encounter.** A Combat started by hand offers nothing, as
+  before.
+- **The member is asked on every roll from the sheet or the grid**, a second roll too. What is
+  written on the Combatant is only what was last rolled.
+- **A cleared Initiative reopens the choice.** Clear Initiative and Reset Initiative on the
+  tracker take the recorded Constellation off with the roll.
+- **A Combat begun before this release and not yet rolled** keeps the Constellation it was
+  given. Press Begin the encounter again and the offer is made.
+- **A change after Begin the encounter is not followed.** A member who changes Activity, or a
+  fighter added to the tracker by hand, has the offer and the gifts of the last Begin, or none.
+  Begin again writes them.
+- **A lowered visor now counts on an Initiative rolled with Endure, Evade or Guard.** It never
+  did (an older fault, found by the review). With the two totals compared, it had to.
+- **The compendium's Activities do not change in this release.** Your workbooks were not built.
+  They keep working from what is stored, and the choice at the roll reaches them at once: with
+  no rebuild, Hustle offers Endure, Avoid Notice Stealth and Look Harmless Guile.
+- **Search no longer names Awareness for Initiative** in the cell above. Nothing changes in
+  play: Awareness is the usual Constellation.
+- **Three things still run by the row's name**: Defend's raised shield, Look Harmless's
+  warnings, and the line that announces the Scout's Step. `RESOLVE` words for Activities are not
+  in this release.
+- **Two slips in your Effect text**, yours to mend: "Intiative" on Hustle and Avoid Notice, and
+  "when an encounter begins" twice on Defend.
+- **The built files in the repository were not rebuilt.** They are from your own content run of
+  2 December. The build was proven in scratch copies, and only the Grammar journal's source was
+  brought across.
+- **`build-report.xlsx` in the project root was written again** by the `--check` runs of this
+  release, over the one your own build of 2 December left. Your dated copy,
+  `build-report.20261202-2246.xlsx`, is untouched.
+
+### How it is built
+
+- **The words** (`module/rules/`): two kinds with no hook, `travel` and `initiative`
+  (`kinds/travel.mjs`, `kinds/initiative.mjs`), read on an action's row as `check` and `resolve`
+  are. `INIT` is a keyword as well as a tag, as `CHECK` is (`KEYWORD_AND_TAG` in
+  `features.mjs`), and is handled at each place that handles `CHECK` as both.
+- **One reading of an Activity** (`module/rules/activity.mjs`, pure): `activityPlanOf(rules,
+  stored, storedCheck)` answers the Travel Speed, the check, the Constellation offered and the
+  gifts to other members. The row's blocks win; a row with none is read from the stored fields,
+  so the Activities already in the compendium keep working. The action model derives it
+  (`system.activityPlan`); `explorationOf` in `module/helpers/party.mjs`, which every screen
+  goes through, returns it in the shape it had (`relevant` stays the stored word `choice`).
+- **The choice** (`module/documents/combat.mjs`, `module/helpers/party.mjs`): Begin the encounter
+  writes, for every Combatant that has not rolled, what is offered (`initiativeOptions`) and
+  clears the fixed Constellation, on every run. The Combatant answers with the higher total
+  until one is picked or rolled (`initiativeChoices`, `bestOption`). `rollInitiativeWithCheck`
+  asks first whenever more than one is on offer, through a small window
+  (`module/apps/initiative-picker.mjs`, modelled on the cost picker), and forwards Shift. The
+  character sheet and the party's grid pass no Constellation of their own. `SwCombat.rollInitiative`
+  stamps the higher on a member's Combatant before the tracker's die is thrown.
+- **Scout's line** (`beginEncounter`): each present member's Activity gifts (`activityGifts`,
+  over `giftOf`) replace the test for the row's name, each entry carrying `source:
+  "activity:<member uuid>"`. A Scout row with no line still gives its +1.
+- **A sheet copy adds nothing** (`collectRules` in `module/rules/engine.mjs`): an `INIT` line
+  carried by an Exploration Activity is not filed on the character who owns a copy.
+- **The build** (`assets/lib/activity_build.mjs`, new and pure, driven by the self-test):
+  `assets/build_foundry.mjs` reads an Activity from its blocks first, then its columns, and
+  makes the refusals above. Its refusal of `CHECK` on an Activity's row is gone; the one for an
+  Endeavor stays. `assets/parse_rules.mjs` writes the Speed word onto the action's record, so
+  the web app and the compendium document keep printing the Speed column.
+- **Messages**: each new one has its row in `RULES` in `assets/build_report.py` and a hint in
+  `assets/highlight_automation.py`.
+- **The grammar document** has the two kinds' sections, their keyword rows, the eight cells in
+  section 5, and the message rows.
+
+### Not built
+
+- `RESOLVE` words for the Activities and Endeavors the system runs.
+- Look Harmless's results against each enemy's Awareness (Wrong-Footed).
+- Hustle's hours and its Fatigued.
+- A Threshold on an Activity's check, or a choice of two Constellations for it.
+- A choice made ahead of time on the road tab.
+- An Activity's line that reaches enemies, reads a distance, or waits on a rank.
+- A red cell in the workbook for `TRAVEL SPEED` on a Maneuver's row. The build says it; the
+  red-cell tool cannot tell an Activity's row from a Maneuver's.
+- The handbook sync.
+
+### Checked
+
+- `node assets/test_rules.mjs`: 299 checks pass. The Activity section covers the two
+  kinds, every slip and what each is told to write (each offer is read back), the plan with
+  blocks, with stored fields and with both, the gift and its refusals, the higher total and the
+  tie, the sheet copy, and the build's reading with its refusals and warnings.
+- `node --check` on every module, and `node assets/build_all.mjs --check`: handbook drift alone.
+- The style check: one failure, the em-dash in Dwarf Lore B13 of `data/talents_ancestries.xlsx`,
+  a workbook in progress (it is echoed in the built files his own content run left).
+- **In scratch, never on his workbooks.**
+  - The committed data through `build_foundry.mjs --no-compile`, 537 pack source files compared
+    as JSON with the repository's: the Grammar journal alone moves.
+  - The committed Activities workbook with its three columns taken out. With cells that say what
+    the columns said, the eight Activity documents carry the same Travel Speed, check and
+    Initiative as before. With the cells above, two things differ: Look Harmless's check and
+    Search's Initiative, both noted above.
+  - A copy of his Exploration Activities tab. As saved, five cells are red, each told what to
+    write. With the cells above pasted in, all eight read, none is red, and the eight documents
+    build.
+- **Live in the test world, a GM tab and a player tab, Foundry restarted for the 0.41.0
+  manifest.** With the compendium's own Activities, built before the words existed: the road tab
+  said "Initiative: Awareness or Endure" for a member Hustling; Begin the encounter left the
+  Constellation open and gave the others the Scout's +1 by its name. As the player: Roll
+  Initiative on the sheet opened the window ("Endure +1", "Awareness +1"); closing it rolled
+  nothing; the pick was rolled and named on the card; Shift-click rolled the Activity's on the
+  tie with no window; the party grid's cell did the same; the tracker's die and Roll All took
+  the higher for the player's own fighters and left the GM's alone. As the GM, with world
+  Activities carrying the cells above: the tracker's die took Awareness where it was higher and
+  Stealth where that was, and wrote each on the Combatant; Begin the encounter run twice on one
+  unstarted Combat left the offer right and doubled nothing; a road roll of Endure was kept as
+  Initiative and named; a `2 condition` line gave that; two Scouts added; `FOR: self+allies`
+  reached the Scout; two lines on one Scout gave the stronger. A copy of Scout on a character's
+  sheet added nothing, where the same line on a Talent gave its +1. The slips showed red in an
+  Automation box, each with what to write.
+- **An independent review by two readers, before it was called done.** No high-severity
+  finding, and no cell that read before reads differently.
+  - **The runtime reader**: one medium finding and seven low. Mended: a Scout row whose own line
+    could not be read as a gift still gave the +1 by its name, where its Item window said the
+    line gave nothing (a row that writes a line now gives what the line gives, or nothing); a
+    lowered visor was missing from an Initiative rolled with Endure, Evade or Guard, an older
+    fault that would have tipped the choice; clearing a Combatant's Initiative, or Reset
+    Initiative, left the last pick fixed (the choice now reopens); the party grid's number,
+    while the choice was open, was not the one the window counts; the Begin card printed
+    "+0 from ...". Stated and not changed: a sheet copy of an Activity drops its `INIT` lines
+    and no other line; a Combat begun before 0.41.0 and not yet rolled keeps its fixed
+    Constellation until Begin is pressed again, and a change of Activity after Begin is not
+    followed until then; a macro that calls the Combatant's own roll with a formula rolls the
+    higher and records nothing.
+  - **The grammar and build reader**: eleven low findings, all about what a slip is told.
+    Mended: the comma message told his Scout draft to write a block that was refused next (it
+    says "write" only of a line that reads now, and otherwise what is left); a comma inside
+    parentheses was changed too; rows of the build report and hints of the red-cell tool were
+    keyed on a sentence two messages share, and several messages had no row; `initiative: 1
+    situation` was told to write a block that does not exist; a Condition's row was told to
+    write a block it cannot hold; `[INIT :OPTION Endure]` was sent to the EFFECT form and back,
+    and `OPTION` alone was offered a block that does not read; an aura on an Activity's row was
+    told about a distance nobody typed, and a trait condition was called a rank; "a Skill, a
+    Defense, Melee or Ranged" read as a closed list; `[TRAVEL: SPEED half]` was called a missing
+    kind; the grammar document said four rows had a Roll button where five did. Stated and not
+    changed: with no list of names to check against (a parse outside the build and the
+    client), any word after `OPTION` reads.
+  - The self-test, the gates and the live checks were run again after the mends.
+
 ## 0.40.1 (2026-12-02): `exposed` and `critically hit` after `VISIBLE`, and Critically Hit as a Condition
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

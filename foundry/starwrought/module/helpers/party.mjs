@@ -70,6 +70,7 @@ import { COIN_IN_COPPER } from "../data/party.mjs";
 // The kept roll's Initiative-only terms (ruling 109) are the difference between two of the engine's
 // own assemblies, so the party never does the Initiative arithmetic itself.
 import { SwCheck } from "../dice/check.mjs";
+import { activityPlanOf } from "../rules/activity.mjs";
 // Train (ruling 113) asks which Constellation through the dialog the critical card and the roster's
 // Flare award use, so a Flare is picked the same way from every entry point. No cycle: the picker
 // imports config.mjs and helpers/content.mjs, and neither imports this file.
@@ -961,6 +962,8 @@ const TRAVEL = "travel";
  */
 const FLAG_INITIATIVE_CONSTELLATION = "initiativeConstellation";
 const FLAG_INITIATIVE_MODIFIERS = "initiativeModifiers";
+/** 0.41.0: the Constellations the member's Activity offers beside their usual one (ruling 430). */
+const FLAG_INITIATIVE_OPTIONS = "initiativeOptions";
 
 /** The pipeline's `effect` tags (SW.EXPLORATION_EFFECTS), named once. */
 const EFFECT_SCOUT = "scout";
@@ -1039,14 +1042,42 @@ export function invalidateExplorationActivities() {
  * @returns {{travel: string, check: string, initiative: string, effect: string}}
  */
 export function explorationOf(item) {
-  const ex = item?.system?.exploration ?? {};
-  const check = item?.system?.check;
+  // 0.41.0 (rules/activity.mjs): the Item's own plan, the row's blocks first (`[TRAVEL SPEED
+  // half]`, `[CHECK Endure]`, `[INIT OPTION Endure]`), else the stored fields, as this function
+  // read them through 0.40.1. An Item with no derived plan (a plain object, or one whose category
+  // is not the Activities') is read the same way here. `initiative` is the Constellation the
+  // Activity OFFERS since 0.41.0 (ruling 434); `gives` is what its INIT lines give the members
+  // when the encounter begins (`activityGifts`).
+  const plan = item?.system?.activityPlan
+    ?? activityPlanOf(item?.system?.rules, item?.system?.exploration ?? {}, item?.system?.check ?? {});
   return {
-    travel: ex.travel || "full",
-    check: ex.check || ((check?.enabled && check?.constellation) ? String(check.constellation) : ""),
-    initiative: ex.initiative || "",
-    effect: ex.effect || ""
+    travel: plan.travel || "full",
+    check: plan.check || "",
+    initiative: plan.initiative || "",
+    effect: plan.effect || "",
+    gives: Array.isArray(plan.gives) ? plan.gives : [],
+    // The row writes an INIT line of its own, readable as a gift or not (`activityGifts`).
+    wroteGift: plan.declared?.init === true
   };
+}
+
+/**
+ * What an Activity gives the members' Initiative when the encounter begins (0.41.0; rulings 431,
+ * 438, 439): the row's `[EFFECT INIT: <value> <type>; FOR: allies]` lines, each `{ value, type,
+ * who }` with `who` the member alone ("self"), the others ("allies") or all of them
+ * ("self+allies"). An Activity with the `scout` effect and NO such line was built before the line
+ * existed, and still gives its +1 Situation to the others, by its name. A row that WRITES a line
+ * which cannot be read as a gift (a LIMIT on it, a distance) gives nothing, as its Item window
+ * says: the by-name +1 is for a row with no line at all (the review of 0.41.0).
+ * @param {Item|null} item
+ * @returns {Array<{value: number, type: string, who: string}>}
+ */
+export function activityGifts(item) {
+  const ex = explorationOf(item);
+  if (ex.gives.length || ex.wroteGift) return ex.gives;
+  return (ex.effect === EFFECT_SCOUT)
+    ? [{ value: Number(SW.SCOUT_INITIATIVE_BONUS) || 1, type: "situation", who: "allies" }]
+    : [];
 }
 
 /** The Activity's Travel word (Full, Half, Double), localized. */
@@ -1152,14 +1183,34 @@ export function constellationName(actor, slug) {
  */
 export function initiativeFor(actor, item) {
   const awareness = SW.DEFENSES.awareness.slug;
+  // The member's usual Constellation: Awareness, unless the character's default is another. It
+  // is what a Combatant with nothing written on it rolls (documents/combat.mjs).
+  const own = String(actor?.system?.initiative?.slug ?? "").trim();
+  const usual = (own && knownConstellation(actor, own)) ? own : awareness;
   const named = explorationOf(item).initiative;
-  if (!named) return { slug: awareness, name: constellationName(actor, awareness), choice: false, fallback: false };
-  if (named === SW.ACTIVITY_CHOICE) {
-    const pick = memberPick(actor);
-    const slug = pick || awareness;
-    return { slug, name: constellationName(actor, slug), choice: true, fallback: !pick };
-  }
-  return { slug: named, name: constellationName(actor, named), choice: false, fallback: false };
+  const choice = named === SW.ACTIVITY_CHOICE;
+  const pick = choice ? memberPick(actor) : "";
+  // A name nobody can roll (a renamed Constellation in a stored field) offers nothing, as the
+  // Combatant reads it (the two disagreed through 0.40.1: the tag printed it, the die rolled
+  // Awareness).
+  const offer = choice ? pick : ((named && knownConstellation(actor, named)) ? named : "");
+  const options = [{ slug: usual, name: constellationName(actor, usual), offered: false }];
+  if (offer && (offer !== usual)) options.push({ slug: offer, name: constellationName(actor, offer), offered: true });
+  const offered = options.find(o => o.offered) ?? null;
+  return {
+    // The Activity's Constellation when it offers one, else the usual: what the lines that name
+    // one Constellation print (Look Harmless's).
+    slug: (offered ?? options[0]).slug,
+    name: offered
+      ? F("STARWROUGHT.Travel.initiativeOr", { usual: options[0].name, offered: offered.name })
+      : options[0].name,
+    choice,
+    fallback: choice && !pick,
+    options,
+    usual,
+    offered: offered?.slug ?? "",
+    offeredName: offered?.name ?? ""
+  };
 }
 
 /**
@@ -1338,7 +1389,9 @@ export function roadRoll(actor, item) {
       // back out, or the recount as Initiative counts two lines of one Talent that the check
       // counted once.
       .map(m => ({ label: String(m.label ?? ""), value: Number(m.value), type: m.type ?? null, ...(m.source ? { source: String(m.source) } : {}) })),
-    usable: slug === initiativeFor(actor, item).slug,
+    // 0.41.0: one of the Constellations the member may roll for Initiative (the usual one, or
+    // the one the Activity offers), where through 0.40.1 it was the one the Activity fixed.
+    usable: initiativeFor(actor, item).options.some(o => o.slug === slug),
     ago: agoText(time)
   };
 }
@@ -1729,17 +1782,38 @@ export async function beginEncounter(party, { keep = [] } = {}) {
   }
   if (toCreate.length) await combat.createEmbeddedDocuments("Combatant", toCreate);
 
-  // The flags: the Constellation each rolls, and the Scouts' bonus for everyone but the Scout.
-  const scouts = present.filter(p => explorationOf(p.pick.item).effect === EFFECT_SCOUT);
+  // The flags: what each member may roll, and what the Activities give (0.41.0; rulings 430, 431,
+  // 438). An Activity's INIT lines go to the other members present (`FOR: allies`), to all of them
+  // (`FOR: self+allies`) or to the member alone (no FOR); a Scout with no line gives its +1 by its
+  // name (`activityGifts`). Each entry carries the giving member as its `source`, so one member's
+  // Activity counts once on a roll and two Scouts still add (ruling 126).
+  const givers = present
+    .map(p => ({ actor: p.actor, item: p.pick.item, gifts: activityGifts(p.pick.item) }))
+    .filter(g => g.gifts.length);
   const updates = [];
   const entries = [];
   for (const p of present) {
     const init = initiativeFor(p.actor, p.pick.item);
-    const modifiers = scouts.filter(s => s.actor !== p.actor).map(s => ({
-      label: F("STARWROUGHT.Travel.scoutBonus", { name: s.actor.name }),
-      value: Number(SW.SCOUT_INITIATIVE_BONUS) || 1,
-      type: "situation"
-    }));
+    const modifiers = [];
+    for (const giver of givers) {
+      const own = giver.actor === p.actor;
+      for (const gift of giver.gifts) {
+        const reaches = (gift.who === "self+allies") || (own ? (gift.who === "self") : (gift.who === "allies"));
+        if (!reaches) continue;
+        modifiers.push({
+          label: F("STARWROUGHT.Travel.activityBonus", { activity: SW.plainName(giver.item?.name ?? ""), name: giver.actor.name }),
+          value: gift.value,
+          type: gift.type,
+          source: `activity:${giver.actor.uuid}`
+        });
+      }
+    }
+    // What the Activity offers beside the member's usual Constellation. With an offer the
+    // Combatant's Constellation is left open ("" and never a stale pick of an earlier run), so
+    // the member is asked at the roll and the tracker's die takes the higher total
+    // (documents/combat.mjs); with none it is written as it always was. Both flags are written
+    // on every run for every Combatant that has not rolled, since an unstarted Combat is reused.
+    const offer = init.options.filter(o => o.offered).map(o => o.slug);
     const combatants = p.tokens.map(t => combat.getCombatantsByToken(t.id)[0] ?? null).filter(Boolean);
     let rolled = 0;
     for (const combatant of combatants) {
@@ -1749,11 +1823,12 @@ export async function beginEncounter(party, { keep = [] } = {}) {
       }
       updates.push({
         _id: combatant.id,
-        [`flags.${SW.SYSTEM_ID}.${FLAG_INITIATIVE_CONSTELLATION}`]: init.slug,
+        [`flags.${SW.SYSTEM_ID}.${FLAG_INITIATIVE_OPTIONS}`]: offer,
+        [`flags.${SW.SYSTEM_ID}.${FLAG_INITIATIVE_CONSTELLATION}`]: offer.length ? "" : init.slug,
         [`flags.${SW.SYSTEM_ID}.${FLAG_INITIATIVE_MODIFIERS}`]: modifiers
       });
     }
-    entries.push({ ...p, init, modifiers, combatants, rolled, scouts: scouts.filter(s => s.actor !== p.actor).map(s => s.actor.name) });
+    entries.push({ ...p, init, modifiers, combatants, rolled });
   }
   if (updates.length) await combat.updateEmbeddedDocuments("Combatant", updates);
 
@@ -1787,6 +1862,11 @@ export async function beginEncounter(party, { keep = [] } = {}) {
       : roll.total + SwCheck.previewTotal(entry.actor, { kind: "initiative", slug: roll.slug, modifiers: scoutMods, leavePending: true })
         - SwCheck.previewTotal(entry.actor, { kind: "check", slug: roll.slug, leavePending: true });
     const delta = value - roll.total;
+    // 0.41.0: the Constellation was left open where the Activity offers one, so the kept roll's
+    // own is written, or the Combatant would name the higher total and not the one kept.
+    await combat.updateEmbeddedDocuments("Combatant", unrolled.map(c => ({
+      _id: c.id, [`flags.${SW.SYSTEM_ID}.${FLAG_INITIATIVE_CONSTELLATION}`]: roll.slug
+    })));
     for (const combatant of unrolled) await combat.setInitiative(combatant.id, value);
     entry.kept = { name: roll.name, total: roll.total, delta, value };
   }
@@ -1821,8 +1901,13 @@ export async function beginEncounter(party, { keep = [] } = {}) {
         ? F("STARWROUGHT.Travel.encounterKeptAdjusted", { name, constellation, total: k.total, delta: signedText(k.delta), value: k.value })
         : F("STARWROUGHT.Travel.encounterKept", { name, constellation, total: k.total });
     } else {
-      const bonus = entry.modifiers.length
-        ? F("STARWROUGHT.Travel.encounterScoutBonus", { value: entry.modifiers[0].value, scouts: escapeHTML(entry.scouts.join(", ")) })
+      // What the Activities give this member, as it will count (one member's Activity once).
+      const counted = SW.resolveModifiers(entry.modifiers.map(m => ({ ...m })));
+      const bonus = (counted.applied.length && counted.total)
+        ? F("STARWROUGHT.Travel.encounterActivityBonus", {
+          value: signedText(counted.total),
+          from: escapeHTML([...new Set(counted.applied.map(m => m.label))].join(", "))
+        })
         : "";
       line = F("STARWROUGHT.Travel.encounterRolls", { name, activity, constellation: escapeHTML(init.name), bonus });
       if (init.fallback) line += ` ${escapeHTML(F("STARWROUGHT.Travel.encounterFallback", { name: actor.name }))}`;
@@ -1837,7 +1922,8 @@ export async function beginEncounter(party, { keep = [] } = {}) {
     if (pick.locked) line += ` ${escapeHTML(F("STARWROUGHT.Travel.planLocked", { n: pick.fatigued }))}`;
     lines.push(line);
     if (activitySlug(pick.item) === LOOK_HARMLESS) {
-      lines.push(`${escapeHTML(F("STARWROUGHT.Travel.encounterLookHarmless", { name: actor.name, constellation: init.name }))}<br><span class="sw-card-note">${degreesOf(pick.item)}</span>`);
+      // The roll the degrees are read off is the one the Activity offers (Guile), not the pair.
+      lines.push(`${escapeHTML(F("STARWROUGHT.Travel.encounterLookHarmless", { name: actor.name, constellation: init.offeredName || init.name }))}<br><span class="sw-card-note">${degreesOf(pick.item)}</span>`);
     }
     if (activityHasChoice(pick.item)) notes.push(escapeHTML(F("STARWROUGHT.Travel.encounterInvestigate", { name: actor.name, activity: pick.item?.name ?? "" })));
   }

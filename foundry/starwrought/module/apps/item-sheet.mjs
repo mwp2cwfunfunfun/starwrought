@@ -17,6 +17,7 @@ import { checkWords } from "../rules/check.mjs";
 import { nativeOf } from "../rules/cost.mjs";
 import { reactionRunBy, postureDefenseOf } from "../helpers/answers.mjs";
 import { POSTURE_WORD, nativeEntry, writtenWord } from "../rules/native.mjs";
+import { isInitLine, giftProblem } from "../rules/activity.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -212,6 +213,27 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     if ((item.type === "talent") && (runBy?.how === "declared") && (runBy.word === POSTURE_WORD) && !postureDefenseOf(item)) {
       runNotes.push({ key: "STARWROUGHT.Rules.postureNowhere", name: "", block: `[RESOLVE ${POSTURE_WORD}]`, warn: true });
+    }
+    // THE ACTIVITY WORDS (0.41.0; rulings 429 to 440). `[TRAVEL SPEED ...]` and `[INIT OPTION ...]`
+    // are read off an Exploration Activity and nothing else, and no kind can tell one from a
+    // Maneuver while it parses, so a block on any other action says here that nothing reads it
+    // (the build refuses such a row; a world Item is never built). On an Activity an INIT line is
+    // its gift to the party when the encounter begins, never a bonus on its owner's rolls: said
+    // too, with why when the line carries a part an Activity cannot read.
+    if (item.type === "action") {
+      const own = (item.system.rules ?? []).filter(rule => rule && !rule.error);
+      if (!item.system.isExploration) {
+        for (const rule of own.filter(r => (r.kind === "travel") || (r.kind === "initiative"))) {
+          runNotes.push({ key: "STARWROUGHT.Rules.activityOnly", name: "", block: String(rule.text ?? ""), warn: true });
+        }
+      } else {
+        for (const rule of own.filter(isInitLine)) {
+          const problem = giftProblem(rule);
+          runNotes.push(problem
+            ? { key: "STARWROUGHT.Rules.activityGiftProblem", name: problem, block: String(rule.text ?? ""), warn: true }
+            : { key: "STARWROUGHT.Rules.activityGift", name: "", block: String(rule.text ?? ""), warn: false });
+        }
+      }
     }
     context.runNotes = runNotes;
 

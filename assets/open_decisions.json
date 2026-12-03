@@ -1,5 +1,35 @@
 [
   {
+    "id": "0.41.0-activity-cells",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, the Exploration Activities tab; foundry/starwrought/CHANGELOG.md (0.41.0), What to type",
+    "question": "The eight Activity cells read since 0.41.0, in these words: Travel [TRAVEL SPEED full]; Hustle [TRAVEL SPEED double] [CHECK Endure] [INIT OPTION Endure]; Search [TRAVEL SPEED half] [CHECK Awareness]; Avoid Notice [TRAVEL SPEED half] [CHECK Stealth] [INIT OPTION Stealth]; Scout [TRAVEL SPEED half] [EFFECT INIT: 1 situation; FOR: allies]; Defend [TRAVEL SPEED half]; Look Harmless [TRAVEL SPEED half] [INIT OPTION Guile]; Investigate [TRAVEL SPEED half] [CHECK relevant] [INIT OPTION relevant]. As saved, five of your cells are red: [EFFECT INIT: OPTION ...] on four rows, and commas for semicolons on Scout's line.",
+    "recommendation": "Paste the eight cells. Empty the speed words under the Frequency header once the blocks are in, and put N/A in the two Endeavor cells, which hold prose.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.41.0-look-harmless-roll",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Decision",
+    "where": "data/actions_basic.xlsx, the Look Harmless row; foundry/starwrought/CHANGELOG.md (0.41.0), What to type",
+    "question": "The old Activities sheet had Guile in Look Harmless's Check column as well as its Initiative column, so the road tab had a Roll Guile button for it. The cell planned for 0.41.0, [TRAVEL SPEED half] [INIT OPTION Guile], follows your new Effect (the Guile roll is the Initiative roll) and so takes that button away.",
+    "recommendation": "Leave the cell as planned if the Guile roll is only ever the Initiative roll. Add [CHECK Guile] to keep the button on the road, and with it the kept road roll.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.41.0-claudes-readings",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.41.0), rulings 433 to 440",
+    "question": "Eight readings 0.41.0 makes that Mike did not rule on. 433: the word is a block, [INIT OPTION <Constellation>], and EFFECT INIT: stays a bonus. 434: every Activity's Initiative Constellation is an offer, the ones already in the compendium included (Avoid Notice now offers Stealth where it always rolled it). 435: on a tie the Activity's Constellation is taken. 436: an Activity's CHECK names one Constellation or relevant, with no vs. 437: the block wins over the column, and a column is still read where there is no block. 438: an Activity's INIT line goes to the party members present when the encounter begins, and one Activity counts once on a roll. 439: a Scout row with no line still gives +1, by its name. 440: the GM's keep-the-road-roll box is left as it is, offered when the road roll used a Constellation on offer and ticked by default.",
+    "recommendation": "Say if any should be otherwise. The two most visible: 434 (a member on Avoid Notice may now roll Awareness) and 440 (the keep box no longer has a sentence of any Activity behind it: say if it should be unticked by default, or gone).",
+    "decidedBy": ""
+  },
+  {
     "id": "0.40.1-recenter-cell",
     "since": "2026-12-02",
     "status": "open",
@@ -101,12 +131,12 @@
   },
   {
     "id": "activities-own-words",
-    "since": "2026-12-02",
+    "since": "2026-12-03",
     "status": "open",
     "category": "Automation cell",
-    "where": "data/actions_basic.xlsx, the Activities rows",
-    "question": "The Activities' cells are in words of your own ([TRAVEL SPEED half], [INIT OPTION Stealth]) and the Movement Speed, Check and Initiative columns are gone from that tab. The grammar reads neither word, and RESOLVE is not read on an Activity or an Endeavor yet (Travel, Search, Scout, Defend, Look Harmless, Investigate, Train).",
-    "recommendation": "Plan it as its own step: the two words, and RESOLVE for the Activities the system runs. Until then the party's road reads the columns the shipped content was built with.",
+    "where": "data/actions_basic.xlsx, the Exploration Activities and Downtime Endeavors tabs; foundry/starwrought/CHANGELOG.md (0.41.0), Not built",
+    "question": "Since 0.41.0 an Activity's cell says its Travel Speed, its check, what it offers for Initiative and what it gives the party ([TRAVEL SPEED half], [CHECK Endure], [INIT OPTION Endure], [EFFECT INIT: 1 situation; FOR: allies]). What is left without a word: RESOLVE is not read on an Activity or an Endeavor, so three things still run by the row's name (Defend's raised shield, Look Harmless's warnings, the line that announces the Scout's Step), and Train and Retrain have no word at all. Hustle's hours and Fatigued, and Look Harmless's results against each enemy's Awareness, are by hand.",
+    "recommendation": "Plan RESOLVE for the Activities and Endeavors as its own step, one word at a time. Until then keep the eight Activities' names as they are.",
     "decidedBy": ""
   },
   {
