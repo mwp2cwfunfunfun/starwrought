@@ -5,7 +5,7 @@
   "author": null,
   "img": "icons/svg/shield.svg",
   "scope": "global",
-  "command": "// Recenter: clear every Exposed Zone on the selected tokens (a Posture's stays) and end any Bind.\n// The Maneuver is the entry point (0.10.1): each selected actor uses the Recenter Item from the\n// Actions pack, and while its row is not enabled in data/maneuvers.xlsx the actor's method runs\n// directly, which is the same behaviour.\nconst actors = canvas.tokens.controlled.map(t => t.actor).filter(a => a?.isOwner);\nif ( !actors.length ) return ui.notifications.warn(\"Select a token first.\");\nconst pack = game.packs.get(\"starwrought.actions\");\nconst entry = pack?.index.find(e => e.name === \"Recenter\");\nconst item = entry ? await pack.getDocument(entry._id) : null;\nfor ( const actor of actors ) await (item ? item.use({ actor }) : actor.recenter());",
+  "command": "// Recenter: clear every Exposed Zone on the selected tokens (a Posture's stays) and end any Bind.\n// The Maneuver is the entry point (0.10.1): each selected actor uses the row the system runs as\n// Recenter. Since 0.40.0 that row is found by its word, a row that declares [RESOLVE recenter]\n// before one that is only named Recenter, and the actor's own copy before the Basic Maneuver.\n// With no such row to be found the actor's method runs directly, which is the same behaviour.\nconst actors = canvas.tokens.controlled.map(t => t.actor).filter(a => a?.isOwner);\nif ( !actors.length ) return ui.notifications.warn(\"Select a token first.\");\nfor ( const actor of actors ) {\n  const item = await game.starwrought?.findNative?.(actor, \"recenter\");\n  await (item ? item.use({ actor }) : actor.recenter());\n}",
   "folder": null,
   "sort": 0,
   "ownership": {
@@ -13,7 +13,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "afbd5a33e437c9ad"
+      "contentHash": "49f316686ef106ae"
     }
   },
   "_stats": {

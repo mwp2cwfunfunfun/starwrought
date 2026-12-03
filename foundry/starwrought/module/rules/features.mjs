@@ -9,7 +9,7 @@
  *   [POINT Calling]  [POINT 2 Skill different]  [POINT Opening]
  *   [MANEUVER Steady the Line]  [TALENT Weapon Familiarity]  [CHOICE Weapon Group]
  *   [AURA 15 allies]  [VIGOR opening 12]  [SENSES Low-light vision]
- *   [REQUIRES prone or supine]                    (0.28.0: on a Maneuver's row, when it can be used)
+ *   [VISIBLE prone or supine]                    (on a Maneuver's row: when the tab lists it)
  *   [EFFECT IMMUNE: prone; LIMIT: encounter]      (0.17.0: an effect line, in FG's own block)
  *
  * A line that begins with `[` is a feature line; it may hold any number of blocks. Each block is
@@ -45,18 +45,22 @@ export const FEATURE_KEYWORDS = Object.freeze({
   talent: "talent",
   choice: "choice",
   aura: "aura",
-  // 0.28.0: what a Maneuver needs before it can be used, on the Maneuver's own row.
-  requires: "requires",
+  // 0.28.0, under its present word since 0.40.0: when the Maneuvers tab lists a Maneuver, on
+  // the Maneuver's own row.
+  visible: "visible",
   // 0.34.0: the check a Maneuver rolls, on the Maneuver's own row. `CHECK:` with a colon stays the
   // tag of a bonus to checks, inside an EFFECT block.
-  check: "check"
+  check: "check",
+  // 0.40.0: the row is run by the system's own code, by the word named: on a Maneuver's own row
+  // (`[RESOLVE strike]`) or on the row of the Talent that gives a Reaction (`[RESOLVE parry]`).
+  resolve: "resolve"
 });
 
 /** The block that wraps an effect line (0.17.0). */
 export const EFFECT_KEYWORD = "effect";
 
 /** The keywords as the document lists them, one per kind, for messages. */
-export const FEATURE_KEYWORD_LIST = Object.freeze(["TRAIT", "SIZE", "SPEED", "REACH", "VIGOR", "SENSES", "LANGUAGE", "POINT", "MANEUVER", "TALENT", "CHOICE", "AURA", "REQUIRES", "CHECK", "EFFECT"]);
+export const FEATURE_KEYWORD_LIST = Object.freeze(["TRAIT", "SIZE", "SPEED", "REACH", "VIGOR", "SENSES", "LANGUAGE", "POINT", "MANEUVER", "TALENT", "CHOICE", "AURA", "VISIBLE", "CHECK", "RESOLVE", "EFFECT"]);
 
 /** Is this trimmed line a feature line? */
 export function isFeatureLine(line) {

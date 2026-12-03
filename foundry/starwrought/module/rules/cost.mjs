@@ -13,14 +13,19 @@
  * So the tab never promises a raise the system does not charge (the second reader of the design,
  * 2026-11-19).
  *
+ * WHAT THE SYSTEM RUNS FOR A ROW is asked here too, since 0.40.0 (`nativeOf`): the word the row
+ * declares with `[RESOLVE <word>]`, else the word its name is while shipped rows carry no block
+ * (./native.mjs), and the entry of documents/maneuvers.mjs that word names.
+ *
  * THE ROADS, in the order `SwItem##useManeuver` takes them:
  *   builtin    the system runs the Maneuver in its own code and pays there (Raise a Shield, Reload,
  *              Gain Control, Strike, Pass). NOT REACHED, except Recenter, whose own method asks
  *              (`SwActor#recenterCost`): road `recenter`.
  *   use        an owned row whose rule acts when it is used (MARK, PERMIT, SUBORDINATE): paid in
  *              `##useWithRules`, which has no Prepared branch. Not reached.
- *   elsewhere  paid by the drag, the weapon or the spell (`PAID_ELSEWHERE`), by an attack of the
- *              row's own, or from a button on a card (a REROLL, a Reaction's IMMUNE). Not reached.
+ *   elsewhere  paid by the drag or the spell (a `RESOLVERS` entry with `elsewhere`), by an attack
+ *              of the row's own, or from a button on a card (a REROLL, a Reaction's IMMUNE). Not
+ *              reached.
  *   reaction   a Reaction pays its own half at the click. Not reached.
  *   passive    an Activity or an Endeavor costs no actions. Nothing to raise.
  *   row        everything else: `##chargePlan` settles the cost, and the raise is added there.
@@ -37,12 +42,41 @@
  * from Node, and hand it plain objects shaped like an action Item (`{ name, type, system }`).
  */
 
-import { slugify, plainName, actionCostOptions } from "../config.mjs";
+import { plainName, actionCostOptions } from "../config.mjs";
 import { kindOf } from "./kinds/index.mjs";
 import { rulesOfKind, isConditionCarrier } from "./engine.mjs";
 import { COST_RAISE_MAX } from "./kinds/cost.mjs";
 import { traitGroups, traitKeysOf } from "./immunity.mjs";
-import { BUILT_IN_MANEUVERS, CHARACTER_BUILT_INS, PAID_ELSEWHERE, RAISED_BUILT_INS, BUILT_IN_TRAITS } from "../documents/maneuvers.mjs";
+import { MANEUVER_FAMILY, nativeWordOf } from "./native.mjs";
+import { RESOLVERS, resolverOf } from "../documents/maneuvers.mjs";
+
+/**
+ * What the system's own code runs for this Maneuver (0.40.0; rulings 407 and 416), or null for a
+ * row the table resolves by hand. The row's `[RESOLVE <word>]` block is the word; a row with no
+ * block is still known by its name, as every row was through 0.39.0 (`declared` says which).
+ *
+ * THE ONE READING: the use (`SwItem##useManeuver`), where the cost is paid (`paidElsewhere`,
+ * `costRoad`), the Maneuvers tab (helpers/situation.mjs) and the build all ask this, so a row that
+ * declares a word is that word everywhere at once.
+ *
+ * @param {object|null} item  An action Item, or plain data shaped like one.
+ * @param {object} [options]
+ * @param {string} [options.actorType="character"]  Who is using it: an entry that is a
+ *        character's alone (Reload) runs nothing for anyone else, whose row is a plain Maneuver.
+ * @returns {{word: string, name: string, declared: boolean, resolver: object, runs: boolean, elsewhere: string|null}|null}
+ *          `runs`: the system does the Maneuver itself and pays there; `elsewhere`: the i18n key of
+ *          the line a row says when the drag or the spell pays for it.
+ */
+export function nativeOf(item, { actorType = "character" } = {}) {
+  const found = nativeWordOf(item, MANEUVER_FAMILY);
+  const resolver = found ? resolverOf(found.word) : null;
+  if (!resolver) return null;
+  const runs = (typeof resolver.run === "function") && !(resolver.characterOnly && (actorType !== "character"));
+  return {
+    word: found.word, name: found.entry.name, declared: found.declared, resolver, runs,
+    elsewhere: (!runs && resolver.elsewhere) ? resolver.elsewhere : null
+  };
+}
 
 /**
  * Does a thing carry a trait OUTRIGHT (ruling 384)? A trait written "Auditory or Visual" says the
@@ -124,8 +158,8 @@ export function raiseReason(raise) {
 
 /**
  * Is this Maneuver's cost taken somewhere other than its own row (0.23.0, ruling 235)? The i18n
- * key of the line its card says, or null. By name (`PAID_ELSEWHERE`: Cast, the movement
- * rows); by an attack of its own, which `attackWith` pays for; or by a rule that acts from a
+ * key of the line its card says, or null. By the word the row is run by (`nativeOf`: Cast, Close,
+ * the movement rows); by an attack of its own, which `attackWith` pays for; or by a rule that acts from a
  * button on a card, asked of the registry rather than a list of kinds (a `reroll`'s button, as
  * Quick Tongue's; a `prevent`'s Reaction button): such a Maneuver pays when that button is pressed,
  * so its row must not pay as well. (In documents/item.mjs through 0.36.0.)
@@ -133,9 +167,9 @@ export function raiseReason(raise) {
  * @returns {string|null}
  */
 export function paidElsewhere(item) {
-  // An own key only: a Maneuver named "Constructor" is no row of the table (the review of 0.37.0).
-  const slug = slugify(plainName(item?.name ?? ""));
-  const named = Object.hasOwn(PAID_ELSEWHERE, slug) ? PAID_ELSEWHERE[slug] : null;
+  // The row's word, declared or (for now) named; an own key only, so a Maneuver named
+  // "Constructor" is no row of the table (the review of 0.37.0).
+  const named = nativeOf(item)?.elsewhere ?? null;
   if (named) return named;
   if (item?.system?.attack?.enabled) return "STARWROUGHT.Cost.paidByAttack";
   // A `prevent` pays from the Expose card's button only when its carrier is a Reaction (the kind
@@ -170,10 +204,9 @@ function actsOnUse(item) {
  */
 export function costRoad(item, { actorType = "character", owned = !!item?.actor } = {}) {
   if (!item || (item.type !== "action")) return { road: "none", reached: false };
-  const slug = slugify(plainName(item.name ?? ""));
-  const builtIn = Object.hasOwn(BUILT_IN_MANEUVERS, slug) && !(CHARACTER_BUILT_INS.has(slug) && (actorType !== "character"));
-  if (builtIn) {
-    return RAISED_BUILT_INS.has(slug) ? { road: "recenter", reached: true } : { road: "builtin", reached: false };
+  const native = nativeOf(item, { actorType });
+  if (native?.runs) {
+    return native.resolver.raised ? { road: "recenter", reached: true } : { road: "builtin", reached: false };
   }
   if (owned && actsOnUse(item)) return { road: "use", reached: false };
   if (paidElsewhere(item)) return { road: "elsewhere", reached: false };
@@ -237,11 +270,10 @@ export function costCensus({ asked = [], rows = [], others = [] } = {}) {
       // review of 0.37.0: with every row read as owned, a basic row with a use rule was named as
       // not reached when it is).
       const { road, reached: ok } = costRoad(row, { owned: row?.system?.basic !== true });
-      const slug = slugify(plainName(row.name ?? ""));
       if (ok) reached += 1;
       else if (road === "passive") free.push(plainName(row.name ?? ""));
       // A built-in that is a character's alone (Reload) is a plain row, and raised, for an adversary.
-      else if ((road === "builtin") && CHARACTER_BUILT_INS.has(slug)) missed.push(`${plainName(row.name ?? "")} (for a character, ${ROAD_WHY.builtin}; an adversary's is raised)`);
+      else if ((road === "builtin") && nativeOf(row)?.resolver.characterOnly) missed.push(`${plainName(row.name ?? "")} (for a character, ${ROAD_WHY.builtin}; an adversary's is raised)`);
       else if (ROAD_WHY[road]) missed.push(`${plainName(row.name ?? "")} (${ROAD_WHY[road]})`);
     }
     for (const other of others) {
@@ -261,21 +293,31 @@ export function costCensus({ asked = [], rows = [], others = [] } = {}) {
 }
 
 /**
- * Do the traits the system keeps for a raised built-in (`BUILT_IN_TRAITS`: what stands in when its
- * row cannot be read) still agree with the shipping row? One warning for each that does not.
+ * The traits the system keeps for the words whose own code asks about a raise (a `RESOLVERS`
+ * entry's `traits`: what stands in when the row cannot be read), by word.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+export const KEPT_TRAITS = Object.freeze(Object.fromEntries(
+  Object.entries(RESOLVERS).filter(([, r]) => Array.isArray(r.traits)).map(([word, r]) => [word, r.traits])));
+
+/**
+ * Do the traits the system keeps for such a word (`KEPT_TRAITS`) still agree with the shipping
+ * row that word runs? One warning for each that does not. The row is the one that DECLARES the
+ * word, else the one named for it.
  * @param {object[]} rows  The shipping action documents.
  * @param {Readonly<Record<string, readonly string[]>>} [kept]
  * @returns {string[]}
  */
-export function builtInTraitNotes(rows = [], kept = BUILT_IN_TRAITS) {
+export function builtInTraitNotes(rows = [], kept = KEPT_TRAITS) {
   const warnings = [];
-  for (const [slug, traits] of Object.entries(kept ?? {})) {
-    const row = rows.find(r => (r?.type === "action") && (slugify(plainName(r.name ?? "")) === slug));
+  const actions = rows.filter(r => r?.type === "action").map(r => ({ row: r, native: nativeWordOf(r, MANEUVER_FAMILY) }));
+  for (const [word, traits] of Object.entries(kept ?? {})) {
+    const row = (actions.find(a => (a.native?.word === word) && a.native.declared) ?? actions.find(a => a.native?.word === word))?.row;
     if (!row) continue;
     const want = [...traitKeysOf([...traits])].sort().join(", ");
     const have = [...traitKeysOf(row.system?.traits ?? [])].sort().join(", ");
     if (want !== have) {
-      warnings.push(`${plainName(row.name)}: the traits kept for when its row cannot be read (${want || "none"}) differ from the row's (${have || "none"}); update BUILT_IN_TRAITS in module/documents/maneuvers.mjs`);
+      warnings.push(`${plainName(row.name)}: the traits kept for when its row cannot be read (${want || "none"}) differ from the row's (${have || "none"}); update the "${word}" entry's traits in module/documents/maneuvers.mjs`);
     }
   }
   return warnings;
@@ -283,7 +325,7 @@ export function builtInTraitNotes(rows = [], kept = BUILT_IN_TRAITS) {
 
 /**
  * The costs a row may be paid at, each with the raise on it: what the tab's "cannot pay" test
- * compares with the actions left (rules/requires.mjs, `maneuverStatus`, which stays pure and is
+ * compares with the actions left (rules/visible.mjs, `maneuverStatus`, which stays pure and is
  * handed these as plain numbers).
  * @param {number[]} options  `actionCostOptions(system)`.
  * @param {number} extra

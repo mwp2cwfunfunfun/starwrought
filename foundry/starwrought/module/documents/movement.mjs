@@ -7,8 +7,9 @@
  * Maneuver used from the sheet, documents/item.mjs) and anything else the table pays by hand, with
  * the pips on the sheet and the readout in the tracker. This module is the one spend the system
  * sees on the map: a token drag, which is also what pays for the Move, Step, Crawl, Rush, Leap and
- * Squeeze rows (`PAID_ELSEWHERE` in documents/maneuvers.mjs). (Recenter and Raise a Shield are also Maneuver Items;
- * which ones run the system's behaviour when used is documents/maneuvers.mjs, 0.10.1.)
+ * Squeeze rows (`RESOLVERS` in documents/maneuvers.mjs, each entry's `elsewhere`). (Recenter and
+ * Raise a Shield are also Maneuver Items; which ones run the system's behaviour when used is the
+ * same table.)
  *
  * The grid is one foot and Speed is feet per Move ❶, so dragging a token is not "one square" but up
  * to your Speed per action. A drag within half your Speed is a Step ❶, which never provokes and
@@ -394,7 +395,7 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, n
  *  - a CLOSE: the Controller's Step that ends nearer the foe keeps the Bind (the row: "Step toward
  *    that foe. The Bind does not end due to this movement"). No click names it; the Step is the
  *    Close, at the Step's own cost, which is why the Close row pays nothing by itself
- *    (`PAID_ELSEWHERE`, documents/maneuvers.mjs);
+ *    (`RESOLVERS.close`, documents/maneuvers.mjs);
  *  - the larger of two fighters two or more Sizes apart keeps the Bind ("The larger creature can
  *    Move without first breaking the Bind");
  *  - any other Move, Step, Rush or Crawl ends it, by the Bind's identity, so a drag that lands late

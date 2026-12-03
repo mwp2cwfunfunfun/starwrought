@@ -112,9 +112,8 @@ def walk_json(path):
 try:
     import openpyxl
     if EQUIPMENT_ONLY or CONDITIONS_ONLY:
-        # The converter's own recognition (a Weapons, Armor, Shields or Ammunition sheet and no
-        # _Tree Index; a Conditions sheet and no _Tree Index), read from the package's sheet names,
-        # so no other workbook is scanned.
+        # The converter's own recognition (a Weapons, Armor, Shields or Ammunition sheet; a
+        # Conditions sheet), read from the package's sheet names, so no other workbook is scanned.
         sys.path.insert(0, HERE)
         import xlsx_to_trees as _xt
         notes.append(("limited", "data/*.xlsx", "--%s: only the %s workbook was scanned" % (
@@ -124,11 +123,15 @@ try:
             continue
         if EQUIPMENT_ONLY or CONDITIONS_ONLY:
             _names = _xt.sheet_names(p)
-            _mine = _xt.is_equipment_workbook(_names) if EQUIPMENT_ONLY else _xt.is_conditions_workbook(_names)
-            if "_Tree Index" in _names or not _mine:
+            _mine = _xt.is_equipment_workbook(_names, p) if EQUIPMENT_ONLY else _xt.is_conditions_workbook(_names, p)
+            if not _mine:
                 continue
         wb = openpyxl.load_workbook(p, data_only=True)
         for ws in wb.worksheets:
+            # A _Tree Index left in a workbook is read by nothing since 0.40.0 (no workbook needs
+            # one), so nothing in it ships and nothing in it is held to the rules.
+            if ws.title == "_Tree Index":
+                continue
             for row in ws.iter_rows():
                 for c in row:
                     if isinstance(c.value, str):

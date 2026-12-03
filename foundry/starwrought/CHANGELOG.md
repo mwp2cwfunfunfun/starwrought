@@ -7,6 +7,403 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.40.0 (2026-12-02): no `_Tree Index`, the `RESOLVE` word, and `VISIBLE` in place of the old keyword
+
+Built from **Player's Handbook v4.25**, which is not synced by this release (see Worth knowing).
+Three things Mike asked for:
+
+- **"for native functions like Strike and Cast, I think I should have a RESOLVE grammar ... That
+  way it is explicit when an action uses a built-in/native automation."**
+- **"remove the _Tree Index requirement ... Maintaining _Tree Index is an unnecessary
+  recordkeeping task."**
+- **"I also want to change teh REQUIRES automation grammar with VISIBLE... since that is what it
+  really is doing, anyway."**
+
+His decisions, by question:
+
+- `RESOLVE` is for "anything that has complex code that will not otherwise be fully specified in
+  the Automation column". Exploration Activities are left for now.
+- The general Posture rule gets a word, `[RESOLVE posture]`.
+- "REQUIRES is not only refused, but removed altogether from the code, so in the future it may be
+  used for a different purpose. VISIBLE is required right away." The words after it are left
+  alone.
+- The four older talent workbooks: their index facts are moved into the sheets once, and the
+  eleven Reaction cells are written in the same pass. The 21 one-line blurbs are dropped.
+- Armored Fighting's Key Attribute is Might.
+- The roster's old block of 40 Maneuver rows is deleted: the sheets are the only source.
+
+**One kind is new, `resolve`, the twenty-eighth, with no hook. One kind is renamed, to
+`visible`.** His workbooks in progress (the three actions workbooks, the Ancestries, Callings and
+Skills workbooks, the Conditions sheet) were not converted, built, staged or written.
+
+### What to type
+
+**1. In each of your three actions workbooks, Find `[REQUIRES` and Replace with `[VISIBLE`.**
+They hold 62 such blocks on 42 rows (34 in `actions_basic`, 3 in `actions_origin`, 25 in
+`actions_skill`), and each shows red until it is replaced. Nothing else about the block changes.
+
+**2. On the rows the system runs, add the `RESOLVE` block.** Four cells are also reworded into
+words that read today (marked):
+
+```
+  Strike           your four blocks as VISIBLE, then
+                   [RESOLVE strike]
+
+  Cast             your three blocks as VISIBLE, then
+                   [RESOLVE cast]
+
+  Close            [VISIBLE bind, controlling]
+                   [RESOLVE close]
+
+  Gain Control     [VISIBLE bind]                      (reworded: "bind, not controlling" does not read)
+                   [VISIBLE not controlling]
+                   [RESOLVE gain control]
+
+  Reload           [VISIBLE weapon unloaded]           (reworded: "ranged weapon not loaded" does not read)
+                   [RESOLVE reload]
+
+  Raise a Shield   [VISIBLE shield]                    (reworded: "shield not raised" does not read)
+                   [VISIBLE not shield raised]
+                   [RESOLVE raise a shield]
+
+  Recenter         [RESOLVE recenter]                  (no VISIBLE block: no word reads an Exposed
+                                                       Zone yet, so the row is always listed)
+
+  Pass             [RESOLVE pass]                      (in place of N/A)
+
+  Move, Step, Rush, Crawl, Squeeze
+                   your blocks as VISIBLE, then [RESOLVE move], [RESOLVE step], and so on
+
+  Leap             [RESOLVE leap]
+```
+
+**3. Nothing for the Reaction Talents.** These eleven cells were written for you, in
+`data/talents_defenses.xlsx` (the Evade and Guard sheets) and `data/talents_martial.xlsx` (the
+Melee sheet):
+
+```
+  Evade Training (Root)       [RESOLVE give ground]
+  Sidestep                    [RESOLVE sidestep]
+  Slip the Line               [RESOLVE slip the line]
+  Drop Flat                   [RESOLVE drop flat]
+  Guard Training (Root)       [RESOLVE set your feet]
+  Parry                       [RESOLVE parry]
+  Riposte                     [RESOLVE riposte]
+  Kneel Behind the Shield     [RESOLVE kneel behind the shield]
+  Deflecting Palms            [RESOLVE deflecting palms]
+  Catch the Blade             [RESOLVE posture]
+  Melee Training (Root)       [RESOLVE intercept]
+```
+
+Catch the Blade is the one Talent the general Posture rule picks up today, so it takes the word
+you approved. **Cover the Angle gets no cell and no word**: the system has a table row for it and
+no code that offers it, so a block there would claim automation that does not exist. (When you
+were asked, it was counted among the eleven.)
+
+**4. Delete the `_Tree Index` tab of a workbook whenever you like.** It is no longer read.
+
+### Part 1: no `_Tree Index`
+
+- **No workbook needs an index, and none is read.** A tab is what its header row says it is: a
+  `Talent` column makes it a Constellation, an `Action Name` column makes it a sheet of actions,
+  `<Name> Lore` is that Constellation's Lore, and `About` is ignored.
+- **A Constellation's name is its tab's name, and the order is the order of the tabs.** The index's
+  order decided before, so Cultures and Skills follow their tabs at the next content build.
+- **Its Category comes from the workbook's name**: ancestries, cultures, callings, skills,
+  defenses, combat_styles, magic, martial. Any other name stops the build and lists them.
+- **Its Key Attribute is its Root row's Attribute.**
+- **A group names its parent in a `Parent` column**, filled on its Root row: Melee for Dueling,
+  Elementalism for Flamecraft.
+- **An Ancestry's Root must carry `[VIGOR n]`.** With the index's Vigor column unread, a Root
+  without it would ship Vigor 0 in silence, so the build stops.
+- **Actions.** Each row's own `Action Type` types it. That column was never read, because
+  `Action Name` and `Action Type` both begin with "Action"; that is mended. A row's group is its
+  Category cell, else its tab.
+- **The three new actions workbooks are read**, and the red-cell tool reads them too. It passed
+  them by before, so a mistyped cell there was not being marked.
+- **A Constellation never leaves the build in silence.** Its tab is now the only thing that says
+  it exists. A row typed above the header row, or a `Talent` header renamed on a sheet that
+  still has its `Tier` column, stops the build and names the tab. Every Constellation of the last
+  build that no tab is read as now is named in a warning, as the actions are. A tab you delete or
+  rename on purpose is named there once.
+- **A Lore tab is known by its name before its first row**, since a Lore sheet has no header: a
+  first label of "Talents" or "Activity" is still Lore.
+- **A hidden tab is read like any other.** To park a Constellation, set `Enabled?` on its Root.
+- **A workbook named `talents_...` or `actions_...` is never the equipment or the Conditions
+  workbook**, whatever its tabs are called. A copy left in `data/` ("talents_skills - Copy.xlsx")
+  stops the build, and the message says it reads like a copy.
+
+**The one-time write.** `assets/migrate_tree_index.py` was run once on the four workbooks nobody
+was editing (`talents_combat_styles`, `talents_defenses`, `talents_magic`, `talents_martial`),
+with the originals copied to `backup/pre-0.40.0/` first. It wrote the Key Attribute onto each
+Root row, left Armored Fighting's Root as Might and filled its three blank cells with Presence so
+every Talent keeps the Attribute it had, added a `Parent` column on the group Roots, added an
+`Automation` column to the Evade, Guard and Melee sheets with the eleven cells above, and removed
+the `_Tree Index` tab.
+
+**What went.**
+
+- **The 21 blurbs and the Flare Trigger lines.** The trigger line was the same sentence on every
+  row, and the app prints the universal rule itself. The web app's Magic table loses its "About"
+  column with them.
+- **"Murovian"**, an index row with no sheet.
+- **`assets/index_sheets.py`**, the index findings in the build report, and
+  `assets/make_maneuvers_xlsx.py`, whose only input was the roster block.
+- **The roster's `actions` block**: 40 rows from PHB v4.10. A copy is in `backup/pre-0.40.0/`.
+- **The carry-over rule** ("an action of a workbook missing from data/ is kept from the last
+  build"). It was written for a workbook that was never committed, and today it would bring back
+  rows you removed when you restructured. The converter now says which actions of the last build
+  are on no sheet any more.
+
+**What stays exactly as it was.** Three things the roster block was quietly doing are kept by
+fixed lists: nine Maneuvers (Strike, Grapple, Shove, Trip, Reposition, Sneak, Demoralize, Recall
+Knowledge, Disarm) keep the compendium id they took from the old roster row, so a copy already on
+a character keeps working; Parry and Intercept stay out of the Maneuvers (they are Talents); and
+the Rules Reference journal's Recenter, Gain Control and Close rows are read from the sheets.
+
+### Part 2: `RESOLVE`
+
+One block, on the row the system runs: `[RESOLVE <word>]`.
+
+- **One block to a row, one word from a fixed list.** Sixteen words on a Maneuver's row (strike,
+  cast, move, step, crawl, rush, leap, squeeze, close, recenter, pass, gain control, reload, raise
+  a shield, lower the visor, raise the visor) and eleven on the row of a Talent that gives a
+  Reaction (give ground, set your feet, sidestep, slip the line, drop flat, parry, riposte, kneel
+  behind the shield, deflecting palms, intercept, posture). A word the system does not know is
+  refused and names the nearest one. Two blocks on one row stop the build.
+- **Maneuver words are read on a Maneuver's row, Reaction words on a Talent's row.** Each is
+  refused on the other, on a Condition's row, and on an Activity or an Endeavor for now.
+- **`posture` is the general rule**: a free answer worth +2 on the Defense whose Constellation the
+  Talent is filed under (Evade or Guard), with a Zone of your choice Exposed.
+- **The block wins over the name.** A row called "Attack" with `[RESOLVE strike]` Strikes.
+- **A Talent keeps the Reaction's own name on screen.** A Talent you rename "Turn Aside" with
+  `[RESOLVE parry]` is offered as "Parry" in the Combat window.
+- **A row with no `VISIBLE` block of its own keeps the system's** (Pass: in an encounter).
+- **A spell needs no `RESOLVE`.** Its spell columns declare it.
+
+**What changes at the table: nothing on the day.** The shipped content was built from the older
+sheets, which have no `RESOLVE` blocks, and it cannot be rebuilt while your workbooks are in
+progress. So **a row with no block is still run by its name**, as before. The row's own window
+says so under its As read list ("The system's own code runs this as Strike, because of its name.
+Write [RESOLVE strike] in the box above ..."), and the build lists every such row. Ending that
+fallback waits for your word, once your sheets carry the blocks and a content build has shipped
+them.
+
+### Part 3: `VISIBLE`
+
+- **You write `[VISIBLE foe in reach]`.** Every word after the keyword is the same, and so is what
+  it does: the row is listed on the Maneuvers tab only while the block holds, Show every Maneuver
+  lists it dimmed with the reason, and nothing is ever refused.
+- **`REQUIRES` left the code altogether.** The kind, its files, its messages and its tests are
+  renamed, and nothing reads the old word, not even to say what replaced it: a cell that still
+  says `[REQUIRES ...]` is told what any unknown keyword is told. One line of the self-test writes
+  it, to prove that.
+- **No shipped content is affected**: no built row carries such a block.
+- **The `Requires` column on the talent sheets is something else** (which Talent a Talent needs)
+  and stays.
+- **The aura's old `visible` word**, refused since 0.18.0, left the grammar's list of old
+  operators, so `VISIBLE` means one thing.
+- **In the Item window** the As read line now says `listed while: Prone or Supine` where it said
+  `needs:`. The tab's own reason, "Needs: Prone or Supine", is unchanged.
+
+### Rulings
+
+Mike's:
+
+- **403. No workbook needs a `_Tree Index`, and none is read.**
+- **404. The four older workbooks' facts move into their sheets once; their blurbs and Flare
+  Trigger lines are dropped.**
+- **405. Armored Fighting's Key Attribute is Might.**
+- **406. The roster's old `actions` block is deleted; the sheets are the only source for a
+  Maneuver.**
+- **407. `[RESOLVE <word>]` says a row is run by the system's own code.** It is for anything with
+  complex code that the Automation column does not otherwise fully say. Exploration Activities are
+  left for now.
+- **408. The general Posture rule has a word, `posture`.**
+- **409. `REQUIRES` is `VISIBLE`, at once.** The old word is removed from the code altogether, so
+  it can mean something else later. The words after it are unchanged.
+
+Claude's readings, his to overrule:
+
+- **410. A tab is what its header says.** A Constellation is named for its tab and listed in the
+  order of the tabs.
+- **411. A Constellation's Category comes from its workbook's name.** This reverses, for this one
+  fact, ruling 303's "the names decide nothing".
+- **412. A Constellation's Key Attribute is its Root row's.** On a sheet still headed `Feeds`, a
+  blank cell takes the Root's.
+- **413. A group names its parent in a `Parent` column on its Root row.**
+- **414. The carry-over rule is retired.** An action ships only from a workbook now in data/.
+- **415. Ids and retirements the roster block gave are kept by fixed lists.**
+- **416. The block wins over the name, and a row with no block is still run by its name** until
+  the blocks have shipped and Mike says to end it.
+- **417. One Basic row to a word.** Two is a warning; the first stands.
+- **418. Cover the Angle has no word until it has code. A spell needs none.**
+- **419. A Posture by the general rule stands on the Defense its Talent is filed under.**
+
+### Worth knowing
+
+- **Your handbook has moved since it was last recorded, and this release does not sync it.** The
+  saved v4.25 differs from the recorded one in about 97 lines outside the contents page:
+  "Deliberate Strike" is "Focused Strike" throughout, the Recovery results no longer say "with 1
+  Vigor" or that Dying means unconscious, an Exposed Zone's Protection counts as 0 "against all
+  attacks", and the Conditions table is replaced by a placeholder. That is a sync of its own.
+  Until it is done `build_all.mjs --check` reports handbook drift, and nothing else.
+- **Your Conditions sheet is in progress, so it was left out.** It has a new `Enabled?` column, a
+  new Grabbing row, and cells in words the grammar does not read yet (`CANNOT: move`, `ACTIONS:
+  lose N`, `DROP: held`, `MUST: escape`, `SPEED -N`, `IFT: X`). The Conditions build writes
+  nothing until the whole sheet reads, so **Frightened's new line is not live yet**.
+- **Your Activities cells are in words of your own too** (`[TRAVEL SPEED half]`, `[INIT OPTION
+  Stealth]`), and the Movement Speed, Check and Initiative columns are gone from that tab. Nothing
+  changes at the table, since that workbook has not been built.
+- **What moved in the built files.** Nothing was rebuilt from a workbook in progress. The web app
+  and the compendium docx were rebuilt from the content of the last build: they lose the old
+  roster's Maneuver tables (the sheets' tables stay) and the Magic table's "About" column, and
+  their Reaction table now lists Parry and Intercept, which an old index row had been hiding. In
+  the pack sources: six empty folders leave the Maneuvers compendium (Sync content takes them out
+  of a world); the Rules Reference journal's Recenter, Gain Control and Close rows now quote your
+  sheets (Recenter's loses "(except one Exposed by a Posture)", and Gain Control's says Failure
+  and Critical Failure where it said Graze and Miss); the Recenter Macro finds its row by the
+  word; and the Grammar journal is the new document. No Talent's or Maneuver's own document moved:
+  the new tab order, the dropped blurbs and the Reaction cells reach Foundry at your next content
+  build.
+- **Four workbooks still have an index tab** (`talents_ancestries`, `talents_callings`,
+  `talents_cultures`, `talents_skills`). It is ignored, in silence.
+- **The constellation plates are drawn again once**, at your next content build: a plate is
+  redrawn when its Constellation's record changes, and the records lost the Flare Trigger line
+  they all carried. The plates look the same.
+- **The handbook formatter takes a Maneuver's name from the sheets alone.** Void, Counter and
+  Avert Gaze, which only the old roster rows named, are no longer set as Maneuvers when a new
+  edition is formatted; Parry and Intercept are set as Talents.
+- **Found beside this and left for the handbook sync**: the web app's two Encounter passages, the
+  compendium's Appendix C and the Prepared trait's row still say a Prepared Maneuver spends "one
+  action now". The system has spent two since 0.20.0, as the book says.
+- **A Root that declares a word gives that Reaction and no other.** Evade Training with `[RESOLVE
+  give ground]` is exactly what it was. A Root that declared a different Reaction would give that
+  one, and no longer its Training's own as well (the review found one Talent carrying two).
+- **A world Item that still carries the old keyword shows that line in red** until it is retyped,
+  and the tab then always lists the row. The six in the test world were retyped.
+- **Your sheets as saved, read by the red-cell tool on a copy**: 109 of 273 cells do not read. 62
+  of the lines are the old keyword. The three new actions workbooks give 82 actions, each typed
+  from its own cell (67 Maneuvers, 10 Activities, 4 Endeavors, 1 Talent Maneuver). Steady the
+  Line, Quench the Ember and Glimmer were in the last build and are on no sheet now, so the next
+  content build takes them out of the compendium and says so; 20 `@Maneuver[...]` markers name no
+  row, which stops that build until the rows exist.
+- **Ending the name fallback later is not free.** A world Item or a hand-made copy never gains a
+  block by itself, so that step needs its own plan.
+
+### How it is built
+
+- **The words** are `module/rules/native.mjs`, pure: the list, `readNativeWord`,
+  `nearestNativeWord` and `nativeWordOf(item, family)`, which answers the Item's own block, else
+  its name, and says which. The code says "native" because every kind's parse context already
+  carries a `resolve`, which is something else.
+- **The kind** is `module/rules/kinds/resolve.mjs`, with no hook, as `check` has none.
+- **One table for the six** that named what the system runs: `RESOLVERS` in
+  `module/documents/maneuvers.mjs`, word by word (what it runs, or who pays for it, the system's
+  own conditions for listing it, whether it is a character's alone, whether a Condition can raise
+  its cost).
+- **Every reader goes by the word**: `nativeOf(item)` in `module/rules/cost.mjs` is asked by the
+  use, the subordinate rule, the cost, the Maneuvers tab, the Strike pills and the build;
+  `findNative(actor, word)` in `module/helpers/content.mjs` finds the row for a door with no row
+  in hand (Recenter's cost, Gain Control, Reload, the Recenter Macro), a declared row first.
+- **Reactions**: `reactionKeyOf`, `isGenericPostureFor`, `postureDefenseOf` and `reactionRunBy`
+  in `module/helpers/answers.mjs`. Nothing else reads a Reaction by a name.
+- **`VISIBLE`**: `module/rules/kinds/visible.mjs` and the pure `module/rules/visible.mjs`.
+- **The build's census** is `assets/lib/native_census.mjs`, which asks the same readers the
+  running system asks. It runs before a source is written.
+- **The pipeline**: one function in `assets/xlsx_to_trees.py` says what a tab is (`sheet_kind`),
+  with `damaged_header` and `trees_gone` beside it for a Constellation that would otherwise be
+  lost, and `named_for_content` keeping a talents or actions workbook from being read as the
+  equipment or the Conditions workbook;
+  `assets/parse_rules.mjs` builds the chassis from the Root's blocks alone;
+  `assets/build_foundry.mjs` keeps the nine ids, Parry and Intercept, and the journal's rows by
+  its own lists; the red-cell tool, the style check and the build report read a workbook by the
+  same rule. `assets/migrate_tree_index.py` is the one-time write.
+- **The grammar document's check** (`build_all.mjs`) holds every `RESOLVE` word to a row of its
+  table in `AUTOMATION_GRAMMAR.md`.
+
+### Checked
+
+- **The self-test**: 289 checks pass. New ones cover the word (its spellings, the nearest word,
+  each wrong row), the block over the name, a Root that declares, the general Posture, the
+  build's census, and that the words are level with the code that runs them.
+- **The gates**: `node --check` on every module; the style check (one failure, the em-dash in
+  Dwarf Lore B13 of your workbook in progress); the smoke test on the rebuilt app (SMOKE CLEAN);
+  `build_all.mjs --check` (handbook drift alone).
+- **The converter, in a scratch folder, never in the repository.** On the committed data, the old
+  scripts against the new ones with the four workbooks moved: every difference is one that was
+  planned (the tab order, the blurbs and trigger lines, Armored Fighting's Key Attribute, the
+  retired fields, Murovian). The Attribute each of the 306 Talents is rolled with is identical,
+  and the 91 action documents are the same files under the same ids, byte for byte. Run again
+  with the finished system code and the Reaction cells: beyond that, only the six enabled
+  Reaction Talents (their cell and its rule), the Recenter Macro, the Grammar journal and three
+  stored error messages differ.
+- **The one-time write.** Its dry run first; then, in scratch and again on the real workbooks,
+  every cell that was there before reads exactly as before (1,157 cells, 17 of them rich text
+  with their formatting kept) and 92 were written: 33 Attribute cells, 20 Parent cells, 28
+  headers, 11 Reaction cells. None of the four carried data validation or conditional formatting.
+- **Two independent reviews.** Of the system code: no change for a row with no block; one medium
+  finding (a Root that declared another Posture carried two on one Talent) and eight small ones
+  (an adversary's Maneuver could perform Reload as part of itself; "did you mean" offered a word
+  of the wrong row; a second block and a `posture` Talent of no Defense said nothing; stale
+  comments). All mended, each with a check, but one stated: for a row that is not a Basic
+  Maneuver, finding it by its word reads the whole Maneuvers compendium once. Of the pipeline:
+  nothing severe, and the claims above held when the reviewer ran them again (the same action
+  documents under the same ids, every Talent's Attribute unchanged, the write exact to the cell,
+  the 82 actions typed right, the one-workbook builds opening only their workbook). One medium
+  finding: a Constellation's tab with a damaged header row was dropped behind one warning, where
+  the index used to stop the build; it stops the build again, and a Constellation that went is
+  named. Eight small ones: a Lore tab whose first label read like a header stopped the converter;
+  a Constellation's tab named Weapons or Conditions was read a second time as that table; the
+  README promised a Tier column that the code did not ask for; a hidden tab is read (now said);
+  a strict parse that stopped left the five Ancestries' display line without its Vigor, Size and
+  Speed until the next parse (the converter keeps the last ones now); the one-time tool would
+  have added a second `Parent` column to a sheet that had one; a copy in `data/` was refused
+  without being called a copy; and stale file names in four comments and one message. All mended
+  and driven in scratch copies (twelve cases, and both converter proofs run again: every output
+  byte for byte the same, the Grammar journal aside). Stated and not changed: a tab with a
+  `Talent` column, an action's name column and no `Tier` is a sheet of actions wherever it sits;
+  and an Ancestry that is new to the roster holds no Vigor until its first parse succeeds.
+- **Live in the test world**, a GM tab and a player tab, before the reviews and again for their
+  mends:
+  - every row still runs by its name: Strike's chooser and a Quick Strike, Recenter at ❶ and at
+    ❷ while Heedless, Pass from the row by the player, Gain Control, Reload, Raise a Shield, a
+    dragged Move, the Cast row's card, and an adversary's rows;
+  - a world Maneuver named "Attack" with `[RESOLVE strike]` Strikes and has the three Strike
+    buttons; one named "Strike" with `[RESOLVE recenter]` Recenters and has none;
+  - a Talent renamed "Turn Aside" with `[RESOLVE parry]` is offered as Parry in the Combat
+    window, costs ❶, gives +2 Guard, and its Stop offers the free Gain Control, which took
+    Control; a Talent with `[RESOLVE posture]` is offered as a Posture, with its Zone Exposed;
+  - Evade Training made to declare Drop Flat gives Drop Flat alone, and put back gives Give
+    Ground;
+  - the Maneuvers tab with `VISIBLE` blocks: Stand appears when Prone, Feint and Strike with a
+    foe in reach, Show every Maneuver dims the rest with its reason; a line in the old keyword
+    shows red;
+  - the Item window's notes: run by its name, by its Root, none when declared, none on an
+    adversary's Reload, and the two warnings;
+  - the Recenter Macro, after Sync content: it finds the Basic row, and a character's own row
+    that declares `[RESOLVE recenter]` before it;
+  - an adversary's and a character's Maneuver that would perform Reload as part of itself is
+    refused, with nothing spent.
+  The world was left as found but for one "Content synced" card: your Combat with testpc8 active
+  at round 4, the tokens where they were. Six world Maneuvers there now say `[VISIBLE ...]`, and
+  the world Strike carries `[RESOLVE strike]`.
+- **Not driven**: a table with no GM; a Cast (no spell ships enabled); the visor rows (no sheet
+  has them).
+
+### Not built
+
+- `RESOLVE` on Exploration Activities and Endeavors (Travel, Search, Scout, Defend, Look Harmless,
+  Investigate, Train), and your `TRAVEL SPEED` and `INIT OPTION` words.
+- Words for an Exposed Zone or a Critical Hit effect after `VISIBLE`, so Recenter is always
+  listed.
+- Any new meaning for the old keyword.
+- Cover the Angle.
+- A Cast chooser on the Cast row. `[RESOLVE cast]` says only what happens today: the spell's own
+  Cast buttons do the casting.
+- The handbook sync, and the Conditions sheet's new words.
+- The end of the name fallback.
+
 ## 0.39.0 (2026-11-19): durations in rounds, counted from when they are applied, and Frightened's drop
 
 Built from **Player's Handbook v4.25**, which did not move. Mike, of Frightened's "It does not yet

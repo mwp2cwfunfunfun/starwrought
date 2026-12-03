@@ -17,11 +17,18 @@
  * One answer per attack (PHB v4.21, Reactions and Postures; ruling 133): a commitment is a
  * Reaction or a Posture, never both.
  *
+ * WHICH REACTION A TALENT IS (0.40.0; rulings 407, 408, 416): the word its own row declares,
+ * `[RESOLVE parry]`, and for the general Posture rule `[RESOLVE posture]`; a Talent with no block
+ * is still known by its name, as every Talent was through 0.39.0 (rules/native.mjs,
+ * `nativeWordOf`). `reactionKeyOf` and `isGenericPostureFor` are the two readings, and nothing
+ * else in the system knows a Reaction by a name.
+ *
  * Nothing here touches `game` at module scope or in `legalAnswers`, so the function runs under
  * Node for its tests; only `describeAnswer` localizes.
  */
 
 import * as SW from "../config.mjs";
+import { REACTION_FAMILY, POSTURE_WORD, nativeWordOf, nativeEntry } from "../rules/native.mjs";
 
 /**
  * The two Defenses that answer a Blow, in display order: the default `permitted` list. A spell's
@@ -77,11 +84,24 @@ export function refusedDefense(actor, defense, permitted = BLOW_DEFENSES) {
   return usableAnswers(actor, permitted).includes(defense) ? null : reason;
 }
 
-/** The Reaction key a Talent is, by the slug of its plain name, or null when the table has no row. */
+/**
+ * The Reaction a Talent is, as a key of SW.REACTIONS, or null when it is none of the table's.
+ *
+ * THE BLOCK WINS (0.40.0, ruling 416): a Talent whose row declares `[RESOLVE parry]` is Parry
+ * whatever it is named, and one that declares `[RESOLVE posture]` is no row of the table (the
+ * general rule answers for it, `isGenericPostureFor`). With no block the Talent's name stands, as
+ * it did through 0.39.0; that reading also covers a row of the table that has no word yet (Cover
+ * the Angle, which no code offers; ruling 418). An own key only: a Talent named "Constructor" is
+ * no Reaction.
+ * @param {Item|object|null} item
+ * @returns {string|null}
+ */
 export function reactionKeyOf(item) {
   if (item?.type !== "talent") return null;
+  const found = nativeWordOf(item, REACTION_FAMILY);
+  if (found?.declared) return ((found.word !== POSTURE_WORD) && Object.hasOwn(SW.REACTIONS, found.word)) ? found.word : null;
   const key = SW.slugify(SW.plainName(item.name ?? ""));
-  return SW.REACTIONS[key] ? key : null;
+  return Object.hasOwn(SW.REACTIONS, key) ? key : null;
 }
 
 /**
@@ -89,6 +109,12 @@ export function reactionKeyOf(item) {
  * of Reaction key to the Item id that carries it: the Talent's, or the root Talent's for a
  * root-granted one, so a Posture answer can name the Item it rides on. An adversary owns every
  * answer: its Reactions are the GM's to declare, as its stance is (the key maps to null).
+ *
+ * ONE REACTION TO A TALENT (0.40.0; the review). A Root whose row declares a word is the Reaction
+ * it declares and no longer the one its Constellation's Training grants: the block wins over
+ * being the Root as it wins over the name (ruling 416). Without that, Evade Training with
+ * `[RESOLVE drop flat]` carried Give Ground and Drop Flat on one Item id, and a pick of the first
+ * was read as the second.
  * @param {Actor} actor
  * @returns {Record<string, string|null>}
  */
@@ -110,23 +136,80 @@ export function ownedReactions(actor) {
   for (const [slug, key] of Object.entries(SW.ROOT_REACTIONS)) {
     if (owned[key] || !constellations[slug]?.rootOwned) continue;
     const root = items.find(i => (i?.type === "talent") && i.system?.root && !i.system?.bloodlineRoot && (i.system?.constellation === slug));
+    if (root && nativeWordOf(root, REACTION_FAMILY)?.declared) continue;
     owned[key] = root?.id ?? null;
   }
   return owned;
 }
 
 /**
- * Is this Item a Posture by the general rule: owned, a ⓿↺ Reaction, filed under the Defense's
- * Constellation, and not a row of the table (which has its own say).
+ * Is this Item a Posture by the general rule, on this Defense (ruling 419: the Defense whose
+ * Constellation the Talent is filed under)?
+ *
+ * A Talent whose row declares `[RESOLVE posture]` is one (0.40.0, ruling 408), and a Talent that
+ * declares any other word is not, whatever it costs. With no block, today's reading stands: an
+ * owned ⓿↺ Reaction that is not a row of the table (which has its own say).
  * @param {Item} item
  * @param {string} slug  The Defense's Constellation slug (evade or guard).
  * @returns {boolean}
  */
-function isGenericPostureFor(item, slug) {
+export function isGenericPostureFor(item, slug) {
   if (item?.type !== "talent") return false;
-  if (reactionKeyOf(item)) return false;
   const sys = item.system ?? {};
+  const found = nativeWordOf(item, REACTION_FAMILY);
+  if (found?.declared) return (found.word === POSTURE_WORD) && (sys.constellation === slug);
+  if (reactionKeyOf(item)) return false;
   return (String(sys.cost) === "0") && (sys.reaction === true) && (sys.constellation === slug);
+}
+
+/**
+ * The Defense a Posture by the general rule stands on (ruling 419): the one whose Constellation
+ * the Talent is filed under. Null for a Talent filed anywhere else, which the rule then offers
+ * nowhere; the Item window and the build both say so.
+ * @param {Item|object|null} item
+ * @returns {string|null}  A key of SW.DEFENSES.
+ */
+export function postureDefenseOf(item) {
+  const slug = item?.system?.constellation ?? null;
+  if (!slug) return null;
+  for (const [key, def] of Object.entries(SW.DEFENSES)) {
+    if ((def?.slug ?? key) === slug) return key;
+  }
+  return null;
+}
+
+/**
+ * Which Reaction the system's own code runs for this Talent, and HOW THE SYSTEM KNOWS (0.40.0):
+ * the Item window says so where a `[RESOLVE ...]` block would be, and the build lists every
+ * Talent that is still known some other way than by its own block.
+ *
+ *   declared   the Talent's row carries `[RESOLVE <word>]`;
+ *   name       the Talent is named for a row of the table (Parry, Sidestep);
+ *   root       it is the Root of a Constellation whose Training grants a Reaction (Evade Training
+ *              grants Give Ground; SW.ROOT_REACTIONS);
+ *   rule       it is a free Reaction of a Defense's own Constellation, which the general Posture
+ *              rule picks up (Catch the Blade).
+ *
+ * Null for a Talent the system runs nothing for, and for a row of the table that has no word
+ * (Cover the Angle, which no code offers).
+ * @param {Item|object|null} item
+ * @returns {{word: string, how: "declared"|"name"|"root"|"rule"}|null}
+ */
+export function reactionRunBy(item) {
+  if (item?.type !== "talent") return null;
+  const found = nativeWordOf(item, REACTION_FAMILY);
+  if (found?.declared) return { word: found.word, how: "declared" };
+  const key = reactionKeyOf(item);
+  if (key) return nativeEntry(key) ? { word: key, how: "name" } : null;
+  const sys = item.system ?? {};
+  if (sys.root && !sys.bloodlineRoot && Object.hasOwn(SW.ROOT_REACTIONS, sys.constellation ?? "")) {
+    const granted = SW.ROOT_REACTIONS[sys.constellation];
+    if (nativeEntry(granted)) return { word: granted, how: "root" };
+  }
+  for (const [defense, def] of Object.entries(SW.DEFENSES)) {
+    if (isGenericPostureFor(item, def?.slug ?? defense)) return { word: POSTURE_WORD, how: "rule" };
+  }
+  return null;
 }
 
 /**
@@ -211,7 +294,9 @@ export function postureRule(actor, posture) {
   const own = reactionKeyOf(item);
   if (own && (SW.REACTIONS[own].kind === "posture")) return { key: own, rule: SW.REACTIONS[own] };
   const sys = item.system ?? {};
-  if (sys.root && !sys.bloodlineRoot) {
+  // A Root that declares a word is that word alone (`ownedReactions`), so its Training's grant
+  // is not read for it.
+  if (sys.root && !sys.bloodlineRoot && !nativeWordOf(item, REACTION_FAMILY)?.declared && Object.hasOwn(SW.ROOT_REACTIONS, sys.constellation ?? "")) {
     const granted = SW.ROOT_REACTIONS[sys.constellation];
     if (granted && (SW.REACTIONS[granted]?.kind === "posture")) return { key: granted, rule: SW.REACTIONS[granted] };
   }

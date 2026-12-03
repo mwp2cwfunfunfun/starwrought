@@ -651,12 +651,10 @@ class Dictionaries:
         traits.update(TRAIT_WORDS_EXTRA)
         traits.update(row[0] for row in roster["materials"])
         self.traits = sorted(traits, key=lambda s: (-len(s), s))
+        # The sheets of actions are the only source of a Maneuver's name (0.40.0: the roster's
+        # `actions` block went, and its Activity and Endeavor blocks went with 0.20.0). Parry and
+        # Intercept are Talents and are styled as Talents.
         maneuvers = set()
-        for group in roster["actions"].values():
-            for row in group:
-                maneuvers.add(strip_glyphs(re.split("[%s]" % GLYPHS, row[0])[0]))
-        for row in roster.get("explorationActions", []) + roster.get("downtimeActions", []):
-            maneuvers.add(row[0].strip())
         for a in actions["actions"]:
             maneuvers.add(a["name"].strip())
         self.maneuvers = sorted(maneuvers, key=lambda s: (-len(s), s))

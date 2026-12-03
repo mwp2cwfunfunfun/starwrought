@@ -1,4 +1,61 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `requires` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0)
+
+**0.40.0 (2026-12-02).** ONE NEW KIND, `resolve`, WITH NO HOOK POINT, AND ONE KIND RENAMED, to
+`visible` (rulings 403 to 419). Mike: "for native functions like Strike and Cast, I think I should
+have a RESOLVE grammar ... That way it is explicit when an action uses a built-in/native
+automation", and of the block of 0.28.0, which says when the Maneuvers tab lists a row: "since
+that is what it really is doing, anyway".
+
+- **The words are `native.mjs`** (this folder; pure, it imports `config/names.mjs` alone):
+  `NATIVE_WORDS` (sixteen Maneuver words and eleven Reaction words, each `{ word, name, family,
+  aliases, byName }`), `nativeEntry(slug)`, `readNativeWord(written)`, `nativeWords(family)`,
+  `writtenWord`, `nearestNativeWord`, and **`nativeWordOf(item, family)`, the ONE answer to "which
+  word runs this row"**: the Item's own `resolve` rule, else its name, with `declared` saying
+  which. The code says "native" because every kind is already handed a `context.resolve` that
+  means something else.
+- **The kind** (`kinds/resolve.mjs`): a feature block, `RESOLVE` before `EFFECT` in
+  `FEATURE_KEYWORD_LIST`, never in `EFFECT_TAGS` or `EFFECT_KINDS`. Maneuver words are read on
+  `itemType: "action"`, Reaction words on `itemType: "talent"`, each refused on the other. Stored
+  `{ kind: "resolve", what, name, family }`. It imports `syntax.mjs` and `native.mjs` alone.
+- **THE BLOCK WINS OVER THE NAME, AND A ROW WITH NO BLOCK IS STILL RUN BY ITS NAME** (ruling 416),
+  until the blocks have shipped and Mike says to end it. `posture` is the one word that is never
+  read from a name (`byName: false`).
+- **One table for what a word runs: `RESOLVERS` in `module/documents/maneuvers.mjs`**, keyed by
+  the word: `run` (the system runs the row), `elsewhere` (the i18n key of what pays for it),
+  `visible` (the conditions the tab reads while the row has no `VISIBLE` block of its own),
+  `characterOnly`, `raised` and `traits`. It replaced six tables keyed by a name.
+  `resolverOf(word)` reads an own key only.
+- **`nativeOf(item, { actorType })` in `cost.mjs`** joins the two: `{ word, name, declared,
+  resolver, runs, elsewhere }`. `SwItem##useManeuver` and `##performSubordinate`, `paidElsewhere`,
+  `costRoad`, the two censuses and `maneuverRow` (`helpers/situation.mjs`) ask it. **A new reader
+  of "does the system run this row" asks `nativeOf`, never a name.**
+- **`findNative(actor, word, { anywhere })` in `helpers/content.mjs`** finds a word's row for an
+  actor (its own rows, the Basic Maneuvers, then the world and the pack), in each place a row that
+  declares the word before one that is named for it: Recenter's cost, Gain Control's row, Reload's
+  row, and the Recenter Macro through `game.starwrought.findNative`.
+- **Reactions** (`helpers/answers.mjs`): `reactionKeyOf(item)` reads the Talent's block, else its
+  name (a row of `SW.REACTIONS`); `isGenericPostureFor` reads `[RESOLVE posture]`, else the rule
+  it always had; `postureDefenseOf(item)` is the Defense such a Posture stands on (ruling 419),
+  null for a Talent of any other Constellation; `reactionRunBy(item)` says how the system knows
+  (`declared`, `name`, `root`, `rule`). **ONE REACTION TO A TALENT** (the review): a Root that
+  declares a word is that word alone, so `ownedReactions` and `postureRule` no longer read its
+  Training's grant for it. The Item window prints how the system knows under the As read list
+  where the row has no block (`runNotes`; for a Maneuver's row through `nativeOf`, asked for
+  whoever holds the Item), and warns of a second block and of `posture` on a Talent of no Defense.
+- **`nearestNativeWord(written, prefer)`** looks at EVERY word of both families (`pary` on a
+  Maneuver's row is Parry, and the kind's message says which row that is written on); a word of
+  five letters or fewer must be one letter off to be a slip.
+- **The build's census** is `assets/lib/native_census.mjs` (`nativeCensus`), which imports
+  `nativeOf` and `reactionRunBy`, so the build and the table cannot disagree. Two blocks on a row
+  and a block on an Activity's or an Endeavor's row are its two errors.
+- **`visible`** is the kind of 0.28.0 under its new name: `kinds/visible.mjs`, `visible.mjs`
+  (`readVisible`, `visibleWords`, `visibleFor`, `VISIBLE_WORDS`), the tab's reason code
+  `"visible"`, the As read words `listed while: ...`. The keyword it had is no word of the
+  grammar: nothing reads it, and a cell that writes it is told what any unknown keyword is told.
+  The aura's `VISIBLE` operator left `OPERATORS`, so the word means one thing.
+- **A new word** is a row of `NATIVE_WORDS`, a row of `RESOLVERS` (a Maneuver) or of
+  `SW.REACTIONS` (a Reaction), its row in a table of the grammar document's `resolve` section
+  (the build's document check holds every word to one), and its checks in the self-test.
 
 **0.38.0 (2026-11-19).** ONE NEW KIND, `cannot`, WITH NO HOOK POINT (rulings 385 to 392). Mike:
 "Grabbed currently is hard-coded to 'cannot Evade' ... I would like to make that an automation
@@ -85,9 +142,10 @@ that carries the trait outright costs that many more actions.
   the spend is not**: an adversary's spend card is never posted, so its Maneuver's own card
   carries the reason line and its check card's subtitle carries "(Heedless +1)".
 - **Recenter** pays in its own code: `SwActor#recenterCost({ item })` reads the row's traits (the
-  row handed in by the built-in, else `findManeuver` in `helpers/content.mjs`), and only when no
-  row can be read do `BUILT_IN_TRAITS` (`documents/maneuvers.mjs`) stand in; the build holds that
-  list to the shipped row (`builtInTraitNotes`). `RAISED_BUILT_INS` names the built-ins that ask.
+  row handed in by the built-in, else `findNative` in `helpers/content.mjs`, 0.40.0), and only when
+  no row can be read do the traits kept in code stand in (`RESOLVERS.recenter.traits` in
+  `documents/maneuvers.mjs`); the build holds that list to the shipped row (`builtInTraitNotes`).
+  The `raised` flag of a `RESOLVERS` entry names the rows that ask.
 - **The build** (`costCensus`): a `COST` line's trait that no shipping Maneuver carries outright
   (or that only rows costing no actions carry), and one carried by something the raise does not
   reach (a road above, a Talent, a weapon). A basic row is read as used from the compendium
@@ -196,7 +254,7 @@ or Guard]`:
   Maneuver's check asks the plan (`SwItem#useManeuver`, `maneuverAttributeOf`, the Item
   window, the build's `checkOf`). The road's `explorationOf` in `helpers/party.mjs` still reads
   `system.check`: an Activity cannot carry a block.
-- **`kinds/check.mjs` is a wrapper with NO HOOK, on purpose**, as `requires` is: a `use` hook
+- **`kinds/check.mjs` is a wrapper with NO HOOK, on purpose**, as `visible` is: a `use` hook
   would send the row down `#useWithRules`, which never rolls. Nothing asks the kind at a roll;
   `SwItem` reads the plan. So `check` is in `FEATURE_KEYWORDS` (before `EFFECT`) and never in
   `EFFECT_TAGS` or `EFFECT_KINDS`, and it has no On / Skip / Off.
@@ -214,7 +272,7 @@ or Guard]`:
   card makes it post the adversary's result. The review of 0.34.0 found the hole; a card with a
   request's flags from anybody else is no request.
 - **`splitAlternatives` in `syntax.mjs`** is the one reading of `a or b or c`, shared with
-  `requires.mjs`, which used to keep it.
+  `visible.mjs`, which used to keep it.
 - **An adversary rolls nothing against a player's character** (Mike: "players ALWAYS roll vs.
   NPCs"): the player rolls the Defense against the adversary's typed number
   (`system.checks.<slug>`, `checkNumber(slug)` on the npc model, blank 10, moved by its
@@ -253,7 +311,7 @@ in this folder carry it:
   Torso (the STORED `zones.torso.wounds` and `.critical`, since the rules are collected before the
   Wounds are derived), and keeps an inclusion written "against X" apart, keyed by the uuid of the
   creature that applied the including Condition (`flags.starwrought.applied.by`). `effectList`
-  reads the same closure, so `EFFECT(...)`, `[REQUIRES ...]` and the numbers agree; `listHas`
+  reads the same closure, so `EFFECT(...)`, `[VISIBLE ...]` and the numbers agree; `listHas`
   takes a `viewer` for "against X". `APPLY` and `REMOVE` stay on the raw statuses.
 - **The carrier.** `collectRules` adds one for each Condition in that set that carries lines
   (`conditionCarriers` in `engine.mjs`: `{ id: "condition:<id>", type: "condition", condition:
@@ -273,7 +331,7 @@ workbook describes the Condition; a row whose cell is `N/A` IS the word), so a w
 Conditions file could not be read keeps the numbers it had and nothing counts twice. **A stored
 reference parsed before a row made a Condition of its name means the Condition** (`conditionOfRef`
 in `effect-list.mjs`: `listHas`, `applyEffectTo`, `removeEffectFrom`, the `apply` kind's lines,
-`bare()` in `requires.mjs`). The build's half is `assets/lib/conditions_build.mjs`.
+`bare()` in `visible.mjs`). The build's half is `assets/lib/conditions_build.mjs`.
 
 **0.32.0 (2026-11-17).** The twenty-fourth kind, `apply` (rulings 311 to 321), and the seventh
 hook point, `applies`: named Effects, step two, the writing half. Two tags name the one kind,
@@ -311,12 +369,12 @@ alone; a card that names its target is held to it.
 
 **0.31.0 (2026-11-17).** No new kind and no new hook point: the Effects list, and three readers
 of it (rulings 305 to 310). Mike: "assuming each Actor has an Effects list of whatever effects
-they have, conditions, etc., REQUIRES should just look for a string in that Effects list." Most of
+they have, conditions, etc.", a line "should just look for a string in that Effects list." Most of
 the list existed: a Condition is an ActiveEffect with a status id, and the Bind, Preparing, Spent,
 Wounded and Dying are Conditions. `effect-list.mjs` (pure) adds the other half, a NAMED EFFECT:
 any other active effect on the creature, by the slug of its name, and a character's custom effect
 rows by their label. Nothing new is stored, and a named Effect carries no status id. The readers:
-`requires.mjs` (`effect <Name>`, `bind, <state>`, and `with` after a nearness word, which
+`visible.mjs` (`effect <Name>`, `bind, <state>`, and `with` after a nearness word, which
 `helpers/situation.mjs` feeds with each nearby creature's Conditions and names); and the condition
 `EFFECT(<name>)` in `effects.mjs`, stored under its own ops key, `has = [{ name, slug, condition,
 on }]`, where **the prefix decides whose** (`IF:` the roller, `on: "self"`; `IFT:` the roll's other
@@ -330,16 +388,18 @@ through `refuseComponents`). `otherOf` in `module/dice/check/modifiers.mjs` fall
 party. **A name for an option of a pure function is never `valueOf`**: destructuring finds
 `Object.prototype`'s and the default is never used (found by the self-test).
 
-**0.28.0 (2026-11-15).** The twenty-second kind, `requires` (rulings 281 to 289), and the first
+**0.28.0 (2026-11-15).** The twenty-second kind, `visible` since 0.40.0 (rulings 281 to 289), and
+the first
 whose reader is a sheet and not a roll. Mike showed the Maneuvers tab listing Stand to a standing
 character and Cast to one with no spell. A Maneuver's Requirements are prose, so the part a machine
-can check is written on the Maneuver's own row as a feature block, `[REQUIRES prone or supine]`
-(`kinds/requires.mjs`, a wrapper; the words, the three answers and the row's status are plain data
-in `requires.mjs`). **No hook point and no hook**: nothing asks the kind at a roll and nothing is
+can check is written on the Maneuver's own row as a feature block, `[VISIBLE prone or supine]`
+(`kinds/visible.mjs`, a wrapper; the words, the three answers and the row's status are plain data
+in `visible.mjs`). **No hook point and no hook**: nothing asks the kind at a roll and nothing is
 refused. The character sheet reads the rule off each row (`maneuverStatus`) with the character's
 situation (`module/helpers/situation.mjs`, the one Foundry-aware reader) and lists the row only
 while it applies. The Maneuvers the system itself runs carry their conditions as the same words in
-code (`ENGINE_REQUIRES` in `module/documents/maneuvers.mjs`). A feature kind is named in
+code (the `visible` field of `RESOLVERS` in `module/documents/maneuvers.mjs`, 0.40.0). A feature
+kind is named in
 `FEATURE_KEYWORDS` and `FEATURE_KEYWORD_LIST` in `features.mjs` (before `EFFECT`, which the
 self-test holds last), never in `EFFECT_TAGS` or `EFFECT_KINDS`.
 
@@ -425,12 +485,12 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | File | What it is |
 |---|---|
 | `grammar.mjs` | The line structure of a cell and nothing else: `parseAutomation`, `summarize`, `ruleEntries`, and the plain-data check on what a kind returns. Re-exports the registry's words and `syntax.mjs`. |
-| `syntax.mjs` | What a kind file imports: `RuleSyntaxError`, `splitArgs`, `keyValues`, and since 0.34.0 `splitAlternatives` (the one reading of `a or b`, for `requires` and `check`). Imports nothing, so a kind never imports the grammar and no circle exists (0.10.1; the class alone as `errors.mjs` in 0.10.0). |
+| `syntax.mjs` | What a kind file imports: `RuleSyntaxError`, `splitArgs`, `keyValues`, and since 0.34.0 `splitAlternatives` (the one reading of `a or b`, for `visible` and `check`). Imports nothing, so a kind never imports the grammar and no circle exists (0.10.1; the class alone as `errors.mjs` in 0.10.0). |
 | `features.mjs` | The bracketed line (0.16.0; AUTOMATION_GRAMMAR.md section 2): `isFeatureLine`, `readFeatureLine(text)` splitting `[KEYWORD data]` blocks and naming each block's kind (`FEATURE_KEYWORDS`; `[<Constellation> trained]` to `grant`; `[EFFECT ...]` (0.17.0) back with `effect: true` for the grammar to hand to the effect reader). Pure. |
 | `effects.mjs` | The effect line (0.16.0; section 3): `effectTagOf`, `readEffectLine(text, { context })` reading `TAG: value type, descriptors` and the components `IF:`, `IFT:`, `FOR:`, `LIMIT:` with their conditions (`RANK`, `SEEN`, `ALLIES`, `CLAIM`, `RESULT`, `TRAIT`, `MARKED`, the Threat words, `CHECK`) into the same `ops` record the 0.13.0 reader filled (`EFFECT_TAGS`, `MODIFIER_TAGS`, `COMPONENTS`, `CONDITIONS`). `EFFECT_TAGS` ends with `use: "substitute"` since 0.21.0: a tag that is not a modifier tag hands its kind descriptors alone. Pure. |
 | `operators.mjs` | The shared vocabularies and readings (the 0.13.0 reader `readLine` is gone with the form, 0.17.0): `emptyOps`, `splitOperands`, `readRank`, `readRange`, `readWho`, `readDegree`, `readIf`, `readFor`, `readWhile`, `readAgainst`, `splitComparison`; `readTargetName(written, resolve)` (0.21.0), the one reading of a target's name that `bonus`, `reroll` and `substitute` share (through 0.20.1 `bonus` and `reroll` each kept a copy): with the caller's resolver the canonical name, the slug and the type, the resolver's own record under `found` (its `group` and `parent` a kind's to read, never to store), or null when the resolver knows nothing by the name; without one the name as written, the slug made here (a Maneuver's glyphs never reach it) and a null type; the refusals stay each kind's own; `refuseComponents` and `refuseOutcome` for a kind's refusals; and for the hooks `rankMeets`, `whoMatches`, `compare`, `hasTrait`, `traitKey`, `againstHolds`, `markedHolds`, `needsMoment`, `summarizeOperators`. `OPERATORS` stays for the document gate on section 9. Pure. |
 | `scene.mjs` | The one Foundry-aware file here (0.13.0): `sceneContextFor(actor, token?)` (the tokens on the scene with `relation`, `gap` and, since 0.14.0, `sees`, line of sight by `canSeeToken`), `encounterContext()`, `threatContext(maneuver)` (the Threat, its reach and the attack's `traits`), `writeRuleMarks(actor, marks)` (written here when this client may, else relayed as `rules:marks` over the system socket to the GM's client or an active owner's; `onRulesSocket` serves it, 0.18.1). The callers put what it builds on the roll context; the engine and the kinds read it and never import this file. |
-| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the twenty-seven kinds. |
+| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the twenty-eight kinds. |
 | `kinds/bonus.mjs` | The `bonus` kind: a typed bonus or penalty to a Constellation's or a Maneuver's roll, or to a scope of rolls (Defenses, Checks, Attacks, Initiative, Speed), made by the tags `CHECK`, `ATK`, `DEF`, `INIT`, `SPEED` in an `[EFFECT ...]` block. |
 | `kinds/grant.mjs` | The `grant` kind (0.13.0): Talent Points at creation, `[POINT ...]` and `[<Constellation> trained]` (0.16.0, a directed point carrying `constellation`); `toGrantField` is the wizard's field. No hook. |
 | `kinds/aura.mjs` | The `aura` kind (0.13.0): the ring on the map, `[AURA ...]`; `toAuraField` is `system.aura`. No hook. |
@@ -444,8 +504,10 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `kinds/alter.mjs` | The `alter` kind (0.22.0): a Talent's change to one property of what a Maneuver gives, by the tag `ALTER` (`[EFFECT ALTER: <Maneuver>.<property>; VALUE: <value>]`; eight properties read, any other refused as not read yet). The `gives` hook, answering `{ alteration }`; its `movement` (0.24.0) and `limit` (0.25.0, stored flat as `per`) properties are passed over by that hook and read at use, through `ruleUses` and `ruleCardOffers`. |
 | `kinds/permit.mjs` | The `permit` kind (0.24.0): using a Maneuver lets the creature targeted make one Move outside its Opportunity, by the tag `PERMIT` on the Maneuver's own row (`[EFFECT PERMIT: move; FOR: <who> [<N>]; LIMIT: round]`). The `use` hook: refusals, warnings, the record on the owner, the LIMIT's mark. |
 | `kinds/subordinate.mjs` | The `subordinate` kind (0.25.0): using a Maneuver performs another as part of it, at the row's own cost, by the tag `SUBORDINATE` on the Maneuver's own row (`[EFFECT SUBORDINATE: <Maneuver>; IF: EFFECT(<name>, used); LIMIT: encounter]`). Two hooks: `use` (a refusal, or `perform` with the marks to file) and `card` (a `ruleUse` button on the card of the roll that used the Effect up). |
-| `kinds/requires.mjs` | The `requires` kind (0.28.0): what a Maneuver needs before it can be used, by the block `[REQUIRES <condition> or <condition>]` on the Maneuver's own row. No hook: the Maneuvers tab reads the rule. |
-| `requires.mjs` | The pure half of it (0.28.0), and of the tab: `readRequires` (the words), `requireWords` and `termWords` (the same in English), `checkCondition` (true, false, or null for "cannot tell"), `availability` (a block fails only when every alternative is known false), `requiresFor(rules, engine)` (the row's own blocks, else the engine's), `maneuverStatus(row, situation)` (the four reasons a row is left out), `freeHands` and `arrangeManeuvers` (Favorites first, no row twice). Imports `syntax.mjs` and the config. |
+| `kinds/visible.mjs` | The `visible` kind (0.28.0; the name since 0.40.0): when the Maneuvers tab lists a Maneuver, by the block `[VISIBLE <condition> or <condition>]` on the Maneuver's own row. No hook: the Maneuvers tab reads the rule, and nothing is refused by it. |
+| `kinds/resolve.mjs` | The `resolve` kind (0.40.0): the system's own code runs this row, by the block `[RESOLVE <word>]` on a Maneuver's own row or on the row of the Talent that gives a Reaction. No hook, and no import but `syntax.mjs` and `native.mjs`: its parse and its summary. |
+| `native.mjs` | The words of it (0.40.0), pure: `NATIVE_WORDS`, `nativeEntry`, `readNativeWord`, `nativeWords(family)`, `writtenWord`, `nearestNativeWord`, and `nativeWordOf(item, family)` (the Item's own block, else its name, and which). Imports `config/names.mjs` alone. What a word RUNS is `RESOLVERS` in `module/documents/maneuvers.mjs` and `SW.REACTIONS`; `nativeOf` in `cost.mjs` joins a row to its resolver. |
+| `visible.mjs` | The pure half of it (0.28.0), and of the tab: `readVisible` (the words), `visibleWords` and `termWords` (the same in English), `checkCondition` (true, false, or null for "cannot tell"), `availability` (a block fails only when every alternative is known false), `visibleFor(rules, engine)` (the row's own blocks, else the system's for the word the row is run by), `maneuverStatus(row, situation)` (the four reasons a row is left out), `freeHands` and `arrangeManeuvers` (Favorites first, no row twice). Imports `syntax.mjs` and the config. |
 | `kinds/cost.mjs` | The `cost` kind (0.37.0): what a creature uses costs more actions while it has a Condition, by the tag `COST` on a Condition's row (`[EFFECT COST: 1; IF: TRAIT(Concentrate)]`). No hook, and no import that reaches the registry: its parse, its summary and `COST_RAISE_MAX`. |
 | `kinds/cannot.mjs` | The `cannot` kind (0.38.0): a creature that has a Condition cannot answer with a Defense, by the tag `CANNOT` on a Condition's row (`[EFFECT CANNOT: evade]`). No hook, and no import that reaches the registry: its parse and its summary. |
 | `clock.mjs` | Rounds counted from a moment (0.39.0), pure and importing nothing: `stampOf` and `momentIn` (the Combat, the fighter whose Opportunity is running, that fighter's Initiative, the round), `standIn(stamp, order)` (who counts for an anchor that is out of the fight: the next after its place, ties by id, the unrolled last), `roundsPassed(stamp, change, order)`, and for a window `isRoundWindow`, `roundWindowOver`, `endsInRound`; for a Condition's own value `fadeOf`, `fadesOf`, `fadesDisagree` (what its row says: `UNTIL: each round -1`), `clockOf(moment, holder)`, `clockRuns(clock, combat, holders)`, `sameClock`, `tickFade`. `given.mjs`, `applied.mjs`, `effects-state.mjs`, `scene.mjs`, `documents/actor/conditions.mjs` and the Conditions build import it. |
@@ -454,7 +516,7 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `kinds/check.mjs` | The `check` kind (0.34.0): the check a Maneuver rolls, by the block `[CHECK <Constellation> or <Constellation> vs <Defense> or <Defense>]` on the Maneuver's own row (`relevant` on the left for any Constellation, a number on the right for a fixed Threshold). No hook: `SwItem` reads the plan. |
 | `check.mjs` | The pure half of it (0.34.0): `readCheck`, `checkWords` and `checkSummary`, `defenseKeyOf`, `planOf(rules, stored)` (the row's rule, else the three stored fields), `storedCheck(plan)` (what the build writes back into those fields), `userPicks(plan)` and `targetPicks(plan)` (who is asked). Imports `syntax.mjs` and the config. |
 | `check-request.mjs` | The pure half of the two card flows (0.34.0): `usableDefenses(named, unavailable)`, `validAnswer(request, answer, { ownsTarget, ownsUser, isGM })`, `standingAnswer(request, answers)` (the first valid one), `requestState` (open, answered, rolled, withdrawn, lapsed), `userDegree(degree)` (a player's roll read from the adversary's side) and `adversaryCheck(typed, shift)` (an adversary's number: blank 10, plus what its Conditions move). Imports the config alone; `documents/cards/check-request.mjs` and the npc model import it. |
-| `effect-list.mjs` | The Effects list (0.31.0), pure: `effectList({ statuses, conditionValue, effects, rows })` (a creature's Conditions with their values, and its named Effects by slug), `effectsOn(actor)` (the same, gathered from an Actor: `statuses`, `appliedEffects` else `effects`, the custom effect rows), `readEffectName(written)` (a Condition first, else a named Effect; the name's shape, the reserved words, an Exposed Zone refused), `listHas(list, ref)` (true, false, or null with no list), `namedEffects(list)`, `effectSlug`, `conditionTitle`. Imports `syntax.mjs` and the config; `requires.mjs`, `effects.mjs`, `operators.mjs` and `kinds/bonus.mjs` import it. |
+| `effect-list.mjs` | The Effects list (0.31.0), pure: `effectList({ statuses, conditionValue, effects, rows })` (a creature's Conditions with their values, and its named Effects by slug), `effectsOn(actor)` (the same, gathered from an Actor: `statuses`, `appliedEffects` else `effects`, the custom effect rows), `readEffectName(written)` (a Condition first, else a named Effect; the name's shape, the reserved words, an Exposed Zone refused), `listHas(list, ref)` (true, false, or null with no list), `namedEffects(list)`, `effectSlug`, `conditionTitle`. Imports `syntax.mjs` and the config; `visible.mjs`, `effects.mjs`, `operators.mjs` and `kinds/bonus.mjs` import it. |
 | `condition-set.mjs` | What a creature HAS (0.33.0), pure: `closeConditions({ direct, torso }, registry)` (its Conditions closed over what each includes; `held`, `against` by uuid, `unknown`), `conditionSetOf(actor)`, `holdsCondition(set, id, viewer)`, `heldIds`, `heldIdsFor`. Imports the config alone; `effect-list.mjs`, `engine.mjs`, `cannot.mjs` and `helpers/effects.mjs` import it. |
 | `maneuver-move.mjs` | The pure half of it (0.24.0): `moveRecord`, `recordLive(record, encounter)`, `moveRoleFor(tokenId, { records, used, encounter })` (the user's own Move, the permitted one, or neither) and `asManeuverMove(move, held)` (a Move however short, never a Rush, a Step only with the alteration, the user's prepaid), `usedNonces` and `withUsed` (the ally's mark, a short list of the uses it has moved for). Imports nothing. The record is taken off its holder when its Opportunity ends by `endManeuverMoves` in `effects-state.mjs` (every turn change, a lone fighter's step, the Combat's end). |
 | `given.mjs` | The pure half of both (0.22.0): `buildTable(lines, alterations)` (the results by degree), `alterationTouches`, `pendingEntry` (what the recipient holds), `pendingRule` and `givenCarrier` (the one-roll carrier the engine indexes it through), `settle(entry, { combat, ended, began })` (what a turn change does to its window), `appliesNow`, and the words (`resultWords`, `windowWords`, `pendingWindowWords`). Since 0.25.0 also the used Effect (`usedEntry(entry, moment, holder)`, what a roll leaves when it uses a result up, or null; `usedLive(record, encounter)`; `usedOf`, `usedEffects`, `isUsedKey`, `usedFlagKey`) and `limitOf(rule, alterations)` (the LIMIT that stands once the owner's `ALTER: <Maneuver>.limit` is read, with the marks a Skip owes). Imports `operators.mjs` alone. |

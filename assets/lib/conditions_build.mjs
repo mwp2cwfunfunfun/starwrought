@@ -33,7 +33,7 @@
 
 import { parseAutomation, isNotApplicableCell } from "../../foundry/starwrought/module/rules/grammar.mjs";
 import { CONDITION_ROW } from "../../foundry/starwrought/module/rules/syntax.mjs";
-import { readRequires } from "../../foundry/starwrought/module/rules/requires.mjs";
+import { readVisible } from "../../foundry/starwrought/module/rules/visible.mjs";
 import { readEffectName } from "../../foundry/starwrought/module/rules/effect-list.mjs";
 // The registry is the config's CONDITIONS (module/rules/effects.mjs exports a list of condition
 // WORDS under the same name; it is not that).
@@ -321,12 +321,12 @@ export function buildConditions({ staged, resolve = null } = {}) {
       }
       if (!id) continue;
       try {
-        const term = readRequires(p.name).any?.[0] ?? null;
+        const term = readVisible(p.name).any?.[0] ?? null;
         const asCondition = (term?.test === "condition") && (term.id === id) && !term.not;
         const asSupine = (term?.test === "supine") && (id === "supine");
-        if (!asCondition && !asSupine) errors.push(`${p.where}: \`[REQUIRES ${p.name.toLowerCase()}]\` would read the name as something else; rename the row`);
+        if (!asCondition && !asSupine) errors.push(`${p.where}: \`[VISIBLE ${p.name.toLowerCase()}]\` would read the name as something else; rename the row`);
       } catch (error) {
-        errors.push(`${p.where}: \`[REQUIRES ${p.name.toLowerCase()}]\` cannot read the name (${error.message}); rename the row`);
+        errors.push(`${p.where}: \`[VISIBLE ${p.name.toLowerCase()}]\` cannot read the name (${error.message}); rename the row`);
       }
       // A row that says N and a Condition the system counts no value for (a built-in keeps its own).
       if ((p.takes === "n") && !REGISTRY[id]?.numeric) {

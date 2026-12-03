@@ -35,7 +35,7 @@ import { effectsContext, armClaimLine, effectReadAs, effectAppliedTag, condition
 import { cycleRuleState, addEffect, removeEffect, removeGiven, removeUsed } from "../rules/effects-state.mjs";
 // THE MANEUVERS TAB (0.28.0): which Maneuvers apply now, the Favorites first, no row twice.
 import { situationOf, statusOf } from "../helpers/situation.mjs";
-import { arrangeManeuvers } from "../rules/requires.mjs";
+import { arrangeManeuvers } from "../rules/visible.mjs";
 // 0.29.0: the hand-correction of a ranged weapon's shots, and the chooser behind the Strike row.
 import { nextLoaded, ammunitionFor } from "../data/items/weapon-traits.mjs";
 
@@ -1119,8 +1119,10 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         isTalent: source === "talent",
         isOwn: source === "own",
         slug: status.slug,
-        // The Strike row carries the three Strike buttons a weapon's row has (0.29.0, ruling 295).
-        isStrike: status.slug === "strike",
+        // The Strike row carries the three Strike buttons a weapon's row has (0.29.0, ruling 295):
+        // the row the system runs as a Strike, by the word it declares (`[RESOLVE strike]`, 0.40.0)
+        // or, with no block, by its name.
+        isStrike: status.native === "strike",
         uuid: owned ? "" : item.uuid,
         itemId: owned ? item.id : "",
         name: item.name,

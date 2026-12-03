@@ -17,15 +17,16 @@
  * on the name or on `slugify(name)`, disabled ones included: a cell may name a Constellation whose
  * Root is off, and the rule is right even while the row is. A group (PHB v4.21: a tree with a
  * Parent) has no rank of its own, so the answer carries `group` and `parent` for the kinds that
- * refuse one; `category` (0.16.0) is the index's word, from which a `[<Constellation> trained]`
+ * refuse one; `category` (0.16.0) is the workbook's word, from which a `[<Constellation> trained]`
  * point takes its scope. Origin is a virtual Constellation (PHB v4.21: Ancestry, Bloodline and
- * Culture share one rank). Maneuvers are every sheet action's name and every roster `actions`
- * row's plain name, enabled or not (a disabled Aid still resolves: the cell is right, the row is
- * simply off, ruling 61), matched case blind on the plain name or its slug, so a glyphed
- * "Aid ❶ (⓿↺)" and a bare "Aid" are one Maneuver; `enabled` is the sheet row's flag (a roster row
- * is always on) so a `[MANEUVER ...]` naming a row that is off can be refused by the step. A
- * Constellation wins over an action of the same name (none today). Null for anything else; the
- * Lore refusal is the kind's, not this map's, which resolves the template like any Constellation.
+ * Culture share one rank). Maneuvers are every sheet action's name, enabled or not (a disabled Aid
+ * still resolves: the cell is right, the row is simply off, ruling 61), matched case blind on the
+ * plain name or its slug, so a glyphed "Aid ❶ (⓿↺)" and a bare "Aid" are one Maneuver; `enabled`
+ * is the sheet row's flag, so a `[MANEUVER ...]` naming a row that is off can be refused by the
+ * step. The roster's hand-kept `actions` block, whose rows also resolved through 0.39.0, is gone
+ * (0.40.0): a Maneuver is a row of an actions workbook or it is nothing. A Constellation wins
+ * over an action of the same name (none today). Null for anything else; the Lore refusal is the
+ * kind's, not this map's, which resolves the template like any Constellation.
  *
  * Pure: imports the system's name rules (module/config/names.mjs, free of Foundry globals) and
  * nothing else.
@@ -37,10 +38,9 @@ import { slugify, plainName } from "../../foundry/starwrought/module/config/name
  * @param {object} input
  * @param {object} input.trees          assets/trees.json, parsed.
  * @param {object[]} [input.sheetActions]  The `actions` list of assets/actions.json (each with `name`, `enabled`).
- * @param {object} [input.roster]       assets/roster.json, parsed, for its hand-kept `actions` block.
  * @returns {(name: string) => object|null}
  */
-export function buildResolver({ trees, sheetActions = [], roster = {} }) {
+export function buildResolver({ trees, sheetActions = [] }) {
   const targets = new Map();
   const add = (keys, entry) => {
     for (const key of keys) if (key && !targets.has(key)) targets.set(key, entry);
@@ -58,16 +58,10 @@ export function buildResolver({ trees, sheetActions = [], roster = {} }) {
   }
   add(["origin"], { type: "constellation", slug: "origin", name: "Origin", group: false, parent: "", category: "" });
 
-  // Sheet actions first, so a sheet row's `enabled` is the answer for a Maneuver the roster also names.
   for (const action of sheetActions) {
     const name = plainName(action?.name ?? "");
     if (!name) continue;
     add([name.toLowerCase(), slugify(name)], { type: "action", slug: slugify(name), name, enabled: action.enabled !== false });
-  }
-  for (const [label] of Object.values(roster?.actions ?? {}).flat()) {
-    const name = plainName(label);
-    if (!name) continue;
-    add([name.toLowerCase(), slugify(name)], { type: "action", slug: slugify(name), name, enabled: true });
   }
 
   /**

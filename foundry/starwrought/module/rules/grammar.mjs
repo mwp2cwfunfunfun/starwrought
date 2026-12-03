@@ -51,7 +51,7 @@ import { isBonusShape } from "./check.mjs";
  * an operator call (`, IF(...)`, `, SEEN`), is the retired form, refused since 0.17.0 with
  * `LEGACY_REFUSAL`; through 0.16.0 it read with a warning. Only the operators the three surviving
  * tags could carry are looked for, each with its call parentheses or, for the two flag words
- * `SEEN` and `MARKED`, after a comma (0.18.1): `VISIBLE` and `DIFFERENT` were never a tag line's
+ * `SEEN` and `MARKED`, after a comma (0.18.1): the aura's old flag and `DIFFERENT` were never a tag line's
  * operators, and matching them refused a descriptor list that happened to end in such a word.
  */
 export const LEGACY_WORDS = Object.freeze(["bonus", "grant", "aura", "prevent"]);
@@ -210,7 +210,7 @@ export function parseAutomation(text, context = {}) {
       for (const block of blocks) {
         if (block.effect) {
           if (!effectTagOf(block.data)) {
-            // A feature keyword wrapped in EFFECT (`[EFFECT REQUIRES: prone]`, 0.28.0) is told its
+            // A feature keyword wrapped in EFFECT (`[EFFECT VISIBLE: prone]`, 0.28.0) is told its
             // own block rather than the list of tags, none of which it is.
             const inner = splitLine(block.data);
             const keyword = FEATURE_KEYWORD_LIST.find(k => (k !== "EFFECT") && (k.toLowerCase() === inner.word));

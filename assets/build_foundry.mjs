@@ -47,7 +47,7 @@ import { fileURLToPath } from "node:url";
 // they cannot drift: a slug that disagrees is a Talent that stops matching its Constellation.
 // This is why module/config.mjs must stay free of Foundry globals at module scope.
 import {
-  slugify, plainName, parseActionCost, DEFENSES, ACTIVITY_SPEEDS, EXPLORATION_EFFECTS, ACTIVITY_CHOICE,
+  slugify, plainName, parseActionCost, costGlyphs, DEFENSES, ACTIVITY_SPEEDS, EXPLORATION_EFFECTS, ACTIVITY_CHOICE,
   // The terrain kinds' registry (0.18.0): the roster's `terrainKinds` block is registered before any
   // Automation cell is parsed, so `[EFFECT IGNORE: terrain, mud]` is checked against the roster.
   registerTerrainKinds, terrainKindRecord, terrainKinds, TERRAIN_COLOUR_PATTERN,
@@ -81,11 +81,14 @@ import { traitKey } from "../foundry/starwrought/module/rules/operators.mjs";
 // The system's own Trait-line splitter (0.10.1), pure as the grammar is, so the build and the
 // client read a Trait cell the same way; through 0.10.0 this file carried a copy of it.
 import { splitTraits } from "../foundry/starwrought/module/data/items/weapon-traits.mjs";
-// The Effects census (0.32.0): pure, and the two tables of Maneuvers the system runs another way.
+// The Effects census (0.32.0): pure. Which Maneuvers the system runs another way is asked of the
+// row itself since 0.40.0 (`nativeOf`: its `[RESOLVE <word>]` block, else its name), never of a
+// table keyed by a name.
 import { effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
-import { BUILT_IN_MANEUVERS, PAID_ELSEWHERE } from "../foundry/starwrought/module/documents/maneuvers.mjs";
 // 0.37.0: what a `COST` line reaches, and what it does not.
-import { costCensus, builtInTraitNotes } from "../foundry/starwrought/module/rules/cost.mjs";
+import { costCensus, builtInTraitNotes, nativeOf } from "../foundry/starwrought/module/rules/cost.mjs";
+// 0.40.0: which rows the system's own code runs, and how it knows each (rulings 407 and 416).
+import { nativeCensus } from "./lib/native_census.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -385,6 +388,8 @@ function parseReach(text) {
 /* -------------------------------------------- */
 
 const packs = {};
+// Every shipping Maneuver and Talent as the census of what the system runs reads it (0.40.0).
+const nativeRows = [];
 
 /**
  * Queue one document into a pack, stamped with its content hash (ruling 116). Every builder
@@ -469,9 +474,6 @@ const languages = read("languages.json");
 const actionsPath = path.join(ROOT, "assets", "actions.json");
 const actionsFile = fs.existsSync(actionsPath) ? read("actions.json") : {};
 const sheetActions = actionsFile.actions ?? [];
-// The index names with no row on any sheet (0.20.0): the workbook's, so a roster row of the name
-// is retired as a blank sheet row retired it through 0.19.0.
-const retiredByIndex = (actionsFile.retired ?? []).map(n => String(n).toLowerCase());
 
 /**
  * THE AUTOMATION RULES' TARGETS (0.10.0; rulings 121 and 122). What a rule's target or condition
@@ -480,10 +482,10 @@ const retiredByIndex = (actionsFile.retired ?? []).map(n => String(n).toLowerCas
  * (the one parse of every cell) imports too, so the step and this build's fallback parse never
  * answer a name differently; the client's counterpart is `resolveRuleTarget` in
  * module/helpers/content.mjs, over the registry and the compendium. The shape and the rules of the
- * match (every tree, disabled ones included, Origin, every sheet action and roster row by plain
- * name or slug, a Constellation winning over an action) are documented in that module.
+ * match (every tree, disabled ones included, Origin, every sheet action by plain name or slug, a
+ * Constellation winning over an action) are documented in that module.
  */
-const resolveRuleTarget = buildResolver({ trees, sheetActions, roster });
+const resolveRuleTarget = buildResolver({ trees, sheetActions });
 
 /**
  * THE TERRAIN KINDS (0.18.0). The kinds of difficult terrain are the roster's hand-kept
@@ -610,10 +612,10 @@ const plates = fs.existsSync(plateDir) ? new Set(fs.readdirSync(plateDir)) : new
 for (const [name, tree] of Object.entries(trees)) {
   const slug = slugify(name);
   const category = CATEGORY_ALIASES[tree.category] ?? "general";
-  // The tree-level Primary Attribute (the index's `Feeds` through 0.12.0). The converter requires
-  // one on every tree that rolls Untrained; an identity tree may leave it blank, and "" slipped
-  // past `??` for a build when the column was renamed (0.13.0), so a blank is said and read as Might.
-  if (!tree.feeds) console.warn(`  WARNING: ${name}: no Primary Attribute on the _Tree Index; Might assumed`);
+  // The Constellation's Key Attribute: the Root row's Attribute cell (0.40.0; the index's `Feeds`,
+  // then `Primary Attribute`, through 0.39.0). The converter refuses a Root that leaves it blank, so
+  // a blank here is a trees.json written some other way: it is said, and read as Might.
+  if (!tree.feeds) console.warn(`  WARNING: ${name}: no Key Attribute (the Root row's Attribute cell); Might assumed`);
   const attribute = String(tree.feeds || "Might").toLowerCase();
   const plate = plates.has(`${slug}.png`) ? `systems/starwrought/assets/constellations/${slug}.png` : null;
   // A tree with a Parent is a GROUP of that Constellation's Talents (PHB v4.21: a fighting style
@@ -643,8 +645,8 @@ for (const [name, tree] of Object.entries(trees)) {
       identity: ["Ancestry", "Culture", "Bloodline", "Heritage"].includes(tree.category),
       description: tree.meta ? `<p>${tree.meta}</p>` : "",
       traits: [],
-      // A Constellation Item may carry rules one day (0.9.0); the _Tree Index has no Automation
-      // column yet, so both are empty and present, as on every Talent and action.
+      // A Constellation Item may carry rules one day (0.9.0); a Constellation has no Automation
+      // cell of its own yet, so both are empty and present, as on every Talent and action.
       automation: "",
       rules: [],
       source: "STARWROUGHT Playtest v4.24"
@@ -671,7 +673,7 @@ for (const [name, tree] of Object.entries(trees)) {
     const automation = automationOf(node.automation, {
       itemName: node.name, constellation: name, itemType: "talent", source, resolve: resolveRuleTarget
     }, node.rules);
-    item("talents", {
+    const talentDoc = item("talents", {
       key: `talent:${slug}:${slugify(bare)}`,
       name: node.name,
       type: "talent",
@@ -704,6 +706,7 @@ for (const [name, tree] of Object.entries(trees)) {
         source: "STARWROUGHT Playtest v4.24"
       }
     });
+    nativeRows.push({ source, name: node.name, type: "talent", system: talentDoc.system });
   }
 }
 
@@ -771,8 +774,9 @@ for (const ancestry of roster.ancestries ?? []) {
       // shown on the Description tab and under the highlighted card in Character Creation. The
       // converter carries rich text as the Effect column's; each section is one paragraph here.
       lore: (ancestry.lore ?? []).map(({ label, text }) => ({ label, text: `<p>${text}</p>` })),
-      // The index's Traits column (0.14.0): the creature traits the Ancestry confers ("Human"),
-      // which the character sheet's header reads off the chassis by name.
+      // The Root's [TRAIT ...] blocks (the index's Traits column through 0.39.0): the creature
+      // traits the Ancestry confers ("Human"), which the character sheet's header reads off the
+      // chassis by name.
       traits: Array.isArray(ancestry.traits) ? ancestry.traits.map(String) : [],
       source: "STARWROUGHT Playtest v4.24"
     }
@@ -870,13 +874,13 @@ for (const background of backgrounds) {
 // The roster's hand-kept callings rows: [name, training, openingVigor, attribute, ability]. The
 // Opening Vigor is the row's, which assets/parse_rules.mjs has already overwritten from the Root's
 // `[VIGOR opening N]` when the Root states one; the Training is the Root's `[<Skill> trained]`
-// line when it has one (0.16.0), else the row's word, else the index's retired Skills column.
+// line when it has one (0.16.0), else the row's word.
 for (const [name, rowTraining, hp, attribute, ability] of roster.callings ?? []) {
   const root = (trees[name]?.nodes ?? []).find(n => n.root);
   const trained = (root?.rules ?? []).find(r => (r.kind === "grant") && r.constellation && r.trained);
   const training = trained
     ? (trained.constellation === "lore" ? "Lore" : String(trained.constellationName ?? trained.constellation))
-    : (rowTraining || trees[name]?.skills?.[0] || "");
+    : (rowTraining || "");
   chassis(isEnabled(trees[name]), {
     key: `chassis:calling:${slugify(name)}`,
     name,
@@ -1066,34 +1070,26 @@ for (const row of equipmentRows("ammunition")) {
 /*  Actions                                     */
 /* -------------------------------------------- */
 
-// An actions workbook is authoritative for any action it names (Mike, 2026-09-26; data/actions.xlsx
-// then, data/maneuvers.xlsx alone since 2026-10-03, when Mike moved Aid into it and deleted the
-// other). A roster row of the same name is retired, so Aid written in the sheet replaces Aid
-// printed in the roster under the same document id, and a character who already has Aid keeps a
-// working link. Rows the sheet does not carry yet stay, so nothing vanishes until the sheet has
-// it. The sheet's Basic Actions and the roster's Encounter Mode rows are flagged `basic`, which is
-// what puts them on every character's Actions tab without a copy being made.
-//
-// The sheet stays authoritative when its row is disabled (ruling 61): a sheet action marked anything
-// but `Enabled? = Yes` is not written, AND it still retires the roster row of the same name, so the
-// action ships nowhere until Mike enables it (Aid reads Yes since 2026-10-03 and is the first
-// Maneuver to ship). The build names those rows so the gap is deliberate rather than a surprise;
-// the roster rows themselves (Encounter, Exploration, Downtime, Reactions) are hand-kept JSON and
-// always ship.
+// A Maneuver, an Activity or an Endeavor ships from its row of an actions workbook and from
+// nowhere else (0.40.0; rulings 405 and 414). Through 0.39.0 the roster carried a hand-kept
+// `actions` block, the forty Maneuver rows of PHB v4.10, which shipped for any name no sheet row
+// carried (Mike, 2026-09-26: the sheet is authoritative for any action it names). Every one of the
+// forty had been a sheet row, or retired by the actions index, since 0.20.0, so the block shipped
+// nothing, and it is deleted with the index. A row that is not `Enabled? = Yes` is not written
+// (ruling 61), and the build names those rows so the gap is deliberate rather than a surprise. The
+// roster's Reaction table (`postures`) is still hand-kept JSON and still ships, below.
 //
 // `sheetActions` itself is read at the top of the file, beside trees.json, because the rule-target
 // resolver (0.10.0) needs the Maneuvers' names before the Talents are built.
 /** The workbook that wrote a sheet action, as the Item's Source line; a pre-0.5.1 actions.json carried no stamp and was the old actions.xlsx alone. */
-const actionSource = a => a.workbook ? `data/${a.workbook}` : "data/actions.xlsx";
-const fromSheet = new Set([...sheetActions.map(a => a.name.toLowerCase()), ...retiredByIndex]);
-const disabledOnSheet = new Set([...sheetActions.filter(a => !isEnabled(a)).map(a => a.name.toLowerCase()), ...retiredByIndex]);
-const retired = [];
-const retiredByDisabled = [];
-function supersededBySheet(name) {
+const actionSource = a => a.workbook ? `data/${a.workbook}` : "the sheets of actions";
+const fromSheet = new Set(sheetActions.map(a => a.name.toLowerCase()));
+/** A Reaction row of the roster's table whose name a sheet row carries: the sheet's row is the one that ships. */
+const leftToSheetRows = [];
+function leftToSheet(name) {
   const bare = actionName(name);
   if (!fromSheet.has(bare.toLowerCase())) return false;
-  retired.push(bare);
-  if (disabledOnSheet.has(bare.toLowerCase())) retiredByDisabled.push(bare);
+  leftToSheetRows.push(bare);
   return true;
 }
 
@@ -1131,39 +1127,50 @@ function openTags(before, fragment) {
   return stack;
 }
 
-// A roster row is keyed on its printed name and its mode ("Strike ◆ to ◆◆◆" slugs to strike-to,
-// Search lives under exploration:), and that key is the compendium UUID already sitting in macros,
-// chat cards and journal links. A sheet action that takes a roster row over inherits the row's key
-// rather than deriving one from its bare name, so the document id really is unchanged.
-const rosterKey = new Map();
-function inherit(name, key) {
-  const bare = actionName(name).toLowerCase();
-  if (rosterKey.has(bare)) console.warn(`  two roster actions are named "${bare}"; the sheet inherits ${rosterKey.get(bare)}`);
-  else rosterKey.set(bare, key);
-}
-for (const rows of Object.values(roster.actions ?? {})) for (const [name] of rows) inherit(name, `action:${slugify(name)}`);
+// THE IDS A SHEET ROW KEEPS. A document id hashes the pack and a KEY, and a Maneuver's key was
+// first made from the roster row's PRINTED name, glyphs and joiner and all ("Strike ❶ to ❸" slugs
+// to strike-to). That id is the compendium UUID already sitting on character sheets and in macros,
+// chat cards and journal links, so the sheet row that took a roster row over kept the row's key.
+// Thirty-one of the forty roster names slug to the bare name's own slug, which is what any sheet
+// row gets; these nine do not, and their keys are frozen here now that the block they were read
+// from is gone (0.40.0). NEVER ADD TO THIS LIST: a new Maneuver's key is its bare name's.
+const LEGACY_ACTION_KEYS = new Map([
+  ["strike", "action:strike-to"],
+  ["grapple", "action:grapple-to"],
+  ["shove", "action:shove-to"],
+  ["trip", "action:trip-to"],
+  ["disarm", "action:disarm-or"],
+  ["reposition", "action:reposition-to"],
+  ["sneak", "action:sneak-to"],
+  ["demoralize", "action:demoralize-to"],
+  ["recall knowledge", "action:recall-knowledge-to"]
+]);
 // The Activities and the Endeavors were roster rows keyed `exploration:` and `downtime:` through
-// 0.19.0; since 0.20.0 they are rows of data/activities.xlsx and data/endeavors.xlsx and keep those
-// keys by their Type (modeOf, below), so an Activity on a character's `system.exploration.activity`
-// still resolves.
-// The roster's `postures` block is the Reaction table now (Parry, Void, Counter, Intercept, and the
-// Talent-granted Postures). The four named Reactions are also Defense & Recovery Maneuvers, and
-// the Maneuver row is the one that ships; a Reaction row of the same name is skipped, not doubled.
-const encounterNames = new Set(
-  Object.values(roster.actions ?? {}).flat().map(([name]) => actionName(name).toLowerCase())
-);
+// 0.19.0; since 0.20.0 they are sheet rows and keep those keys by their Type (modeOf, below), so
+// an Activity on a character's `system.exploration.activity` still resolves.
+//
+// THE REACTIONS THE ROSTER STILL PRINTS. The roster's `postures` block is the Reaction table (the
+// Reactions and Postures the Talents grant), and each row ships as a Reaction document keyed
+// `posture:<slug>`, unless a sheet row of its name exists (the sheet's row is then the one that
+// ships, under the same key) or it is one of the two below. Parry and Intercept were ALSO Maneuver
+// rows of the roster's block with no row on any sheet, and the actions index retired them by name
+// (0.20.0: the Reactions are Talents since PHB v4.21), so neither has shipped since. The index is
+// gone, so the two are named here; a sheet row for either ships it again, keyed by its bare name
+// as the roster's Maneuver row was.
+const RETIRED_REACTIONS = new Set(["parry", "intercept"]);
+const inheritedKey = new Map(LEGACY_ACTION_KEYS);
 for (const [name] of roster.postures ?? []) {
-  if (encounterNames.has(actionName(name).toLowerCase())) continue;
-  inherit(name, `posture:${slugify(name)}`);
+  const bare = actionName(name).toLowerCase();
+  if (RETIRED_REACTIONS.has(bare) || inheritedKey.has(bare)) continue;
+  inheritedKey.set(bare, `posture:${slugify(name)}`);
 }
 
-// Only enabled sheet actions are written, and a sheet type folder only when one of its actions
-// ships; a roster category of the same name still claims the folder below with `??=`.
+// Only enabled sheet actions are written, and a folder only when one of its actions ships.
 const shippedSheetActions = sheetActions.filter(a => count("sheetActions", isEnabled(a)));
 const actionFolders = {};
 let actionSort = 0;
-// A sheet action's group is the sheet it sits on (data/maneuvers.xlsx: Basic Actions, Athletics
-// Actions, ...), falling back to its Type for a workbook with no such grouping; it is the parse
+// A sheet action's group is the sheet it sits on (Basic Actions, Athletics Actions, ...), falling
+// back to its Type for a workbook with no such grouping; it is the parse
 // context and the Source line. The pack folder and `category` are finer since 0.20.0 (below).
 const actionGroup = a => a.sheet || a.type;
 
@@ -1175,13 +1182,13 @@ const actionGroup = a => a.sheet || a.type;
  * sheet is an Activity as Search is); the keys are the ones the roster rows had through 0.19.0, so
  * the ids an Activity left on a character do not move. Everything else is a Maneuver: its category
  * is the row's Category cell (the Basic Actions sheet's book groups: Movement Maneuvers, Attack
- * Maneuvers, ...) else its sheet, and its key the roster's when a roster row of the name existed.
+ * Maneuvers, ...) else its sheet, and its key the one a roster row of its name had (inheritedKey).
  */
 const typeWord = a => String(a.type ?? "").trim().toLowerCase();
 const modeOf = a => typeWord(a) === "activity" ? "exploration" : typeWord(a) === "endeavor" ? "downtime" : null;
 const MODE_CATEGORY = { exploration: "Exploration Mode", downtime: "Downtime Mode" };
 const actionCategory = a => MODE_CATEGORY[modeOf(a)] ?? (a.category || actionGroup(a));
-const actionKey = a => modeOf(a) ? `${modeOf(a)}:${slugify(a.name)}` : (rosterKey.get(a.name.toLowerCase()) ?? `action:${slugify(a.name)}`);
+const actionKey = a => modeOf(a) ? `${modeOf(a)}:${slugify(a.name)}` : (inheritedKey.get(a.name.toLowerCase()) ?? `action:${slugify(a.name)}`);
 
 /**
  * BASIC (Mike, 2026-11-08, by question: "every ungranted Maneuver"). A row is on every character's
@@ -1222,18 +1229,18 @@ for (const slug of Object.keys(DEFENSES)) activityConstellations.set(slug, slug)
 const activityNames = new Map(Object.keys(trees).map(treeName => [slugify(treeName), treeName.trim()]));
 
 /**
- * One Activity column (data/activities.xlsx `Check` and `Initiative`; 0.20.0, the roster's two
+ * One Activity column (an Activity row's `Check` and `Initiative`; 0.20.0, the roster's two
  * positional columns before it): "" as is, `choice` as is (written as the constant, whatever its
  * case), else the slug of the named Constellation. A name that is neither is an authoring error and
  * stops the build, because a slug nobody can roll would ship as a silent Awareness.
  */
-function activityConstellation(cell, activity, column) {
+function activityConstellation(cell, activity, column, source = "the Activity's row") {
   const text = String(cell ?? "").trim();
   if (!text) return "";
   if (text.toLowerCase() === ACTIVITY_CHOICE) return ACTIVITY_CHOICE;
   const slug = activityConstellations.get(text.toLowerCase());
   if (!slug) {
-    fail(`data/actions_activities.xlsx: "${activity}" names "${text}" in its ${column} column, which is neither a `
+    fail(`${source}: "${activity}" names "${text}" in its ${column} column, which is neither a `
       + `Constellation in trees.json nor a Defense (nor "${ACTIVITY_CHOICE}"; a Lore is the member's own pick, `
       + `so write "${ACTIVITY_CHOICE}" for one).`);
   }
@@ -1357,8 +1364,8 @@ function explorationOf(a) {
     fail(`${actionSource(a)}: "${a.name}" has Movement Speed "${a.speed}"; it must be one of `
       + `${Object.keys(ACTIVITY_SPEEDS).map(k => k[0].toUpperCase() + k.slice(1)).join(", ")}, or blank.`);
   }
-  const check = activityConstellation(a.check, a.name, "Check") || rolledConstellation(a);
-  const rolls = activityConstellation(a.initiative, a.name, "Initiative");
+  const check = activityConstellation(a.check, a.name, "Check", actionSource(a)) || rolledConstellation(a);
+  const rolls = activityConstellation(a.initiative, a.name, "Initiative", actionSource(a));
   const effectSlug = slugify(a.name);
   const effect = EXPLORATION_EFFECTS[effectSlug] ? effectSlug : "";
   const named = check && (check !== ACTIVITY_CHOICE);
@@ -1390,7 +1397,7 @@ for (const a of shippedSheetActions) {
         ? "An Activity's check is its Check column where the sheet has one, else its Constellation column, which the party's road reads; take the block out and name the Constellation there"
         : "An Endeavor rolls no check through the system; take the block out"));
   }
-  item("actions", {
+  const actionDoc = item("actions", {
     key: actionKey(a),
     name: a.name,
     type: "action",
@@ -1432,32 +1439,13 @@ for (const a of shippedSheetActions) {
       source: actionSource(a)
     }
   });
+  nativeRows.push({
+    source: `${actionSource(a)} / ${actionGroup(a)} / ${a.name}`, name: a.name, type: "action",
+    actionType: (modeOf(a) === "exploration") ? "Activity" : (modeOf(a) === "downtime") ? "Endeavor" : "Maneuver",
+    basic: actionDoc.system.basic, system: actionDoc.system
+  });
 }
 if (retyped.length) console.log(`  granted by a Talent, so not basic though typed "Maneuver" on the sheet: ${retyped.join(", ")}`);
-
-for (const [category, rows] of Object.entries(roster.actions ?? {})) {
-  const folderId = (actionFolders[category] ??= folder("actions", category, { sort: actionSort++, color: "#3b2f63" }));
-  for (const [name, traitLine, description] of rows) {
-    if (supersededBySheet(name)) continue;
-    item("actions", {
-      key: `action:${slugify(name)}`,
-      name: actionName(name),
-      type: "action",
-      folder: folderId,
-      system: {
-        ...parseActionCost(name),
-        category,
-        basic: true,
-        traits: splitTraits(traitLine),
-        description: `<p>${description}</p>`,
-        // A roster row has no Automation cell; the fields are present and empty (0.9.0).
-        automation: "",
-        rules: [],
-        source: "STARWROUGHT Playtest v4.24"
-      }
-    });
-  }
-}
 
 /**
  * A content error the build must not paper over: say it and stop. Every document is queued in
@@ -1470,18 +1458,19 @@ function fail(message) {
 }
 
 // The Exploration Mode Activities and the Downtime Mode Endeavors were hand-kept roster rows
-// (`explorationActions`, `downtimeActions`) through 0.19.0; since 0.20.0 they are rows of
-// data/activities.xlsx and data/endeavors.xlsx, written with the other sheet actions above under
+// (`explorationActions`, `downtimeActions`) through 0.19.0; since 0.20.0 they are rows typed
+// Activity and Endeavor on the sheets of actions, written with the other sheet actions above under
 // the keys the roster rows had (modeOf, explorationOf).
 
 // Reactions (PHB v4.10, Answering an Attack): the roster row's second column reads
 // "<Granting Talent> • <Defense> +N Situation", or "A Zone" for a Posture. The Defense it names is
 // the one the Reaction answers with; the cost comes from the glyphs in the name (Parry ❶↺, a
-// Posture ⓿↺). The four Reactions that are also Maneuvers were written above and are skipped here.
+// Posture ⓿↺). A row whose name a sheet row carries is the sheet's, and Parry and Intercept ship
+// nothing (RETIRED_REACTIONS, above).
 const reactionFolder = folder("actions", "Reactions", { sort: 92, color: "#5a2f4a" });
 for (const [name, grantedBy, description] of roster.postures ?? []) {
-  if (supersededBySheet(name)) continue;
-  if (encounterNames.has(actionName(name).toLowerCase())) continue;
+  if (leftToSheet(name)) continue;
+  if (RETIRED_REACTIONS.has(actionName(name).toLowerCase())) continue;
   const defenseWord = (String(grantedBy).match(/•\s*(Awareness|Evade|Guard|Endure)\b/i)?.[1]
     ?? String(grantedBy).match(/^(Awareness|Evade|Guard|Endure)\b/i)?.[1]
     ?? "").toLowerCase();
@@ -1509,11 +1498,11 @@ for (const [name, grantedBy, description] of roster.postures ?? []) {
 
 if (sheetActions.length) {
   console.log(`  ${shippedSheetActions.length} of ${sheetActions.length} action(s) from ${[...new Set(sheetActions.map(actionSource))].join(", ")} enabled`
-    + (retired.length ? `; roster rows retired in their favour: ${[...new Set(retired)].join(", ")}` : ""));
-  // An action in this list is in neither the sheet's output nor the roster's: it is off the table
-  // entirely until its sheet row reads Enabled? = Yes (or, since 0.20.0, until the index name has a
-  // row at all), and the sync report flags it for Mike.
-  if (retiredByDisabled.length) console.log(`  retired by a disabled sheet row or an index name with no row: ${[...new Set(retiredByDisabled)].join(", ")}`);
+    + (leftToSheetRows.length ? `; Reaction rows of the roster left to their sheet rows: ${[...new Set(leftToSheetRows)].join(", ")}` : ""));
+  // An action in this list ships nowhere until its sheet row reads Enabled? = Yes (ruling 61): the
+  // build names the rows so the gap is deliberate rather than a surprise.
+  const notEnabled = sheetActions.filter(a => !isEnabled(a)).map(a => a.name);
+  if (notEnabled.length) console.log(`  actions not shipped, their sheet rows not enabled: ${notEnabled.join(", ")}`);
 }
 
 /* -------------------------------------------- */
@@ -1557,10 +1546,21 @@ function conditionPageRows() {
   }
   return pageRows(registryConditions);
 }
-const actionRows = (...names) => {
-  const all = Object.values(roster.actions ?? {}).flat();
-  return names.map(n => all.find(r => r[0] === n)).filter(Boolean).map(([name, , effect]) => [name, effect]);
-};
+/**
+ * The journal's Maneuver rows (Recenter, Gain Control, Close), by plain name off the sheet rows
+ * (0.40.0; the roster's hand-kept block through 0.39.0), whether or not a row is enabled: the page
+ * quotes the rule, and the rule is the row's own text: its Requirements and Trigger cells (plain
+ * text) and then its Effect. A name no sheet carries prints no row.
+ */
+const plainCell = text => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const actionRows = (...names) => names
+  .map(n => sheetActions.find(a => a.name.toLowerCase() === actionName(n).toLowerCase()))
+  .filter(Boolean)
+  .map(a => [[a.name, costGlyphs(a)].filter(Boolean).join(" "), [
+    a.requirements && `<p><b>Requirements</b> ${plainCell(a.requirements)}</p>`,
+    a.trigger && `<p><b>Trigger</b> ${plainCell(a.trigger)}</p>`,
+    paragraphs(a.effect)
+  ].filter(Boolean).join("")]);
 const reactionRows = (...names) => names.map(n => (roster.postures ?? []).find(r => r[0] === n)).filter(Boolean);
 
 const exposedPage = [
@@ -1575,7 +1575,7 @@ const exposedPage = [
   "<h2>The condition</h2>",
   table(["Condition", "Effect"], conditionRows("Exposed [Zone]")),
   "<h2>Opening and closing a Zone</h2>",
-  table(["Maneuver", "Effect"], actionRows("Recenter ❶")),
+  table(["Maneuver", "Effect"], actionRows("Recenter")),
   table(["Reaction", "Grants", "Effect"], reactionRows("Give Ground ⓿↺", "Set Your Feet ⓿↺", "Drop Flat ⓿↺", "Kneel Behind the Shield ⓿↺")),
   `<p>What a Critical Hit does to each Zone, Exposed or not, is on ${pageLink("Zones and Critical Hits")}.</p>`,
   "<h2>In the system</h2>",
@@ -1600,7 +1600,7 @@ const bindPage = [
   "<h2>The conditions</h2>",
   table(["Condition", "Effect"], conditionRows("Bound [X]", "Controlled [X]", "Controlling [X]")),
   "<h2>Maneuvers and Reactions in the Bind</h2>",
-  table(["Maneuver", "Effect"], actionRows("Gain Control ❶", "Close ❶", "Recenter ❶")),
+  table(["Maneuver", "Effect"], actionRows("Gain Control", "Close", "Recenter")),
   table(["Reaction", "Grants", "Effect"], reactionRows("Parry ❶↺")),
   `<p>The Zone a Controller opens follows the rules on ${pageLink("Exposed")}.</p>`,
   "<h2>In the system</h2>",
@@ -1744,15 +1744,16 @@ const MACROS = [
     name: "Recenter",
     img: "icons/svg/shield.svg",
     command: `// Recenter: clear every Exposed Zone on the selected tokens (a Posture's stays) and end any Bind.
-// The Maneuver is the entry point (0.10.1): each selected actor uses the Recenter Item from the
-// Actions pack, and while its row is not enabled in data/maneuvers.xlsx the actor's method runs
-// directly, which is the same behaviour.
+// The Maneuver is the entry point (0.10.1): each selected actor uses the row the system runs as
+// Recenter. Since 0.40.0 that row is found by its word, a row that declares [RESOLVE recenter]
+// before one that is only named Recenter, and the actor's own copy before the Basic Maneuver.
+// With no such row to be found the actor's method runs directly, which is the same behaviour.
 const actors = canvas.tokens.controlled.map(t => t.actor).filter(a => a?.isOwner);
 if ( !actors.length ) return ui.notifications.warn("Select a token first.");
-const pack = game.packs.get("starwrought.actions");
-const entry = pack?.index.find(e => e.name === "Recenter");
-const item = entry ? await pack.getDocument(entry._id) : null;
-for ( const actor of actors ) await (item ? item.use({ actor }) : actor.recenter());`
+for ( const actor of actors ) {
+  const item = await game.starwrought?.findNative?.(actor, "recenter");
+  await (item ? item.use({ actor }) : actor.recenter());
+}`
   },
   {
     name: "Recovery Check",
@@ -2014,6 +2015,17 @@ async function compile() {
 
 /* -------------------------------------------- */
 
+// WHAT THE SYSTEM'S OWN CODE RUNS (0.40.0; rulings 407, 408, 416 to 419). A row says so with a
+// `[RESOLVE <word>]` block, and one that carries none is still run by its name. The census reads
+// the documents about to be written, with the readers the running system asks (assets/lib/
+// native_census.mjs). Two blocks on a row, or a block on an Activity's or an Endeavor's row, stop
+// the build here, before a source is written; the rest is said with the other censuses below.
+const nativeNotes = nativeCensus(nativeRows, {
+  takesUse: kind => typeof kindOf(kind)?.hooks?.use === "function",
+  constellationName: slug => constellationIndex.find(entry => entry.slug === slug)?.name ?? slug
+});
+if (nativeNotes.errors.length) fail(nativeNotes.errors.join("\n  "));
+
 console.log("STARWROUGHT -> Foundry VTT");
 console.log(`  system: ${path.relative(ROOT, SYSTEM)}`);
 const total = writeSources();
@@ -2097,18 +2109,26 @@ if (automationTally.traitsAsked.size || automationTally.immuneAsked.size) {
 // or REMOVE on a row the system runs another way (a built-in, or one another act pays for), whose
 // lines would apply nothing (ruling 321). Warnings, never failures: the cells read.
 {
-  const runsElsewhere = slug => Object.hasOwn(BUILT_IN_MANEUVERS, slug) || Object.hasOwn(PAID_ELSEWHERE, slug);
+  // By the row's own word (0.40.0): its `[RESOLVE ...]` block first, else its name. Through
+  // 0.39.0 these asked two tables for the row's slug, so a row that was renamed fell out of both.
+  const rowAs = carrier => nativeOf({ name: carrier?.name ?? "", type: "action", system: { rules: carrier?.rules ?? [] } });
+  const runsElsewhere = (slug, carrier) => !!rowAs(carrier);
   // A kind with a `use` hook takes the whole use of its row (MARK, PERMIT, SUBORDINATE), so a
   // CHECK block beside one is never rolled (0.34.0): asked of the registry, so a later kind that
   // gains the hook is covered with no change here.
   const takesUse = kind => typeof kindOf(kind)?.hooks?.use === "function";
   // A built-in never reaches its row's check; a row another act pays for (Leap's drag, Cast's
   // spell) is still used from its row and rolls a declared check, so it is not warned about.
-  const runsItself = slug => Object.hasOwn(BUILT_IN_MANEUVERS, slug);
+  const runsItself = (slug, carrier) => !!rowAs(carrier)?.runs;
   for (const warning of effectCensus(automationTally.carriers, { runsElsewhere, runsItself, takesUse, slugOf: name => slugify(plainName(name)) })) {
     console.warn(`  WARNING: ${warning}`);
   }
 }
+
+// What the system's own code runs (0.40.0): the warnings, then which rows declare their word and
+// which are still run by their name, by name, so the author can see which are left to declare.
+for (const warning of nativeNotes.warnings) console.warn(`  WARNING: ${warning}`);
+for (const line of nativeNotes.lines) console.log(`  ${line}`);
 
 // The declared checks (0.34.0): a block and a prose that disagree, and which rows are still read
 // from their Effect's prose, by name, so the author can see which are left to declare.

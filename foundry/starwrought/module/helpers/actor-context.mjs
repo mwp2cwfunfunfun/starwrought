@@ -297,8 +297,8 @@ export function zoneWounds(actor, key) {
  * @returns {Record<string, string>}
  */
 /**
- * The creature traits the character's chassis confer (0.14.0; the `_Tree Index`'s Traits column,
- * Mike's): the Ancestry's, Bloodline's and Culture's `system.traits`, read off the chassis by the
+ * The creature traits the character's chassis confer (0.14.0; the Root's `[TRAIT ...]` block
+ * since 0.16.0): the Ancestry's, Bloodline's and Culture's `system.traits`, read off the chassis by the
  * names the sheet stores, de-duplicated, in that order. Derived at render and never stored, so a
  * change to the sheet reaches every character through Sync content (ruling 173). Empty before the
  * chassis index has loaded.

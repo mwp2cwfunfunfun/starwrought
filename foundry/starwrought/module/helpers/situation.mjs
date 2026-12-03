@@ -1,7 +1,7 @@
 /**
  * The character's situation, read in one place (0.28.0; rulings 281 to 289): what the Maneuvers tab
- * needs to know to say which Maneuvers apply now. The words a `[REQUIRES ...]` block may use, the
- * three answers and the four reasons a row is left out are plain data in module/rules/requires.mjs;
+ * needs to know to say which Maneuvers apply now. The words a `[VISIBLE ...]` block may use, the
+ * three answers and the four reasons a row is left out are plain data in module/rules/visible.mjs;
  * this is the Foundry side, the one reader of the Actor, the Combat and the map for them.
  *
  * What it reads, and what it says when it cannot tell:
@@ -28,11 +28,11 @@ import { relation, canSeeToken } from "../rules/scene.mjs";
 import { gapBetween } from "../canvas/geometry.mjs";
 import { reachesOf } from "../canvas/reach.mjs";
 import { hasPermit } from "../documents/cards/opportunity.mjs";
-import { ENGINE_REQUIRES } from "../documents/maneuvers.mjs";
-import { freeHands, requiresFor, maneuverStatus } from "../rules/requires.mjs";
+import { freeHands, visibleFor, maneuverStatus } from "../rules/visible.mjs";
 import { effectsOn, conditionIdsFor } from "../rules/effect-list.mjs";
 // 0.37.0: what a Condition adds to a row's cost (Heedless), the one function the charge asks too.
-import { rowRaise, raisedCosts, raiseReason } from "../rules/cost.mjs";
+// 0.40.0: what the system's own code runs for a row (`nativeOf`), by the word the row declares.
+import { rowRaise, raisedCosts, raiseReason, nativeOf } from "../rules/cost.mjs";
 import { setting } from "./settings.mjs";
 
 /** The Bind states a character may be in; anything else is no Bind. */
@@ -96,7 +96,7 @@ function nearOf(actor) {
 }
 
 /**
- * The character's situation, for `maneuverStatus` and `checkCondition` (module/rules/requires.mjs,
+ * The character's situation, for `maneuverStatus` and `checkCondition` (module/rules/visible.mjs,
  * the `Situation` typedef there).
  * @param {Actor} actor
  * @returns {object}
@@ -113,7 +113,7 @@ export function situationOf(actor) {
   // name no one. A character none of whose Maneuvers carries such a block never pays for it.
   let near;
   let looked = false;
-  // What the character has (0.33.0): its statuses closed over what each includes, so `[REQUIRES
+  // What the character has (0.33.0): its statuses closed over what each includes, so `[VISIBLE
   // off-guard]` holds for a Prone character and `not grabbed` fails for a Restrained one.
   const list = effectsOn(actor);
   return {
@@ -158,9 +158,11 @@ export function situationOf(actor) {
 }
 
 /**
- * A Maneuver as `maneuverStatus` reads it: its slug, the conditions that stand for it (its own
- * `[REQUIRES ...]` blocks, else the engine's for one the system runs), its mode, whether it is
- * performed outside the Opportunity, and what it may cost.
+ * A Maneuver as `maneuverStatus` reads it: its slug, the word the system's own code runs it by
+ * (`native`: "strike" for the Strike row, whatever it is named, once it declares
+ * `[RESOLVE strike]`; null for a row the table resolves by hand), the conditions that stand for
+ * it (its own `[VISIBLE ...]` blocks, else the system's for the word it is run by), its mode,
+ * whether it is performed outside the Opportunity, and what it may cost.
  *
  * A REACTION, for the tab: the Item's Reaction flag, the Reaction trait, or a Trigger. Some rows
  * carry a Trigger with no ↺ in their Cost cell (Battle Cry, Sure Seat, Steady the Line); the engine
@@ -172,7 +174,7 @@ export function situationOf(actor) {
  * @param {number} [options.extra]  What a Condition adds to each cost the row may be paid at
  *        (0.37.0; `rowRaise`): the "cannot pay" test compares the raised costs. A Reaction half's
  *        own cost is never raised (the Reaction's road is not reached).
- * @returns {{slug: string, requires: object[], mode: string, reaction: boolean, costs: number[], reactionCost: number|null}}
+ * @returns {{slug: string, native: string|null, visible: object[], mode: string, reaction: boolean, costs: number[], reactionCost: number|null}}
  */
 export function maneuverRow(item, { extra = 0 } = {}) {
   const sys = item.system ?? {};
@@ -181,16 +183,21 @@ export function maneuverRow(item, { extra = 0 } = {}) {
   const mode = (sys.isDowntime || traits.includes("downtime")) ? "downtime"
     : (sys.isExploration || traits.includes("exploration")) ? "exploration" : "encounter";
   const own = sys.reactionCost;
-  let requires = [];
+  // The word the row is run by (0.40.0): its `[RESOLVE <word>]` block, else its name. Through
+  // 0.39.0 the system's own conditions were looked up by the slug of the name, with no test that
+  // the key was the table's own.
+  const native = nativeOf(item);
+  let visible = [];
   try {
-    requires = requiresFor(sys.rules, ENGINE_REQUIRES[slug]);
+    visible = visibleFor(sys.rules, native?.resolver.visible);
   } catch (error) {
-    // The engine's own words are checked by the self-test; a failure here must not take the tab down.
+    // The system's own words are checked by the self-test; a failure here must not take the tab down.
     console.error(`STARWROUGHT | ${item.name}: its conditions could not be read`, error);
   }
   return {
     slug,
-    requires,
+    native: native?.word ?? null,
+    visible,
     mode,
     reaction: !!sys.reaction || traits.includes("reaction") || !!String(sys.trigger ?? "").trim(),
     costs: raisedCosts(SW.actionCostOptions(sys), extra),
@@ -244,7 +251,7 @@ export function raiseMark(raise, options) {
  * @param {object} [options]
  * @param {boolean} [options.owned]  Is the row an Item on the character (0.37.0)? A Basic row is
  *        charged as a row even when it carries a use rule (rules/cost.mjs, `costRoad`).
- * @returns {{slug: string, applicable: boolean, reasons: string[], raise: {n: number, tip: string}|null}}
+ * @returns {{slug: string, native: string|null, applicable: boolean, reasons: string[], raise: {n: number, tip: string}|null}}
  */
 export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   // What a Condition adds to this row's cost (0.37.0): the same answer the charge will get.
@@ -252,7 +259,7 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   const row = maneuverRow(item, { extra: raise.extra });
   const status = maneuverStatus(row, situation);
   return {
-    slug: row.slug, applicable: status.applicable, reasons: status.reasons.map(reasonText),
+    slug: row.slug, native: row.native, applicable: status.applicable, reasons: status.reasons.map(reasonText),
     raise: raiseMark(raise, SW.actionCostOptions(item.system ?? {}))
   };
 }
@@ -261,7 +268,7 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
 function reasonText(reason) {
   const format = (key, data) => game.i18n.format(key, data);
   switch (reason.code) {
-    case "requires": return format("STARWROUGHT.Maneuvers.reasonNeeds", { needs: reason.needs });
+    case "visible": return format("STARWROUGHT.Maneuvers.reasonNeeds", { needs: reason.needs });
     case "mode": return game.i18n.localize(reason.mode === "downtime" ? "STARWROUGHT.Maneuvers.reasonDowntime" : "STARWROUGHT.Maneuvers.reasonExploration");
     case "opportunity": return game.i18n.localize("STARWROUGHT.Maneuvers.reasonOpportunity");
     case "cost": return format(reason.left === 1 ? "STARWROUGHT.Maneuvers.reasonCostOne" : "STARWROUGHT.Maneuvers.reasonCost", {

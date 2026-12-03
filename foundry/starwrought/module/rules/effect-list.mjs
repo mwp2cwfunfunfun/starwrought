@@ -1,10 +1,10 @@
 /**
  * The Effects list (0.31.0; rulings 305 to 310): what is on a creature now, by name.
  *
- * Mike, 2026-11-17, writing `[REQUIRES ...]` cells down the Basic Actions list: "the more I think
- * about this, the more I think even the [REQUIRES] grammar should be effects-based ... assuming
- * each Actor has an Effects list of whatever effects they have, conditions, etc., REQUIRES should
- * just look for a string in that Effects list."
+ * Mike, 2026-11-17, writing the blocks that say when a Maneuver is listed (`[VISIBLE ...]` since
+ * 0.40.0) down the Basic Actions list: that grammar "should be effects-based ... assuming each
+ * Actor has an Effects list of whatever effects they have, conditions, etc.," and the block
+ * should "just look for a string in that Effects list."
  *
  * Most of that list already existed. Every Condition is an ActiveEffect that carries a status id,
  * and the Bind (`bound`, `controlling`, `controlled`), an Exposed Zone, Preparing, Spent, Wounded
@@ -83,7 +83,7 @@ export function readEffectName(written) {
   // as one, `effect not Blessed` would be an Effect CALLED "not Blessed", which nobody has, said
   // in the same words as the block that was meant.
   if (/^not(\s|$)/.test(lower)) {
-    throw new RuleSyntaxError(`"${text}": \`not\` goes in front of the whole condition, as in \`[REQUIRES not effect Blessed]\`; a bonus line has no \`not\` yet`);
+    throw new RuleSyntaxError(`"${text}": \`not\` goes in front of the whole condition, as in \`[VISIBLE not effect Blessed]\`; a bonus line has no \`not\` yet`);
   }
   const condition = conditionIdOf(text);
   if (condition) return { name: conditionTitle(condition), slug: condition.toLowerCase(), condition };
@@ -232,7 +232,7 @@ export function effectList({ statuses = [], conditionValue = null, effects = [],
 
 /**
  * The list of an Actor (or anything shaped like one). Conditions come from `statuses`, which
- * counts an Item-borne effect as the system already does for `[REQUIRES prone]`; names from the
+ * counts an Item-borne effect as the system already does for `[VISIBLE prone]`; names from the
  * effects that apply to it now (`appliedEffects` where the Actor has it, so an Item's transferred
  * effect counts and a disabled or suppressed one does not).
  * @param {object|null} actor
@@ -265,7 +265,7 @@ export function effectsOn(actor) {
 
 /**
  * Does a list hold what a rule names? True or false; null when there is no list to read, which a
- * caller treats as "cannot tell" (REQUIRES) or as "does not hold" (a bonus).
+ * caller treats as "cannot tell" (VISIBLE) or as "does not hold" (a bonus).
  * @param {EffectList|null} list
  * @param {{slug?: string, condition?: string|null, mine?: boolean}} ref  A `readEffectName` answer; `mine` narrows it.
  * @param {{by?: string|null, viewer?: string|null}} [options]  `by`: the uuid of the creature

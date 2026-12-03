@@ -188,11 +188,11 @@ registerKind(permit);
 import subordinate from "./subordinate.mjs";
 registerKind(subordinate);
 
-// 0.28.0: what a Maneuver needs before it can be used, `[REQUIRES prone or supine]` on the
-// Maneuver's own row. `requires` has no hook: the Maneuvers tab reads the rule off the row and
-// lists it only while it holds (../requires.mjs, `maneuverStatus`).
-import requires from "./requires.mjs";
-registerKind(requires);
+// 0.28.0, under its present word since 0.40.0: when the Maneuvers tab lists a Maneuver,
+// `[VISIBLE prone or supine]` on the Maneuver's own row. `visible` has no hook: the tab reads the
+// rule off the row and lists it only while it holds (../visible.mjs, `maneuverStatus`).
+import visible from "./visible.mjs";
+registerKind(visible);
 
 // 0.32.0: named Effects, step two, the writing half. `[EFFECT APPLY: prone, target; IF:
 // RESULT(success)]` and `[EFFECT REMOVE: prone]` on the Maneuver's own row. `apply` answers the
@@ -221,6 +221,13 @@ registerKind(cost);
 // an unusable Defense already looks. The kind's own file imports nothing that reaches this registry.
 import cannot from "./cannot.mjs";
 registerKind(cannot);
+
+// 0.40.0: `[RESOLVE strike]` on a Maneuver's own row, `[RESOLVE parry]` on a Talent's: the row is
+// run by the system's own code, said in the cell where through 0.39.0 the row's NAME said it.
+// `resolve` has no hook, as `check` has none: the use reads the word off the Item (../native.mjs,
+// `nativeWordOf`). Its file imports ../syntax.mjs and ../native.mjs alone.
+import resolve from "./resolve.mjs";
+registerKind(resolve);
 
 // 0.16.0: the feature kinds, what owning a Talent does to the character, each read from a
 // `[KEYWORD data]` block (../features.mjs); none has an engine hook.

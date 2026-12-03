@@ -1,20 +1,35 @@
 # STARWROUGHT data pipeline: data/*.xlsx -> assets/trees.json
 # Header-driven: column ORDER doesn't matter; column NAMES do (first word wins).
+#
+# NO WORKBOOK NEEDS A `_Tree Index`, AND NONE IS READ (0.40.0; Mike, 2026-12-02: "Maintaining
+# _Tree Index is an unnecessary recordkeeping task"; rulings 403 and 410 to 414). A tab is what its
+# header row says it is (sheet_kind, below):
+#   a Talent column              a Constellation's sheet: the tab's name is the Constellation's and
+#                                the order of the tabs is the order of the Constellations
+#   an Action, Activity or       a sheet of actions, one per row
+#     Endeavor name column
+#   "<Constellation> Lore"       that Constellation's player-facing text (label | text rows)
+#   Backgrounds, Languages, Weapons, Armor, Shields, Ammunition, Conditions
+#                                the tables they have always been, known by the tab's name
+#   About, _Tree Index           ignored (an index tab left in a workbook is never opened)
+# What the index used to say is said where it belongs:
+#   Category       the workbook's name (talents_skills.xlsx holds Skills; CATEGORY_BY_WORKBOOK)
+#   Key Attribute  the Root row's Attribute (or Feeds) cell
+#   Parent         a Parent column, filled on the Root row of a group (Dueling: Melee)
+#   the chassis    the Root's feature blocks in Automation ([VIGOR 8], [SIZE Medium], [SPEED 6],
+#                  [SENSES ...], [TRAIT Human], [LANGUAGE ...], [VIGOR opening 12], [<Skill> trained]),
+#                  which assets/parse_rules.mjs reads onto the roster's records. Nothing here does.
+#   the blurbs     gone (the index's Meta note and Flare Triggers columns; Mike: "Drop them")
+#
 # Recognized tree-sheet columns: Talent | Tier | Root | Requires | Prerequisites | Description | Effect |
-#                                Attribute (or Feeds) | Enabled? | Automation |
+#                                Attribute (or Feeds) | Parent | Enabled? | Automation | Traits |
 #                                Choice | Free Talent (retired 0.16.0; [CHOICE ...] and [TALENT ...] in Automation; read one release, warned) |
 #                                Aura (optional since 0.13.0; "aura:" in Automation is the authoring) |
 #                                Grants (retired 0.13.0; "grant:" in Automation; read one release, warned)
-# Recognized index columns:      Tree | Category | Primary Attribute (or Feeds) | Flare (triggers) | Meta | Parent
-#   RETIRED (0.16.0), read one release with one warning per workbook: Skills | Traits | Languages |
-#   Vigor (or HP) | Size | Speed | Senses | Summary. The Root Talent's feature lines in Automation
-#   ([VIGOR 8], [SIZE Medium], [SPEED 6], [SENSES ...], [TRAIT Human], [LANGUAGE ...], [VIGOR opening 12],
-#   [<Skill> trained]) are the authoring; assets/parse_rules.mjs reads them onto the roster's records
-#   after this converter has written the columns' values, and fails when the two disagree.
-#   Ancestry rows generate the "ancestries" block of roster.json, so the sheet owns the chassis
-#   (the blurb is the Lore sheet's Summary row).
-#   Every Culture tree generates a record of the "cultures" block of roster.json (0.15.0), so the
-#   sheet owns that chassis too.
+#   An Ancestry's sheet generates a record of the "ancestries" block of roster.json and a Culture's
+#   a record of its "cultures" block (0.15.0), so the sheets own the chassis; the facts on those
+#   records (Vigor, Size, Speed, Senses, Traits, Languages) are the Root's blocks, written by
+#   assets/parse_rules.mjs, and the blurb is the Lore sheet's Summary row.
 #   The Automation cell itself is copied through as TEXT on every talent, action and Background:
 #   Python holds no parser of the grammar (ruling 120); assets/parse_rules.mjs parses it once.
 #   A "<Tree> Lore" sheet (label | text rows) is the tree's player-facing text: lore on the tree
@@ -25,23 +40,19 @@
 # Enabled? (Mike, 2026-10-01, ruling 60): "Yes" ships the row to Foundry; see enabled_flag below.
 # The converter keeps every row and only flags it; build_foundry.mjs does the filtering.
 #
-# An ACTIONS workbook (the format Mike's, 2026-09-26, as data/actions.xlsx; data/maneuvers.xlsx the
-# one such workbook since 2026-10-03) is recognised by its _Tree Index carrying Name | Type | Meta
-# note instead of Tree | Category. Its other sheets hold one action per row and write
-# assets/actions.json; see parse_actions_workbook below for the columns. Any number of them are
-# read (maneuvers.xlsx joined actions.xlsx in 0.5.1, T17: the Encounter Mode Maneuvers, scaffolded
-# once by make_maneuvers_xlsx.py and Mike's since; on 2026-10-03 he moved Aid, actions.xlsx's one
-# row, into it and deleted actions.xlsx); the same action in two of them is an error, an About
-# sheet is skipped, and a workbook the last actions.json names that is missing from data/ has its
-# actions carried over as found, so a checkout without that workbook still retires every roster
-# row the absent workbook retired (the rule that kept Aid retired on a fresh clone while it lived
-# in the untracked actions.xlsx; with one workbook in data/ there is nothing to carry today).
+# An ACTIONS sheet (the format Mike's, 2026-09-26) is any tab whose header row has an Action,
+# Activity or Endeavor name column ("Action Name" reads; "Action Type" is the Type). It holds one
+# action per row and writes assets/actions.json; see parse_action_sheets below for the columns.
+# Any number of workbooks may hold such sheets (data/actions_basic.xlsx, actions_origin.xlsx and
+# actions_skill.xlsx since 2026-11-20); the same action in two of them is an error. An action
+# ships only from a row of a workbook now in data/ (ruling 414): the run names the actions the
+# last actions.json held that no sheet carries any more, and writes none of them.
 #
-# An EQUIPMENT workbook (data/equipment.xlsx, Mike, 2026-10-01, ruling 64) has no _Tree Index and
-# is recognised by its Weapons, Armor and Shields sheets, one piece per row. It writes
-# assets/equipment.json and regenerates the roster's weaponsMelee, weaponsRanged, armorPieces and
-# shields blocks from every row, the way the ancestries block is regenerated; see
-# parse_equipment_workbook below for the columns.
+# An EQUIPMENT workbook (data/equipment.xlsx, Mike, 2026-10-01, ruling 64) is recognised by its
+# Weapons, Armor, Shields and Ammunition sheets, one piece per row. It writes assets/equipment.json
+# and regenerates the roster's weaponsMelee, weaponsRanged, armorPieces and shields blocks from
+# every row, the way the ancestries block is regenerated; see parse_equipment_workbook below for
+# the columns.
 import json, os, re, sys, glob
 from openpyxl import load_workbook
 
@@ -114,14 +125,10 @@ def parse_grants(plain_effect):
                 if em and pending: pending["extra"] += int(em.group(1))
     return groups
 
-# "Save" and "Heritage" are the retired v1.8 spellings of Defense and Bloodline. They stay in the
-# tuple so older sheets still convert, and are normalised to the current word on the way in.
-# "Magic" (PHB v4.21) is both the five disciplines (Elementalism, Forceweaving, Vitalism, Mindweaving,
+# A Constellation's Category is its workbook's (CATEGORY_BY_WORKBOOK, below; 0.40.0). "Magic" (PHB
+# v4.21) is both the five disciplines (Elementalism, Forceweaving, Vitalism, Mindweaving,
 # Spiritcraft) and their specialties, which name their discipline in the Parent column as the Combat
 # Styles name Melee or Ranged.
-CATEGORIES = ("Skill", "Defense", "Save", "Weapon", "Combat Style", "Armor", "Calling",
-              "Ancestry", "Culture", "Bloodline", "Heritage", "Background", "Magic")
-CATALIAS = {"Save": "Defense", "Heritage": "Bloodline"}
 IDENTITY = ("Ancestry", "Culture", "Bloodline", "Heritage", "Background")  # roots granted by the chargen choice itself
 FALLBACK_NEEDED = ("Skill", "Defense", "Weapon", "Combat Style", "Armor", "Magic")  # tree-level feed required (untrained fallback)
 ATTRS = ("Might", "Agility", "Wits", "Presence")
@@ -209,6 +216,129 @@ def header_word(ws, key_col, *words):
     none. How a sheet headed 'Attribute' (strict) is told from one still headed 'Feeds'."""
     h = plain(ws.cell(1, key_col + 1)).lower()
     return next((w for w in words if h.startswith(w)), None)
+
+# ---- What a tab is (0.40.0; rulings 403, 410 and 411) -------------------------------------------
+# Mike, 2026-12-02: "remove the _Tree Index requirement ... Maintaining _Tree Index is an
+# unnecessary recordkeeping task." Through 0.39.0 a workbook's index said which of its sheets were
+# trees, in what order, of what Category, and typed the actions; a workbook with none was skipped
+# whole (his three new actions workbooks were, and so their cells were never checked). Now the tab
+# says what it is, by its own header row, and this one function is the rule every reader shares:
+# the converter, the red-cell tool (highlight_automation.py) and, through that, the build report.
+#
+#   "ignored"      About, and a _Tree Index left in the workbook (never opened)
+#   "tree"         a header that begins Talent: a Constellation's sheet (one that also has an
+#                  action's name column and no Tier column is a sheet of actions that names the
+#                  granting Talent)
+#   "backgrounds", "languages", "equipment", "conditions"   known by the tab's name, as ever
+#   "actions"      a name column headed Action, Activity or Endeavor (and not "Action Type")
+#   "lore"         "<Constellation> Lore": label | text rows, no header row. Its NAME decides
+#                  before its first row does: a Lore sheet has no header, so its first row is a
+#                  label and its text, and a label that reads "Talents" or "Activity" must not
+#                  make it a sheet that then stops the build for want of columns. Only a first
+#                  row that is wholly a header (Talent, Tier and Effect; or a name column and
+#                  Effect) makes a tab of that name a Constellation's sheet or a sheet of actions
+#   "unknown"      anything else: said by name, never read (and an ERROR when it looks like a
+#                  sheet whose header row was moved or renamed: damaged_header, below)
+IGNORED_SHEETS = ("_Tree Index", "About")
+ACTION_NAME_WORDS = ("action", "activity", "endeavor")
+
+def action_name_col(ws):
+    """The 0-based index of an actions sheet's name column, or None: the first row-1 header that
+    begins Action, Activity or Endeavor and does not contain "type". Mike's sheets head the name
+    "Action Name" and the type "Action Type"; through 0.39.0 the first-word rule took both for
+    the name, so the Type column was never read (0.40.0)."""
+    for j in range(1, ws.max_column + 1):
+        h = plain(ws.cell(1, j)).lower()
+        if any(h.startswith(w) for w in ACTION_NAME_WORDS) and "type" not in h: return j - 1
+    return None
+
+def sheet_kind(ws):
+    """What a tab is, by its name where the name has always decided and else by its header row."""
+    title = ws.title
+    if title in IGNORED_SHEETS: return "ignored"
+    heads = [plain(ws.cell(1, j)).lower() for j in range(1, ws.max_column + 1)]
+    has = lambda word: any(h.startswith(word) for h in heads)
+    if LORE_SHEET.match(title):
+        if has("talent") and has("tier") and has("effect"): return "tree"
+        if action_name_col(ws) is not None and has("effect"): return "actions"
+        return "lore"
+    if has("talent") and (has("tier") or action_name_col(ws) is None):
+        return "tree"
+    if title == "Backgrounds": return "backgrounds"
+    if title == "Languages": return "languages"
+    if title in EQUIPMENT_SHEETS or title == AMMUNITION_SHEET: return "equipment"
+    if title == CONDITIONS_SHEET: return "conditions"
+    if action_name_col(ws) is not None: return "actions"
+    if LORE_SHEET.match(title): return "lore"
+    return "unknown"
+
+def damaged_header(ws):
+    """Why a tab the converter reads nothing from looks like a sheet it SHOULD have read, or None
+    (0.40.0, the review of the pipeline). While an index named the trees, a Constellation whose
+    sheet lost its header row stopped the build. With no index the tab is simply "unknown", and
+    the Constellation would leave trees.json behind one warning. So the two shapes that slip
+    makes are errors again: a title typed above the headers (the header row is no longer the
+    first), and a Talent header renamed on a sheet that still has its Tier column."""
+    short = lambda c: 0 < len(c) <= 24
+    heads = [plain(ws.cell(1, j)).lower() for j in range(1, ws.max_column + 1)]
+    if any(h.startswith("tier") for h in heads) and not any(h.startswith("talent") for h in heads):
+        return ("its first row has a Tier column and no Talent column; a Constellation's sheet is known by its Talent "
+                "column, so head that column Talent")
+    for i in range(2, min(ws.max_row, 6) + 1):
+        row = [c for c in (plain(ws.cell(i, j)).lower() for j in range(1, ws.max_column + 1)) if short(c)]
+        starts = lambda word: any(c.startswith(word) for c in row)
+        if starts("talent") and starts("tier"):
+            return f"row {i} reads like the header of a Constellation's sheet; the header row must be the first row"
+        if starts("effect") and any(c.startswith(w) and "type" not in c for c in row for w in ACTION_NAME_WORDS):
+            return f"row {i} reads like the header of a sheet of actions; the header row must be the first row"
+    return None
+
+def tree_name_of(title):
+    """The Constellation a tree tab holds: the tab's own name. The Lore template's tab is
+    "Lore (LORE_NAME)" and its Constellation is "Lore" (0.20.0, ruling 208)."""
+    return "Lore" if LORE_TEMPLATE_SHEET.match(title) else title.strip()
+
+# The Category a Constellation takes from the workbook it sits in (ruling 411; this one fact
+# reverses ruling 303's "the names decide nothing"). Moved here from assets/index_sheets.py, which
+# went with the index. A workbook reads the same with or without its prefix (the rename of
+# 2026-11-15: talents_<what>.xlsx; weapons.xlsx became talents_martial.xlsx).
+CATEGORY_BY_WORKBOOK = {
+    "ancestries": "Ancestry", "cultures": "Culture", "callings": "Calling", "skills": "Skill",
+    "defenses": "Defense", "weapons": "Weapon", "martial": "Weapon", "combat_styles": "Combat Style",
+    "magic": "Magic",
+}
+WORKBOOK_PREFIXES = ("talents_", "actions_")
+
+def workbook_key(fname):
+    """'talents_ancestries.xlsx' and 'ancestries.xlsx' -> 'ancestries'."""
+    stem = os.path.splitext(os.path.basename(fname))[0].lower()
+    for prefix in WORKBOOK_PREFIXES:
+        if stem.startswith(prefix): return stem[len(prefix):]
+    return stem
+
+def workbook_category(fname):
+    """The Category of the Constellations a workbook holds, or None when its name says none."""
+    return CATEGORY_BY_WORKBOOK.get(workbook_key(fname))
+
+def named_for_content(fname):
+    """True for a workbook whose NAME says it holds Constellations or actions: talents_<what>,
+    actions_<what>, or a bare Category name (skills.xlsx). Such a workbook is never the equipment
+    workbook or the Conditions workbook, whatever its tabs are called: through 0.39.0 its index
+    kept it apart, and with no index a Constellation tab named Weapons, Armor, Shields or
+    Conditions would otherwise be read a second time as a table of equipment or of Conditions."""
+    stem = os.path.splitext(os.path.basename(fname or ""))[0].lower()
+    return stem.startswith(WORKBOOK_PREFIXES) or workbook_category(fname or "") is not None
+
+COPY_SUFFIX = re.compile(r"^(.*?)(?:\s*-\s*copy.*|\s+copy.*|\s*\(\d+\)|[ _-]+(?:backup|bak|old|orig|original|v\d+)\b.*)$", re.I)
+
+def copy_of(fname):
+    """'talents_skills - Copy.xlsx' -> 'talents_skills.xlsx' when the name, less a copy's suffix,
+    says a Category; else None. For the message of a workbook whose name says no Category."""
+    stem, ext = os.path.splitext(os.path.basename(fname))
+    m = COPY_SUFFIX.match(stem)
+    if not m or not m.group(1).strip(): return None
+    base = m.group(1).strip() + ext
+    return base if workbook_category(base) is not None else None
 
 # ---- The Enabled? column (Mike, 2026-10-01; ruling 60) ---------------------------------------
 # Recognised by its first word like every other header. A cell reading "Yes" (any case, trimmed)
@@ -307,25 +437,9 @@ def parse_lore_sheet(ws):
         out.append({"label": label, "text": text})
     return out
 
-# ---- The Cultures' languages (0.15.0) ----------------------------------------------------------
-# The roster's cultures block is generated from cultures.xlsx as the ancestries block is from
-# ancestries.xlsx. Its languages come from an optional Languages column on the _Tree Index, comma
-# or " • " separated, written as ", "-joined text. While the workbook has no such column, the
-# previous roster row of the same name lends its languages: the hand-kept block of 0.14.0 and
-# before was positional ([name, "Serrovine • Common", attribute, blurb]), the generated one is an
-# object with `languages`. Both read, so the first run after the change loses nothing.
-def normalise_languages(text):
-    return ", ".join(t for t in (blank_none(x) for x in re.split(r",|•", text or "")) if t)
-
-def prior_languages(roster, name):
-    for row in roster.get("cultures", []) or []:
-        if isinstance(row, dict):
-            if row.get("name") == name or row.get("tree") == name:
-                return normalise_languages(row.get("languages", ""))
-        elif isinstance(row, (list, tuple)) and len(row) > 1 and row[0] == name:
-            return normalise_languages(row[1])
-    return ""
-
+# The Cultures' languages (0.15.0) were the index's Languages column, or the previous roster row's
+# while a workbook had none. Since 0.40.0 the Root's [LANGUAGE ...] block is the only source, read
+# by assets/parse_rules.mjs: the converter writes the Culture's record with its languages blank.
 # Requires-matching strips the cost glyphs off a name: the v4.10 ⓿❶❷❸❹❺❻ and ↺ (with a bracketed
 # Reaction cost such as "Aid ❶ (⓿↺)"), the v3 ◆ and ◇, and the capstone star.
 GLYPH_CLASS = "◆◇↺★⓿❶❷❸❹❺❻"
@@ -409,42 +523,34 @@ def parse_cost(text):
         return {"cost": lo, "costMax": hi if hi != lo else "", "costMode": join, "reaction": reaction, "reactionCost": ""}
     return None
 
-# The actions-workbook index names with no row on any sheet, written to actions.json as `retired`
-# (0.20.0): the builders treat them as the sheet's, so a roster row of the name ships nowhere.
-RETIRED_BY_INDEX = []
+def guess_action_type(name_header, title):
+    """The Type of a row with no Type cell (0.40.0): read off the name column's header, then the
+    tab's title. Through 0.39.0 the workbook's index typed such a row; every row of Mike's sheets
+    carries its own Type, so this is a fallback that is always said."""
+    for text in (name_header, title):
+        low = (text or "").lower()
+        if "activit" in low: return "Activity"
+        if "endeavor" in low: return "Endeavor"
+    if "talent" in (title or "").lower(): return "Talent Maneuver"
+    return "Maneuver"
 
-def parse_actions_workbook(wb, fname, actions, warnings, errors, defined):
-    """One action per row, typed by the row's own Type cell, else its _Tree Index row
-    (Name | Type | Meta note), else the sheet the row sits on. Appends to `actions`; errors block
-    the write like any other. `defined` is shared across workbooks (bare lower-case name -> file),
-    so the same action in two files is an error, as the same tree in two files is."""
-    # The index (0.20.0): `Name | Type | Meta note`, Mike's `Name | Action Type | Category/Type`
-    # (maneuvers.xlsx) and `Name | Type | Category` (activities.xlsx, endeavors.xlsx) all read: the
-    # Type column is any header containing "type" that is not the Category column, and the index
-    # is a fallback for a row with no Type cell of its own, never a requirement. The tool that
-    # keeps it current is assets/index_sheets.py.
-    idx = wb["_Tree Index"]
-    im = header_map(idx, {"name": "name", "meta": "meta"})
-    tcol = header_containing(idx, "type", exclude=("categ",))
-    if tcol is not None: im["type"] = tcol
-    ccol = header_containing(idx, "categ")
-    if ccol is not None: im["cat"] = ccol
-    typed = {}
-    for row in idx.iter_rows(min_row=2):
-        g = lambda k: blank_none(plain(row[im[k]])) if k in im and len(row) > im[k] else ""
-        if g("name"): typed[action_key(g("name"))] = {"type": g("type"), "meta": g("meta"), "cat": g("cat")}
+def parse_action_sheets(sheets, fname, actions, warnings, errors, defined):
+    """One action per row of every actions sheet of one workbook, typed by the row's own Type cell,
+    else by a guess from the sheet, which is said. Appends to `actions`; errors block the write
+    like any other. `defined` is shared across workbooks (bare lower-case name -> file), so the
+    same action in two files is an error, as the same tree in two files is."""
     seen, no_cost = {}, []
-    for ws in wb.worksheets:
-        # An About sheet is notes for the author, as in the equipment workbook, not a sheet of actions.
-        if ws.title in ("_Tree Index", "About"): continue
-        # The name column is Action, Activity or Endeavor (0.20.0: activities.xlsx and endeavors.xlsx
-        # head theirs by what the rows are). The columns Mike added on 2026-11-08 are read and
-        # carried: Constellation (the check the row rolls, read rather than inferred from the sheet),
-        # Frequency, Range, Target, Duration (an Endeavor's), Movement Speed (an Activity's Travel
-        # Speed word), Category (the Basic Actions sheet's book group), and Check and Initiative (an
-        # Activity's Constellation for the check it rolls now and for Initiative; a Constellation, a
-        # Defense, `choice`, or blank). A header none of these match is warned about by name.
-        cm = header_map(ws, {"name": ("action", "activity", "endeavor"), "cost": "cost", "traits": "trait",
+    for ws in sheets:
+        # The name column is headed Action, Activity or Endeavor ("Action Name" in Mike's sheets of
+        # 2026-11-20). The Type column is any header that CONTAINS "type" and is not a Category
+        # header ("Action Type"; "Category/Type" is the Category). The columns Mike added on
+        # 2026-11-08 are read and carried: Constellation (the check the row rolls, read rather than
+        # inferred from the sheet), Frequency, Range, Target, Duration (an Endeavor's), Movement
+        # Speed (an Activity's Travel Speed word), Category (a book group), and Check and Initiative
+        # (an Activity's Constellation for the check it rolls now and for Initiative; a
+        # Constellation, a Defense, `choice`, or blank). A header none of these match is warned
+        # about by name.
+        cm = header_map(ws, {"name": ACTION_NAME_WORDS, "cost": "cost", "traits": "trait",
                              "type": "type", "prereq": "prereq", "req": "requirement", "trigger": "trigger",
                              "desc": "desc", "effect": "effect", "automation": "automation",
                              "aura": "aura", "enabled": "enabled", "constellation": "constellation",
@@ -452,10 +558,14 @@ def parse_actions_workbook(wb, fname, actions, warnings, errors, defined):
                              "duration": "duration", "speed": ("movement", "speed"), "category": "categ",
                              "check": "check", "initiative": "initiative"},
                         unknown=warnings, where=f"{fname} / {ws.title}")
-        if "name" not in cm:
-            warnings.append(f"{fname} / {ws.title}: no Action, Activity or Endeavor column, sheet ignored"); continue
+        cm["name"] = action_name_col(ws)
+        tcol = header_containing(ws, "type", exclude=("categ",))
+        if tcol is not None: cm["type"] = tcol
+        else: cm.pop("type", None)
+        name_header = plain(ws.cell(1, cm["name"] + 1))
         if "effect" not in cm:
             errors.append(f"{fname} / {ws.title}: an action sheet needs Action and Effect columns"); continue
+        untyped, guessed_type = [], guess_action_type(name_header, ws.title)
         # A sheet with no Cost column is named below only if a row on it actually defaulted to ❶
         # (an Activities or Endeavors sheet has none and needs none).
         for r in ws.iter_rows(min_row=2):
@@ -488,13 +598,12 @@ def parse_actions_workbook(wb, fname, actions, warnings, errors, defined):
             elif key in defined:
                 errors.append(f"{fname} / {ws.title} / {name}: also defined in {defined[key]}"); continue
             seen[key] = (ws.title, row_enabled, len(actions)); defined[key] = fname
-            # Type: the row's own cell, else the index row of that name, else the sheet. The row's
-            # cell is the authoring since 2026-11-08 (every row of Mike's sheets has one), so the
-            # index warning fires only for a row that has neither.
-            meta = typed.get(key)
-            atype = pv("type") or (meta or {}).get("type") or ws.title
-            if meta is None and not pv("type"):
-                warnings.append(f"{fname} / {ws.title} / {name}: no Type cell and not in _Tree Index; typed by its sheet name")
+            # Type: the row's own cell (the authoring since 2026-11-08; every row of Mike's sheets
+            # has one), else the guess from the sheet, said once per sheet below.
+            atype = pv("type")
+            if not atype:
+                atype = guessed_type
+                untyped.append(name)
             is_mode_action = atype.lower() in ("activity", "endeavor")
             cost_text = pv("cost") if "cost" in cm else ""
             if cost_text:
@@ -518,11 +627,10 @@ def parse_actions_workbook(wb, fname, actions, warnings, errors, defined):
             if not effect:
                 errors.append(f"{fname} / {ws.title} / {name}: empty Effect"); continue
             traits = [t for t in (blank_none(x) for x in re.split(r",(?![^(]*\))", pv("traits"))) if t]
-            # `workbook` says which file wrote the row, so a later run can tell whose actions are
-            # missing when that file is (carry_over_absent below), and so the Foundry build can
-            # label the Item's source. `sheet` keeps the group the row sits in; `category` is the
-            # row's Category cell when the sheet has one (the Basic Actions sheet's book group), else
-            # the index row's, else blank, and the builders fall back to the sheet.
+            # `workbook` says which file wrote the row, so the Foundry build can label the Item's
+            # source. `sheet` keeps the group the row sits in; `category` is the row's Category
+            # cell when the sheet has one (a book group), else blank, and the builders fall back
+            # to the sheet.
             actions.append({"name": name, "type": atype, **cost,
                             "enabled": row_enabled,
                             "traits": traits,
@@ -535,95 +643,70 @@ def parse_actions_workbook(wb, fname, actions, warnings, errors, defined):
                             "constellation": strip_lore(pv("constellation")),
                             "frequency": pv("frequency"), "range": pv("range"), "target": pv("target"),
                             "duration": pv("duration"), "speed": pv("speed"),
-                            # The row's own Category cell (the Basic Actions sheet's book groups); never the
-                            # index's Category column, which is a mirror the index tool fills and whose
-                            # hand-kept cells ("Athletics Action") would split a sheet into two groups.
                             "category": pv("category"),
                             "check": pv("check"), "initiative": pv("initiative"),
-                            "meta": (meta or {}).get("meta", ""), "costDefaulted": defaulted,
+                            "costDefaulted": defaulted,
                             "sheet": ws.title, "workbook": fname})
             # The aura (0.5.1), carried only when the cell is set, as on the talent sheets.
             aura = aura_for(cellv("aura"), "aura" in cm, effect, f"{fname} / {ws.title} / {name}", warnings, errors,
                             in_automation=automation_has(pv("automation"), "aura"))
             if aura: actions[-1]["aura"] = aura
+        if untyped:
+            warnings.append(f"{fname} / {ws.title}: no Type cell on {', '.join(untyped)}; typed '{guessed_type}' from the sheet "
+                            f"(fill the row's Type cell: Maneuver, Talent Maneuver, Activity or Endeavor)")
     # The rows a duplicate displaced (None above) leave the list here, in one pass.
     actions[:] = [a for a in actions if a is not None]
-    for k in typed:
-        if k not in seen:
-            # An index name with no row on any sheet (Parry, Void, Counter, Intercept, Avert Gaze on
-            # 2026-11-08: Mike deleted the blank rows and kept the names) is the workbook saying the
-            # action is its own and not shipped: it retires a roster row of the name exactly as a
-            # blank sheet row did through 0.19.0 (ruling 61), so the Reactions that became Talents in
-            # v4.21 and a Maneuver the book dropped do not come back as roster rows.
-            warnings.append(f"{fname}: '{k}' is in _Tree Index but has no row on any sheet; a roster row of the name is retired")
-            RETIRED_BY_INDEX.append(k)
     if no_cost:
         warnings.append(f"{fname}: no Cost column on {', '.join(no_cost)}; an action with no glyph in its "
                         f"name costs one action ❶ until the column exists")
 
-# Mike renamed the workbooks on 2026-11-15 (actions_<what>.xlsx, talents_<what>.xlsx). The last
-# actions.json still names the three actions workbooks as they were, and a workbook under its new
-# name is the same workbook: its actions are read from there and nothing is carried or reported
-# per action (the first run after the rename would otherwise warn once for each of 84 actions).
-RENAMED_WORKBOOKS = {
-    "activities.xlsx": "actions_activities.xlsx",
-    "endeavors.xlsx": "actions_endeavors.xlsx",
-    "maneuvers.xlsx": "actions_maneuvers.xlsx",
-}
-
-def carry_over_absent(actions, action_files, present, defined, warnings):
-    """The actions of a workbook the last actions.json names that is not in data/ this run, carried
-    over as found. Through 2026-10-03 data/actions.xlsx was Mike's untracked working file, so a
-    fresh clone had maneuvers.xlsx and not it; regenerating from the workbooks present alone would
-    have dropped Aid and let the roster's Aid ship again, which no edit asked for. Mike then moved
-    Aid into maneuvers.xlsx and deleted actions.xlsx (this function reported the move), so nothing
-    is absent today and nothing is carried; the rule stays for the next workbook that goes missing.
-    This is the per-workbook form of the "left as found" rule the whole file follows when no
-    actions workbook is present at all. A name a present workbook now defines is that workbook's:
-    the carried copy is dropped, and the run says the two will collide when the absent workbook
-    returns. Returns the carried actions."""
-    if not os.path.exists(AOUT): return []
+def actions_gone(defined, warnings):
+    """Which actions of the last actions.json no sheet carries now (0.40.0; ruling 414). Through
+    0.39.0 an action of a workbook missing from data/ was carried over from the last build "as
+    found", a rule written for a workbook that was never committed; it would have brought back the
+    rows Mike removed when he restructured the actions workbooks (Glimmer, Quench the Ember,
+    Steady the Line). An action now ships only from a row of a workbook in data/, and the run says
+    which names went, so a row lost by accident is seen on the day it is lost."""
+    if not os.path.exists(AOUT): return
     try:
         old = json.load(open(AOUT, encoding="utf-8"))
     except (OSError, ValueError) as e:
-        warnings.append(f"{AOUT} could not be read ({e}); nothing carried over from it"); return []
-    sources = old.get("source", [])
-    # A file written before actions carried `workbook` can still attribute them when it had one source.
-    sole = sources[0] if len(sources) == 1 else None
-    carried, dropped, unattributed = [], [], 0
-    renamed = set()
-    for a in old.get("actions", []):
-        src = a.get("workbook") or sole
-        if not src:
-            unattributed += 1; continue
-        if src in action_files or src in present: continue
-        now_named = RENAMED_WORKBOOKS.get(src)
-        if now_named and (now_named in action_files or now_named in present):
-            renamed.add((src, now_named)); continue
-        if a["name"].lower() in defined:
-            dropped.append((a["name"], src, defined[a["name"].lower()])); continue
-        a["workbook"] = src
-        carried.append(a)
-    if unattributed:
-        warnings.append(f"{os.path.basename(AOUT)} names {len(sources)} sources but {unattributed} of its actions do not say "
-                        f"which wrote them; they are not carried over")
-    for src, now_named in sorted(renamed):
-        warnings.append(f"{src} is now {now_named} (renamed 2026-11-15): its actions are read from there")
-    for name, src, now in dropped:
-        warnings.append(f"'{name}' was {src}'s and is now defined in {now}, which wins; when {src} is back in data/ "
-                        f"the two will collide and the run will stop")
-    for src in sorted({a["workbook"] for a in carried}):
-        names = [a["name"] for a in carried if a["workbook"] == src]
-        warnings.append(f"{src} is not in data/; the {len(names)} action(s) it last wrote to {os.path.basename(AOUT)} are "
-                        f"carried over as found ({', '.join(names)}) and regenerate only when it is back"
-                        ". An untracked or a deleted workbook is the usual cause; if it is gone for good, author "
-                        "its actions in a present workbook, as Aid moved into the Maneuvers workbook on 2026-10-03")
-    return carried
+        warnings.append(f"{os.path.basename(AOUT)} could not be read ({e}); the actions it held are not compared with the sheets"); return
+    gone = [a["name"] for a in old.get("actions", []) if isinstance(a, dict) and a.get("name") and action_key(a["name"]) not in defined]
+    if gone:
+        warnings.append(f"actions: {len(gone)} action{'s' if len(gone) != 1 else ''} of the last build "
+                        f"{'are' if len(gone) != 1 else 'is'} on no sheet now and {'are' if len(gone) != 1 else 'is'} no longer written: "
+                        f"{', '.join(gone)}. An action ships only from a row of a workbook in data/; a renamed row is a new action")
+
+def last_trees(warnings):
+    """The trees.json of the last build, or {} when there is none or it cannot be read."""
+    if not os.path.exists(OUT): return {}
+    try:
+        old = json.load(open(OUT, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        warnings.append(f"{os.path.basename(OUT)} could not be read ({e}); the Constellations it held are not compared with the sheets")
+        return {}
+    return old if isinstance(old, dict) else {}
+
+def trees_gone(old, tabs, warnings):
+    """Which Constellations of the last trees.json no tab carries now (0.40.0, the review of the
+    pipeline; the twin of actions_gone). While an index named the trees, a Constellation with no
+    sheet stopped the build. Now a deleted tab, a renamed one and one whose Talent header was
+    renamed all look the same to the converter, a tab that is not there, so the run names every
+    Constellation that went, and one lost by accident is seen on the day it is lost. `tabs` is
+    every Constellation a tab was read as this run, whether or not its sheet then had errors."""
+    gone = [name for name in old if name not in tabs]
+    if gone:
+        many = len(gone) != 1
+        warnings.append(f"constellations: {len(gone)} Constellation{'s' if many else ''} of the last build "
+                        f"{'are' if many else 'is'} on no sheet now and {'are' if many else 'is'} no longer written: "
+                        f"{', '.join(gone)}. A Constellation is a tab whose first row has a Talent column; a renamed tab is a "
+                        f"new Constellation, and a tab whose Talent header was renamed is not read")
 
 # ---- Equipment (Mike, 2026-10-01; ruling 64) -------------------------------------------------
-# data/equipment.xlsx is authoritative for weapons, armor and shields. It has no _Tree Index, so it
-# is recognised the way the backgrounds and languages workbooks are, by its sheet names; any other
-# sheet in it (About) is ignored. Columns (first word wins, order free):
+# data/equipment.xlsx is authoritative for weapons, armor and shields. It is recognised the way
+# the backgrounds and languages workbooks are, by its sheet names; any other sheet in it (About)
+# is ignored. Columns (first word wins, order free):
 #   Weapons: Weapon | Kind | Handling | Group | Damage | Reach | Range | Traits | Price | Notes | Enabled?
 #   Armor:   Piece | Zone | Protection | Load | Price | Traits | Material | Enabled?
 #   Shields: Shield | Bonus | Hardness | Load | Price | Note | Enabled?
@@ -689,8 +772,10 @@ def new_equipment():
     """The equipment a run collects: one list per sheet, in the order equipment.json writes them."""
     return {"weapons": [], "armor": [], "shields": [], "ammunition": []}
 
-def is_equipment_workbook(sheetnames):
-    """An index-less workbook with a Weapons, Armor, Shields or Ammunition sheet (ruling 64)."""
+def is_equipment_workbook(sheetnames, fname=None):
+    """A workbook with a Weapons, Armor, Shields or Ammunition sheet (ruling 64), unless its name
+    says it holds Constellations or actions (named_for_content; 0.40.0)."""
+    if fname and named_for_content(fname): return False
     return any(s in sheetnames for s in EQUIPMENT_SHEETS + (AMMUNITION_SHEET,))
 
 def parse_equipment_workbook(wb, fname, equipment, warnings, errors, defined):
@@ -902,14 +987,14 @@ def equipment_only():
     of the roster are not touched, and no other workbook is converted (each is told apart by the
     sheet names in its package, without loading it). Errors block the write, as in the full run.
     The build report that follows any build still reads every workbook, read-only, for its red
-    cells and index sheets."""
+    cells."""
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"): s.reconfigure(encoding="utf-8", errors="replace")
     files = [f for f in sorted(glob.glob(os.path.join(DATA, "*.xlsx"))) if not os.path.basename(f).startswith("~$")]
     equipment, equipment_files, defined, warnings, errors = new_equipment(), [], {}, [], []
     for path in files:
         names = sheet_names(path)
-        if "_Tree Index" in names or not is_equipment_workbook(names): continue
+        if not is_equipment_workbook(names, path): continue
         fname = os.path.basename(path)
         if os.path.exists(os.path.join(DATA, "~$" + fname)):
             warnings.append(f"{fname}: open in Excel; converting the last saved version")
@@ -917,7 +1002,7 @@ def equipment_only():
         equipment_files.append(fname)
         print(f"  {fname}: {counts['weapons']} weapons, {counts['armor']} armor, {counts['shields']} shields, "
               f"{counts['ammunition']} ammunition")
-    if not equipment_files: sys.exit(f"no equipment workbook found in {DATA} (a workbook with a Weapons, Armor, Shields or Ammunition sheet and no _Tree Index)")
+    if not equipment_files: sys.exit(f"no equipment workbook found in {DATA} (a workbook with a Weapons, Armor, Shields or Ammunition sheet)")
     check_ammunition(equipment, warnings)
     print("enabled for Foundry: " + ", ".join(f"{sum(1 for e in equipment[k] if e['enabled'])} of {len(equipment[k])} {k}" for k in equipment))
     for w in warnings: print("WARNING:", w)
@@ -928,7 +1013,7 @@ def equipment_only():
 # ---- The Conditions workbook (0.33.0; rulings 322 and 323) -------------------------------------
 # Mike, 2026-11-18: "can we build a conditions.xlsx that includes every condition, and the
 # automation effects (if any) of it?" and, by question: the workbook is the source the system
-# reads, and the ONLY authority for what a Condition says and does. An index-less workbook with a
+# reads, and the ONLY authority for what a Condition says and does. A workbook with a
 # `Conditions` sheet, one row for each Condition:
 #
 #   Condition    its name ("Frightened"; the table's suffix, "Frightened N", is read off)
@@ -956,8 +1041,10 @@ CONDITION_TAKES = {"": "", "n": "N", "zone": "Zone", "x": "X"}
 CONDITION_SUFFIX = re.compile(r"\s*(?:\[\s*(zone|x)\s*\]|\s((?-i:N)))\s*$", re.I)
 CSTAGED = os.path.join(ROOT, "build", "conditions.staged.json")
 
-def is_conditions_workbook(sheetnames):
-    """An index-less workbook with a Conditions sheet."""
+def is_conditions_workbook(sheetnames, fname=None):
+    """A workbook with a Conditions sheet, unless its name says it holds Constellations or
+    actions (named_for_content; 0.40.0)."""
+    if fname and named_for_content(fname): return False
     return CONDITIONS_SHEET in sheetnames
 
 def parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined):
@@ -1040,14 +1127,14 @@ def conditions_only():
     conditions, condition_files, defined, warnings, errors = [], [], {}, [], []
     for path in files:
         names = sheet_names(path)
-        if "_Tree Index" in names or not is_conditions_workbook(names): continue
+        if not is_conditions_workbook(names, path): continue
         fname = os.path.basename(path)
         if os.path.exists(os.path.join(DATA, "~$" + fname)):
             warnings.append(f"{fname}: open in Excel; converting the last saved version")
         n = parse_conditions_workbook(load_workbook(path, rich_text=True), fname, conditions, warnings, errors, defined)
         condition_files.append(fname)
         print(f"  {fname}: {n} Conditions")
-    if not condition_files: sys.exit(f"no Conditions workbook found in {DATA} (a workbook with a Conditions sheet and no _Tree Index)")
+    if not condition_files: sys.exit(f"no Conditions workbook found in {DATA} (a workbook with a Conditions sheet)")
     for w in warnings: print("WARNING:", w)
     if errors:
         print("VALIDATION ERRORS:"); [print("  -", e) for e in errors]; sys.exit(1)
@@ -1113,6 +1200,8 @@ def spell_for(cellv, cm, where, warnings, errors):
 # Every root (constellation root and heritage root alike) must (1) hang on something that gets
 # ROLLED, so the constellation can Flare from the one talent every member owns, and (2) IMPROVE at
 # Expert/Master/Legendary. Warnings, not errors: authoring in progress shouldn't block a sync.
+# The words that mark the constellation's Root in the Root column ("x" is the sheets' own).
+ROOT_WORDS = ("x", "root", "yes", "true", "1")
 ROLLY = re.compile(r"\b(checks?|saves?|attack rolls?|Strikes?|damage|criticals?|crit|hits?|"
                    r"Aid|Escape|Recall Knowledge|Awareness|Seek|Seeking|AC)\b", re.I)
 # Naming a rank is the explicit way to scale; adding "the constellation's proficiency/rank" to
@@ -1136,6 +1225,266 @@ def root_rule_gripes(tree, nname, effect):
                    f"(root rule, part 2)")
     return out
 
+def read_tree_sheet(wb, ws, fname, category, out, sources, chassis, cultures, warnings, errors):
+    """One Constellation from its own tab (0.40.0). The tab's name is the Constellation's, the
+    Category is the workbook's (`category`), the Key Attribute is the Root row's Attribute cell and
+    a group's Parent is the Root row's Parent cell: everything the _Tree Index used to say, read
+    where it is authored. Appends the tree to `out`, an Ancestry's record to `chassis` and a
+    Culture's to `cultures`; returns the title of the Lore sheet it read, or None."""
+    name = tree_name_of(ws.title)
+    # The Lore template (0.20.0; ruling 208): skills.xlsx's sheet "Lore (LORE_NAME)", whose Talent
+    # names carry the same placeholder; the tree is "Lore" and the names lose the suffix
+    # (strip_lore), so the template the system copies for each named Lore (SwActor#nameLore) is
+    # the one the book prints.
+    lore_template = bool(LORE_TEMPLATE_SHEET.match(ws.title))
+    if name in out:
+        # The same Constellation in two workbooks (2026-11-07: Lore in lore.xlsx and in
+        # skills.xlsx): the first read stands and this sheet is skipped with a WARNING, not an
+        # error, so a tree being moved between workbooks does not stop the build mid-move.
+        warnings.append(f"{fname} / {name}: also defined in {sources[name]}, which stands (read first); this workbook's sheet is ignored")
+        return None
+    # "Attribute" (0.13.0) is the talent-level Feeds under its current name: on a sheet headed
+    # so, a blank cell is an ERROR (Mike: "no Attribute cell should ever be blank"); on a sheet
+    # still headed "Feeds" a blank cell takes the Root's (0.40.0; the index's through 0.39.0).
+    # Parent (0.40.0): filled on the Root row of a group, the Constellation it is a group of.
+    # Traits (0.14.0): an optional column on a tree sheet, comma separated as the action
+    # sheets' is, so a spell Talent can carry a trait an Automation rule names
+    # (`IFT: TRAIT(Fear)`); written as `traits` on the node and `system.traits` on the Talent.
+    cm = header_map(ws, {"name": "talent", "tier": "tier", "root": "root", "req": "requires",
+                         "prereq": "prereq", "desc": "desc", "effect": "effect", "feeds": ("feeds", "attribute"),
+                         "grants": "grants", "choice": "choice", "freetalent": "free", "aura": "aura",
+                         "automation": "automation", "enabled": "enabled", "traits": "trait",
+                         "parent": "parent", **SPELL_HEADERS},
+                    unknown=warnings, where=f"{fname} / {name}")
+    if "name" not in cm or "tier" not in cm or "effect" not in cm:
+        errors.append(f"{fname} / {name}: sheet needs Talent, Tier and Effect columns"); return None
+    sources[name] = fname
+    strict_attr = "feeds" in cm and header_word(ws, cm["feeds"], "attribute") is not None
+    attr_word = "Attribute" if strict_attr else "Feeds"
+    rows = list(ws.iter_rows(min_row=2))
+    at = lambda r, k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
+    # The Root row, found before the rows are read, because every other row's Attribute is told
+    # against the Root's (ruling 412). A sheet with no Root, or two, is the error it always was,
+    # raised below; it then has no Key Attribute and every row keeps its own cell.
+    root_rows = [r for r in rows if plain(at(r, "name")) and plain(at(r, "root")).lower() in ROOT_WORDS]
+    one_root = len(root_rows) == 1
+    feeds = ""
+    if "feeds" not in cm:
+        errors.append(f"{fname} / {name}: sheet needs an Attribute column; the Root row's cell is the Constellation's Key Attribute")
+    elif one_root:
+        feeds = plain(at(root_rows[0], "feeds"))
+        if not feeds:
+            errors.append(f"{fname} / {name}: the Root's {attr_word} cell is blank; it is the Constellation's Key Attribute "
+                          f"(one of {', '.join(ATTRS)})")
+        elif feeds.upper() == "TBD":
+            feeds = ""
+            warnings.append(f"{fname} / {name}: the Root's {attr_word} is 'TBD'; the Constellation has no Key Attribute until it is set")
+            if category in FALLBACK_NEEDED:
+                errors.append(f"{fname} / {name}: {category} trees need a Key Attribute on the Root row (the untrained fallback)")
+        elif feeds not in ATTRS:
+            errors.append(f"{fname} / {name}: the Root's {attr_word} '{feeds}' is not an Attribute (one of {', '.join(ATTRS)})")
+            feeds = ""
+    # Requires (0.13.0): a sheet with no Requires column, or one whose cells are all blank
+    # (Mike emptied the Human sheet's: "the Prerequisites column is the one that should have
+    # been used in the first place"), reads Prerequisites as the requirement. Each comma- or
+    # "or"-separated piece that names a Talent of the same sheet becomes `requires`; the rest
+    # stays `prereqs` prose, so "Expert in Melee" on another sheet still prints. Resolved
+    # after the rows are read, when the sheet's names are known.
+    req_from_prereqs = "req" not in cm or not any(plain(r[cm["req"]]) for r in rows if len(r) > cm["req"])
+    if "grants" in cm and any(plain(r[cm["grants"]]) for r in rows if len(r) > cm["grants"]):
+        warnings.append(f"{fname} / {name}: the Grants column is retired (0.13.0); write the point as an "
+                        f"Automation line instead ('grant: 1, Calling'; 'grant: 2, Skill, DIFFERENT'; "
+                        f"AUTOMATION_GRAMMAR.md). Its cells are read this release and must agree with the line")
+    # Choice and Free Talent are retired the same way (0.16.0): [CHOICE Weapon Group] and
+    # [TALENT Weapon Familiarity] in Automation are the authoring; a filled cell is read this
+    # release, warned once per sheet, and must agree with the line (build_foundry.mjs checks).
+    retired_cols = [plain(ws.cell(1, cm[k] + 1)) for k in ("choice", "freetalent")
+                    if k in cm and any(plain(r[cm[k]]) for r in rows if len(r) > cm[k])]
+    if retired_cols:
+        warnings.append(f"{fname} / {name}: the {' and '.join(retired_cols)} column{'s are' if len(retired_cols) > 1 else ' is'} "
+                        f"retired (0.16.0); write [CHOICE Weapon Group] and [TALENT Weapon Familiarity] in Automation "
+                        f"(AUTOMATION_GRAMMAR.md). The cells are read this release and must agree with the line")
+    nodes, root_count, parent, stray_parents = [], 0, "", []
+    for r in rows:
+        cellv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
+        # On the Lore template sheet every read loses the "(LORE_NAME)" placeholder.
+        pv = (lambda k: strip_lore(plain(cellv(k)))) if lore_template else (lambda k: plain(cellv(k)))
+        html = (lambda k: strip_lore(cell_html(cellv(k)))) if lore_template else (lambda k: cell_html(cellv(k)))
+        nname = pv("name")
+        if not nname: continue
+        tier = pv("tier").upper()[:1]
+        if tier not in "TEML":
+            errors.append(f"{name} / {nname}: tier must be T/E/M/L"); continue
+        rootcell = pv("root").lower()
+        is_root = rootcell in ROOT_WORDS
+        is_hroot = rootcell in ("h", "heritage")
+        requires = [s.strip() for s in re.split(r",| or ", pv("req")) if s.strip()]
+        prereqs = pv("prereq")
+        desc = html("desc")
+        effect = html("effect")
+        feeds_o = pv("feeds")
+        if not effect:
+            errors.append(f"{name} / {nname}: empty Effect"); continue
+        # Excel drops a rich-text run whose whole text is a line break when the file that
+        # wrote it did not mark the run xml:space="preserve", and the bold heading before it
+        # is welded to the label after it ("PressRequirements"). Caught here so the sheet is
+        # mended rather than the weld shipped (review 0.4.1).
+        weld = WELD.search(re.sub(r"<[^>]+>", "", re.sub(r"<br\s*/?>", "\n", effect)))
+        if weld:
+            warnings.append(f"{name} / {nname}: Effect reads '{weld.group(0)}'; the line break before "
+                            f"'{weld.group(1)}' was lost when the workbook was saved. Mend the cell.")
+        # Enabled? (ruling 60): the row's own flag, always written; a sheet without the
+        # column is wholly enabled. The tree's flag is its Root's, set once the rows are read.
+        node = {"name": nname, "tier": tier, "cost": 1,
+                "enabled": enabled_flag(cellv("enabled"), "enabled" in cm), "effect": effect}
+        gr = pv("grants")
+        if gr:
+            m2 = re.match(r"^(\d+) in (one|any|different) (Skill|Calling|Combat Style|Armor|Save|Weapon|opened|anywhere)$", gr)
+            m3 = re.match(r"^(\d+) open (non-Skill|anywhere)$", gr)
+            if m2: node["grant"] = {"n": int(m2.group(1)), "mode": m2.group(2), "scope": m2.group(3)}
+            elif m3: node["grant"] = {"n": int(m3.group(1)), "mode": "open", "scope": m3.group(2)}
+            else: warnings.append(f"{name} / {nname}: unparsed Grants '{gr}'")
+        # A build-time choice the talent's effect demands ("Choose a Weapon Group"). The
+        # cell holds what is being chosen; consumers turn that into a list of options.
+        ch = pv("choice")
+        if ch: node["choice"] = ch
+        # A talent handed over free by this one, with no talent point spent. Drilled is
+        # the only one in the book so far: it gives you Weapon Familiarity outright.
+        ft = pv("freetalent")
+        if ft: node["freeTalent"] = ft
+        node_traits = split_traits(pv("traits"))
+        if node_traits: node["traits"] = node_traits
+        # The Automation cell (0.9.0; rulings 118 and 120): one rule per line in the grammar
+        # the Foundry system owns (module/rules/grammar.mjs; AUTOMATION_GRAMMAR.md for the
+        # author). It is copied through as text, exactly as the action sheets' column is, and
+        # never parsed here: assets/parse_rules.mjs parses it with that grammar and stops on a
+        # line it does not know, naming the cell, and the client parses it again with the same
+        # module. Python holds no second parser, so the two can never disagree. Line breaks
+        # inside the cell are the rule boundaries, and plain() keeps them. A cell reading
+        # "None" or a dash is an empty cell, as the action parser reads it.
+        auto = blank_none(pv("automation"))
+        if auto: node["automation"] = auto
+        # "Within N feet" of the carrier, drawn on the map (0.5.1). Since 0.13.0 the ring is
+        # authored as an [AURA ...] block in Automation; the cell still reads where a sheet has
+        # it, both is an error, and the Effect is checked against whichever is set, so a new
+        # tier cannot ship without its ring; see aura_for.
+        aura = aura_for(cellv("aura"), "aura" in cm, effect, f"{name} / {nname}", warnings, errors,
+                        in_automation=automation_has(auto, "aura"))
+        if aura: node["aura"] = aura
+        # The spell columns (PHB v4.21, the magic workbook): a row with a Threat is a spell,
+        # and the structure the Cast Maneuver needs rides beside the Effect prose; see spell_for.
+        spell = spell_for(cellv, cm, f"{name} / {nname}", warnings, errors)
+        if spell: node["spell"] = spell
+        if requires: node["requires"] = requires
+        if desc and desc.upper() != "TBD": node["desc"] = desc
+        if prereqs and norm(prereqs) != norm(nname): node["prereqs"] = prereqs
+        # The row's own Attribute, kept on the node only where it differs from the Root's. The
+        # one Root's own cell IS the tree's and was read, and judged, above.
+        if not (is_root and one_root):
+            if feeds_o and feeds_o.upper() != "TBD":
+                if feeds_o not in ATTRS: errors.append(f"{name} / {nname}: bad {attr_word} '{feeds_o}'")
+                elif feeds_o != feeds: node["feeds"] = feeds_o
+            elif feeds_o.upper() == "TBD":
+                warnings.append(f"{name} / {nname}: {attr_word} 'TBD'; the point feeds no attribute until set")
+            elif strict_attr:
+                errors.append(f"{name} / {nname}: blank Attribute cell (no Attribute cell should ever be blank; "
+                              f"one of {', '.join(ATTRS)})")
+        # A Parent (v4.10; a group since v4.21) is the Constellation's, so it is read off the
+        # Root row; a cell on any other row is said and ignored.
+        par = blank_none(pv("parent"))
+        if par and is_root: parent = par
+        elif par: stray_parents.append(nname)
+        if is_root:
+            node["root"] = True; root_count += 1
+        elif is_hroot:
+            node["hroot"] = True
+            if category != "Ancestry":
+                warnings.append(f"{name} / {nname}: bloodline root ('h') outside an Ancestry tree")
+        if is_root or is_hroot:
+            warnings.extend(root_rule_gripes(name, nname, effect))
+        if "★" in nname and tier != "L":
+            errors.append(f"{name} / {nname}: capstones (★) must be tier L")
+        nodes.append(node)
+    if stray_parents:
+        warnings.append(f"{fname} / {name}: a Parent cell on {', '.join(stray_parents)} is ignored; the Parent is the "
+                        f"Constellation's and is read off the Root row")
+    # requires naming the root are KEPT (they drive the star-map's root edges);
+    # the engine enforces root-first regardless of whether a talent lists it.
+    if root_count != 1:
+        errors.append(f"{name}: needs exactly 1 root (has {root_count})"
+                      + (" (identity-tree roots are granted by the chargen choice, but still mark one)" if category in IDENTITY else ""))
+    # A constellation exists in play when its Root does (ruling 60), so the tree's flag is
+    # the root's. An enabled talent under a disabled root is still written, and warned
+    # about: Foundry would ship a Talent with no Root to reach it from.
+    tree_enabled = any(n["enabled"] for n in nodes if n.get("root"))
+    if not tree_enabled:
+        warnings.extend(f"{name} / {n['name']}: enabled, but the constellation's root is not; "
+                        f"Foundry has no Root to reach it from" for n in nodes if n["enabled"])
+    by_norm = {norm(n["name"]): n for n in nodes}
+    if req_from_prereqs:
+        for n in nodes:
+            pieces = [s.strip() for s in re.split(r",| or ", n.get("prereqs", "")) if s.strip()]
+            named = [p for p in pieces if norm(p) in by_norm]
+            if named:
+                n["requires"] = named
+                # Every piece a Talent of the sheet: the prose said nothing else, so it is
+                # not kept as prose; otherwise the whole text still prints as written.
+                if len(named) == len(pieces): n.pop("prereqs", None)
+    for n in nodes:
+        for rq in n.get("requires", []):
+            if norm(rq) not in by_norm: errors.append(f"{name} / {n['name']}: requires unknown '{rq}'")
+            # An enabled talent that Requires a disabled one can never be bought in Foundry (ruling 60).
+            elif n["enabled"] and not by_norm[norm(rq)]["enabled"]:
+                warnings.append(f"{name} / {n['name']}: enabled, but Requires '{rq}', which is not")
+    label = category + (" constellation" if category in ("Skill", "Defense", "Armor", "Ancestry", "Culture", "Bloodline", "Background") else "")
+    # The tree's Lore sheet (0.13.0), "<Tree> Lore", read when it exists; see parse_lore_sheet.
+    lore_title = f"{name} Lore" if f"{name} Lore" in wb.sheetnames else None
+    lore = parse_lore_sheet(wb[lore_title]) if lore_title else []
+    if lore_title and not lore: warnings.append(f"{fname} / {lore_title}: the Lore sheet is empty")
+    # The blurb (0.14.0): the Lore sheet's Summary row, plain (Mike, 2026-11-05: "all the Summary
+    # column was, was a copy of Summary row in the Ancestry's Lore tab. So just use that instead").
+    lore_summary = next((re.sub(r"<[^>]+>", " ", s["text"].replace("<br>", " ")).strip()
+                         for s in lore if s["label"].strip().lower() == "summary"), "")
+    blurb = re.sub(r"\s+", " ", lore_summary)
+    # An Ancestry's record (the roster's ancestries block is generated from here, every Ancestry
+    # with its flag). The chassis facts on it are the Root's feature blocks and nothing else since
+    # 0.40.0 (ruling 413): assets/parse_rules.mjs writes Vigor, Size, Speed, Senses, Traits and
+    # Reach onto this record, so what is written here is only the place they go, with the Size
+    # and Speed a Root that states none is read as having. `hp` mirrors `vigor` for readers not
+    # yet moved, as it has since v4.10. `enabled` is the tree's (ruling 60), so chargen offers
+    # only the shipped ancestries.
+    if category == "Ancestry":
+        hers = [[n["name"], n["effect"]] for n in nodes if n.get("hroot")]
+        if not hers:
+            errors.append(f"{fname} / {name}: an Ancestry needs its bloodline roots (rows marked 'h' in the Root column)")
+        else:
+            chassis.append({"name": name, "enabled": tree_enabled, "vigor": None, "hp": None, "size": "Medium",
+                            "speed": "6 ft", "senses": "—",
+                            "tree": name, "blurb": blurb, "bloodlines": hers, "traits": [],
+                            **({"lore": lore} if lore else {})})
+    # A Culture's record (0.15.0): the roster's cultures block is generated from here, as the
+    # ancestries block is. Its languages and traits are the Root's [LANGUAGE ...] and [TRAIT ...]
+    # blocks, written by assets/parse_rules.mjs (0.40.0; the index's Languages column through 0.39.0).
+    if category == "Culture":
+        cultures.append({"name": name, "enabled": tree_enabled, "attribute": feeds, "languages": "",
+                         "blurb": blurb, "lore": lore, "traits": [], "tree": name})
+    # A parent Constellation (v4.10): every Talent bought here also counts toward the
+    # parent's rank. Melee and Ranged are the parents; the Combat Styles name one of them.
+    # Since PHB v4.21 a tree with a Parent is a GROUP of that parent's Talents (a fighting style
+    # within Melee or Ranged, a specialty within a magical discipline): it has no rank of its
+    # own, and every Talent in it counts once toward the parent's. `group` says so to every
+    # reader; `parent` names the Constellation it belongs to.
+    # `meta` is the display line (the Category and the Key Attribute; an Ancestry's chassis line
+    # is added to it by assets/parse_rules.mjs, from the Root's blocks). `sparks` was the index's
+    # Flare Triggers blurb, dropped with the index (Mike: "Drop them"; ruling 406): the key stays,
+    # empty, for the readers that print it when it is filled.
+    out[name] = {"category": category, "enabled": tree_enabled, "feeds": feeds,
+                 **({"parent": parent, "group": True} if parent else {}),
+                 **({"lore": lore} if lore else {}),
+                 "meta": f"{label} • {feeds or '—'}",
+                 "sparks": "", "nodes": nodes}
+    return lore_title
+
 def main():
     # The diagnostics carry the action glyphs, and a piped stdout on Windows is cp1252, which cannot
     # encode them: the run would die on its first warning. Reconfigure the streams before printing.
@@ -1145,11 +1494,9 @@ def main():
     if not files: sys.exit(f"no .xlsx files found in {DATA}")
     out, errors, warnings, sources, bgs, langs, chassis, cultures = {}, [], [], {}, [], [], [], []
     actions, action_files, defined_actions = [], [], {}
-    # The roster as it stands, read once: the cultures block (0.15.0) carries a Culture's languages
-    # from the previous row while cultures.xlsx has no Languages column of its own (see prior_languages).
-    prior_roster = json.load(open(ROSTER, encoding="utf-8")) if os.path.exists(ROSTER) else {}
     equipment, equipment_files, defined_equipment = new_equipment(), [], {}
     conditions, condition_files, defined_conditions = [], [], {}
+    tree_tabs_seen = set()
     for path in files:
         fname = os.path.basename(path)
         # A workbook open in Excel used to be skipped, which silently wrote a trees.json without
@@ -1158,348 +1505,85 @@ def main():
         if os.path.exists(os.path.join(DATA, "~$" + fname)):
             warnings.append(f"{fname}: open in Excel; converting the last saved version")
         wb = load_workbook(path, rich_text=True)
-        if "_Tree Index" in wb.sheetnames:
-            probe = header_map(wb["_Tree Index"], {"tree": "tree", "name": "name", "type": "type"})
-            if "tree" not in probe and "name" in probe:
-                # A Tree-less index with a Name column is an actions workbook. Its Type column
-                # (any header containing "type": Type, Action Type) is a fallback for rows with no
-                # Type cell of their own since 0.20.0, so a missing one is a warning, not the error
-                # it was through 0.19.0 (which refused Mike's renamed maneuvers.xlsx whole).
-                if header_containing(wb["_Tree Index"], "type", exclude=("categ",)) is None:
-                    warnings.append(f"{fname}: the actions _Tree Index has no Type column; every row is typed by "
-                                    f"its own Type cell or its sheet (python assets/index_sheets.py fills the index)")
-                n_before = len(actions)
-                parse_actions_workbook(wb, fname, actions, warnings, errors, defined_actions)
-                action_files.append(fname)
-                print(f"  {fname}: {len(actions) - n_before} actions")
-                continue
-        if "_Tree Index" not in wb.sheetnames:
-            if "Backgrounds" in wb.sheetnames:
-                parse_bg_sheet(wb["Backgrounds"], bgs, warnings, fname)
-            if "Languages" in wb.sheetnames:
-                parse_lang_sheet(wb["Languages"], langs, warnings, fname)
-            # An index-less workbook with a Weapons, Armor or Shields sheet is the equipment
-            # workbook (ruling 64). Its per-file line counts what this file defined.
-            if is_equipment_workbook(wb.sheetnames):
-                counts = parse_equipment_workbook(wb, fname, equipment, warnings, errors, defined_equipment)
-                equipment_files.append(fname)
-                print(f"  {fname}: {counts['weapons']} weapons, {counts['armor']} armor, {counts['shields']} shields, "
-                      f"{counts['ammunition']} ammunition")
-            # An index-less workbook with a Conditions sheet is the Conditions workbook (0.33.0).
-            if is_conditions_workbook(wb.sheetnames):
-                n = parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined_conditions)
-                condition_files.append(fname)
-                print(f"  {fname}: {n} Conditions")
-            if (not any(s in wb.sheetnames for s in ("Backgrounds", "Languages")) and not is_equipment_workbook(wb.sheetnames)
-                    and not is_conditions_workbook(wb.sheetnames)):
-                warnings.append(f"{fname}: no '_Tree Index' sheet; file skipped")
-            continue
-        idx = wb["_Tree Index"]
-        # "Vigor" is the v4.10 name for the per-level chassis number; "HP" still reads. "Primary
-        # Attribute" is the 0.13.0 name of the tree-level Feeds (Mike renamed it on the ancestries
-        # index); both read, and an unknown header is warned about by name.
-        # Traits (0.14.0; Mike added the column to the ancestries index): the creature traits the
-        # tree's chassis carries ("Human"), comma separated, shown on the character sheet's header.
-        # Flare Triggers, Meta note and Summary are optional, and Mike deleted them from the
-        # ancestries index on 2026-11-05: the meta line is derived when blank, and the blurb now
-        # comes from the Lore sheet's Summary row (below).
-        # Languages (0.15.0): a Culture's languages, comma separated, on the cultures index. While the
-        # column is absent the languages are carried from the roster's previous row (one warning
-        # naming the column to add), so the generated block never loses what the hand-kept one had.
-        im = header_map(idx, {"tree": "tree", "cat": "categ", "feeds": ("feeds", "primary"), "sparks": "flare",
-                              "meta": "meta", "skills": "skills", "hp": "hp", "vigor": "vigor", "size": "size",
-                              "speed": "speed", "senses": "senses", "summary": "summary", "parent": "parent",
-                              "traits": "trait", "languages": "language"},
-                        unknown=warnings, where=f"{fname} / _Tree Index")
-        carried_langs, blank_langs = [], []
-        # The chassis columns are RETIRED (0.16.0): the Root's feature lines in Automation are the
-        # authoring ([VIGOR 8], [SIZE Medium], [SPEED 6], [SENSES Low-light vision], [TRAIT Human],
-        # [LANGUAGE Common, Serrovine], a Calling's [VIGOR opening 12] and [<Skill> trained]), read by
-        # assets/parse_rules.mjs onto the roster's records. The columns are read one more release,
-        # with one warning per workbook naming them; a column that disagrees with the Root's line
-        # fails that step, as the Grants column's disagreement did.
-        retired = sorted({im[k] for k in ("hp", "vigor", "size", "speed", "senses", "traits", "languages", "skills") if k in im})
-        if retired:
-            names = ", ".join(plain(idx.cell(1, j + 1)) for j in retired)
-            warnings.append(f"{fname}: the _Tree Index columns {names} are retired (0.16.0); the Root's feature lines "
-                            f"([VIGOR 8], [SIZE Medium], [SPEED 6], [SENSES ...], [TRAIT Human], [LANGUAGE ...], "
-                            f"[VIGOR opening 12], [<Skill> trained]) are the authoring now (AUTOMATION_GRAMMAR.md). "
-                            f"The columns are read this release and must agree with the lines")
-        if "vigor" in im and "hp" not in im: im["hp"] = im["vigor"]
-        if "tree" not in im or "cat" not in im:
-            warnings.append(f"{fname}: _Tree Index needs at least 'Tree' and 'Category' columns; file skipped"); continue
-        indexed, n_before = set(), len(out)
-        for row in idx.iter_rows(min_row=2):
-            g = lambda k: plain(row[im[k]]) if k in im and len(row) > im[k] else ""
-            name = g("tree")
-            if not name: continue
-            category = g("cat")
-            if category not in CATEGORIES:
-                errors.append(f"{fname} / {name}: bad category '{category}' (allowed: {', '.join(CATEGORIES)})"); continue
-            category = CATALIAS.get(category, category)   # Save -> Defense, Heritage -> Bloodline
-            feeds = g("feeds")
-            if feeds and feeds not in ATTRS:
-                warnings.append(f"{fname} / {name}: tree Feeds '{feeds}' ignored (not an attribute)"); feeds = ""
-            if not feeds and category in FALLBACK_NEEDED:
-                errors.append(f"{fname} / {name}: {category} trees need a tree-level Feeds (untrained fallback)"); continue
-            if name in out:
-                # The same tree indexed in two workbooks (2026-11-07: Lore in lore.xlsx and in
-                # skills.xlsx, whose sheet is still named "Lore (LORE_NAME)"): the first workbook
-                # read stands and this row is skipped with a WARNING, not an error, so a tree
-                # being moved between workbooks does not stop the build in the middle of the move.
-                where = "has no worksheet here anyway" if name not in wb.sheetnames else "this workbook's sheet is ignored"
-                warnings.append(f"{fname} / {name}: also defined in {sources[name]}, which stands (read first); {where}")
-                continue
-            # The Lore template (0.20.0; Mike's decision of 2026-11-08): the index's `Lore` row reads
-            # skills.xlsx's sheet "Lore (LORE_NAME)", whose Talent names carry the same placeholder;
-            # the tree is "Lore" and the names lose the suffix (strip_lore), so the template the
-            # system copies for each named Lore (SwActor#nameLore) is the one the book prints.
-            sheet_name = name if name in wb.sheetnames else next(
-                (sn for sn in wb.sheetnames if name == "Lore" and LORE_TEMPLATE_SHEET.match(sn)), None)
-            if sheet_name is None:
-                if category == "Background" and "Backgrounds" in wb.sheetnames:
-                    indexed.add(name)  # lives in the Backgrounds table, handled below
-                else:
-                    warnings.append(f"{fname} / {name}: in _Tree Index but no worksheet yet; skipped")
-                continue
-            indexed.add(sheet_name); sources[name] = fname
-            ws = wb[sheet_name]
-            lore_template = sheet_name != name
-            # "Attribute" (0.13.0) is the talent-level Feeds under its current name: on a sheet headed
-            # so, a blank cell is an ERROR (Mike: "no Attribute cell should ever be blank"); a sheet
-            # still headed "Feeds" keeps the inherit-from-the-tree rule until it is renamed too.
-            # Traits (0.14.0): an optional column on a tree sheet, comma separated as the action
-            # sheets' is, so a spell Talent can carry a trait an Automation rule names
-            # (`IF(Trait=Fear)`); written as `traits` on the node and `system.traits` on the Talent.
-            cm = header_map(ws, {"name": "talent", "tier": "tier", "root": "root", "req": "requires",
-                                 "prereq": "prereq", "desc": "desc", "effect": "effect", "feeds": ("feeds", "attribute"),
-                                 "grants": "grants", "choice": "choice", "freetalent": "free", "aura": "aura",
-                                 "automation": "automation", "enabled": "enabled", "traits": "trait", **SPELL_HEADERS},
-                            unknown=warnings, where=f"{fname} / {name}")
-            if "name" not in cm or "tier" not in cm or "effect" not in cm:
-                errors.append(f"{fname} / {name}: sheet needs Talent, Tier and Effect columns"); continue
-            strict_attr = "feeds" in cm and header_word(ws, cm["feeds"], "attribute") is not None
-            rows = list(ws.iter_rows(min_row=2))
-            # Requires (0.13.0): a sheet with no Requires column, or one whose cells are all blank
-            # (Mike emptied the Human sheet's: "the Prerequisites column is the one that should have
-            # been used in the first place"), reads Prerequisites as the requirement. Each comma- or
-            # "or"-separated piece that names a Talent of the same sheet becomes `requires`; the rest
-            # stays `prereqs` prose, so "Expert in Melee" on another sheet still prints. Resolved
-            # after the rows are read, when the sheet's names are known.
-            req_from_prereqs = "req" not in cm or not any(plain(r[cm["req"]]) for r in rows if len(r) > cm["req"])
-            if "grants" in cm and any(plain(r[cm["grants"]]) for r in rows if len(r) > cm["grants"]):
-                warnings.append(f"{fname} / {name}: the Grants column is retired (0.13.0); write the point as an "
-                                f"Automation line instead ('grant: 1, Calling'; 'grant: 2, Skill, DIFFERENT'; "
-                                f"AUTOMATION_GRAMMAR.md). Its cells are read this release and must agree with the line")
-            # Choice and Free Talent are retired the same way (0.16.0): [CHOICE Weapon Group] and
-            # [TALENT Weapon Familiarity] in Automation are the authoring; a filled cell is read this
-            # release, warned once per sheet, and must agree with the line (build_foundry.mjs checks).
-            retired_cols = [plain(ws.cell(1, cm[k] + 1)) for k in ("choice", "freetalent")
-                            if k in cm and any(plain(r[cm[k]]) for r in rows if len(r) > cm[k])]
-            if retired_cols:
-                warnings.append(f"{fname} / {name}: the {' and '.join(retired_cols)} column{'s are' if len(retired_cols) > 1 else ' is'} "
-                                f"retired (0.16.0); write [CHOICE Weapon Group] and [TALENT Weapon Familiarity] in Automation "
-                                f"(AUTOMATION_GRAMMAR.md). The cells are read this release and must agree with the line")
-            nodes, root_count, root_name = [], 0, None
-            for r in rows:
-                cellv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
-                # On the Lore template sheet every read loses the "(LORE_NAME)" placeholder.
-                pv = (lambda k: strip_lore(plain(cellv(k)))) if lore_template else (lambda k: plain(cellv(k)))
-                html = (lambda k: strip_lore(cell_html(cellv(k)))) if lore_template else (lambda k: cell_html(cellv(k)))
-                nname = pv("name")
-                if not nname: continue
-                tier = pv("tier").upper()[:1]
-                if tier not in "TEML":
-                    errors.append(f"{name} / {nname}: tier must be T/E/M/L"); continue
-                rootcell = pv("root").lower()
-                is_root = rootcell in ("x", "root", "yes", "true", "1")
-                is_hroot = rootcell in ("h", "heritage")
-                requires = [s.strip() for s in re.split(r",| or ", pv("req")) if s.strip()]
-                prereqs = pv("prereq")
-                desc = html("desc")
-                effect = html("effect")
-                feeds_o = pv("feeds")
-                if not effect:
-                    errors.append(f"{name} / {nname}: empty Effect"); continue
-                # Excel drops a rich-text run whose whole text is a line break when the file that
-                # wrote it did not mark the run xml:space="preserve", and the bold heading before it
-                # is welded to the label after it ("PressRequirements"). Caught here so the sheet is
-                # mended rather than the weld shipped (review 0.4.1).
-                weld = WELD.search(re.sub(r"<[^>]+>", "", re.sub(r"<br\s*/?>", "\n", effect)))
-                if weld:
-                    warnings.append(f"{name} / {nname}: Effect reads '{weld.group(0)}'; the line break before "
-                                    f"'{weld.group(1)}' was lost when the workbook was saved. Mend the cell.")
-                # Enabled? (ruling 60): the row's own flag, always written; a sheet without the
-                # column is wholly enabled. The tree's flag is its Root's, set once the rows are read.
-                node = {"name": nname, "tier": tier, "cost": 1,
-                        "enabled": enabled_flag(cellv("enabled"), "enabled" in cm), "effect": effect}
-                gr = pv("grants")
-                if gr:
-                    m2 = re.match(r"^(\d+) in (one|any|different) (Skill|Calling|Combat Style|Armor|Save|Weapon|opened|anywhere)$", gr)
-                    m3 = re.match(r"^(\d+) open (non-Skill|anywhere)$", gr)
-                    if m2: node["grant"] = {"n": int(m2.group(1)), "mode": m2.group(2), "scope": m2.group(3)}
-                    elif m3: node["grant"] = {"n": int(m3.group(1)), "mode": "open", "scope": m3.group(2)}
-                    else: warnings.append(f"{name} / {nname}: unparsed Grants '{gr}'")
-                # A build-time choice the talent's effect demands ("Choose a Weapon Group"). The
-                # cell holds what is being chosen; consumers turn that into a list of options.
-                ch = pv("choice")
-                if ch: node["choice"] = ch
-                # A talent handed over free by this one, with no talent point spent. Drilled is
-                # the only one in the book so far: it gives you Weapon Familiarity outright.
-                ft = pv("freetalent")
-                if ft: node["freeTalent"] = ft
-                node_traits = split_traits(pv("traits"))
-                if node_traits: node["traits"] = node_traits
-                # The Automation cell (0.9.0; rulings 118 and 120): one rule per line in the grammar
-                # the Foundry system owns (module/rules/grammar.mjs; AUTOMATION_GRAMMAR.md for the
-                # author). It is copied through as text, exactly as the action sheets' column is, and
-                # never parsed here: build_foundry.mjs parses it with that grammar and stops on a line
-                # it does not know, naming the cell, and the client parses it again with the same
-                # module. Python holds no second parser, so the two can never disagree. Line breaks
-                # inside the cell are the rule boundaries, and plain() keeps them. A cell reading
-                # "None" or a dash is an empty cell, as the action parser reads it.
-                auto = blank_none(pv("automation"))
-                if auto: node["automation"] = auto
-                # "Within N feet" of the carrier, drawn on the map (0.5.1). Since 0.13.0 the ring is
-                # authored as an "aura:" line in Automation; the cell still reads where a sheet has
-                # it, both is an error, and the Effect is checked against whichever is set, so a new
-                # tier cannot ship without its ring; see aura_for.
-                aura = aura_for(cellv("aura"), "aura" in cm, effect, f"{name} / {nname}", warnings, errors,
-                                in_automation=automation_has(auto, "aura"))
-                if aura: node["aura"] = aura
-                # The spell columns (PHB v4.21, the magic workbook): a row with a Threat is a spell,
-                # and the structure the Cast Maneuver needs rides beside the Effect prose; see spell_for.
-                spell = spell_for(cellv, cm, f"{name} / {nname}", warnings, errors)
-                if spell: node["spell"] = spell
-                if requires: node["requires"] = requires
-                if desc and desc.upper() != "TBD": node["desc"] = desc
-                if prereqs and norm(prereqs) != norm(nname): node["prereqs"] = prereqs
-                attr_word = "Attribute" if strict_attr else "Feeds"
-                if feeds_o and feeds_o.upper() != "TBD":
-                    if feeds_o not in ATTRS: errors.append(f"{name} / {nname}: bad {attr_word} '{feeds_o}'")
-                    elif feeds_o != feeds: node["feeds"] = feeds_o
-                elif feeds_o.upper() == "TBD":
-                    warnings.append(f"{name} / {nname}: {attr_word} 'TBD'; the point feeds no attribute until set")
-                elif strict_attr:
-                    errors.append(f"{name} / {nname}: blank Attribute cell (no Attribute cell should ever be blank; "
-                                  f"one of {', '.join(ATTRS)})")
-                if is_root:
-                    node["root"] = True; root_count += 1; root_name = nname
-                elif is_hroot:
-                    node["hroot"] = True
-                    if category != "Ancestry":
-                        warnings.append(f"{name} / {nname}: bloodline root ('h') outside an Ancestry tree")
-                if is_root or is_hroot:
-                    warnings.extend(root_rule_gripes(name, nname, effect))
-                if "★" in nname and tier != "L":
-                    errors.append(f"{name} / {nname}: capstones (★) must be tier L")
-                nodes.append(node)
-            # requires naming the root are KEPT (they drive the star-map's root edges);
-            # the engine enforces root-first regardless of whether a talent lists it.
-            if root_count != 1:
-                errors.append(f"{name}: needs exactly 1 root (has {root_count})"
-                              + (" (identity-tree roots are granted by the chargen choice, but still mark one)" if category in IDENTITY else ""))
-            # A constellation exists in play when its Root does (ruling 60), so the tree's flag is
-            # the root's. An enabled talent under a disabled root is still written, and warned
-            # about: Foundry would ship a Talent with no Root to reach it from.
-            tree_enabled = any(n["enabled"] for n in nodes if n.get("root"))
-            if not tree_enabled:
-                warnings.extend(f"{name} / {n['name']}: enabled, but the constellation's root is not; "
-                                f"Foundry has no Root to reach it from" for n in nodes if n["enabled"])
-            by_norm = {norm(n["name"]): n for n in nodes}
-            if req_from_prereqs:
-                for n in nodes:
-                    pieces = [s.strip() for s in re.split(r",| or ", n.get("prereqs", "")) if s.strip()]
-                    named = [p for p in pieces if norm(p) in by_norm]
-                    if named:
-                        n["requires"] = named
-                        # Every piece a Talent of the sheet: the prose said nothing else, so it is
-                        # not kept as prose; otherwise the whole text still prints as written.
-                        if len(named) == len(pieces): n.pop("prereqs", None)
-            for n in nodes:
-                for rq in n.get("requires", []):
-                    if norm(rq) not in by_norm: errors.append(f"{name} / {n['name']}: requires unknown '{rq}'")
-                    # An enabled talent that Requires a disabled one can never be bought in Foundry (ruling 60).
-                    elif n["enabled"] and not by_norm[norm(rq)]["enabled"]:
-                        warnings.append(f"{name} / {n['name']}: enabled, but Requires '{rq}', which is not")
-            label = category + (" constellation" if category in ("Skill", "Defense", "Armor", "Ancestry", "Culture", "Bloodline", "Background") else "")
-            meta_extra = g("meta")
-            cskills = [x.strip() for x in re.split(r",|•", g("skills")) if x.strip()]
-            # The tree's Lore sheet (0.13.0), "<Tree> Lore", read when it exists; see parse_lore_sheet.
-            lore = parse_lore_sheet(wb[f"{name} Lore"]) if f"{name} Lore" in wb.sheetnames else []
-            if f"{name} Lore" in wb.sheetnames:
-                indexed.add(f"{name} Lore")
-                if not lore: warnings.append(f"{fname} / {name} Lore: the Lore sheet is empty")
-            # The blurb (0.14.0): the Lore sheet's Summary row, plain. The index's Summary column was
-            # only a copy of it (Mike, 2026-11-05: "all the Summary column was, was a copy of Summary
-            # row in the Ancestry's Lore tab. So just use that instead"); a sheet that still has the
-            # column is read where the Lore sheet has no Summary row.
-            lore_summary = next((re.sub(r"<[^>]+>", " ", s["text"].replace("<br>", " ")).strip()
-                                 for s in lore if s["label"].strip().lower() == "summary"), "")
-            blurb = re.sub(r"\s+", " ", lore_summary) or g("summary")
-            tree_traits = split_traits(g("traits"))
-            if category == "Ancestry" and ("hp" in im or "size" in im):
-                hp = g("hp")
-                hers = [[n["name"], n["effect"]] for n in nodes if n.get("hroot")]
-                if not hp.isdigit():
-                    errors.append(f"{fname} / {name}: Ancestry Vigor must be a whole number (got '{hp}')")
-                elif not hers:
-                    errors.append(f"{fname} / {name}: Ancestry has chassis columns but no bloodline roots ('h')")
-                else:
-                    # `vigor` is the v4.10 key; `hp` is kept one release for readers not yet moved.
-                    # `enabled` is the tree's (ruling 60), so chargen can offer only the shipped ancestries.
-                    chassis.append({"name": name, "enabled": tree_enabled, "vigor": int(hp), "hp": int(hp), "size": g("size") or "Medium",
-                                    "speed": g("speed") or "6 ft", "senses": g("senses") or "—",
-                                    "tree": name, "blurb": blurb, "bloodlines": hers, "traits": tree_traits,
-                                    **({"lore": lore} if lore else {})})
-                    if not meta_extra:  # derive the display line when the sheet leaves it blank
-                        bits = [g("size"), f"Vigor {hp}", g("speed")] + ([g("senses").lower()] if g("senses") not in ("", "—") else [])
-                        meta_extra = " • ".join(b for b in bits if b)
-            # A Culture's record (0.15.0): the roster's cultures block is generated from here, as the
-            # ancestries block is, every row with its flag. Nothing parses the Effect prose: the
-            # languages come from the index's Languages column, or from the previous roster row while
-            # the column is missing (prior_languages), or are blank, each said once.
-            if category == "Culture":
-                if "languages" in im:
-                    languages = normalise_languages(g("languages"))
-                else:
-                    languages = prior_languages(prior_roster, name)
-                    (carried_langs if languages else blank_langs).append(name)
-                cultures.append({"name": name, "enabled": tree_enabled, "attribute": feeds, "languages": languages,
-                                 "blurb": blurb, "lore": lore, "traits": tree_traits, "tree": name})
-            # A parent Constellation (v4.10): every Talent bought here also counts toward the
-            # parent's rank. Melee and Ranged are the parents; the Combat Styles name one of them.
-            # Since PHB v4.21 a tree with a Parent is a GROUP of that parent's Talents (a fighting style
-            # within Melee or Ranged, a specialty within a magical discipline): it has no rank of its
-            # own, and every Talent in it counts once toward the parent's. `group` says so to every
-            # reader; `parent` names the Constellation it belongs to.
-            parent = g("parent")
-            out[name] = {"category": category, "enabled": tree_enabled, "feeds": feeds, **({"skills": cskills} if cskills else {}),
-                         **({"parent": parent, "group": True} if parent else {}),
-                         **({"lore": lore} if lore else {}),
-                         **({"traits": tree_traits} if tree_traits else {}),
-                         "meta": f"{label} • {feeds or '—'}" + (f" ({meta_extra})" if meta_extra else ""),
-                         "sparks": g("sparks"), "nodes": nodes}
-        if "Backgrounds" in wb.sheetnames:
-            parse_bg_sheet(wb["Backgrounds"], bgs, warnings, fname); indexed.add("Backgrounds")
-        if "Languages" in wb.sheetnames:
-            parse_lang_sheet(wb["Languages"], langs, warnings, fname); indexed.add("Languages")
-        extra = [sn for sn in wb.sheetnames if sn != "_Tree Index" and sn not in indexed]
-        for sn in extra:
-            m_lore = LORE_SHEET.match(sn)
-            if m_lore:
-                warnings.append(f"{fname} / {sn}: a Lore sheet for '{m_lore.group(1)}', which is not a tree in this "
-                                f"workbook's _Tree Index (ignored)")
-        extra = [sn for sn in extra if not LORE_SHEET.match(sn)]
-        if extra: warnings.append(f"{fname}: sheets not in its _Tree Index (ignored): {', '.join(extra)}")
-        if carried_langs:
-            warnings.append(f"{fname}: no 'Languages' column on _Tree Index; "
-                            + ", ".join(f"{n}'s" for n in carried_langs) + " languages carried from the roster "
-                            "(add the column, comma separated: 'Serrovine, Common')")
-        for n in blank_langs:
-            warnings.append(f"{fname} / {n}: no 'Languages' column on _Tree Index and no roster row to carry from; "
-                            "languages left blank")
-        print(f"  {fname}: {len(out) - n_before} trees")
+        # Every tab is what its header row says it is (sheet_kind; 0.40.0). No workbook is told
+        # from another by an index, and one workbook may hold tabs of several kinds.
+        kinds = {ws.title: sheet_kind(ws) for ws in wb.worksheets}
+        of_kind = lambda kind: [ws for ws in wb.worksheets if kinds[ws.title] == kind]
+        read_something = False
+        for ws in of_kind("backgrounds"):
+            parse_bg_sheet(ws, bgs, warnings, fname); read_something = True
+        for ws in of_kind("languages"):
+            parse_lang_sheet(ws, langs, warnings, fname); read_something = True
+        # A workbook with a Weapons, Armor, Shields or Ammunition sheet is the equipment workbook
+        # (ruling 64), unless its name says it holds Constellations or actions. Its per-file line
+        # counts what this file defined.
+        is_equipment = is_equipment_workbook(wb.sheetnames, fname)
+        is_conditions = is_conditions_workbook(wb.sheetnames, fname)
+        if is_equipment:
+            counts = parse_equipment_workbook(wb, fname, equipment, warnings, errors, defined_equipment)
+            equipment_files.append(fname); read_something = True
+            print(f"  {fname}: {counts['weapons']} weapons, {counts['armor']} armor, {counts['shields']} shields, "
+                  f"{counts['ammunition']} ammunition")
+        # A workbook with a Conditions sheet is the Conditions workbook (0.33.0).
+        if is_conditions:
+            n = parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined_conditions)
+            condition_files.append(fname); read_something = True
+            print(f"  {fname}: {n} Conditions")
+        # The sheets of actions, one action per row, in whichever workbook they sit.
+        action_tabs = of_kind("actions")
+        if action_tabs:
+            n_before = len(actions)
+            parse_action_sheets(action_tabs, fname, actions, warnings, errors, defined_actions)
+            action_files.append(fname); read_something = True
+            print(f"  {fname}: {len(actions) - n_before} actions")
+        # The Constellations, one per tab, in the order of the tabs. Their Category is the
+        # workbook's, by its name (ruling 411): a name that says none is an error that lists the
+        # names, because a Constellation with no Category can be filed nowhere.
+        tree_tabs = of_kind("tree")
+        tree_names = {tree_name_of(ws.title) for ws in tree_tabs}
+        tree_tabs_seen |= tree_names
+        if tree_tabs:
+            read_something = True
+            category = workbook_category(fname)
+            if category is None:
+                original = copy_of(fname)
+                errors.append(f"{fname}: holds Constellation sheets ({', '.join(ws.title for ws in tree_tabs)}) but its name says "
+                              f"no Category. "
+                              + (f"It reads like a copy of {original}: move it out of data/, where every workbook is read. "
+                                 if original else "")
+                              + f"A talent workbook is named for what it holds: "
+                              + ", ".join(f"talents_{k}.xlsx ({v})" for k, v in CATEGORY_BY_WORKBOOK.items() if k != "weapons"))
+            else:
+                n_before = len(out)
+                for ws in tree_tabs:
+                    read_tree_sheet(wb, ws, fname, category, out, sources, chassis, cultures, warnings, errors)
+                print(f"  {fname}: {len(out) - n_before} trees")
+        # A Lore sheet belongs to the Constellation it is named for; one named for no tree tab of
+        # this workbook is said, and read by nothing.
+        for ws in of_kind("lore"):
+            tree = LORE_SHEET.match(ws.title).group(1)
+            if tree not in tree_names:
+                warnings.append(f"{fname} / {ws.title}: a Lore sheet for '{tree}', which is not a Constellation's sheet in this "
+                                f"workbook (ignored)")
+        # A tab nothing reads. One that looks like a sheet whose header row was moved or renamed
+        # stops the build (damaged_header): the rest are said by name. A tab named for the
+        # equipment or the Conditions sheets in a workbook that is neither is among them.
+        strays = [ws for ws in wb.worksheets
+                  if kinds[ws.title] == "unknown"
+                  or (kinds[ws.title] == "equipment" and not is_equipment)
+                  or (kinds[ws.title] == "conditions" and not is_conditions)]
+        for ws in strays:
+            why = damaged_header(ws)
+            if why:
+                errors.append(f"{fname} / {ws.title}: {why}. Nothing is read from this tab as it stands; a tab of notes is "
+                              f"left alone when it is named About")
+        unread = [ws.title for ws in strays]
+        if unread and read_something:
+            warnings.append(f"{fname}: sheets the converter does not read (ignored): {', '.join(unread)}. A Constellation's sheet "
+                            f"has Talent, Tier and Effect columns; a sheet of actions has an Action (or Activity, or Endeavor) column")
+        elif not read_something:
+            warnings.append(f"{fname}: no sheet the converter reads; file skipped. A Constellation's sheet has Talent, Tier and "
+                            f"Effect columns; a sheet of actions has an Action (or Activity, or Endeavor) column")
     # A Free Talent may live in another constellation (Drilled hands over Weapon Familiarity, which
     # is authored in Weapons), so it can only be checked once every sheet has been read.
     everywhere = {norm(n["name"]): n for tr in out.values() for n in tr["nodes"]}
@@ -1514,12 +1598,12 @@ def main():
         # A Parent must be a tree in the book, and a parent has no parent of its own.
         par = tree.get("parent")
         if par:
-            if par not in out:
+            if par == tname:
+                errors.append(f"{tname}: a Constellation cannot be its own Parent")
+            elif par not in out:
                 errors.append(f"{tname}: Parent names no Constellation in the book: '{par}'")
             elif out[par].get("parent"):
                 errors.append(f"{tname}: Parent '{par}' has a parent of its own; only one level of inheritance")
-            elif par == tname:
-                errors.append(f"{tname}: a Constellation cannot be its own Parent")
     # An enabled Background whose Skills name a constellation with no enabled Root hands out a
     # Training point with nowhere to land in Foundry (ruling 60). A Skill that is not a
     # constellation in the book (a Lore) is not checked, as before.
@@ -1527,18 +1611,30 @@ def main():
         for s in (bg.get("skills", []) if bg["enabled"] else []):
             if s in out and not out[s]["enabled"]:
                 warnings.append(f"Backgrounds / {bg['name']}: enabled, but its Skill '{s}' is a constellation whose root is not")
-    # The actions of an absent workbook, carried over as found (carry_over_absent), counted with the
-    # rest because they go into the file Foundry builds from.
     check_ammunition(equipment, warnings)
-    carried = carry_over_absent(actions, action_files, {os.path.basename(f) for f in files}, defined_actions, warnings) if action_files else []
-    all_actions = actions + carried
+    # The actions the last build held that no sheet carries now are named, never carried (ruling 414).
+    if action_files: actions_gone(defined_actions, warnings)
+    # And the Constellations, on the same terms: a tab that went, was renamed, or lost its Talent
+    # header is said by the name it had.
+    previous = last_trees(warnings)
+    if tree_tabs_seen: trees_gone(previous, tree_tabs_seen, warnings)
+    # An Ancestry's display line ends in its chassis facts, in brackets, which only
+    # assets/parse_rules.mjs can write (they are the Root's blocks). Until it has, the line keeps
+    # the brackets the last parse gave it, as the roster's record keeps its facts (below): a parse
+    # that stops on a cell then leaves a trees.json that still says "(Medium, Vigor 8, 6 ft)", and
+    # an equipment or Conditions build made before the cell is mended ships the whole line.
+    for tname, tree in out.items():
+        held = previous.get(tname)
+        if tree["category"] != "Ancestry" or not isinstance(held, dict) or held.get("category") != "Ancestry": continue
+        tail = re.search(r"\([^()]*\)\s*$", str(held.get("meta") or ""))
+        if tail: tree["meta"] = f"{tree['meta']} {tail.group(0).strip()}"
     # What Foundry will ship (ruling 61), on one line beside the per-file counts. Every row is
     # still written; this counts the rows flagged Yes.
     print("enabled for Foundry: "
           f"{sum(1 for t in out.values() if t['enabled'])} of {len(out)} constellations, "
           f"{sum(1 for t in out.values() for n in t['nodes'] if n['enabled'])} of {sum(len(t['nodes']) for t in out.values())} talents, "
           f"{sum(1 for b in bgs if b['enabled'])} of {len(bgs)} backgrounds, "
-          f"{sum(1 for a in all_actions if a['enabled'])} of {len(all_actions)} actions, "
+          f"{sum(1 for a in actions if a['enabled'])} of {len(actions)} actions, "
           + ", ".join(f"{sum(1 for e in equipment[k] if e['enabled'])} of {len(equipment[k])} {k}" for k in equipment))
     for w in warnings: print("WARNING:", w)
     if errors:
@@ -1554,20 +1650,18 @@ def main():
     if langs:
         json.dump(langs, open(os.path.join(HERE, "languages.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         print(f"wrote languages.json: {len(langs)} languages")
-    # Written only when an actions workbook was read, so a checkout without one keeps the file it has.
-    # `source` names every workbook with actions in the file, the ones read this run first and the
-    # absent ones whose actions were carried over after them.
+    # Written only when a sheet of actions was read, so a checkout without one keeps the file it
+    # has. `source` names every workbook with actions in the file. An action is in the file only
+    # because a row of a workbook now in data/ defines it (0.40.0; ruling 414).
     if action_files:
-        sources = action_files + sorted({a["workbook"] for a in carried} - set(action_files))
-        json.dump({"source": sources, "actions": all_actions, "retired": sorted(set(RETIRED_BY_INDEX))},
+        json.dump({"source": action_files, "actions": actions},
                   open(AOUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-        defaulted = [a["name"] for a in all_actions if a.get("costDefaulted")]
-        print(f"wrote {AOUT}: {len(all_actions)} actions from {', '.join(sources)}"
-              + (f" ({len(carried)} carried over from a workbook not in data/)" if carried else "")
+        defaulted = [a["name"] for a in actions if a.get("costDefaulted")]
+        print(f"wrote {AOUT}: {len(actions)} actions from {', '.join(action_files)}"
               + (f" ({len(defaulted)} with no Cost given, costed at one action: {', '.join(defaulted)})" if defaulted else ""))
     elif os.path.exists(AOUT):
         # Printed directly: the warnings list was flushed above, so appending to it here would say nothing.
-        print(f"WARNING: no actions workbook in data/; {AOUT} left as found. It is generated from the actions "
+        print(f"WARNING: no sheet of actions in data/; {AOUT} left as found. It is generated from the actions "
               f"workbooks (data/actions_*.xlsx today), not hand-kept.")
     # Written only when an equipment workbook was read, for the same reason (ruling 64): the file
     # and the roster's four equipment blocks, by the helper the equipment-only run shares.
@@ -1584,22 +1678,33 @@ def main():
     # Patch ONLY the generated blocks of roster.json: ancestries and cultures (0.15.0) here, the four
     # equipment blocks above (the `conditions` block is assets/parse_rules.mjs's, from the Conditions
     # workbook, 0.33.0). Materials, handling, callings and the trait tables stay
-    # hand-kept. Guarded: an empty parse (chassis columns removed from ancestries.xlsx, no Culture
-    # tree read, or no such workbook in data/ at all) leaves that block alone rather than blanking
-    # chargen. A workbook open in Excel is no longer a case here: it is read from its last saved copy
-    # above.
+    # hand-kept. Guarded: an empty parse (no Ancestry or no Culture read, or no such workbook in
+    # data/ at all) leaves that block alone rather than blanking chargen.
+    # THE CHASSIS FACTS ARE NOT THIS STEP'S (0.40.0): an Ancestry's Vigor, Size, Speed, Senses,
+    # Traits and Reach and a Culture's languages and traits are the Root's blocks, which only
+    # assets/parse_rules.mjs, the next step, can read, and it writes every one of them on every
+    # run. Until it has, a record keeps the facts the roster's record of the same name held (the
+    # last ones parsed), so a parse that stops on a cell leaves a roster that still says Vigor 8
+    # and never a null that an equipment or Conditions build would then ship. A record with no
+    # record of its name before it (a new Ancestry) holds the placeholders until the parse.
+    PARSED_FACTS = {"ancestries": ("vigor", "hp", "size", "speed", "senses", "traits", "reach", "languages"),
+                    "cultures": ("languages", "traits")}
     if (chassis or cultures) and os.path.exists(ROSTER):
         roster = json.load(open(ROSTER, encoding="utf-8"))
-        for key, block, label in (("ancestries", chassis, "ancestry chassis"), ("cultures", cultures, "culture records")):
+        for key, block, label in (("ancestries", chassis, "ancestry records"), ("cultures", cultures, "culture records")):
             if not block: continue
+            held = {r.get("name"): r for r in roster.get(key, []) if isinstance(r, dict)}
+            for record in block:
+                for fact in PARSED_FACTS[key]:
+                    last = held.get(record["name"], {}).get(fact)
+                    if last is not None: record[fact] = last
             before = len(roster.get(key, []))
             if len(block) < before:
                 print(f"WARNING: roster.json had {before} {key}, the sheets define {len(block)}; "
                       f"the sheets win, so confirm nothing was dropped by accident")
             roster[key] = block   # key keeps its original position in the file
-            print(f"wrote {ROSTER}: {len(block)} {label} from the sheet")
+            print(f"wrote {ROSTER}: {len(block)} {label} from the sheets")
         json.dump(roster, open(ROSTER, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-
 if __name__ == "__main__":
     # --equipment (0.30.0): the equipment workbook alone, for a build made while the other
     # workbooks are still being authored. Anything else is the full conversion.

@@ -113,9 +113,10 @@ export const CarryingMixin = Base => class extends Base {
     // The row itself, for the card's text, when the use did not come from it.
     if (!item) {
       try {
-        const { loadBasicActions } = await import("../../helpers/content.mjs");
-        item = this.items.find(i => (i.type === "action") && (SW.slugify(SW.plainName(i.name)) === "reload"))
-          ?? (await loadBasicActions()).find(i => SW.slugify(SW.plainName(i.name)) === "reload") ?? null;
+        // The row Reload runs for this actor (0.40.0): one that declares `[RESOLVE reload]` before
+        // one only named for it; the actor's own copy, else the Basic Maneuver.
+        const { findNative } = await import("../../helpers/content.mjs");
+        item = await findNative(this, "reload", { anywhere: false });
       } catch { item = null; }
     }
     const plain = item ? SW.plainName(item.name) : L("STARWROUGHT.Reload.label");

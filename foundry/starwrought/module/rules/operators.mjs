@@ -26,7 +26,6 @@
  *   FIRST(round)                    limit: { per: "round" }
  *   ONCE(encounter)                 limit: { per: "encounter" }
  *   DIFFERENT                       different: true
- *   VISIBLE                         visible: true
  *   SEEN                            seen: true  (0.14.0: only for a recipient who can see the owner)
  *   CLAIM(<text>)                   claim: { text }  (0.15.0: offered in the roll dialog, the player decides)
  *   MARKED                          marked: true  (0.15.0: the roll's other party is the creature this
@@ -55,13 +54,17 @@ import { listHas } from "./effect-list.mjs";
  * The operator names of the 0.13.0 form (`kind: arg, arg, OP(...)`), refused since 0.17.0. The
  * build checks each is still named in the grammar document's section 9, the map from the old
  * operator to its component, which is what a GM with an old world Item reads.
+ *
+ * The aura's old flag (an upper-case word after the ring that kept it drawn) left this list in
+ * 0.40.0: `VISIBLE` is a block's keyword now (./visible.mjs) and means that one thing. The aura
+ * kind still refuses the word at the end of an `[AURA ...]` block, in its own message.
  */
-export const OPERATORS = Object.freeze(["IF", "FOR", "WHILE", "AGAINST", "SEEN", "FIRST", "ONCE", "DIFFERENT", "VISIBLE", "CLAIM", "MARKED"]);
+export const OPERATORS = Object.freeze(["IF", "FOR", "WHILE", "AGAINST", "SEEN", "FIRST", "ONCE", "DIFFERENT", "CLAIM", "MARKED"]);
 
 /** A fresh operator record, the shape every reader fills (the effect reader's components). */
 export function emptyOps() {
   return {
-    when: null, for: null, while: null, against: null, limit: null, different: false, visible: false, seen: false, claim: null, marked: false,
+    when: null, for: null, while: null, against: null, limit: null, different: false, seen: false, claim: null, marked: false,
     // 0.22.0: `UNTIL:` (a GIVE line's window, `{ who, n }`) and `VALUE:` (what an ALTER line's
     // property becomes, the text as written). The effect reader lets each be written on its own
     // tag alone, so no other kind ever sees one filled.

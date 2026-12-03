@@ -5,8 +5,8 @@
 
 import * as SW from "../../config.mjs";
 // content.mjs imports the config alone at module scope, so this closes no circle.
-import { findManeuver } from "../../helpers/content.mjs";
-import { BUILT_IN_TRAITS } from "../maneuvers.mjs";
+import { findNative } from "../../helpers/content.mjs";
+import { RESOLVERS } from "../maneuvers.mjs";
 import { costRaise, raiseWords, raiseReason } from "../../rules/cost.mjs";
 
 /** Recenter's own cost, before anything raises it (PHB v4.10). */
@@ -18,10 +18,12 @@ export const PositionMixin = Base => class extends Base {
    * What Recenter costs this actor now (0.37.0; ruling 378; Mike: a Heedless fighter pays ❷, since
    * Recenter carries Concentrate). Recenter pays in its own code and is reached from doors with no
    * Item in hand (both sheets' buttons), so it finds its row to read its traits: the row handed
-   * in, else the actor's own copy, else the Basic Maneuver (helpers/content.mjs, `findManeuver`).
-   * THE ROW IS THE AUTHORITY. Only when no row can be read (the pack unreadable, the row renamed)
-   * do the traits the book gives it stand in (`BUILT_IN_TRAITS`, which the build holds to the
-   * shipped row). The sheets ask this too, for the cost their Recenter buttons show.
+   * in, else the row that Recenter runs for this actor (helpers/content.mjs, `findNative`: the
+   * actor's own copy, else the Basic Maneuver; a row that declares `[RESOLVE recenter]` before one
+   * that is only named Recenter, 0.40.0).
+   * THE ROW IS THE AUTHORITY. Only when no row can be read (the pack unreadable, the row gone)
+   * do the traits the book gives it stand in (`RESOLVERS.recenter.traits`, which the build holds
+   * to the shipped row). The sheets ask this too, for the cost their Recenter buttons show.
    * @param {object} [options]
    * @param {Item|null} [options.item]  The Recenter row, when the caller has it.
    * @returns {Promise<{cost: number, listed: number, extra: number, why: string, reason: string}>}
@@ -31,13 +33,13 @@ export const PositionMixin = Base => class extends Base {
     let row = item;
     if (!row) {
       try {
-        row = await findManeuver(this, "recenter");
+        row = await findNative(this, "recenter");
       } catch (error) {
         console.error("STARWROUGHT | Recenter's row could not be read; the book's traits stand in", error);
         row = null;
       }
     }
-    const traits = row ? (row.system?.traits ?? []) : BUILT_IN_TRAITS.recenter;
+    const traits = row ? (row.system?.traits ?? []) : RESOLVERS.recenter.traits;
     const raise = costRaise(this, [...traits]);
     return {
       cost: RECENTER_COST + raise.extra, listed: RECENTER_COST, extra: raise.extra,

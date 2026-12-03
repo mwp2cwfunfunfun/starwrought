@@ -437,7 +437,7 @@ export const AttackMixin = Base => class extends Base {
    * STRIKE, FROM THE MANEUVER (0.29.0, ruling 295; Mike: "There should be 1/2/3 action buttons on
    * the Strike row on the Maneuvers tab... when you click on it, you can choose what you want to
    * Strike with (eg unarmed, the weapon in your left hand, the weapon in your right hand, etc.)").
-   * The Strike Maneuver's own behaviour (documents/maneuvers.mjs, `BUILT_IN_MANEUVERS.strike`), so
+   * The Strike Maneuver's own behaviour (documents/maneuvers.mjs, `RESOLVERS.strike`), so
    * the row's name, its three buttons and a macro are doors to one thing: choose what to Strike
    * with (apps/strike-picker.mjs: the weapons in hand, the Unarmed Strike last; one choice asks
    * nothing), then the weapon row's own Strike, `rollAttack`, which gates, declares and pays.

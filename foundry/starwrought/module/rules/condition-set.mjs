@@ -173,7 +173,7 @@ export function holdsCondition(set, id, viewer = null) {
   return !!viewer && !!set.against.get(id)?.has(String(viewer));
 }
 
-/** The ids held against everyone, as a list (what a sheet's own Threshold and a REQUIRES block read). */
+/** The ids held against everyone, as a list (what a sheet's own Threshold and a VISIBLE block read). */
 export function heldIds(set) {
   return set ? [...set.held.keys()] : [];
 }

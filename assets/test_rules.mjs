@@ -74,7 +74,7 @@ import {
 // Foundry globals at module scope, so the rule "no Defense is ever chosen by the system" has
 // checks the build runs.
 import { AttackWorkflow, ACTIONS, OUTSTANDING_KINDS } from "../foundry/starwrought/module/combat/attack-workflow.mjs";
-import { legalAnswers, isLegalAnswer, unusableReason, usableAnswers, refusedDefense } from "../foundry/starwrought/module/helpers/answers.mjs";
+import { legalAnswers, isLegalAnswer, unusableReason, usableAnswers, refusedDefense, reactionKeyOf, isGenericPostureFor, ownedReactions, postureRule, reactionRunBy, postureDefenseOf } from "../foundry/starwrought/module/helpers/answers.mjs";
 // The Bind's rules (0.27.0): pure, so every decision the callers write is checked here.
 import {
   usesBoundImplement, attackBindPlan, movementBindPlan, bindOffer, gainControlOutcome,
@@ -82,8 +82,10 @@ import {
 } from "../foundry/starwrought/module/combat/bind-rules.mjs";
 // The Maneuvers the system implements and the ones it pays for elsewhere (0.23.0): the module
 // imports nothing, which this import is the check of.
-import { BUILT_IN_MANEUVERS, CHARACTER_BUILT_INS, PAID_ELSEWHERE, ENGINE_REQUIRES } from "../foundry/starwrought/module/documents/maneuvers.mjs";
-import { readRequires, requireWords, termWords, checkCondition, availability, requiresFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES } from "../foundry/starwrought/module/rules/requires.mjs";
+import { RESOLVERS, resolverOf } from "../foundry/starwrought/module/documents/maneuvers.mjs";
+// 0.40.0: the words of `[RESOLVE <word>]`, and what a row or a Talent is run by.
+import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, nativeWordOf, nativeEntry, writtenWord } from "../foundry/starwrought/module/rules/native.mjs";
+import { readVisible, visibleWords, termWords, checkCondition, availability, visibleFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES } from "../foundry/starwrought/module/rules/visible.mjs";
 import { effectList, effectsOn, readEffectName, listHas, namedEffects, namedEffectOf, effectSlug, conditionTitle } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // 0.29.0: what a ranged weapon holds to shoot, and what a Strike does to it.
 import { parseWeaponTraits, splitTraits, ammunitionOf, shotPlan, nextLoaded, longestMelee, strikeOptions, reloadOptions, isNaturalGroup, hasNaturalWeapon, ammunitionFor, takeAmmunition } from "../foundry/starwrought/module/data/items/weapon-traits.mjs";
@@ -104,9 +106,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 // 0.37.0: a cost raised by a Condition.
 import { COST_RAISE_MAX } from "../foundry/starwrought/module/rules/kinds/cost.mjs";
-import { costRaise, carriesTrait, raiseWords, raiseReason, costRoad, rowRaise, raisedCosts, costCensus, builtInTraitNotes, paidElsewhere } from "../foundry/starwrought/module/rules/cost.mjs";
+import { costRaise, carriesTrait, raiseWords, raiseReason, costRoad, rowRaise, raisedCosts, costCensus, builtInTraitNotes, paidElsewhere, nativeOf, KEPT_TRAITS } from "../foundry/starwrought/module/rules/cost.mjs";
 import { unusableDefenses, reasonOf, EVADE_BY_HAND } from "../foundry/starwrought/module/rules/cannot.mjs";
-import { BUILT_IN_TRAITS, RAISED_BUILT_INS } from "../foundry/starwrought/module/documents/maneuvers.mjs";
 import { fileURLToPath } from "node:url";
 // 0.39.0: rounds counted from a moment, pure.
 import { stampOf, standIn, roundsPassed, clockOf, clockRuns, sameClock, momentIn, fadeOf, fadesOf, fadesDisagree, tickFade } from "../foundry/starwrought/module/rules/clock.mjs";
@@ -117,10 +118,13 @@ import { conditionCarriers, conditionModifiers, isConditionCarrier, CONDITION_CA
 import { conditionIdsFor, conditionOfRef } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // The build's reading of the Conditions workbook's staged rows (pure Node, no file is touched).
 import { buildConditions, registryRows, listedName, listedRows, listedText, textsOf, pageRows, overlappingLines } from "./lib/conditions_build.mjs";
+import { nativeCensus } from "./lib/native_census.mjs";
 // The scopes of the `bonus` kind (0.36.0): what a bare CHECK and the SKILL tag each reach.
 import { SCOPES, scopeReaches } from "../foundry/starwrought/module/rules/kinds/bonus.mjs";
 import { conditionNameFree, conditionNameKey, conditionEffect, conditionFlavor, conditionHasRow, CONDITION_TEXT_X, conditionTakesCreature, hasConditionTextX, fillConditionText } from "../foundry/starwrought/module/config.mjs";
 import { FATIGUED_MAX, FATIGUED_REST_STEP, fatiguedAfterRest } from "../foundry/starwrought/module/config.mjs";
+// 0.40.0: the table of Reactions, which the Reaction words of `[RESOLVE ...]` are held level with.
+import { REACTIONS, ROOT_REACTIONS } from "../foundry/starwrought/module/config.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -132,7 +136,7 @@ Number.isNumeric ??= n => (typeof n === "number") && !Number.isNaN(n);
  * since 0.10.0, Mike's first (Humanity's "+1 Condition bonus on checks to Aid"), with its own
  * checks below. Each kind that lands adds its id here and its section of checks.
  */
-const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "language", "maneuver", "mark", "permit", "prevent", "reach", "requires", "reroll", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "vigor"];
+const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "language", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "vigor", "visible"];
 
 /**
  * The word every "unknown kind" check uses. Reserved: no kind may ever register it, and the check
@@ -1938,77 +1942,82 @@ check("actionCostOptions: one number for a single cost, every number of a range,
   same(actionCostOptions(), [], "and nothing at all");
 });
 
-check("PAID_ELSEWHERE: the rows the system pays for another way are named by slug, say who pays, and are no built-in (ruling 235)", () => {
-  // Strike left the table in 0.29.0 (ruling 295): its row Strikes now, as a built-in.
-  same(Object.keys(PAID_ELSEWHERE).sort(), ["cast", "close", "crawl", "leap", "move", "rush", "squeeze", "step"], "the eight rows");
-  // Close (0.27.0, ruling 277): the Controller's Step toward the foe is the Close, so the drag pays.
-  same(PAID_ELSEWHERE[slugify(plainName("Close ❶"))], "STARWROUGHT.Cost.paidByClosing", "the Close row, by the name the sheet prints");
-  for (const [slug, key] of Object.entries(PAID_ELSEWHERE)) {
-    same(slugify(plainName(slug)), slug, `"${slug}" is the slug a row's plain name gives`);
-    must(/^STARWROUGHT\.Cost\.paidBy[A-Z][A-Za-z]+$/.test(key), `"${slug}" names the line its card says (${key})`);
-    must(!(slug in BUILT_IN_MANEUVERS), `"${slug}" is not also a built-in: a built-in pays itself and never reaches the table`);
+/** A Maneuver's row as plain data, for the checks of what the system runs. */
+const rowOf = (name, system = {}) => ({ name, type: "action", system: { cost: "1", traits: [], rules: [], ...system } });
+
+check("RESOLVERS: the words the system pays for another way say who pays, and run nothing (ruling 235)", () => {
+  // Strike left this group in 0.29.0 (ruling 295): its row Strikes now.
+  const elsewhere = Object.entries(RESOLVERS).filter(([, r]) => r.elsewhere);
+  same(elsewhere.map(([word]) => word).sort(), ["cast", "close", "crawl", "leap", "move", "rush", "squeeze", "step"], "the eight words");
+  for (const [word, r] of elsewhere) {
+    same(slugify(plainName(word)), word, `"${word}" is the slug a row's plain name gives`);
+    must(/^STARWROUGHT\.Cost\.paidBy[A-Z][A-Za-z]+$/.test(r.elsewhere), `"${word}" names the line its card says (${r.elsewhere})`);
+    must(typeof r.run !== "function", `"${word}" does not also run something: what runs pays for itself`);
   }
-  same(PAID_ELSEWHERE[slugify(plainName("Strike ❶ to ❸"))], undefined, "the Strike row pays from its own buttons since 0.29.0");
-  same(PAID_ELSEWHERE[slugify(plainName("Leap ❶ to ❸"))], "STARWROUGHT.Cost.paidByMoving", "the Leap row");
-  same(PAID_ELSEWHERE[slugify(plainName("Aid ❶"))], undefined, "Aid pays from its own row");
-  must(Object.isFrozen(PAID_ELSEWHERE), "the table is frozen");
+  for (const [word, r] of Object.entries(RESOLVERS)) {
+    must((typeof r.run === "function") !== !!r.elsewhere, `"${word}" runs something or is paid for elsewhere, one of the two`);
+  }
+  // Close (0.27.0, ruling 277): the Controller's Step toward the foe is the Close, so the drag pays.
+  same([paidElsewhere(rowOf("Close ❶")), paidElsewhere(rowOf("Strike ❶ to ❸")), paidElsewhere(rowOf("Leap ❶ to ❸")), paidElsewhere(rowOf("Aid ❶"))],
+    ["STARWROUGHT.Cost.paidByClosing", null, "STARWROUGHT.Cost.paidByMoving", null], "by the name the sheet prints: Close, Strike (its own buttons pay since 0.29.0), Leap, Aid (its own row)");
+  must(Object.isFrozen(RESOLVERS) && Object.values(RESOLVERS).every(r => Object.isFrozen(r)), "the table and every entry are frozen");
+  same([resolverOf("strike") === RESOLVERS.strike, resolverOf("constructor"), resolverOf("toString"), resolverOf(null)], [true, null, null, null], "an own key only");
 });
 
-check("BUILT_IN_MANEUVERS: the Strike row Strikes for a character and shows its card for an adversary (0.29.0, ruling 295)", () => {
+check("RESOLVERS: the Strike row Strikes for a character and shows its card for an adversary (0.29.0, ruling 295)", () => {
   const slug = slugify(plainName("Strike ❶ to ❸"));
   same(slug, "strike", "the row's slug");
-  must(typeof BUILT_IN_MANEUVERS[slug] === "function", "Strike is a built-in: the row Strikes, it does not only show its card");
+  must(typeof resolverOf(slug)?.run === "function", "Strike runs: the row Strikes, it does not only show its card");
   const calls = [];
   const character = { type: "character", strikeWith: options => { calls.push(options); return "struck"; } };
-  same(BUILT_IN_MANEUVERS.strike(character, {}, { strike: "quick", dialog: false }), "struck", "it answers with the actor's own Strike");
+  same(RESOLVERS.strike.run(character, {}, { strike: "quick", dialog: false }), "struck", "it answers with the actor's own Strike");
   same(calls, [{ strike: "quick", dialog: false }], "handing over the kind the button named and the dialog switch, and nothing else");
   calls.length = 0;
-  BUILT_IN_MANEUVERS.strike(character, {}, {});
+  RESOLVERS.strike.run(character, {}, {});
   same(calls, [{ strike: undefined }], "the row's name names no kind (the actor's method reads that as the default) and no dialog switch");
   // An adversary has attack rows and no weapons: the row is still its card.
   const shown = [];
   const item = { toMessage: options => { shown.push(options); return "card"; } };
   const npc = { type: "npc", strikeWith: () => { throw new Error("an adversary does not Strike from the row"); } };
-  same(BUILT_IN_MANEUVERS.strike(npc, item, { strike: "quick" }), "card", "an adversary gets the card");
+  same(RESOLVERS.strike.run(npc, item, { strike: "quick" }), "card", "an adversary gets the card");
   same(shown, [{ actor: npc }], "posted as that adversary");
-  must(!("strike" in PAID_ELSEWHERE), "Strike is not also a row paid elsewhere");
+  must(!RESOLVERS.strike.elsewhere, "Strike is not also paid for elsewhere");
 });
 
-check("BUILT_IN_MANEUVERS: Reload is a character's alone, so an adversary's Reload row stays a plain Maneuver (0.29.0)", () => {
-  must(typeof BUILT_IN_MANEUVERS.reload === "function", "Reload is a built-in");
-  same([...CHARACTER_BUILT_INS], ["reload"], "the one built-in an adversary is passed by for: it loads a weapon Item, and an adversary has none");
-  for (const slug of CHARACTER_BUILT_INS) must(slug in BUILT_IN_MANEUVERS, `"${slug}" names a built-in`);
-  must(!CHARACTER_BUILT_INS.has("strike"), "Strike is not listed: for an adversary the built-in itself shows the card, since the plain path would charge for it");
-  // The built-in hands the row and Finish's word to the actor's own method.
+check("RESOLVERS: Reload is a character's alone, so an adversary's Reload row stays a plain Maneuver (0.29.0)", () => {
+  must(typeof RESOLVERS.reload.run === "function", "Reload runs");
+  same(Object.entries(RESOLVERS).filter(([, r]) => r.characterOnly).map(([word]) => word), ["reload"], "the one word an adversary is passed by for: it loads a weapon Item, and an adversary has none");
+  must(!RESOLVERS.strike.characterOnly, "Strike is not: for an adversary its own entry shows the card, since the plain path would charge for it");
+  same([nativeOf(rowOf("Reload")).runs, nativeOf(rowOf("Reload"), { actorType: "npc" }).runs, nativeOf(rowOf("Reload"), { actorType: "npc" }).elsewhere], [true, false, null], "for a character it runs; for an adversary it neither runs nor is paid elsewhere: a plain row");
+  // The entry hands the row and Finish's word to the actor's own method.
   const calls = [];
   const actor = { type: "character", reloadWeapon: options => { calls.push(options); return "loaded"; } };
   const row = { name: "Reload" };
-  same(BUILT_IN_MANEUVERS.reload(actor, row, { prepared: true, dialog: false }), "loaded", "it answers with the actor's own Reload");
-  same(BUILT_IN_MANEUVERS.reload(actor, row, {}), "loaded", "and again from the row");
+  same(RESOLVERS.reload.run(actor, row, { prepared: true, dialog: false }), "loaded", "it answers with the actor's own Reload");
+  same(RESOLVERS.reload.run(actor, row, {}), "loaded", "and again from the row");
   same(calls, [{ item: row, prepared: true }, { item: row, prepared: false }], "the row, and whether Finish is coming back; nothing else");
 });
 
-check("BUILT_IN_MANEUVERS: the Pass row is the actor's own Pass, under the slug its name gives (0.23.1)", () => {
+check("RESOLVERS: the Pass row is the actor's own Pass, under the slug its name gives (0.23.1)", () => {
   const slug = slugify(plainName("Pass ⓿"));
   same(slug, "pass", "the row's slug");
-  must(typeof BUILT_IN_MANEUVERS[slug] === "function", "Pass is a built-in: the row Passes, it does not only show its card");
-  must(typeof BUILT_IN_MANEUVERS[slugify(plainName("Pass"))] === "function", "and under the name the pack ships, with no glyph");
-  // The row is another door to the one method: what the built-in returns is what `pass` returns.
+  must(typeof resolverOf(slug)?.run === "function", "Pass runs: the row Passes, it does not only show its card");
+  must(typeof resolverOf(slugify(plainName("Pass")))?.run === "function", "and under the name the pack ships, with no glyph");
+  // The row is another door to the one method: what the entry returns is what `pass` returns.
   const calls = [];
   const actor = { pass: () => { calls.push("pass"); return "passed"; } };
-  same(BUILT_IN_MANEUVERS.pass(actor, {}, {}), "passed", "it answers with the actor's own Pass");
+  same(RESOLVERS.pass.run(actor, {}, {}), "passed", "it answers with the actor's own Pass");
   same(calls, ["pass"], "called once, with nothing else done beside it");
-  must(!("pass" in PAID_ELSEWHERE), "Pass is not also a row paid elsewhere");
-  for (const name of ["recenter", "raise-a-shield", "pass"]) must(name in BUILT_IN_MANEUVERS, `"${name}" is still a built-in`);
+  for (const name of ["recenter", "raise-a-shield", "pass", "lower-the-visor", "raise-the-visor"]) must(typeof resolverOf(name)?.run === "function", `"${name}" runs`);
   // Gain Control (0.27.0): the row is the actor's own method, as Recenter's is, and pays itself.
   const gained = [];
   const fighter = { gainControl: options => { gained.push(options); return "rolled"; } };
   const row = { name: "Gain Control ❶" };
-  same(BUILT_IN_MANEUVERS[slugify(plainName(row.name))](fighter, row, {}), "rolled", "the Gain Control row runs the actor's own Gain Control");
+  same(resolverOf(slugify(plainName(row.name))).run(fighter, row, {}), "rolled", "the Gain Control row runs the actor's own Gain Control");
   same(gained, [{ item: row }], "handed the row, and no dialog word of its own");
-  BUILT_IN_MANEUVERS["gain-control"](fighter, row, { dialog: false });
+  RESOLVERS["gain-control"].run(fighter, row, { dialog: false });
   same(gained[1], { item: row, dialog: false }, "a Shift-click's no-dialog rides through");
-  must(!("gain-control" in PAID_ELSEWHERE), "Gain Control is not also a row paid elsewhere");
+  must(!RESOLVERS["gain-control"].elsewhere, "Gain Control is not also paid for elsewhere");
 });
 
 const answerer = () => ({
@@ -3973,105 +3982,105 @@ check("pips: the markup is discs, an icon and small text, and nothing a cost say
   must(!/[⓿❶❷❸❹❺❻↺]/.test(costPipsHtml("⓿ to ❻ (❶↺)")), "no font glyph is left for a font to size");
 });
 
-const requiresRule = (cell, context = onRowOf) => bonusRule(cell, context);
-const requiresError = (cell, context = onRowOf) => bonusError(cell, context);
-const anyOf = cell => requiresRule(cell).any;
+const visibleRule = (cell, context = onRowOf) => bonusRule(cell, context);
+const visibleError = (cell, context = onRowOf) => bonusError(cell, context);
+const anyOf = cell => visibleRule(cell).any;
 
-check("requires: the kind is registered with no hook, read from its block on a Maneuver's own row", () => {
-  const kind = kindOf("requires");
-  must(kind, "the requires kind is registered");
+check("visible: the kind is registered with no hook, read from its block on a Maneuver's own row", () => {
+  const kind = kindOf("visible");
+  must(kind, "the visible kind is registered");
   same(Object.keys(kind.hooks ?? {}), [], "it has no hook: the tab reads the rule off the row");
-  must(!EFFECT_KINDS.includes("requires"), "it is no effect: the Effects tab has no switch for it");
-  same([FEATURE_KEYWORD_LIST.includes("REQUIRES"), FEATURE_KEYWORD_LIST.at(-1)], [true, "EFFECT"], "the keyword is listed, and EFFECT stays last");
-  const rule = requiresRule("[REQUIRES prone or supine]");
-  same([rule.kind, rule.line, rule.text], ["requires", 1, "[REQUIRES prone or supine]"], "the stored rule");
+  must(!EFFECT_KINDS.includes("visible"), "it is no effect: the Effects tab has no switch for it");
+  same([FEATURE_KEYWORD_LIST.includes("VISIBLE"), FEATURE_KEYWORD_LIST.at(-1)], [true, "EFFECT"], "the keyword is listed, and EFFECT stays last");
+  const rule = visibleRule("[VISIBLE prone or supine]");
+  same([rule.kind, rule.line, rule.text], ["visible", 1, "[VISIBLE prone or supine]"], "the stored rule");
   same(rule.any, [{ test: "condition", id: "prone" }, { test: "supine" }], "its alternatives");
-  same(summarize(rule), "needs: Prone or Supine", "As read");
-  same(requiresRule("[requires PRONE]").any, [{ test: "condition", id: "prone" }], "case never matters");
-  must(/"REQUIRE" is not a feature keyword: write .*REQUIRES, CHECK, EFFECT/.test(requiresError("[REQUIRE prone]")), "one keyword, one spelling: the singular is told the list");
-  const two = parseAutomation("[REQUIRES free hand or weapon grapple][REQUIRES foe in reach]", onRowOf);
-  same([two.errors.length, two.rules.map(r => r.kind), two.rules.map(summarize)], [0, ["requires", "requires"], ["needs: a free hand or a weapon with the Grapple trait", "needs: a foe in reach"]], "two blocks on a line are two rules");
-  must(/Maneuver's own row/.test(requiresError("[REQUIRES prone]", { resolve, itemType: "talent" })), "refused on a Talent");
-  must(/Maneuver's own row/.test(requiresError("[REQUIRES prone]", { resolve, itemType: "effect" })), "and on a custom effect row");
-  same(parseAutomation("[REQUIRES prone]", {}).errors.length, 0, "with no carrier named (the self-test, a bare parse) it reads");
-  must(/is a feature and is written in brackets/.test(requiresError("requires: prone")), "typed as a line it is told the brackets");
+  same(summarize(rule), "listed while: Prone or Supine", "As read");
+  same(visibleRule("[visible PRONE]").any, [{ test: "condition", id: "prone" }], "case never matters");
+  must(/"VISIBL" is not a feature keyword: write .*VISIBLE, CHECK, RESOLVE, EFFECT/.test(visibleError("[VISIBL prone]")), "one keyword, one spelling: a misspelling is told the list");
+  const two = parseAutomation("[VISIBLE free hand or weapon grapple][VISIBLE foe in reach]", onRowOf);
+  same([two.errors.length, two.rules.map(r => r.kind), two.rules.map(summarize)], [0, ["visible", "visible"], ["listed while: a free hand or a weapon with the Grapple trait", "listed while: a foe in reach"]], "two blocks on a line are two rules");
+  must(/Maneuver's own row/.test(visibleError("[VISIBLE prone]", { resolve, itemType: "talent" })), "refused on a Talent");
+  must(/Maneuver's own row/.test(visibleError("[VISIBLE prone]", { resolve, itemType: "effect" })), "and on a custom effect row");
+  same(parseAutomation("[VISIBLE prone]", {}).errors.length, 0, "with no carrier named (the self-test, a bare parse) it reads");
+  must(/is a feature and is written in brackets/.test(visibleError("visible: prone")), "typed as a line it is told the brackets");
 });
 
-check("requires: every word reads, and a word nobody knows is told the list", () => {
-  same(anyOf("[REQUIRES grabbed or restrained]"), [{ test: "condition", id: "grabbed" }, { test: "condition", id: "restrained" }], "Conditions by the book's name");
-  same([anyOf("[REQUIRES off-guard]"), anyOf("[REQUIRES Off Guard]"), anyOf("[REQUIRES offGuard]")].map(a => a[0].id), ["offGuard", "offGuard", "offGuard"], "a two-word Condition, however it is spaced");
-  same(anyOf("[REQUIRES controlling]"), [{ test: "condition", id: "controlling" }], "the Bind's Conditions are Conditions");
-  same(anyOf("[REQUIRES not prone]"), [{ test: "condition", id: "prone", not: true }], "not");
-  same(anyOf("[REQUIRES bind]"), [{ test: "bind" }], "a Bind of any kind");
-  same([anyOf("[REQUIRES spell]"), anyOf("[REQUIRES spells]")], [[{ test: "spell" }], [{ test: "spell" }]], "a spell");
-  same([anyOf("[REQUIRES shield]"), anyOf("[REQUIRES shield raised]"), anyOf("[REQUIRES raised shield]")], [[{ test: "shield" }], [{ test: "shield", raised: true }], [{ test: "shield", raised: true }]], "a shield, and one Raised");
-  same([anyOf("[REQUIRES rigid]"), anyOf("[REQUIRES free hand]"), anyOf("[REQUIRES holding]"), anyOf("[REQUIRES encounter]")].map(a => a[0].test), ["rigid", "freeHand", "holding", "encounter"], "the single words");
-  same([anyOf("[REQUIRES weapon]"), anyOf("[REQUIRES melee weapon]"), anyOf("[REQUIRES ranged weapon]"), anyOf("[REQUIRES weapon reload]"), anyOf("[REQUIRES melee weapon trip]")],
+check("visible: every word reads, and a word nobody knows is told the list", () => {
+  same(anyOf("[VISIBLE grabbed or restrained]"), [{ test: "condition", id: "grabbed" }, { test: "condition", id: "restrained" }], "Conditions by the book's name");
+  same([anyOf("[VISIBLE off-guard]"), anyOf("[VISIBLE Off Guard]"), anyOf("[VISIBLE offGuard]")].map(a => a[0].id), ["offGuard", "offGuard", "offGuard"], "a two-word Condition, however it is spaced");
+  same(anyOf("[VISIBLE controlling]"), [{ test: "condition", id: "controlling" }], "the Bind's Conditions are Conditions");
+  same(anyOf("[VISIBLE not prone]"), [{ test: "condition", id: "prone", not: true }], "not");
+  same(anyOf("[VISIBLE bind]"), [{ test: "bind" }], "a Bind of any kind");
+  same([anyOf("[VISIBLE spell]"), anyOf("[VISIBLE spells]")], [[{ test: "spell" }], [{ test: "spell" }]], "a spell");
+  same([anyOf("[VISIBLE shield]"), anyOf("[VISIBLE shield raised]"), anyOf("[VISIBLE raised shield]")], [[{ test: "shield" }], [{ test: "shield", raised: true }], [{ test: "shield", raised: true }]], "a shield, and one Raised");
+  same([anyOf("[VISIBLE rigid]"), anyOf("[VISIBLE free hand]"), anyOf("[VISIBLE holding]"), anyOf("[VISIBLE encounter]")].map(a => a[0].test), ["rigid", "freeHand", "holding", "encounter"], "the single words");
+  same([anyOf("[VISIBLE weapon]"), anyOf("[VISIBLE melee weapon]"), anyOf("[VISIBLE ranged weapon]"), anyOf("[VISIBLE weapon reload]"), anyOf("[VISIBLE melee weapon trip]")],
     [[{ test: "weapon" }], [{ test: "weapon", reach: "melee" }], [{ test: "weapon", reach: "ranged" }], [{ test: "weapon", trait: "reload" }], [{ test: "weapon", reach: "melee", trait: "trip" }]], "a weapon in hand, by reach and by trait");
-  same([anyOf("[REQUIRES foe adjacent]"), anyOf("[REQUIRES foe in reach]"), anyOf("[REQUIRES ally within 30]"), anyOf("[REQUIRES creature within 15 ft]"), anyOf("[REQUIRES enemies within 30ft]"), anyOf("[REQUIRES allies adjacent]")],
+  same([anyOf("[VISIBLE foe adjacent]"), anyOf("[VISIBLE foe in reach]"), anyOf("[VISIBLE ally within 30]"), anyOf("[VISIBLE creature within 15 ft]"), anyOf("[VISIBLE enemies within 30ft]"), anyOf("[VISIBLE allies adjacent]")],
     [[{ test: "near", who: "enemy", range: 0 }], [{ test: "near", who: "enemy", range: "reach" }], [{ test: "near", who: "ally", range: 30 }], [{ test: "near", who: "any", range: 15 }], [{ test: "near", who: "enemy", range: 30 }], [{ test: "near", who: "ally", range: 0 }]], "who is near, and how near");
-  same(anyOf("[REQUIRES not foe adjacent]"), [{ test: "near", who: "enemy", range: 0, not: true }], "nobody near");
-  same(anyOf("[REQUIRES prone.]"), [{ test: "condition", id: "prone" }], "one trailing period is tolerated");
+  same(anyOf("[VISIBLE not foe adjacent]"), [{ test: "near", who: "enemy", range: 0, not: true }], "nobody near");
+  same(anyOf("[VISIBLE prone.]"), [{ test: "condition", id: "prone" }], "one trailing period is tolerated");
 
-  must(/is not something REQUIRES can check: write a Condition \(.*prone.*\), supine, bind, spell, shield/.test(requiresError("[REQUIRES flying]")), "an unknown word is told the list");
-  must(/say how near/.test(requiresError("[REQUIRES foe]")), "a creature with no distance");
-  must(/say how near/.test(requiresError("[REQUIRES ally nearby]")), "or a distance that is none");
-  must(/second block/.test(requiresError("[REQUIRES prone, supine]")), "a comma is told `or` and the second block");
-  must(/no `and`/.test(requiresError("[REQUIRES free hand and foe in reach]")), "an `and` is told the second block");
-  must(/one `not` is enough/.test(requiresError("[REQUIRES not not prone]")), "a doubled not");
-  must(/has nothing beside it/.test(requiresError("[REQUIRES prone or ]")), "an `or` with nothing after it");
-  must(/REQUIRES is written/.test(requiresError("[REQUIRES]")), "an empty block");
-  same(bonusError("[EFFECT REQUIRES: prone]", onRowOf), "REQUIRES is a block of its own, not an effect: write `[REQUIRES prone]`", "wrapped in EFFECT it is told its own block");
+  must(/is not something VISIBLE can check: write a Condition \(.*prone.*\), supine, bind, spell, shield/.test(visibleError("[VISIBLE flying]")), "an unknown word is told the list");
+  must(/say how near/.test(visibleError("[VISIBLE foe]")), "a creature with no distance");
+  must(/say how near/.test(visibleError("[VISIBLE ally nearby]")), "or a distance that is none");
+  must(/second block/.test(visibleError("[VISIBLE prone, supine]")), "a comma is told `or` and the second block");
+  must(/no `and`/.test(visibleError("[VISIBLE free hand and foe in reach]")), "an `and` is told the second block");
+  must(/one `not` is enough/.test(visibleError("[VISIBLE not not prone]")), "a doubled not");
+  must(/has nothing beside it/.test(visibleError("[VISIBLE prone or ]")), "an `or` with nothing after it");
+  must(/VISIBLE is written/.test(visibleError("[VISIBLE]")), "an empty block");
+  same(bonusError("[EFFECT VISIBLE: prone]", onRowOf), "VISIBLE is a block of its own, not an effect: write `[VISIBLE prone]`", "wrapped in EFFECT it is told its own block");
   same(bonusError("[EFFECT TRAIT Human]", onRowOf), "TRAIT is a block of its own, not an effect: write `[TRAIT Human]`", "and so is every other feature keyword");
   // Exposed-by-Zone statuses are mirrors of a Zone and never a Condition a cell names.
-  must(/is not something REQUIRES can check/.test(requiresError("[REQUIRES exposedHead]")), "a Zone's mirror status is no Condition here");
+  must(/is not something VISIBLE can check/.test(visibleError("[VISIBLE exposedHead]")), "a Zone's mirror status is no Condition here");
 });
 
-check("requires: the words in English, for the tab's tooltip and the sheet's As read list", () => {
-  const words = cell => requireWords(requiresRule(cell));
-  same([words("[REQUIRES prone or supine]"), words("[REQUIRES not prone]"), words("[REQUIRES off-guard]")], ["Prone or Supine", "not Prone", "Off-Guard"], "Conditions");
-  same([words("[REQUIRES bind]"), words("[REQUIRES not bind]"), words("[REQUIRES spell]"), words("[REQUIRES not spell]")], ["in a Bind", "not in a Bind", "a spell", "no spell"], "a Bind and a spell");
-  same([words("[REQUIRES shield]"), words("[REQUIRES shield raised]"), words("[REQUIRES rigid]"), words("[REQUIRES free hand]"), words("[REQUIRES holding]"), words("[REQUIRES not holding]")],
+check("visible: the words in English, for the tab's tooltip and the sheet's As read list", () => {
+  const words = cell => visibleWords(visibleRule(cell));
+  same([words("[VISIBLE prone or supine]"), words("[VISIBLE not prone]"), words("[VISIBLE off-guard]")], ["Prone or Supine", "not Prone", "Off-Guard"], "Conditions");
+  same([words("[VISIBLE bind]"), words("[VISIBLE not bind]"), words("[VISIBLE spell]"), words("[VISIBLE not spell]")], ["in a Bind", "not in a Bind", "a spell", "no spell"], "a Bind and a spell");
+  same([words("[VISIBLE shield]"), words("[VISIBLE shield raised]"), words("[VISIBLE rigid]"), words("[VISIBLE free hand]"), words("[VISIBLE holding]"), words("[VISIBLE not holding]")],
     ["a shield in hand", "a Raised shield", "a rigid implement in hand", "a free hand", "something in hand", "nothing in hand"], "what is in hand");
-  same([words("[REQUIRES weapon]"), words("[REQUIRES ranged weapon]"), words("[REQUIRES weapon reload]")], ["a weapon in hand", "a ranged weapon in hand", "a weapon with the Reload trait"], "weapons");
-  same([words("[REQUIRES foe adjacent]"), words("[REQUIRES ally in reach]"), words("[REQUIRES creature within 30]"), words("[REQUIRES not foe adjacent]"), words("[REQUIRES encounter]")],
+  same([words("[VISIBLE weapon]"), words("[VISIBLE ranged weapon]"), words("[VISIBLE weapon reload]")], ["a weapon in hand", "a ranged weapon in hand", "a weapon with the Reload trait"], "weapons");
+  same([words("[VISIBLE foe adjacent]"), words("[VISIBLE ally in reach]"), words("[VISIBLE creature within 30]"), words("[VISIBLE not foe adjacent]"), words("[VISIBLE encounter]")],
     ["an adjacent foe", "an ally in reach", "a creature within 30 ft", "no adjacent foe", "an encounter"], "who is near");
   same(termWords({ test: "nonsense" }), "", "a term nobody knows says nothing");
 });
 
-check("requires: sight alone, and a weapon loaded or to reload (0.29.0)", () => {
+check("visible: sight alone, and a weapon loaded or to reload (0.29.0)", () => {
   // In sight: the character can see such a token, at any distance.
-  same([anyOf("[REQUIRES foe in sight]"), anyOf("[REQUIRES ally in sight]"), anyOf("[REQUIRES creature in sight]"), anyOf("[REQUIRES not foe in sight]")],
+  same([anyOf("[VISIBLE foe in sight]"), anyOf("[VISIBLE ally in sight]"), anyOf("[VISIBLE creature in sight]"), anyOf("[VISIBLE not foe in sight]")],
     [[{ test: "near", who: "enemy", range: "sight" }], [{ test: "near", who: "ally", range: "sight" }], [{ test: "near", who: "any", range: "sight" }], [{ test: "near", who: "enemy", range: "sight", not: true }]], "who is in sight");
-  const words = cell => requireWords(requiresRule(cell));
-  same([words("[REQUIRES foe in sight]"), words("[REQUIRES ally in sight]"), words("[REQUIRES not creature in sight]")], ["a foe in sight", "an ally in sight", "no creature in sight"], "said in English");
-  must(/`foe in sight`/.test(requiresError("[REQUIRES foe]")), "the distance message names the word");
+  const words = cell => visibleWords(visibleRule(cell));
+  same([words("[VISIBLE foe in sight]"), words("[VISIBLE ally in sight]"), words("[VISIBLE not creature in sight]")], ["a foe in sight", "an ally in sight", "no creature in sight"], "said in English");
+  must(/`foe in sight`/.test(visibleError("[VISIBLE foe]")), "the distance message names the word");
   const seen = (relation, gap) => ({ relation, gap, inReach: false });
   const at = (cell, near) => checkCondition(anyOf(cell)[0], { near });
-  same([at("[REQUIRES foe in sight]", [seen("enemy", 400)]), at("[REQUIRES foe in sight]", [seen("ally", 2)]), at("[REQUIRES foe in sight]", []), at("[REQUIRES foe in sight]", null), at("[REQUIRES not foe in sight]", null)],
+  same([at("[VISIBLE foe in sight]", [seen("enemy", 400)]), at("[VISIBLE foe in sight]", [seen("ally", 2)]), at("[VISIBLE foe in sight]", []), at("[VISIBLE foe in sight]", null), at("[VISIBLE not foe in sight]", null)],
     [true, false, false, null, null], "a foe seen at any distance; an ally is no foe; nobody seen is known; no token on the map is not");
-  same([at("[REQUIRES ally in sight]", [seen("ally", 90)]), at("[REQUIRES creature in sight]", [seen("neutral", 90)]), at("[REQUIRES ally in sight]", [seen("neutral", 90)])], [true, true, false], "an ally, and a creature of any kind");
+  same([at("[VISIBLE ally in sight]", [seen("ally", 90)]), at("[VISIBLE creature in sight]", [seen("neutral", 90)]), at("[VISIBLE ally in sight]", [seen("neutral", 90)])], [true, true, false], "an ally, and a creature of any kind");
 
   // Loaded and unloaded are states of the weapon in hand, read before the trait reading.
-  same([anyOf("[REQUIRES weapon loaded]"), anyOf("[REQUIRES ranged weapon loaded]"), anyOf("[REQUIRES weapon unloaded]"), anyOf("[REQUIRES not ranged weapon loaded]")],
+  same([anyOf("[VISIBLE weapon loaded]"), anyOf("[VISIBLE ranged weapon loaded]"), anyOf("[VISIBLE weapon unloaded]"), anyOf("[VISIBLE not ranged weapon loaded]")],
     [[{ test: "weapon", state: "loaded" }], [{ test: "weapon", reach: "ranged", state: "loaded" }], [{ test: "weapon", state: "unloaded" }], [{ test: "weapon", reach: "ranged", state: "loaded", not: true }]], "the two states, never a trait called loaded");
-  same([words("[REQUIRES ranged weapon loaded]"), words("[REQUIRES weapon loaded]"), words("[REQUIRES weapon unloaded]"), words("[REQUIRES not ranged weapon loaded]")],
+  same([words("[VISIBLE ranged weapon loaded]"), words("[VISIBLE weapon loaded]"), words("[VISIBLE weapon unloaded]"), words("[VISIBLE not ranged weapon loaded]")],
     ["a loaded ranged weapon in hand", "a loaded weapon in hand", "a weapon in hand to reload", "no loaded ranged weapon in hand"], "said in English");
   const bow = (extra = {}) => ({ reach: "ranged", traits: ["ranged", "reload"], takesAmmunition: true, loaded: true, full: true, ...extra });
   const bolas = { reach: "ranged", traits: ["ranged", "nonlethal", "trip"], takesAmmunition: false, loaded: true, full: true };
   const sword = { reach: "melee", traits: ["versatile"], takesAmmunition: false, loaded: true, full: true };
   const fist = { reach: "melee", traits: ["agile", "close", "finesse", "nonlethal"], natural: true, takesAmmunition: false, loaded: true, full: true };
   const with_ = (cell, weapons) => checkCondition(anyOf(cell)[0], { weapons });
-  same([with_("[REQUIRES ranged weapon loaded]", [bow()]), with_("[REQUIRES ranged weapon loaded]", [bow({ loaded: false, full: false })]), with_("[REQUIRES ranged weapon loaded]", [bolas]), with_("[REQUIRES ranged weapon loaded]", [sword]), with_("[REQUIRES ranged weapon loaded]", []), with_("[REQUIRES ranged weapon loaded]", undefined)],
+  same([with_("[VISIBLE ranged weapon loaded]", [bow()]), with_("[VISIBLE ranged weapon loaded]", [bow({ loaded: false, full: false })]), with_("[VISIBLE ranged weapon loaded]", [bolas]), with_("[VISIBLE ranged weapon loaded]", [sword]), with_("[VISIBLE ranged weapon loaded]", []), with_("[VISIBLE ranged weapon loaded]", undefined)],
     [true, false, true, false, false, null], "a bow with a shot; an empty one; one that needs no loading; a sword is no ranged weapon; empty hands; not known");
-  same([with_("[REQUIRES weapon unloaded]", [bow()]), with_("[REQUIRES weapon unloaded]", [bow({ loaded: false, full: false })]), with_("[REQUIRES weapon unloaded]", [bow({ loaded: true, full: false })]), with_("[REQUIRES weapon unloaded]", [bolas, sword])],
+  same([with_("[VISIBLE weapon unloaded]", [bow()]), with_("[VISIBLE weapon unloaded]", [bow({ loaded: false, full: false })]), with_("[VISIBLE weapon unloaded]", [bow({ loaded: true, full: false })]), with_("[VISIBLE weapon unloaded]", [bolas, sword])],
     [false, true, true, false], "to reload: empty, or a Capacity weapon part spent; never a full one, never one that takes no ammunition");
   // The bare fist is in every hand since 0.29.0: it is no "weapon in hand", and a trait still asks it.
-  same([with_("[REQUIRES weapon]", [fist]), with_("[REQUIRES melee weapon]", [fist]), with_("[REQUIRES weapon loaded]", [fist]), with_("[REQUIRES weapon]", [fist, sword]), with_("[REQUIRES weapon finesse]", [fist])],
+  same([with_("[VISIBLE weapon]", [fist]), with_("[VISIBLE melee weapon]", [fist]), with_("[VISIBLE weapon loaded]", [fist]), with_("[VISIBLE weapon]", [fist, sword]), with_("[VISIBLE weapon finesse]", [fist])],
     [false, false, false, true, true], "the fist is no weapon in hand, loaded or otherwise; a trait is asked of it as of anything");
   // Strike's cell, as printed for the sheet.
-  const strike = parseAutomation("[REQUIRES foe in reach or ranged weapon loaded or weapon thrown]\n[REQUIRES foe in sight]\n[REQUIRES not restrained]\n[REQUIRES not unconscious]", onRowOf);
-  same([strike.errors.length, strike.rules.map(summarize)], [0, ["needs: a foe in reach or a loaded ranged weapon in hand or a weapon with the Thrown trait", "needs: a foe in sight", "needs: not Restrained", "needs: not Unconscious"]], "Strike's four blocks read");
+  const strike = parseAutomation("[VISIBLE foe in reach or ranged weapon loaded or weapon thrown]\n[VISIBLE foe in sight]\n[VISIBLE not restrained]\n[VISIBLE not unconscious]", onRowOf);
+  same([strike.errors.length, strike.rules.map(summarize)], [0, ["listed while: a foe in reach or a loaded ranged weapon in hand or a weapon with the Thrown trait", "listed while: a foe in sight", "listed while: not Restrained", "listed while: not Unconscious"]], "Strike's four blocks read");
   const strikes = extra => availability(strike.rules, { conditions: [], weapons: [fist], near: [], ...extra }).ok;
   same([strikes({ near: [{ relation: "enemy", gap: 1, inReach: true }] }), strikes({ near: [{ relation: "enemy", gap: 40, inReach: false }] }), strikes({ weapons: [fist, bow()], near: [{ relation: "enemy", gap: 40, inReach: false }] }), strikes({ weapons: [fist, bow({ loaded: false, full: false })], near: [{ relation: "enemy", gap: 40, inReach: false }] }), strikes({ weapons: [fist, bow()], near: [] }), strikes({ near: [{ relation: "enemy", gap: 1, inReach: true }], conditions: ["restrained"] })],
     [true, false, true, false, false, false], "a foe in reach; out of reach with only fists; out of reach with a loaded bow; with an empty bow; nobody in sight; Restrained");
@@ -4144,66 +4153,66 @@ check("0.31.0: the Effects list is a creature's Conditions and every other activ
   same([...effectsOn({}).conditions, ...effectsOn({}).names], [], "a creature with nothing on it has an empty list, which is known");
 });
 
-check("0.31.0: REQUIRES reads a named Effect, a Bind's state, and what a nearby creature has (ruling 306)", () => {
-  const words = cell => requireWords(requiresRule(cell));
+check("0.31.0: VISIBLE reads a named Effect, a Bind's state, and what a nearby creature has (ruling 306)", () => {
+  const words = cell => visibleWords(visibleRule(cell));
   // effect <Name>
-  same(anyOf("[REQUIRES effect Taking Cover]"), [{ test: "effect", slug: "taking-cover", name: "Taking Cover" }], "a named Effect, in its own casing");
-  same([anyOf("[REQUIRES EFFECT taking cover]")[0].slug, anyOf("[REQUIRES effects Taking Cover]")[0].slug], ["taking-cover", "taking-cover"], "the word in any case, and its plural");
-  same(anyOf("[REQUIRES not effect Taking Cover]"), [{ test: "effect", slug: "taking-cover", name: "Taking Cover", not: true }], "not");
-  same(anyOf("[REQUIRES effect prone]"), [{ test: "condition", id: "prone" }], "a Condition's name is reserved: `effect prone` is the Condition");
-  same(anyOf("[REQUIRES effect Blessed or prone]"), [{ test: "effect", slug: "blessed", name: "Blessed" }, { test: "condition", id: "prone" }], "beside another alternative");
-  same([words("[REQUIRES effect Taking Cover]"), words("[REQUIRES not effect Taking Cover]")], ["Taking Cover", "not Taking Cover"], "said in English");
-  must(/name the Effect/.test(requiresError("[REQUIRES effect]")), "the word alone is told to name one");
-  must(/Exposed Zone/.test(requiresError("[REQUIRES effect exposed head]")), "an Exposed Zone is no Effect");
-  must(/is not something REQUIRES can check/.test(requiresError("[REQUIRES Taking Cover]")), "a bare name that is no Condition is still an error, so a typo shows");
-  must(/is not something REQUIRES can check/.test(requiresError("[REQUIRES prnoe]")), "and so is a mistyped Condition");
+  same(anyOf("[VISIBLE effect Taking Cover]"), [{ test: "effect", slug: "taking-cover", name: "Taking Cover" }], "a named Effect, in its own casing");
+  same([anyOf("[VISIBLE EFFECT taking cover]")[0].slug, anyOf("[VISIBLE effects Taking Cover]")[0].slug], ["taking-cover", "taking-cover"], "the word in any case, and its plural");
+  same(anyOf("[VISIBLE not effect Taking Cover]"), [{ test: "effect", slug: "taking-cover", name: "Taking Cover", not: true }], "not");
+  same(anyOf("[VISIBLE effect prone]"), [{ test: "condition", id: "prone" }], "a Condition's name is reserved: `effect prone` is the Condition");
+  same(anyOf("[VISIBLE effect Blessed or prone]"), [{ test: "effect", slug: "blessed", name: "Blessed" }, { test: "condition", id: "prone" }], "beside another alternative");
+  same([words("[VISIBLE effect Taking Cover]"), words("[VISIBLE not effect Taking Cover]")], ["Taking Cover", "not Taking Cover"], "said in English");
+  must(/name the Effect/.test(visibleError("[VISIBLE effect]")), "the word alone is told to name one");
+  must(/Exposed Zone/.test(visibleError("[VISIBLE effect exposed head]")), "an Exposed Zone is no Effect");
+  must(/is not something VISIBLE can check/.test(visibleError("[VISIBLE Taking Cover]")), "a bare name that is no Condition is still an error, so a typo shows");
+  must(/is not something VISIBLE can check/.test(visibleError("[VISIBLE prnoe]")), "and so is a mistyped Condition");
   const having = (cell, effects) => checkCondition(anyOf(cell)[0], effects === undefined ? {} : { effects });
-  same([having("[REQUIRES effect Blessed]", ["blessed"]), having("[REQUIRES effect Blessed]", new Set(["blessed"])), having("[REQUIRES effect Blessed]", []), having("[REQUIRES effect Blessed]", undefined), having("[REQUIRES not effect Blessed]", []), having("[REQUIRES not effect Blessed]", undefined)],
+  same([having("[VISIBLE effect Blessed]", ["blessed"]), having("[VISIBLE effect Blessed]", new Set(["blessed"])), having("[VISIBLE effect Blessed]", []), having("[VISIBLE effect Blessed]", undefined), having("[VISIBLE not effect Blessed]", []), having("[VISIBLE not effect Blessed]", undefined)],
     [true, true, false, null, true, null], "held; not held; not known, and `not` of not known");
 
   // bind, <state>
   same(BIND_STATES, ["neutral", "controlling", "controlled"], "the three states");
-  same([anyOf("[REQUIRES bind, neutral]"), anyOf("[REQUIRES bind neutral]"), anyOf("[REQUIRES Bind,controlling]"), anyOf("[REQUIRES not bind, controlled]")],
+  same([anyOf("[VISIBLE bind, neutral]"), anyOf("[VISIBLE bind neutral]"), anyOf("[VISIBLE Bind,controlling]"), anyOf("[VISIBLE not bind, controlled]")],
     [[{ test: "bind", state: "neutral" }], [{ test: "bind", state: "neutral" }], [{ test: "bind", state: "controlling" }], [{ test: "bind", state: "controlled", not: true }]], "Mike's `bind, neutral`, with the comma or without");
-  same(anyOf("[REQUIRES bind, controlling or bind, neutral]"), [{ test: "bind", state: "controlling" }, { test: "bind", state: "neutral" }], "two states in one block");
-  same(anyOf("[REQUIRES bind]"), [{ test: "bind" }], "`bind` alone is still any Bind");
-  must(/a Bind's state is neutral, controlling, controlled/.test(requiresError("[REQUIRES bind, prone]")), "a state that is none");
+  same(anyOf("[VISIBLE bind, controlling or bind, neutral]"), [{ test: "bind", state: "controlling" }, { test: "bind", state: "neutral" }], "two states in one block");
+  same(anyOf("[VISIBLE bind]"), [{ test: "bind" }], "`bind` alone is still any Bind");
+  must(/a Bind's state is neutral, controlling, controlled/.test(visibleError("[VISIBLE bind, prone]")), "a state that is none");
   // The review of 0.31.0: the comma is read only where `bind` begins an alternative, and `not`
   // is never swallowed into an Effect's name.
-  same(anyOf("[REQUIRES prone or not bind, controlled]"), [{ test: "condition", id: "prone" }, { test: "bind", state: "controlled", not: true }], "after `or` and after `not`");
-  must(/second block/.test(requiresError("[REQUIRES effect Spirit Bind, prone]")) && /second block/.test(requiresError("[REQUIRES effect Hold-bind, neutral]")), "an Effect whose name ends in bind keeps its comma's refusal");
-  must(/`not` goes in front of the whole condition/.test(requiresError("[REQUIRES effect not Blessed]")), "`effect not Blessed` is told where the `not` goes");
-  same(anyOf("[REQUIRES effect Hunter's Mark]")[0].slug, "hunter-s-mark", "an apostrophe in a name");
-  must(/a Condition's value is not compared yet/.test(requiresError("[REQUIRES effect Fatigued 2]")) && /a Condition's value is not compared yet/.test(requiresError("[REQUIRES creature adjacent with effect frightened 2]")), "a Condition's value is not compared, here either");
-  must(/second block/.test(requiresError("[REQUIRES prone, supine]")) && /second block/.test(requiresError("[REQUIRES bind, neutral, prone]")), "every other comma keeps its message");
-  same([words("[REQUIRES bind, neutral]"), words("[REQUIRES not bind, neutral]"), words("[REQUIRES bind, controlling]"), words("[REQUIRES bind, controlled]")],
+  same(anyOf("[VISIBLE prone or not bind, controlled]"), [{ test: "condition", id: "prone" }, { test: "bind", state: "controlled", not: true }], "after `or` and after `not`");
+  must(/second block/.test(visibleError("[VISIBLE effect Spirit Bind, prone]")) && /second block/.test(visibleError("[VISIBLE effect Hold-bind, neutral]")), "an Effect whose name ends in bind keeps its comma's refusal");
+  must(/`not` goes in front of the whole condition/.test(visibleError("[VISIBLE effect not Blessed]")), "`effect not Blessed` is told where the `not` goes");
+  same(anyOf("[VISIBLE effect Hunter's Mark]")[0].slug, "hunter-s-mark", "an apostrophe in a name");
+  must(/a Condition's value is not compared yet/.test(visibleError("[VISIBLE effect Fatigued 2]")) && /a Condition's value is not compared yet/.test(visibleError("[VISIBLE creature adjacent with effect frightened 2]")), "a Condition's value is not compared, here either");
+  must(/second block/.test(visibleError("[VISIBLE prone, supine]")) && /second block/.test(visibleError("[VISIBLE bind, neutral, prone]")), "every other comma keeps its message");
+  same([words("[VISIBLE bind, neutral]"), words("[VISIBLE not bind, neutral]"), words("[VISIBLE bind, controlling]"), words("[VISIBLE bind, controlled]")],
     ["in a neutral Bind", "not in a neutral Bind", "Controlling a weapon in a Bind", "Controlled in a Bind"], "said in English");
   const bound = (cell, bind) => checkCondition(anyOf(cell)[0], bind === undefined ? {} : { bind });
-  same([bound("[REQUIRES bind, neutral]", "neutral"), bound("[REQUIRES bind, neutral]", "controlling"), bound("[REQUIRES bind, neutral]", null), bound("[REQUIRES bind, neutral]", undefined), bound("[REQUIRES not bind, controlled]", "neutral"), bound("[REQUIRES bind]", "controlled")],
+  same([bound("[VISIBLE bind, neutral]", "neutral"), bound("[VISIBLE bind, neutral]", "controlling"), bound("[VISIBLE bind, neutral]", null), bound("[VISIBLE bind, neutral]", undefined), bound("[VISIBLE not bind, controlled]", "neutral"), bound("[VISIBLE bind]", "controlled")],
     [true, false, false, null, true, true], "the state asked for; another; no Bind; not known; not; any Bind");
 
   // ... with <Condition> | effect <Name>
-  same(anyOf("[REQUIRES creature adjacent with dying]"), [{ test: "near", who: "any", range: 0, with: { condition: "dying" } }], "Stabilize: an adjacent creature that is Dying");
-  same(anyOf("[REQUIRES foe in reach with effect Marked]"), [{ test: "near", who: "enemy", range: "reach", with: { slug: "marked", name: "Marked" } }], "a foe in reach with a named Effect");
-  same([anyOf("[REQUIRES ally within 30 with off-guard]")[0], anyOf("[REQUIRES foe in sight with effect prone]")[0], anyOf("[REQUIRES foe within 30 ft with frightened]")[0]],
+  same(anyOf("[VISIBLE creature adjacent with dying]"), [{ test: "near", who: "any", range: 0, with: { condition: "dying" } }], "Stabilize: an adjacent creature that is Dying");
+  same(anyOf("[VISIBLE foe in reach with effect Marked]"), [{ test: "near", who: "enemy", range: "reach", with: { slug: "marked", name: "Marked" } }], "a foe in reach with a named Effect");
+  same([anyOf("[VISIBLE ally within 30 with off-guard]")[0], anyOf("[VISIBLE foe in sight with effect prone]")[0], anyOf("[VISIBLE foe within 30 ft with frightened]")[0]],
     [{ test: "near", who: "ally", range: 30, with: { condition: "offGuard" } }, { test: "near", who: "enemy", range: "sight", with: { condition: "prone" } }, { test: "near", who: "enemy", range: 30, with: { condition: "frightened" } }], "after any distance; `within` is never read as `with`");
-  same(anyOf("[REQUIRES not foe adjacent with effect Dances with Wolves]"), [{ test: "near", who: "enemy", range: 0, with: { slug: "dances-with-wolves", name: "Dances with Wolves" }, not: true }], "a name that itself holds `with`");
-  must(/after `with` write a Condition/.test(requiresError("[REQUIRES creature adjacent with nonsense]")), "what follows `with` is a Condition or `effect <Name>`");
-  must(/say how near/.test(requiresError("[REQUIRES foe with prone]")), "and the distance is still asked for");
-  same([words("[REQUIRES creature adjacent with dying]"), words("[REQUIRES foe in reach with effect Marked]"), words("[REQUIRES not ally within 30 with prone]")],
+  same(anyOf("[VISIBLE not foe adjacent with effect Dances with Wolves]"), [{ test: "near", who: "enemy", range: 0, with: { slug: "dances-with-wolves", name: "Dances with Wolves" }, not: true }], "a name that itself holds `with`");
+  must(/after `with` write a Condition/.test(visibleError("[VISIBLE creature adjacent with nonsense]")), "what follows `with` is a Condition or `effect <Name>`");
+  must(/say how near/.test(visibleError("[VISIBLE foe with prone]")), "and the distance is still asked for");
+  same([words("[VISIBLE creature adjacent with dying]"), words("[VISIBLE foe in reach with effect Marked]"), words("[VISIBLE not ally within 30 with prone]")],
     ["an adjacent creature that is Dying", "a foe in reach with Marked", "no ally within 30 ft that is Prone"], "said in English");
   const seen = (relation, gap, extra = {}) => ({ relation, gap, inReach: gap <= 3, ...extra });
   const at = (cell, near) => checkCondition(anyOf(cell)[0], { near });
-  const stabilize = "[REQUIRES creature adjacent with dying]";
+  const stabilize = "[VISIBLE creature adjacent with dying]";
   same([at(stabilize, [seen("ally", 0, { conditions: ["dying"], effects: [] })]), at(stabilize, [seen("ally", 0, { conditions: ["prone"], effects: [] })]), at(stabilize, [seen("ally", 20, { conditions: ["dying"], effects: [] })]), at(stabilize, []), at(stabilize, null)],
     [true, false, false, false, null], "the adjacent creature is Dying; it is not; the Dying one is too far; nobody near; no token on the map");
-  same([at(stabilize, [seen("ally", 0)]), at(stabilize, [seen("ally", 0), seen("enemy", 0, { conditions: ["dying"], effects: [] })]), at("[REQUIRES not creature adjacent with dying]", [seen("ally", 0)])],
+  same([at(stabilize, [seen("ally", 0)]), at(stabilize, [seen("ally", 0), seen("enemy", 0, { conditions: ["dying"], effects: [] })]), at("[VISIBLE not creature adjacent with dying]", [seen("ally", 0)])],
     [null, true, null], "a creature whose Effects were not given cannot be told, and is no `no`; one that is known Dying settles it");
-  same([at("[REQUIRES foe in reach with effect Marked]", [seen("enemy", 2, { conditions: [], effects: ["marked"] })]), at("[REQUIRES foe in reach with effect Marked]", [seen("ally", 2, { conditions: [], effects: ["marked"] })]), at("[REQUIRES foe in reach with effect Marked]", [seen("enemy", 2, { conditions: [], effects: [] })])],
+  same([at("[VISIBLE foe in reach with effect Marked]", [seen("enemy", 2, { conditions: [], effects: ["marked"] })]), at("[VISIBLE foe in reach with effect Marked]", [seen("ally", 2, { conditions: [], effects: ["marked"] })]), at("[VISIBLE foe in reach with effect Marked]", [seen("enemy", 2, { conditions: [], effects: [] })])],
     [true, false, false], "a named Effect on a foe; on an ally it is no foe's; a foe without it");
   // A whole row: Stabilize's two blocks.
-  const row = parseAutomation("[REQUIRES creature adjacent with dying]\n[REQUIRES not effect Shaken]", onRowOf);
-  same([row.errors.length, row.rules.map(summarize)], [0, ["needs: an adjacent creature that is Dying", "needs: not Shaken"]], "the blocks read");
+  const row = parseAutomation("[VISIBLE creature adjacent with dying]\n[VISIBLE not effect Shaken]", onRowOf);
+  same([row.errors.length, row.rules.map(summarize)], [0, ["listed while: an adjacent creature that is Dying", "listed while: not Shaken"]], "the blocks read");
   same([availability(row.rules, { effects: [], near: [seen("ally", 0, { conditions: ["dying"], effects: [] })] }).ok, availability(row.rules, { effects: ["shaken"], near: [seen("ally", 0, { conditions: ["dying"], effects: [] })] }).ok],
     [true, false], "and hold or fail together");
 });
@@ -4324,88 +4333,93 @@ const situation = (extra = {}) => ({
 });
 const holds = (cell, s) => checkCondition(anyOf(cell)[0], s);
 
-check("requires: a word is true, false, or cannot be told, and `not` of unknown stays unknown", () => {
-  same([holds("[REQUIRES prone]", situation({ conditions: ["prone"] })), holds("[REQUIRES prone]", situation()), holds("[REQUIRES prone]", {})], [true, false, null], "a Condition: held, not held, not known");
-  same(holds("[REQUIRES prone]", situation({ conditions: new Set(["prone"]) })), true, "the Conditions as a Set read too");
-  same([holds("[REQUIRES not prone]", situation({ conditions: ["prone"] })), holds("[REQUIRES not prone]", situation()), holds("[REQUIRES not prone]", {})], [false, true, null], "not: turned round, and unknown stays unknown");
-  same([holds("[REQUIRES supine]", situation()), holds("[REQUIRES supine]", {}), holds("[REQUIRES not supine]", {})], [false, false, true], "Supine is known false until it is built");
+check("visible: a word is true, false, or cannot be told, and `not` of unknown stays unknown", () => {
+  same([holds("[VISIBLE prone]", situation({ conditions: ["prone"] })), holds("[VISIBLE prone]", situation()), holds("[VISIBLE prone]", {})], [true, false, null], "a Condition: held, not held, not known");
+  same(holds("[VISIBLE prone]", situation({ conditions: new Set(["prone"]) })), true, "the Conditions as a Set read too");
+  same([holds("[VISIBLE not prone]", situation({ conditions: ["prone"] })), holds("[VISIBLE not prone]", situation()), holds("[VISIBLE not prone]", {})], [false, true, null], "not: turned round, and unknown stays unknown");
+  same([holds("[VISIBLE supine]", situation()), holds("[VISIBLE supine]", {}), holds("[VISIBLE not supine]", {})], [false, false, true], "Supine is known false until it is built");
   // 0.32.1: until the Condition is built the word reads the named Effect called Supine, which
   // Drop Supine's `[EFFECT APPLY: Supine]` puts on, so Stand is listed for a creature on its back.
-  same([holds("[REQUIRES supine]", { effects: ["supine"] }), holds("[REQUIRES supine]", { effects: ["blessed"] }), holds("[REQUIRES supine]", { effects: [] }), holds("[REQUIRES not supine]", { effects: ["supine"] })],
+  same([holds("[VISIBLE supine]", { effects: ["supine"] }), holds("[VISIBLE supine]", { effects: ["blessed"] }), holds("[VISIBLE supine]", { effects: [] }), holds("[VISIBLE not supine]", { effects: ["supine"] })],
     [true, false, false, false], "the named Effect Supine answers the word; any other does not; `not` turns it round");
-  same([holds("[REQUIRES bind]", situation({ bind: "neutral" })), holds("[REQUIRES bind]", situation({ bind: "controlled" })), holds("[REQUIRES bind]", situation()), holds("[REQUIRES bind]", {})], [true, true, false, null], "a Bind of any kind");
-  same([holds("[REQUIRES spell]", situation({ spells: 2 })), holds("[REQUIRES spell]", situation()), holds("[REQUIRES spell]", {})], [true, false, null], "a spell");
-  same([holds("[REQUIRES shield]", situation({ shield: { held: true, raised: false } })), holds("[REQUIRES shield raised]", situation({ shield: { held: true, raised: false } })), holds("[REQUIRES shield raised]", situation({ shield: { held: true, raised: true } })), holds("[REQUIRES shield raised]", situation({ shield: { held: false, raised: true } })), holds("[REQUIRES shield]", {})],
+  same([holds("[VISIBLE bind]", situation({ bind: "neutral" })), holds("[VISIBLE bind]", situation({ bind: "controlled" })), holds("[VISIBLE bind]", situation()), holds("[VISIBLE bind]", {})], [true, true, false, null], "a Bind of any kind");
+  same([holds("[VISIBLE spell]", situation({ spells: 2 })), holds("[VISIBLE spell]", situation()), holds("[VISIBLE spell]", {})], [true, false, null], "a spell");
+  same([holds("[VISIBLE shield]", situation({ shield: { held: true, raised: false } })), holds("[VISIBLE shield raised]", situation({ shield: { held: true, raised: false } })), holds("[VISIBLE shield raised]", situation({ shield: { held: true, raised: true } })), holds("[VISIBLE shield raised]", situation({ shield: { held: false, raised: true } })), holds("[VISIBLE shield]", {})],
     [true, false, true, false, null], "a shield in hand, and Raised only while in hand");
-  same([holds("[REQUIRES rigid]", situation({ rigid: true })), holds("[REQUIRES rigid]", situation()), holds("[REQUIRES rigid]", {})], [true, false, null], "a rigid implement");
-  same([holds("[REQUIRES free hand]", situation()), holds("[REQUIRES free hand]", situation({ hands: { free: false, holding: true } })), holds("[REQUIRES free hand]", situation({ hands: { free: null, holding: true } })), holds("[REQUIRES not free hand]", situation({ hands: { free: null, holding: true } }))],
+  same([holds("[VISIBLE rigid]", situation({ rigid: true })), holds("[VISIBLE rigid]", situation()), holds("[VISIBLE rigid]", {})], [true, false, null], "a rigid implement");
+  same([holds("[VISIBLE free hand]", situation()), holds("[VISIBLE free hand]", situation({ hands: { free: false, holding: true } })), holds("[VISIBLE free hand]", situation({ hands: { free: null, holding: true } })), holds("[VISIBLE not free hand]", situation({ hands: { free: null, holding: true } }))],
     [true, false, null, null], "a free hand, and a hand count the system is unsure of");
   const bow = { reach: "ranged", traits: ["ranged", "reload", "two-handed"] };
   const dagger = { reach: "melee", traits: ["agile", "finesse", "thrown"] };
-  same([holds("[REQUIRES weapon]", situation({ weapons: [dagger] })), holds("[REQUIRES weapon]", situation()), holds("[REQUIRES weapon]", {})], [true, false, null], "a weapon in hand");
-  same([holds("[REQUIRES ranged weapon]", situation({ weapons: [dagger] })), holds("[REQUIRES ranged weapon]", situation({ weapons: [dagger, bow] })), holds("[REQUIRES weapon reload]", situation({ weapons: [bow] })), holds("[REQUIRES weapon reload]", situation({ weapons: [dagger] })), holds("[REQUIRES melee weapon thrown]", situation({ weapons: [dagger] })), holds("[REQUIRES melee weapon reload]", situation({ weapons: [dagger, bow] }))],
+  same([holds("[VISIBLE weapon]", situation({ weapons: [dagger] })), holds("[VISIBLE weapon]", situation()), holds("[VISIBLE weapon]", {})], [true, false, null], "a weapon in hand");
+  same([holds("[VISIBLE ranged weapon]", situation({ weapons: [dagger] })), holds("[VISIBLE ranged weapon]", situation({ weapons: [dagger, bow] })), holds("[VISIBLE weapon reload]", situation({ weapons: [bow] })), holds("[VISIBLE weapon reload]", situation({ weapons: [dagger] })), holds("[VISIBLE melee weapon thrown]", situation({ weapons: [dagger] })), holds("[VISIBLE melee weapon reload]", situation({ weapons: [dagger, bow] }))],
     [false, true, true, false, true, false], "by reach, by trait, and both on one weapon");
   const foe = (gap, inReach = false) => ({ relation: "enemy", gap, inReach });
   const friend = gap => ({ relation: "ally", gap, inReach: gap <= 2 });
-  same([holds("[REQUIRES foe adjacent]", situation({ near: [foe(0)] })), holds("[REQUIRES foe adjacent]", situation({ near: [foe(1)] })), holds("[REQUIRES foe adjacent]", situation({ near: [friend(0)] })), holds("[REQUIRES foe adjacent]", situation()), holds("[REQUIRES foe adjacent]", situation({ near: null }))],
+  same([holds("[VISIBLE foe adjacent]", situation({ near: [foe(0)] })), holds("[VISIBLE foe adjacent]", situation({ near: [foe(1)] })), holds("[VISIBLE foe adjacent]", situation({ near: [friend(0)] })), holds("[VISIBLE foe adjacent]", situation()), holds("[VISIBLE foe adjacent]", situation({ near: null }))],
     [true, false, false, false, null], "an adjacent foe; nobody on the map is known; no token on the map is not");
-  same([holds("[REQUIRES foe in reach]", situation({ near: [foe(4, true)] })), holds("[REQUIRES foe in reach]", situation({ near: [foe(4, false)] })), holds("[REQUIRES ally within 30]", situation({ near: [friend(30)] })), holds("[REQUIRES ally within 30]", situation({ near: [friend(31)] })), holds("[REQUIRES creature within 15]", situation({ near: [{ relation: "neutral", gap: 10, inReach: false }] })), holds("[REQUIRES ally within 15]", situation({ near: [{ relation: "neutral", gap: 10, inReach: false }] }))],
+  same([holds("[VISIBLE foe in reach]", situation({ near: [foe(4, true)] })), holds("[VISIBLE foe in reach]", situation({ near: [foe(4, false)] })), holds("[VISIBLE ally within 30]", situation({ near: [friend(30)] })), holds("[VISIBLE ally within 30]", situation({ near: [friend(31)] })), holds("[VISIBLE creature within 15]", situation({ near: [{ relation: "neutral", gap: 10, inReach: false }] })), holds("[VISIBLE ally within 15]", situation({ near: [{ relation: "neutral", gap: 10, inReach: false }] }))],
     [true, false, true, false, true, false], "reach is the caller's reading; feet are the gap; a creature is anyone, an ally is not a neutral");
-  same([holds("[REQUIRES encounter]", situation({ encounter: true })), holds("[REQUIRES encounter]", situation()), holds("[REQUIRES encounter]", {})], [true, false, null], "an encounter");
+  same([holds("[VISIBLE encounter]", situation({ encounter: true })), holds("[VISIBLE encounter]", situation()), holds("[VISIBLE encounter]", {})], [true, false, null], "an encounter");
   same(checkCondition({ test: "nonsense" }, situation()), null, "a term nobody knows cannot be told");
 });
 
-check("requires: a block fails only when every alternative is known false (ruling 283)", () => {
+check("visible: a block fails only when every alternative is known false (ruling 283)", () => {
   const rules = cell => parseAutomation(cell, onRowOf).rules;
-  const stand = rules("[REQUIRES prone or supine]");
+  const stand = rules("[VISIBLE prone or supine]");
   same(availability(stand, situation()).ok, false, "standing up while standing: known not to apply");
   same(availability(stand, situation({ conditions: ["prone"] })).ok, true, "Prone: it applies");
   // 0.32.1: on its back by the named Effect Supine (Drop Supine's APPLY), Stand applies too.
   same([availability(stand, { ...situation(), conditions: [], effects: ["supine"] }).ok, availability(stand, { ...situation(), conditions: [], effects: [] }).ok], [true, false], "Supine by its named Effect: it applies; neither: it does not");
   same(availability(stand, {}), { ok: true, failed: [], unknown: true }, "nothing known: shown, and said to be unknown");
-  const grapple = rules("[REQUIRES free hand or weapon grapple][REQUIRES foe in reach]");
+  const grapple = rules("[VISIBLE free hand or weapon grapple][VISIBLE foe in reach]");
   same(availability(grapple, situation({ near: [{ relation: "enemy", gap: 0, inReach: true }] })).ok, true, "a free hand and a foe in reach");
-  same(availability(grapple, situation()).failed.map(requireWords), ["a foe in reach"], "nobody in reach: the second block fails, and is named");
-  same(availability(grapple, situation({ hands: { free: false, holding: true }, weapons: [{ reach: "melee", traits: [] }] })).failed.map(requireWords), ["a free hand or a weapon with the Grapple trait", "a foe in reach"], "both blocks can fail");
+  same(availability(grapple, situation()).failed.map(visibleWords), ["a foe in reach"], "nobody in reach: the second block fails, and is named");
+  same(availability(grapple, situation({ hands: { free: false, holding: true }, weapons: [{ reach: "melee", traits: [] }] })).failed.map(visibleWords), ["a free hand or a weapon with the Grapple trait", "a foe in reach"], "both blocks can fail");
   same(availability(grapple, situation({ hands: { free: false, holding: true }, weapons: [{ reach: "melee", traits: ["grapple"] }], near: [{ relation: "enemy", gap: 0, inReach: true }] })).ok, true, "hands full, but the weapon has the trait");
   same(availability(grapple, situation({ hands: { free: null, holding: true }, weapons: [], near: [{ relation: "enemy", gap: 0, inReach: true }] })), { ok: true, failed: [], unknown: true }, "a hand the system is unsure of does not hide the row");
   same(availability(grapple, situation({ near: null })).ok, true, "no token on the map: nothing about the map hides a row");
-  same([availability([], situation()).ok, availability(null, situation()).ok, availability([{ kind: "requires", any: [] }], situation()).ok], [true, true, true], "no block, or an empty one, always holds");
+  same([availability([], situation()).ok, availability(null, situation()).ok, availability([{ kind: "visible", any: [] }], situation()).ok], [true, true, true], "no block, or an empty one, always holds");
 });
 
-check("requires: the engine's own Maneuvers carry their conditions in code, and a cell replaces them", () => {
-  for (const [slug, blocks] of Object.entries(ENGINE_REQUIRES)) {
-    must(Object.hasOwn(BUILT_IN_MANEUVERS, slug) || Object.hasOwn(PAID_ELSEWHERE, slug), `${slug} is a Maneuver the system runs or pays for`);
-    must(blocks.length > 0, `${slug} names a condition`);
-    for (const data of blocks) readRequires(data);
+check("visible: the Maneuvers the system runs carry their conditions in code, and a cell replaces them", () => {
+  const listed = Object.entries(RESOLVERS).filter(([, r]) => r.visible);
+  for (const [word, r] of listed) {
+    must(r.visible.length > 0, `${word} names a condition`);
+    for (const data of r.visible) readVisible(data);
   }
-  same(Object.keys(ENGINE_REQUIRES).sort(), ["cast", "close", "gain-control", "pass", "raise-a-shield", "reload"], "the six (Reload since 0.29.0)");
-  same(requiresFor([], ENGINE_REQUIRES.reload).map(requireWords), ["a weapon in hand to reload"], "Reload: something in hand to load");
-  const reloadable = weapons => availability(requiresFor([], ENGINE_REQUIRES.reload), { weapons }).ok;
+  same(listed.map(([word]) => word).sort(), ["cast", "close", "gain-control", "pass", "raise-a-shield", "reload"], "the six (Reload since 0.29.0)");
+  same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload"], "Reload: something in hand to load");
+  const reloadable = weapons => availability(visibleFor([], RESOLVERS.reload.visible), { weapons }).ok;
   same([reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: false, full: false }]), reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: true, full: true }]), reloadable([{ reach: "melee", traits: [], takesAmmunition: false, loaded: true, full: true }]), reloadable([])],
     [true, false, false, false], "listed with an empty bow in hand; not with a full one, a sword, or empty hands");
-  const engine = slug => requiresFor([], ENGINE_REQUIRES[slug]);
-  same(engine("gain-control").map(requireWords), ["in a Bind", "not Controlling a weapon"], "Gain Control: a Bind you do not Control");
-  same(engine("close").map(requireWords), ["Controlling a weapon"], "Close: said in full, since \"Needs: Controlling\" reads oddly");
+  const engine = word => visibleFor([], RESOLVERS[word].visible);
+  same(engine("gain-control").map(visibleWords), ["in a Bind", "not Controlling a weapon"], "Gain Control: a Bind you do not Control");
+  same(engine("close").map(visibleWords), ["Controlling a weapon"], "Close: said in full, since \"Needs: Controlling\" reads oddly");
   same([availability(engine("cast"), situation()).ok, availability(engine("cast"), situation({ spells: 1 })).ok], [false, true], "Cast needs a spell");
   same([availability(engine("close"), situation()).ok, availability(engine("close"), situation({ conditions: ["controlling"], bind: "controlling" })).ok], [false, true], "Close needs a Control");
   same([availability(engine("gain-control"), situation()).ok, availability(engine("gain-control"), situation({ bind: "neutral", conditions: ["bound"] })).ok, availability(engine("gain-control"), situation({ bind: "controlled", conditions: ["controlled"] })).ok, availability(engine("gain-control"), situation({ bind: "controlling", conditions: ["controlling"] })).ok],
     [false, true, true, false], "Gain Control: no Bind, a neutral one, a Controlled one, one already Controlled");
   same([availability(engine("raise-a-shield"), situation()).ok, availability(engine("raise-a-shield"), situation({ shield: { held: true, raised: true } })).ok], [false, true], "Raise a Shield needs one in hand, and stays to lower it");
   same([availability(engine("pass"), situation()).ok, availability(engine("pass"), situation({ encounter: true })).ok], [false, true], "Pass needs an encounter");
-  const own = parseAutomation("[REQUIRES prone]", onRowOf).rules;
-  same(requiresFor(own, ENGINE_REQUIRES.cast).map(requireWords), ["Prone"], "a block in the cell replaces the engine's");
-  same(requiresFor([{ kind: "bonus" }, { error: "x", kind: "requires" }], ENGINE_REQUIRES.cast).map(requireWords), ["a spell"], "other rules and error entries are not blocks");
-  same([requiresFor(null).length, requiresFor(undefined, undefined).length], [0, 0], "a row with neither has none");
+  const own = parseAutomation("[VISIBLE prone]", onRowOf).rules;
+  same(visibleFor(own, RESOLVERS.cast.visible).map(visibleWords), ["Prone"], "a block in the cell replaces the system's");
+  same(visibleFor([{ kind: "bonus" }, { error: "x", kind: "visible" }], RESOLVERS.cast.visible).map(visibleWords), ["a spell"], "other rules and error entries are not blocks");
+  same([visibleFor(null).length, visibleFor(undefined, undefined).length], [0, 0], "a row with neither has none");
+  // The old word is no keyword at all (0.40.0, ruling 409): it is told what any unknown keyword is.
+  const old = parseAutomation("[REQUIRES prone]", onRowOf);
+  same([old.rules.length, old.errors.length], [0, 1], "a block in the old word reads as nothing");
+  must(/^"REQUIRES" is not a feature keyword: write /.test(old.errors[0].message) && !/REQUIRES/.test(old.errors[0].message.slice(10)), `and the message names the old word only as what was written: ${old.errors[0].message}`);
+  must(!FEATURE_KEYWORD_LIST.includes("REQUIRES") && !kindOf("requires"), "no keyword and no kind answers to it");
 });
 
 check("the tab: the four reasons a Maneuver is left out (rulings 284 to 286)", () => {
-  same(STATUS_REASONS, ["requires", "mode", "opportunity", "cost"], "the reasons, in the order they are said");
-  const stand = { requires: parseAutomation("[REQUIRES prone or supine]", onRowOf).rules, mode: "encounter", reaction: false, costs: [1], reactionCost: null };
-  const plain = { requires: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
+  same(STATUS_REASONS, ["visible", "mode", "opportunity", "cost"], "the reasons, in the order they are said");
+  const stand = { visible: parseAutomation("[VISIBLE prone or supine]", onRowOf).rules, mode: "encounter", reaction: false, costs: [1], reactionCost: null };
+  const plain = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
   const fight = (extra = {}) => situation({ encounter: true, ...extra });
   same(maneuverStatus(plain, situation()), { applicable: true, reasons: [] }, "a row with no block, outside an encounter");
-  same(maneuverStatus(stand, situation()), { applicable: false, reasons: [{ code: "requires", needs: "Prone or Supine" }] }, "its own conditions, with what it needs");
+  same(maneuverStatus(stand, situation()), { applicable: false, reasons: [{ code: "visible", needs: "Prone or Supine" }] }, "its own conditions, with what it needs");
   same(maneuverStatus(stand, situation({ conditions: ["prone"] })).applicable, true, "met");
   // The wrong mode: only in an encounter.
   const search = { ...plain, mode: "exploration", costs: [] };
@@ -4429,7 +4443,7 @@ check("the tab: the four reasons a Maneuver is left out (rulings 284 to 286)", (
   same(maneuverStatus({ ...plain, costs: [2] }, situation({ actionsLeft: 0 })).applicable, true, "nor outside an encounter");
   same(maneuverStatus({ ...plain, costs: [] }, fight({ actionsLeft: 0 })).applicable, true, "a row with no cost (a passive one) is never unaffordable");
   // Several at once, in order.
-  same(maneuverStatus({ ...stand, costs: [2] }, fight({ isTurn: false, actionsLeft: 1 })).reasons.map(r => r.code), ["requires", "opportunity", "cost"], "every reason is said, in order");
+  same(maneuverStatus({ ...stand, costs: [2] }, fight({ isTurn: false, actionsLeft: 1 })).reasons.map(r => r.code), ["visible", "opportunity", "cost"], "every reason is said, in order");
   // Unknown never hides.
   same(maneuverStatus(stand, { encounter: true }).applicable, true, "a situation that knows nothing hides nothing");
   same(maneuverStatus(null, null), { applicable: true, reasons: [] }, "nor does no row at all");
@@ -4714,7 +4728,7 @@ check("applied: the words a card and a sheet say, and the build's census (ruling
     carrier("Take Cover ❶", "action", "[EFFECT APPLY: Taking Cover]"),
     carrier("Hunker", "talent", "[EFFECT DEF: 1 situation; IF: EFFECT(Taking Cover)]"),
     carrier("Opportunist", "talent", "[EFFECT ATK: 1 situation; IFT: EFFECT(prone)]\n[EFFECT ATK: 1 situation; IFT: EFFECT(Marked for Death)]"),
-    carrier("Finish Them ❶", "action", "[REQUIRES foe in reach with effect Marked for Death]\n[REQUIRES effect Bloodied]"),
+    carrier("Finish Them ❶", "action", "[VISIBLE foe in reach with effect Marked for Death]\n[VISIBLE effect Bloodied]"),
     carrier("Rush ❷", "action", "[EFFECT APPLY: off-guard; UNTIL: giver opportunity]"),
     carrier("Stand ❶", "action", "[EFFECT REMOVE: prone]")
   ];
@@ -4722,7 +4736,7 @@ check("applied: the words a card and a sheet say, and the build's census (ruling
   same(warnings.length, 3, `three warnings: ${warnings.join(" | ")}`);
   must(/^Sheet \/ Rush ❷: this Maneuver is run by the system another way/.test(warnings[0]), "an APPLY on a row the system runs another way");
   must(/^EFFECT\(Marked for Death\): no Maneuver applies an Effect of that name \(read by Sheet \/ Opportunist, Sheet \/ Finish Them ❶\)/.test(warnings[1]), "a named Effect read twice and applied nowhere, each reader named once");
-  must(/^EFFECT\(Bloodied\): no Maneuver applies/.test(warnings[2]), "and one a REQUIRES asks for");
+  must(/^EFFECT\(Bloodied\): no Maneuver applies/.test(warnings[2]), "and one a VISIBLE asks for");
   must(!warnings.some(w => /Taking Cover|prone|Prone/.test(w)), "an Effect that is applied, and a Condition, are never warned about");
   same(effectCensus(null), [], "nothing read, nothing said");
   // The review of 0.32.0: a line that waits on a result, on a Maneuver that rolls no check.
@@ -4858,9 +4872,9 @@ check("conditions: a row lays over the built-in it names, and a row that names n
 check("conditions: a row the registry cannot take is refused in words, and nothing changes", () => {
   const refused = (rows, pattern, what) => throws(() => registerConditions(rows), pattern, what);
   refused([{ name: "  " }], /needs a name/, "no name");
-  refused([{ name: "Shield" }], /already means something else/, "a REQUIRES word");
-  refused([{ name: "Weapon Bound" }], /already means something else/, "a phrase REQUIRES reads as a weapon");
-  refused([{ name: "Foe Sworn" }], /already means something else/, "a phrase REQUIRES reads as who is near");
+  refused([{ name: "Shield" }], /already means something else/, "a VISIBLE word");
+  refused([{ name: "Weapon Bound" }], /already means something else/, "a phrase VISIBLE reads as a weapon");
+  refused([{ name: "Foe Sworn" }], /already means something else/, "a phrase VISIBLE reads as who is near");
   refused([{ name: "Exposed Flank" }], /already means something else/, "Exposed is a Zone's own");
   // The two words IMMUNE reads that are no Condition (0.35.0): a row of either name would take
   // the id the prevent kind keeps for it.
@@ -4869,7 +4883,7 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
   // And by the id the name makes, which drops every mark (the review of 0.35.0).
   refused([{ name: "Trai't" }], /already means something else/, "a mark the id drops does not get round the reserve");
   refused([{ name: "Expo'se" }], /already means something else/, "nor for Expose");
-  refused([{ name: "Eff'ect" }], /already means something else/, "nor for a word REQUIRES reads");
+  refused([{ name: "Eff'ect" }], /already means something else/, "nor for a word VISIBLE reads");
   same(TRAIT_IMMUNITY, "trait", "the word the hook is asked with");
   refused([{ name: "Prone" }, { name: "prone" }], /two rows describe the Condition "prone"/, "two rows for one built-in");
   refused([{ name: "Dazed" }, { name: "DAZED" }], /two rows describe/, "two rows for one new Condition");
@@ -4896,11 +4910,11 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
     [{ name: "Off-Guard", against: true }, { name: "Off-Guard", against: false }, null, { name: "Prone", against: true }], "one Includes entry");
   same([newConditionId("Wrong-Footed"), newConditionId("Supine"), newStatusId("supine") === newStatusId("supine"), newStatusId("supine") === newStatusId("supinf"), newStatusId("a").length], ["wrongfooted", "supine", true, false, 16], "a new Condition's id and its static status id");
   same(CONDITION_TAKES, ["", "n", "zone", "x"], "what Takes may hold");
-  // Every word a `[REQUIRES ...]` block reads before it asks for a Condition is one no new
+  // Every word a `[VISIBLE ...]` block reads before it asks for a Condition is one no new
   // Condition may be called: the two lists cannot drift.
   for (const word of ["bind", "spell", "spells", "shield", "shield raised", "raised shield", "rigid", "free hand", "hand free", "holding", "encounter", "weapon", "melee weapon", "ranged weapon", "weapon loaded", "weapon grapple", "foe adjacent", "ally within 30", "creature in sight", "effect Blessed", "bind neutral", "not prone"]) {
-    const read = readRequires(word).any[0];
-    must(read.test !== "condition" || read.not, `"${word}" is read by REQUIRES as something other than a Condition`);
+    const read = readVisible(word).any[0];
+    must(read.test !== "condition" || read.not, `"${word}" is read by VISIBLE as something other than a Condition`);
     refused([{ name: word }], /already means something else/, `so no Condition may be named "${word}"`);
   }
   must(RESERVED_CONDITION_NAMES.includes("exposed"), "and Exposed");
@@ -5002,7 +5016,7 @@ check("conditions: what a creature HAS is its Conditions closed over what each i
     const set = conditionSetOf(actor);
     same([ids(set), set.held.get("frightened").value, set.held.get("prone").by, set.held.get("offGuard").via], [["prone", "frightened", "offGuard"], 3, "Actor.tess", ["torso", "prone"]], "a Zone's Exposed is no Condition of the set");
     same([ids(conditionSetOf(creature({ torso: { critical: true } }))), ids(conditionSetOf(creature())), ids(conditionSetOf(null))], [["offGuard"], [], []], "the Torso's Critical Hit effect; nothing; nobody");
-    // The Effects list reads the same closure, so EFFECT(...) and REQUIRES agree with the numbers.
+    // The Effects list reads the same closure, so EFFECT(...) and VISIBLE agree with the numbers.
     const list = effectList({ statuses: ["prone"], effects: [{ name: "Prone", statuses: ["prone"], applied: { by: "Actor.tess" } }] });
     same([[...list.conditions.keys()], list.via.get("offGuard"), [...list.direct], listHas(list, { condition: "offGuard" }), listHas(list, { condition: "offGuard", mine: true }, { by: "Actor.tess" }), listHas(list, { condition: "offGuard", mine: true }, { by: "Actor.wren" }), listHas(list, { condition: "grabbed" })],
       [["prone", "offGuard"], ["prone"], ["prone"], true, true, false, false], "a Prone creature is Off-Guard to a rule, and the Off-Guard is whose the Prone is");
@@ -5082,24 +5096,24 @@ check("conditions: a Condition's lines act for whoever has it, through one carri
 check("conditions: a name stored before a row made it a Condition means the Condition (ruling 333)", () => {
   // As 0.32.1 stored them: Supine was a named Effect, so the reference carries no Condition.
   const stored = { name: "Supine", slug: "supine", condition: null };
-  const dropSupine = maneuverWith("Drop Supine ⓿", "[REQUIRES not supine]\n[EFFECT APPLY: Supine]\n[EFFECT REMOVE: prone]", { id: "ds1" });
-  const stand = maneuverWith("Stand ❶", "[REQUIRES prone or supine]\n[EFFECT REMOVE: prone]\n[EFFECT REMOVE: Supine]", { id: "st1" });
+  const dropSupine = maneuverWith("Drop Supine ⓿", "[VISIBLE not supine]\n[EFFECT APPLY: Supine]\n[EFFECT REMOVE: prone]", { id: "ds1" });
+  const stand = maneuverWith("Stand ❶", "[VISIBLE prone or supine]\n[EFFECT REMOVE: prone]\n[EFFECT REMOVE: Supine]", { id: "st1" });
   same(dropSupine.system.rules.find(r => r.op === "apply").effect, stored, "the cell as it was parsed with no workbook read");
   const linesOf = row => ruleApplies(rulesActor([row]), { item: row, rank: "untrained" }).lines.map(l => [l.op, l.effect.name, l.effect.slug, l.effect.condition]);
   // No workbook: a named Effect, as in 0.32.1.
   same([conditionOfRef(stored), conditionOfRef({ name: "Prone", slug: "prone", condition: "prone" }), conditionOfRef({ name: "Taking Cover", slug: "taking-cover", condition: null }), conditionOfRef(null)], [null, "prone", null, null], "with the built-ins alone");
   same(linesOf(dropSupine), [["apply", "Supine", "supine", null], ["remove", "Prone", "prone", "prone"]], "the lines a use hands out name the Effect");
-  const has = (s, cell) => availability(requiresFor(maneuverWith("Row", cell).system.rules), s).ok;
-  same([has({ conditions: [], effects: ["supine"] }, "[REQUIRES supine]"), has({ conditions: [], effects: [] }, "[REQUIRES supine]")], [true, false], "and the word reads the named Effect");
+  const has = (s, cell) => availability(visibleFor(maneuverWith("Row", cell).system.rules), s).ok;
+  same([has({ conditions: [], effects: ["supine"] }, "[VISIBLE supine]"), has({ conditions: [], effects: [] }, "[VISIBLE supine]")], [true, false], "and the word reads the named Effect");
   seeded(() => {
     same([conditionOfRef(stored), conditionOfRef({ name: "supine", slug: "supine" }), conditionOfRef({ name: "Taking Cover", slug: "taking-cover", condition: null })], ["supine", "supine", null], "with the workbook read, the same reference is the Condition");
     same(linesOf(dropSupine), [["apply", "Supine", "supine", "supine"], ["remove", "Prone", "prone", "prone"]], "so the lines a use hands out name the Condition, for the record, the words and the write");
     same(linesOf(stand), [["remove", "Prone", "prone", "prone"], ["remove", "Supine", "supine", "supine"]], "Stand's too");
     const supine = effectList({ statuses: ["supine"] });
     same([listHas(supine, stored), listHas(supine, { ...stored, mine: true }, { by: "Actor.tess" }), listHas(effectList({ statuses: [] }), stored), listHas(supine, { name: "Taking Cover", slug: "taking-cover", condition: null })], [true, false, false, false], "a rule that stored the name finds the Condition");
-    same([has({ conditions: ["supine", "offGuard"], effects: [] }, "[REQUIRES supine]"), has({ conditions: [], effects: [] }, "[REQUIRES supine]"), has({ conditions: [], effects: ["supine"] }, "[REQUIRES supine]"), has({ conditions: ["supine"], effects: [] }, "[REQUIRES not supine]"), has({ conditions: ["supine"], effects: [] }, "[REQUIRES effect Supine]")],
-      [true, false, true, false, true], "REQUIRES reads the Condition, and still the named Effect beside it");
-    same(availability(requiresFor(maneuverWith("Row", "[REQUIRES creature adjacent with effect Supine]").system.rules), { near: [{ relation: "ally", gap: 0, inReach: true, conditions: ["supine"], effects: [] }] }).ok, true, "and what a nearby creature has");
+    same([has({ conditions: ["supine", "offGuard"], effects: [] }, "[VISIBLE supine]"), has({ conditions: [], effects: [] }, "[VISIBLE supine]"), has({ conditions: [], effects: ["supine"] }, "[VISIBLE supine]"), has({ conditions: ["supine"], effects: [] }, "[VISIBLE not supine]"), has({ conditions: ["supine"], effects: [] }, "[VISIBLE effect Supine]")],
+      [true, false, true, false, true], "VISIBLE reads the Condition, and still the named Effect beside it");
+    same(availability(visibleFor(maneuverWith("Row", "[VISIBLE creature adjacent with effect Supine]").system.rules), { near: [{ relation: "ally", gap: 0, inReach: true, conditions: ["supine"], effects: [] }] }).ok, true, "and what a nearby creature has");
   });
   // A Condition whose row has since been deleted is a named Effect again.
   same(conditionOfRef({ name: "Supine", slug: "supine", condition: "supine" }), null, "a reference to a Condition that no longer exists");
@@ -5177,7 +5191,7 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     bad(rows => rows.map(r => (r.name === "Grabbed") ? { ...r, takes: "N" } : r), /Takes is N, and the system keeps no value for Grabbed/, "Takes N on a Condition the system counts no value for");
     bad(rows => rows.map(r => (r.name === "Exposed") ? { ...r, automation: "[EFFECT DEF: -2 situation]" } : r), /the Exposed row describes the four Zones' statuses together and carries no lines/, "lines on the Exposed row");
     bad(rows => rows.map(r => (r.name === "Heedless") ? { ...r, includes: ["Reeling"] } : r), /includes "Reeling", which is no Condition/, "an Includes that names none");
-    bad(rows => [...rows, row("Weapon Bound")], /cannot name a Condition/, "a name REQUIRES reads as something else");
+    bad(rows => [...rows, row("Weapon Bound")], /cannot name a Condition/, "a name VISIBLE reads as something else");
     bad(rows => rows.map(r => (r.name === "Prone") ? { ...r, automation: "[EFFECT IMMUNE: frightened]" } : r), /immunity to a Condition or an Expose is not read on a Condition's row yet/, "immunity to a Condition on a row");
     bad(rows => rows.map(r => (r.name === "Prone") ? { ...r, automation: "[EFFECT APPLY: frightened]" } : r), /is not read on a Condition's row yet/, "another tag on a row");
     bad(rows => [...rows, row("Trait")], /cannot name a Condition/, "a row named Trait");
@@ -5295,8 +5309,8 @@ check("check: the kind is registered with no hook, read from its block on a Mane
   must(/Condition's row/.test(checkError("[CHECK Athletics]", { resolve, itemType: CONDITION_ROW })), "and on a Condition's row");
   same(parseAutomation("[CHECK Athletics]", {}).errors.length, 0, "with no carrier named it reads");
   // Beside the row's other blocks, each its own rule.
-  const row = parseAutomation("[REQUIRES foe in reach][CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]", onRowOf);
-  same([row.errors, row.rules.map(r => r.kind)], [[], ["requires", "check", "apply"]], "a whole row: when it is listed, what it rolls, what a result does");
+  const row = parseAutomation("[VISIBLE foe in reach][CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]", onRowOf);
+  same([row.errors, row.rules.map(r => r.kind)], [[], ["visible", "check", "apply"]], "a whole row: when it is listed, what it rolls, what a result does");
 });
 
 check("check: every form reads (rulings 337 and 338)", () => {
@@ -5404,7 +5418,7 @@ check("check: the plan is the row's rule, else the three stored fields (planOf)"
   // No block: the stored fields, as they have always been read.
   same(planOf([], { enabled: true, constellation: "athletics", defense: "evade" }), { enabled: true, declared: false, relevant: false, rolls: [{ slug: "athletics", name: "" }], defenses: ["evade"], threshold: null, extra: 0 }, "a named check from the fields");
   same(planOf([], { enabled: true, constellation: "", defense: "guard" }).relevant, true, "enabled with no Constellation is a Relevant Check");
-  same(planOf([{ kind: "requires", any: [] }], { enabled: false, constellation: "evade", defense: "evade" }), { enabled: false, declared: false, relevant: false, rolls: [], defenses: [], threshold: null, extra: 0 }, "a row that is not enabled has no check, whatever it stores (a Posture's row)");
+  same(planOf([{ kind: "visible", any: [] }], { enabled: false, constellation: "evade", defense: "evade" }), { enabled: false, declared: false, relevant: false, rolls: [], defenses: [], threshold: null, extra: 0 }, "a row that is not enabled has no check, whatever it stores (a Posture's row)");
   same(planOf(null, null).enabled, false, "nothing at all is no check");
   same(planOf([], { enabled: true, constellation: "athletics", defense: "nonsense" }).defenses, [], "a Defense nobody knows is none");
   // A hand that typed two blocks: the first stands and the rest are counted.
@@ -6000,7 +6014,7 @@ check("cost: one function says which rows a raise reaches, for the charge, the t
   // A rule that acts when the row is used takes the use only on an owned row; one that acts from a card pays there.
   const marked = maneuverData("Oathbound ❶", { rules: [{ kind: "mark" }] });
   same([road(marked, { owned: true }), road(marked, { owned: false }), road(maneuverData("Quick Tongue ❶", { rules: [{ kind: "reroll" }] }), { owned: true })], ["use", "row", "elsewhere"], "a use rule, owned and not; a card rule");
-  same([...RAISED_BUILT_INS], ["recenter"], "the one built-in whose own code asks");
+  same(Object.entries(RESOLVERS).filter(([, r]) => r.raised).map(([word]) => word), ["recenter"], "the one word whose own code asks");
   same([paidElsewhere(maneuverData("Cast")), paidElsewhere(maneuverData("Seek")), paidElsewhere(maneuverData("Lunge", { attack: { enabled: true } }))], ["STARWROUGHT.Cost.paidBySpell", null, "STARWROUGHT.Cost.paidByAttack"], "`paidElsewhere`, now this module's");
   seeded(() => {
     const heedless = creature({ statuses: ["heedless"] });
@@ -6050,7 +6064,7 @@ check("cost: the build says what a COST line cannot reach, and holds Recenter's 
   const file = readdirSync(folder).find(name => /^recenter_[0-9a-f]+\.json$/.test(name));
   must(!!file, "the Recenter row ships");
   const shipped = JSON.parse(readFileSync(`${folder}${file}`, "utf8"));
-  same(builtInTraitNotes([shipped]), [], `BUILT_IN_TRAITS.recenter (${BUILT_IN_TRAITS.recenter.join(", ")}) is level with the shipped row (${(shipped.system?.traits ?? []).join(", ")})`);
+  same(builtInTraitNotes([shipped]), [], `the traits kept for Recenter (${KEPT_TRAITS.recenter.join(", ")}) are level with the shipped row (${(shipped.system?.traits ?? []).join(", ")})`);
 });
 
 /* -------------------------------------------- */
@@ -6491,6 +6505,287 @@ check("clock: the module is pure, and may be the first imported", () => {
   must(!/^\s*import\s/m.test(readFileSync(here, "utf8")), "clock.mjs imports nothing");
   const ran = spawnSync(process.execPath, ["--input-type=module", "-e", `import(${JSON.stringify(new URL("../foundry/starwrought/module/rules/clock.mjs", import.meta.url).href)}).then(m => { if (typeof m.roundsPassed !== "function") process.exit(2); })`], { encoding: "utf8" });
   must(ran.status === 0, `clock.mjs loads alone: ${ran.stderr}`);
+});
+
+/* -------------------------------------------- */
+/*  What the system's own code runs (0.40.0)    */
+/* -------------------------------------------- */
+
+console.log("\nWhat the system's own code runs: `[RESOLVE <word>]` (0.40.0)");
+
+const onTalentRow = { resolve, itemType: "talent" };
+/** A Talent as plain data, for the checks of which Reaction it is. */
+const talentOf = (name, system = {}, id = slugify(plainName(name))) => ({ id, name, type: "talent", system: { rules: [], ...system } });
+/** A `[RESOLVE <word>]` block as the rule a row stores. */
+const declares = (word, onRow = onRowOf) => parseAutomation(`[RESOLVE ${word}]`, onRow).rules;
+/** A list of Items with the `get` an Actor's collection has. */
+const bag = list => Object.assign([...list], { get: id => list.find(i => i.id === id) });
+
+check("resolve: the kind is registered with no hook, and its block reads on a Maneuver's row and on a Talent's (ruling 407)", () => {
+  const kind = kindOf("resolve");
+  must(kind, "the resolve kind is registered");
+  same(Object.keys(kind.hooks ?? {}), [], "it has no hook: the use and the Combat window read the word off the Item");
+  must(!EFFECT_KINDS.includes("resolve"), "it is no effect: the Effects tab has no switch for it");
+  same(FEATURE_KEYWORD_LIST.slice(-3), ["CHECK", "RESOLVE", "EFFECT"], "the keyword is listed before EFFECT, which stays last");
+  const rule = bonusRule("[RESOLVE strike]", onRowOf);
+  same(rule, { what: "strike", name: "Strike", family: "maneuver", kind: "resolve", line: 1, text: "[RESOLVE strike]" }, "the stored rule, whole");
+  same(["[RESOLVE gain control]", "[RESOLVE Gain Control]", "[RESOLVE gain-control]", "[resolve  GAIN   CONTROL]", "[RESOLVE Gain Control ❶]"].map(cell => bonusRule(cell, onRowOf).what),
+    ["gain-control", "gain-control", "gain-control", "gain-control", "gain-control"], "a word is read by its slug: spaces, case, a hyphen and a cost glyph never matter");
+  same([bonusRule("[RESOLVE lower visor]", onRowOf).what, bonusRule("[RESOLVE raise the visor]", onRowOf).what], ["lower-the-visor", "raise-the-visor"], "an alias stores the word itself");
+  same(nativeWords(MANEUVER_FAMILY).map(word => bonusRule(`[RESOLVE ${writtenWord(word)}]`, onRowOf).what), nativeWords(MANEUVER_FAMILY), "every Maneuver word reads on a Maneuver's row, as the document writes it");
+  same(nativeWords(REACTION_FAMILY).map(word => bonusRule(`[RESOLVE ${writtenWord(word)}]`, onTalentRow).what), nativeWords(REACTION_FAMILY), "every Reaction word reads on a Talent's row");
+  same(bonusRule("[RESOLVE parry]", onTalentRow), { what: "parry", name: "Parry", family: "reaction", kind: "resolve", line: 1, text: "[RESOLVE parry]" }, "a Reaction's rule");
+  same([summarize(rule), summarize(bonusRule("[RESOLVE parry]", onTalentRow)), summarize(bonusRule("[RESOLVE give ground]", onTalentRow))],
+    ["run by the system's own code: Strike", "the Parry Reaction, run by the system's own code", "the Give Ground Reaction, run by the system's own code"], "As read");
+  must(/^a Posture by the system's general rule: /.test(summarize(bonusRule("[RESOLVE posture]", onTalentRow))), "the general Posture, As read");
+  same(summarize({ kind: "resolve", what: "teleport", name: "Teleport", family: "maneuver" }), "\"Teleport\" is no longer a word the system runs anything by, so this block is read by nothing",
+    "a stored rule whose word has left the list says it is read by nothing");
+  same([parseAutomation("[RESOLVE strike]", {}).errors.length, parseAutomation("[RESOLVE parry]", {}).errors.length], [0, 0], "with no carrier named (a bare parse) either family reads");
+  const row = parseAutomation("[VISIBLE foe in reach][VISIBLE not restrained]\n[RESOLVE strike]", onRowOf);
+  same([row.errors, row.rules.map(r => r.kind)], [[], ["visible", "visible", "resolve"]], "a whole row: when it is listed, and what runs it");
+});
+
+check("resolve: every slip is told what to write", () => {
+  const onRow = cell => bonusError(cell, onRowOf);
+  const onTalent = cell => bonusError(cell, onTalentRow);
+  must(/^"stirke" is not something the system runs by a word; did you mean `\[RESOLVE strike\]`\? The words on a Maneuver's row: strike, cast, move, /.test(onRow("[RESOLVE stirke]")), `a slip names the nearest word and the list: ${onRow("[RESOLVE stirke]")}`);
+  must(/did you mean `\[RESOLVE gain control\]`\?/.test(onRow("[RESOLVE gain controll]")), "the nearest word is written as a cell writes it");
+  must(/^"teleport" is not something the system runs by a word\. The words on a Maneuver's row: /.test(onRow("[RESOLVE teleport]")) && !/did you mean/.test(onRow("[RESOLVE teleport]")), "a word that is near nothing gets the list alone");
+  must(/did you mean `\[RESOLVE sidestep\]`\? The words on a Talent's row: give ground, set your feet, sidestep, /.test(onTalent("[RESOLVE sidstep]")), "on a Talent's row the list is the Reactions");
+  // The nearest word is looked for in BOTH families, and a word of the other one says where it
+  // is written (the review: `pary` on a Maneuver's row was offered Pass).
+  must(/^"pary" is not something the system runs by a word; did you mean `\[RESOLVE parry\]`\? That is a Reaction, written on the row of the Talent that gives it\. The words on a Maneuver's row: strike, /.test(onRow("[RESOLVE pary]")), `a Reaction misspelt on a Maneuver's row: ${onRow("[RESOLVE pary]")}`);
+  must(/did you mean `\[RESOLVE pass\]`\? That is a Maneuver the system runs, written on that Maneuver's own row\. The words on a Talent's row: give ground, /.test(onTalent("[RESOLVE pas]")), `a Maneuver misspelt on a Talent's row: ${onTalent("[RESOLVE pas]")}`);
+  must(/did you mean `\[RESOLVE strike\]`\? That is a Maneuver the system runs/.test(onTalent("[RESOLVE strke]")), "and Strike, one letter short, on a Talent's row");
+  for (const word of ["seek", "shove", "trip", "hide"]) {
+    must(!/did you mean/.test(onRow(`[RESOLVE ${word}]`)), `"${word}" is another Maneuver's name, not a slip: no word is offered (${onRow(`[RESOLVE ${word}]`)})`);
+  }
+  must(/^RESOLVE names what the system's own code runs, as in `\[RESOLVE strike\]`: strike, cast, /.test(onRow("[RESOLVE]")), `an empty block: ${onRow("[RESOLVE]")}`);
+  for (const cell of ["[RESOLVE strike, cast]", "[RESOLVE strike or cast]", "[RESOLVE move and step]"]) {
+    same(onRow(cell), "RESOLVE takes one word: a row is run by one thing, as in `[RESOLVE strike]`", `"${cell}" is told one word`);
+  }
+  // Each family on the other's carrier, and anything else.
+  must(/^"strike" is a Maneuver the system runs, so `\[RESOLVE strike\]` is written on that Maneuver's own row\. On a Talent's row RESOLVE names a Reaction: give ground, /.test(onTalent("[RESOLVE strike]")), `a Maneuver word on a Talent: ${onTalent("[RESOLVE strike]")}`);
+  must(/^"parry" is a Reaction, so `\[RESOLVE parry\]` is written on the row of the Talent that gives it\. On a Maneuver's row RESOLVE names: strike, /.test(onRow("[RESOLVE parry]")), `a Reaction word on a Maneuver: ${onRow("[RESOLVE parry]")}`);
+  must(/^"posture" is a Reaction, /.test(onRow("[RESOLVE posture]")), "the general Posture is a Talent's too");
+  for (const itemType of ["effect", "constellation", "weapon"]) {
+    must(/^RESOLVE is written on a Maneuver's own row, or on the row of the Talent that gives a Reaction/.test(bonusError("[RESOLVE strike]", { resolve, itemType })), `refused on a ${itemType}`);
+  }
+  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines/.test(conditionRowError("[RESOLVE strike]")), "and on a Condition's row, as every feature block is");
+  same(onRow("[EFFECT RESOLVE: strike]"), "RESOLVE is a block of its own, not an effect: write `[RESOLVE strike]`", "wrapped in EFFECT it is told its own block");
+  const ringed = parseAutomation("[AURA 15 allies; RESOLVE: parry]", onTalentRow);
+  must((ringed.errors.length === 1) && /an AURA block carries one effect/.test(ringed.errors[0].message) && !ringed.rules.some(r => r.kind === "resolve"), "an aura cannot carry it");
+  must(/^RESOLVE is a feature and is written in brackets: `\[RESOLVE strike\]`/.test(onRow("resolve: strike")), "typed as a line it is told the brackets");
+  // No word for a thing with no code behind it (ruling 418).
+  must(/^"cover the angle" is not something the system runs by a word/.test(onTalent("[RESOLVE cover the angle]")), "Cover the Angle has a row of the table and no code, so no word");
+  must(/^"aid" is not something the system runs by a word/.test(onRow("[RESOLVE aid]")), "a Maneuver the table resolves by hand has none either");
+});
+
+check("resolve: the words are level with the code that runs them", () => {
+  same([nativeWords(MANEUVER_FAMILY).length, nativeWords(REACTION_FAMILY).length, NATIVE_WORDS.length], [16, 11, 27], "sixteen Maneuver words and eleven Reaction words");
+  same([...nativeWords(MANEUVER_FAMILY)].sort(), Object.keys(RESOLVERS).sort(), "every Maneuver word has its entry in the table of what it runs, and every entry its word");
+  same([...nativeWords(REACTION_FAMILY)].filter(word => word !== POSTURE_WORD).sort(), Object.keys(REACTIONS).filter(key => key !== "cover-the-angle").sort(),
+    "every Reaction word but `posture` is a row of the table of Reactions, and every row but Cover the Angle has its word (ruling 418)");
+  for (const key of Object.values(ROOT_REACTIONS)) must(nativeEntry(key)?.family === REACTION_FAMILY, `the Reaction a Training Root grants ("${key}") has a word`);
+  const slugs = new Set();
+  for (const item of NATIVE_WORDS) {
+    same(slugify(item.name), item.word, `"${item.name}" is the name of the word "${item.word}"`);
+    must(Object.isFrozen(item) && Object.isFrozen(item.aliases), `"${item.word}" is frozen`);
+    for (const slug of [item.word, ...item.aliases]) {
+      must(!slugs.has(slug), `"${slug}" is one word's alone`);
+      slugs.add(slug);
+      same(nativeEntry(slug), item, `"${slug}" finds its entry`);
+    }
+    same(readNativeWord(writtenWord(item)), item, `"${writtenWord(item)}", as a cell writes it, reads back`);
+  }
+  same(NATIVE_WORDS.filter(item => !item.byName).map(item => item.word), [POSTURE_WORD], "`posture` alone is never known by a name");
+  same([nativeEntry("constructor"), nativeEntry("toString"), nativeEntry(""), nativeEntry(null), readNativeWord("")], [null, null, null, null, null], "an inherited name, an empty one and nothing are no word");
+  same([nearestNativeWord("stirke")?.word, nearestNativeWord("recentre")?.word, nearestNativeWord("parri", REACTION_FAMILY)?.word, nearestNativeWord("parri", MANEUVER_FAMILY)?.word, nearestNativeWord("pas", REACTION_FAMILY)?.word, nearestNativeWord("zzzzzzzz"), nearestNativeWord("")],
+    ["strike", "recenter", "parry", "parry", "pass", null, null], "the nearest word of either family, whichever row asks, and none when nothing is near");
+  same([nearestNativeWord("seek"), nearestNativeWord("shove"), nearestNativeWord("aid"), nearestNativeWord("mov")?.word, nearestNativeWord("reloda")?.word], [null, null, null, "move", "reload"],
+    "a short word must be one letter off to be a slip; a longer one may be two");
+  must(Object.isFrozen(NATIVE_WORDS), "the list is frozen");
+});
+
+check("resolve: the block wins over the name, and a row with no block is still run by its name (ruling 416)", () => {
+  const found = (item, family = MANEUVER_FAMILY) => { const f = nativeWordOf(item, family); return f ? [f.word, f.declared] : null; };
+  same(found(rowOf("Strike ❶ to ❸")), ["strike", false], "the Strike row as it ships: by its name");
+  const attack = rowOf("Attack", { rules: declares("strike") });
+  same([found(attack), nativeOf(attack).runs, nativeOf(attack).name], [["strike", true], true, "Strike"], "a row named Attack that declares strike Strikes");
+  const odd = rowOf("Strike", { rules: declares("recenter") });
+  same([found(odd), costRoad(odd).road, nativeOf(odd).resolver === RESOLVERS.recenter], [["recenter", true], "recenter", true], "a row named Strike that declares recenter Recenters");
+  const dash = rowOf("Dash", { rules: declares("move") });
+  same([paidElsewhere(dash), costRoad(dash).road, paidElsewhere(rowOf("Dash"))], ["STARWROUGHT.Cost.paidByMoving", "elsewhere", null], "a row that declares move is paid by the drag; the same row with no block pays from itself");
+  const guarded = rowOf("Shield Up", { rules: declares("raise a shield") });
+  same(visibleFor(guarded.system.rules, nativeOf(guarded).resolver.visible).map(visibleWords), ["a shield in hand"], "the system's own condition for the word stands for a row that writes none");
+  same(visibleFor([...guarded.system.rules, ...parseAutomation("[VISIBLE prone]", onRowOf).rules], nativeOf(guarded).resolver.visible).map(visibleWords), ["Prone"], "and the row's own block replaces it");
+  // What is no declaration.
+  same([found(rowOf("Recenter", { rules: [{ kind: "resolve", error: "x", what: "strike" }] })), found(rowOf("Recenter", { rules: [{ kind: "resolve", what: "teleport" }] })), found(rowOf("Recenter", { rules: [{ kind: "visible", any: [] }] }))],
+    [["recenter", false], ["recenter", false], ["recenter", false]], "an error entry, a word the list does not have and another kind's rule leave the name standing");
+  same([found(rowOf("Aid ❶")), found(rowOf("Constructor")), found(null), nativeOf(rowOf("Aid ❶")), nativeOf(null)], [null, null, null, null, null], "a row the table resolves by hand is run by nothing");
+  // A family is its carrier's.
+  same([found(talentOf("Strike"), REACTION_FAMILY), found(rowOf("Parry"), MANEUVER_FAMILY), found(talentOf("Posture"), REACTION_FAMILY)], [null, null, null], "a Talent named Strike, a Maneuver named Parry and a Talent named Posture are none of them");
+  same(found(rowOf("Lower Visor")), ["lower-the-visor", false], "an alias names the word by name too");
+  // A character's alone.
+  const reload = rowOf("Ready the Bow", { rules: declares("reload") });
+  same([nativeOf(reload).runs, nativeOf(reload, { actorType: "npc" }).runs, costRoad(reload, { actorType: "npc" }).road, costRoad(reload).road], [true, false, "row", "builtin"], "Reload by its word: the system's for a character, a plain row for an adversary");
+  // The row whose traits are kept is the one that DECLARES the word.
+  const gather = rowOf("Gather Yourself", { rules: declares("recenter"), traits: [] });
+  const named = rowOf("Recenter ❶", { traits: ["Concentrate"] });
+  same([builtInTraitNotes([named, gather]).length, builtInTraitNotes([named]).length], [1, 0], "the declared row is the one held to the kept traits");
+  must(/^Gather Yourself: the traits kept for when its row cannot be read \(concentrate\) differ from the row's \(none\); update the "recenter" entry's traits/.test(builtInTraitNotes([named, gather])[0]), `and the note names it: ${builtInTraitNotes([named, gather])[0]}`);
+  same(Object.keys(KEPT_TRAITS), ["recenter"], "the one word whose traits are kept");
+});
+
+check("resolve: a Talent is the Reaction its row declares, and the general Posture has a word (rulings 408, 416 and 419)", () => {
+  const onReaction = word => declares(word, onTalentRow);
+  same([reactionKeyOf(talentOf("Parry ❶↺")), reactionKeyOf(talentOf("Sidestep")), reactionKeyOf(talentOf("Kneel Behind the Shield ⓿↺"))], ["parry", "sidestep", "kneel-behind-the-shield"], "with no block, by its name, as through 0.39.0");
+  const turnAside = talentOf("Turn Aside ❶↺", { rules: onReaction("parry"), constellation: "guard" }, "t1");
+  same(reactionKeyOf(turnAside), "parry", "a Talent named Turn Aside that declares parry is Parry");
+  same([reactionKeyOf(talentOf("Cover the Angle ❶↺")), reactionKeyOf(talentOf("Constructor")), reactionKeyOf(rowOf("Parry")), reactionKeyOf(null)], ["cover-the-angle", null, null, null], "a row of the table with no word is still known by its name; an inherited name, a Maneuver and nothing are no Reaction");
+  // The general Posture.
+  const catchBlade = system => talentOf("Catch the Blade ⓿↺", { cost: "0", reaction: true, constellation: "guard", ...system }, "t2");
+  same([isGenericPostureFor(catchBlade(), "guard"), isGenericPostureFor(catchBlade(), "evade")], [true, false], "with no block: a free Reaction of the Defense's Constellation, as through 0.39.0");
+  const declared = catchBlade({ rules: onReaction("posture") });
+  same([reactionKeyOf(declared), isGenericPostureFor(declared, "guard"), isGenericPostureFor(declared, "evade")], [null, true, false], "declared: a Posture on the Defense it is filed under, and no row of the table");
+  same(isGenericPostureFor(talentOf("Brace", { cost: "1", reaction: false, constellation: "evade", rules: onReaction("posture") }), "evade"), true, "the block is the word: a declared Posture is one whatever its cost cell says");
+  same(isGenericPostureFor(talentOf("Slip Away ⓿↺", { cost: "0", reaction: true, constellation: "evade", rules: onReaction("sidestep") }), "evade"), false, "a free Reaction that declares another word is that Reaction and no general Posture");
+  const posed = talentOf("Parry ❶↺", { constellation: "guard", rules: onReaction("posture") });
+  same([reactionKeyOf(posed), isGenericPostureFor(posed, "guard")], [null, true], "a Talent named Parry that declares posture is the Posture: the block wins");
+  // What a character owns, and what the Combat window offers.
+  const root = talentOf("Evade Training", { root: true, constellation: "evade", rules: onReaction("give ground") }, "r1");
+  const fighter = {
+    type: "character",
+    items: bag([turnAside, declared, root]),
+    system: { reactions: {}, constellations: {} }
+  };
+  same(ownedReactions(fighter), { parry: "t1", "give-ground": "r1" }, "the Reactions owned, each to the Talent that declares it; the Root's block grants its Posture");
+  const onGuard = legalAnswers(fighter, "guard");
+  same([onGuard.reactions, onGuard.postures.map(p => [p.key, p.talentId])], [["parry"], [[null, "t2"]]], "on Guard: Parry by the renamed Talent, and the declared Posture");
+  const onEvade = legalAnswers(fighter, "evade");
+  same([onEvade.reactions, onEvade.postures.map(p => [p.key, p.talentId])], [[], [["give-ground", "r1"]]], "on Evade: Give Ground, riding on the Root that declares it");
+  same([postureRule(fighter, { talentId: "r1" })?.key, postureRule(fighter, { talentId: "t2" })], ["give-ground", null], "the Root's Posture is the table's row; the declared one goes by the general rule");
+
+  // ONE REACTION TO A TALENT (the review): a Root that declares a word is that word alone, so it
+  // no longer carries its Training's grant on the same Item id.
+  const holder = (items, constellations) => ({ type: "character", items: bag(items), system: { reactions: {}, constellations } });
+  const oddRoot = talentOf("Evade Training", { root: true, constellation: "evade", rules: onReaction("drop flat") }, "r2");
+  const dropper = holder([oddRoot], { evade: { rootOwned: true } });
+  same(ownedReactions(dropper), { "drop-flat": "r2" }, "Evade Training that declares drop flat gives Drop Flat, and not Give Ground as well");
+  same([legalAnswers(dropper, "evade").postures.map(p => [p.key, p.talentId]), postureRule(dropper, { talentId: "r2" })?.key], [[["drop-flat", "r2"]], "drop-flat"], "one Posture on the Item, and a pick of it is read as that one");
+  const parryRoot = talentOf("Guard Training", { root: true, constellation: "guard", rules: onReaction("parry") }, "r3");
+  const parrier = holder([parryRoot], { guard: { rootOwned: true } });
+  same([ownedReactions(parrier), legalAnswers(parrier, "guard").postures, postureRule(parrier, { talentId: "r3" })], [{ parry: "r3" }, [], null], "a Root that declares a Reaction is that Reaction: no Posture rides on it");
+  const postureRoot = talentOf("Evade Training", { root: true, constellation: "evade", rules: onReaction("posture") }, "r5");
+  const poser = holder([postureRoot], { evade: { rootOwned: true } });
+  same([ownedReactions(poser), legalAnswers(poser, "evade").postures.map(p => [p.key, p.talentId]), postureRule(poser, { talentId: "r5" })], [{}, [[null, "r5"]], null], "a Root that declares posture is the general Posture alone");
+  // The Root with no block still grants, as through 0.39.0, by the Constellation's own word.
+  const plainRoot = talentOf("Guard Training", { root: true, constellation: "guard" }, "r4");
+  const guard = holder([plainRoot], { guard: { rootOwned: true } });
+  same([ownedReactions(guard), legalAnswers(guard, "guard").postures.map(p => [p.key, p.talentId]), postureRule(guard, { talentId: "r4" })?.key], [{ "set-your-feet": "r4" }, [["set-your-feet", "r4"]], "set-your-feet"], "a Root with no block grants its Training's Posture");
+  same(ownedReactions(holder([], { guard: { rootOwned: true } })), { "set-your-feet": null }, "and a Root owned with no Item to carry it grants it to nothing by id, as before");
+  same(ownedReactions(holder([plainRoot], {})), {}, "a Root that is not owned grants nothing");
+
+  // How the system knows (the Item window's note, and the build's list).
+  same([reactionRunBy(turnAside), reactionRunBy(talentOf("Parry ❶↺")), reactionRunBy(plainRoot), reactionRunBy(catchBlade()), reactionRunBy(oddRoot)],
+    [{ word: "parry", how: "declared" }, { word: "parry", how: "name" }, { word: "set-your-feet", how: "root" }, { word: "posture", how: "rule" }, { word: "drop-flat", how: "declared" }],
+    "declared, by its name, as the Root, by the general rule; and a Root that declares is declared");
+  same([reactionRunBy(talentOf("Cover the Angle ❶↺")), reactionRunBy(talentOf("Weapon Familiarity")), reactionRunBy(rowOf("Parry")), reactionRunBy(null),
+    reactionRunBy(talentOf("Torchbearer Human", { root: true, bloodlineRoot: true, constellation: "evade" })), reactionRunBy(talentOf("Melee Training", { root: true, constellation: "melee" }))?.word],
+    [null, null, null, null, null, "intercept"], "a row of the table with no word, a plain Talent, a Maneuver, nothing and a Bloodline's Root are run by nothing; Melee Training grants Intercept");
+  same([postureDefenseOf(catchBlade()), postureDefenseOf(talentOf("Still Mind", { constellation: "awareness" })), postureDefenseOf(talentOf("Soft Step", { constellation: "stealth" })), postureDefenseOf(talentOf("Loose")), postureDefenseOf(null)],
+    ["guard", "awareness", null, null, null], "the Defense a general Posture stands on is the one its Talent is filed under; any other Constellation is none");
+});
+
+check("resolve: the build says which rows the system runs, and how it knows", () => {
+  const onReaction = word => declares(word, onTalentRow);
+  const action = (name, system = {}, extra = {}) => ({ source: `Sheet / ${name}`, name, type: "action", actionType: "Maneuver", basic: true, system: { rules: [], ...system }, ...extra });
+  const talent = (name, system = {}) => ({ source: `Tree / ${name}`, name, type: "talent", system: { rules: [], ...system } });
+  const takesUse = kind => typeof kindOf(kind)?.hooks?.use === "function";
+
+  // As the shipped content stands: nothing declares.
+  const shipped = nativeCensus([
+    action("Strike ❶ to ❸"), action("Recenter ❶"), action("Aid ❶"),
+    talent("Parry ❶↺", { constellation: "guard" }),
+    talent("Evade Training", { root: true, constellation: "evade" }),
+    talent("Catch the Blade ⓿↺", { cost: "0", reaction: true, constellation: "guard" }),
+    talent("Cover the Angle ❶↺", { constellation: "guard" }),
+    talent("Weapon Familiarity", { constellation: "melee" })
+  ], { takesUse });
+  same([shipped.errors, shipped.warnings], [[], []], "rows run by their names are no error and no warning");
+  same(shipped.lines[0], "resolve: 0 of 5 rows the system runs declare it with a RESOLVE block; 5 are still run by their name (Strike ❶ to ❸, Recenter ❶, Parry ❶↺, Evade Training (its Root grants Give Ground), Catch the Blade ⓿↺ (a free Reaction of its Defense))",
+    "the summary lists every row still run by its name, and how each is known");
+  must(/^resolve: no shipping row is run as: cast, move, /.test(shipped.lines[1]) && /posture$/.test(shipped.lines[1]) === false && shipped.unused.includes("cast") && !shipped.unused.includes("posture") && !shipped.unused.includes("strike"),
+    `and the words no row is run as: ${shipped.lines[1]}`);
+  same([shipped.byName.map(e => e.how), shipped.declared], [["name", "name", "name", "root", "rule"], []], "each entry says how");
+
+  // Declared.
+  const written = nativeCensus([
+    action("Strike ❶ to ❸", { rules: declares("strike") }), action("Attack", { rules: declares("recenter") }, { basic: false }),
+    talent("Turn Aside ❶↺", { constellation: "guard", rules: onReaction("parry") })
+  ], { takesUse });
+  same([written.errors, written.warnings, written.lines[0]], [[], [], "resolve: 3 of 3 rows the system runs declare it with a RESOLVE block"], "declared rows, a renamed one among them, are counted and nothing is said of them");
+
+  // What stops the build.
+  const twice = nativeCensus([action("Strike", { rules: [...declares("strike"), ...declares("recenter")] })]);
+  same(twice.errors, ["Sheet / Strike: the row has 2 RESOLVE blocks; a row is run by one thing, so keep one"], "two blocks on one row");
+  const travel = nativeCensus([action("Travel", { rules: declares("move") }, { actionType: "Activity" }), action("Train", { rules: declares("pass") }, { actionType: "Endeavor" }), action("Search", {}, { actionType: "Activity" })]);
+  same(travel.errors, [
+    "Sheet / Travel: a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction. An Activity the system runs has no word yet, so take the block out",
+    "Sheet / Train: a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction. An Endeavor the system runs has no word yet, so take the block out"
+  ], "a block on an Activity's or an Endeavor's row; one without a block is passed by");
+  same(travel.lines[0], "resolve: no shipping row is run by the system's own code", "and neither counts as a row the system runs");
+
+  // What it warns of.
+  const named = nativeCensus([action("Strike", { rules: declares("recenter") }), talent("Parry ❶↺", { constellation: "guard", rules: onReaction("riposte") })]);
+  same(named.warnings, [
+    "Sheet / Strike: the row is named for Strike and its block says [RESOLVE recenter]; the block is the one read, so the row is run as Recenter. Rename the row, or mend the block",
+    "Tree / Parry ❶↺: the Talent is named for Parry and its block says [RESOLVE riposte]; the block is the one read, so the Talent gives Riposte. Rename the Talent, or mend the block"
+  ], "a row named for one word that declares another");
+  const taker = nativeCensus([
+    action("Recenter ❶", { rules: [...declares("recenter"), ...parseAutomation("[EFFECT MARK: enemies]", onRowOf).rules] }),
+    action("Gain Control ❶", { rules: parseAutomation("[EFFECT SUBORDINATE: Aid; LIMIT: round]", onRowOf).rules }),
+    action("Move ❶", { rules: parseAutomation("[EFFECT MARK: enemies]", onRowOf).rules })
+  ], { takesUse });
+  same(taker.warnings, [
+    "Sheet / Recenter ❶: the system runs this row as Recenter ([RESOLVE recenter]), so its MARK line is read by nothing",
+    "Sheet / Gain Control ❶: the system runs this row as Gain Control, by its name, so its SUBORDINATE line is read by nothing"
+  ], "a line that takes the whole use, on a row the system itself runs; a row another act pays for is the older census's to speak of");
+  const two = nativeCensus([action("Strike", { rules: declares("strike") }), action("Attack", { rules: declares("strike") }), action("Lunge", { rules: declares("strike") }, { basic: false })]);
+  same(two.warnings, ["[RESOLVE strike]: 2 Basic rows are run as Strike (Sheet / Strike, Sheet / Attack); for a character who owns none of them the first stands, so keep one"], "two Basic rows to one word (ruling 417); a row a Talent grants does not count");
+  const posed = nativeCensus([
+    talent("Soft Step", { constellation: "stealth", rules: onReaction("posture") }),
+    talent("Still Mind", { constellation: "awareness", rules: onReaction("posture") }),
+    talent("Catch the Blade", { constellation: "guard", rules: onReaction("posture") })
+  ], { constellationName: slug => slug[0].toUpperCase() + slug.slice(1) });
+  same(posed.warnings, [
+    "Tree / Soft Step: [RESOLVE posture] is the general Posture rule, for a Talent of Evade or Guard; this one is filed under Stealth, so it is offered nowhere",
+    "Tree / Still Mind: [RESOLVE posture] is the general Posture rule, for a Talent of Evade or Guard; this one is filed under Awareness, where it is offered as a free +2 with a Zone Exposed all the same"
+  ], "posture outside Evade and Guard: nowhere under a Skill, and said plainly under another Defense");
+  same([nativeCensus(null).lines, nativeCensus([null, { type: "weapon", name: "Strike" }]).lines], [["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${nativeWords().map(writtenWord).join(", ")}`], ["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${nativeWords().map(writtenWord).join(", ")}`]],
+    "nothing read, and things that are neither a Maneuver nor a Talent, are passed by");
+
+  // The older census is handed the carrier, so it can read a declared row.
+  const byWord = (slug, carrier) => !!nativeOf({ name: carrier.name, type: "action", system: { rules: carrier.rules } })?.runs;
+  const applies = parseAutomation("[RESOLVE recenter]\n[EFFECT APPLY: prone]", onRowOf).rules;
+  const said = effectCensus([{ source: "Sheet / Gather Yourself", name: "Gather Yourself", type: "action", rules: applies, rolls: false }], { runsElsewhere: byWord, runsItself: byWord, slugOf: name => slugify(plainName(name)) });
+  must(said.length === 1 && /Gather Yourself/.test(said[0]), `a row that declares a word is known to the older census by its block, not its name: ${JSON.stringify(said)}`);
+  same(effectCensus([{ source: "Sheet / Gather Yourself", name: "Gather Yourself", type: "action", rules: applies.filter(r => r.kind !== "resolve"), rolls: false }], { runsElsewhere: byWord, runsItself: byWord, slugOf: name => slugify(plainName(name)) }), [],
+    "and the same row with no block is a plain row, of which nothing is said");
+});
+
+check("resolve: the words' file, the kind's and the table's may each be the first module imported", () => {
+  const url = path => new URL(`../foundry/starwrought/module/${path}`, import.meta.url).href;
+  const first = path => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url(path))}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  for (const path of ["rules/native.mjs", "rules/kinds/resolve.mjs", "rules/kinds/visible.mjs", "rules/visible.mjs", "documents/maneuvers.mjs", "rules/cost.mjs", "helpers/answers.mjs"]) {
+    const run = first(path);
+    must(run.status === 0, `${path} imported first: ${String(run.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + run.status}`);
+  }
+  same(first("rules/kinds/resolve.mjs").stdout.trim(), "default", "the kind's file exports the kind alone");
+  const source = path => readFileSync(fileURLToPath(new URL(`../foundry/starwrought/module/${path}`, import.meta.url)), "utf8");
+  same([...source("rules/native.mjs").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]), ["../config/names.mjs"], "the words' file imports the name rules and nothing else");
+  same([...source("rules/kinds/resolve.mjs").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]), ["../syntax.mjs", "../native.mjs"], "the kind's file imports the syntax and the words alone");
+  must(!/^\s*import\s/m.test(source("documents/maneuvers.mjs")), "the table of what a word runs still imports nothing");
 });
 
 /* -------------------------------------------- */

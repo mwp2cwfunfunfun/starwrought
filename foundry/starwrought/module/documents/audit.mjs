@@ -31,7 +31,7 @@ export function registerAudit() {
   Hooks.on("preUpdateItem", onPreUpdateItem);
   Hooks.on("updateItem", onUpdateItem);
   // A named Effect changed by hand (0.31.0; ruling 310). Since 0.31.0 a line of Automation may
-  // read any effect on a creature by its name (`IF: EFFECT(Blessed)`, `[REQUIRES effect Blessed]`),
+  // read any effect on a creature by its name (`IF: EFFECT(Blessed)`, `[VISIBLE effect Blessed]`),
   // so a player who adds one, removes one, switches one or renames one has changed what the rules
   // see, and it is said as every other hand change is. A Condition's own effect is not read here:
   // a status toggled from the token has always been silent, and the system's own are its cards'.

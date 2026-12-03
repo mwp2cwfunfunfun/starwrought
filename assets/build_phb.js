@@ -179,13 +179,14 @@ try { bgTable = JSON.parse(fs.readFileSync("assets/backgrounds.json", "utf8")); 
 const R = JSON.parse(fs.readFileSync("assets/roster.json", "utf8"));
 let LANGS = [];
 try { LANGS = JSON.parse(fs.readFileSync("assets/languages.json", "utf8")); } catch (e) {}
-// The actions workbooks (data/maneuvers.xlsx today), by way of actions.json: authoritative for any
-// action they name, so a roster row of the same name is left out of the appendix rather than
+// The actions workbooks, by way of actions.json: the only source of a Maneuver, an Activity and an
+// Endeavor since 0.40.0 (the roster's hand-kept `actions` block, which printed the rows no sheet
+// carried, is gone, and so is the actions index that retired names with no row). A Reaction row
+// of the roster's table whose name a sheet row carries is left to the sheet's tables rather than
 // printed twice.
 let ACTS = { actions: [] };
 try { ACTS = JSON.parse(fs.readFileSync("assets/actions.json", "utf8")); } catch (e) {}
-// An index name with no row (actions.json `retired`, 0.20.0) is the sheet's too: its roster row prints nowhere.
-const actionsFromSheet = new Set([...(ACTS.actions || []).map(a => stripCost(a.name).toLowerCase()), ...(ACTS.retired || []).map(n => stripCost(n).toLowerCase())]);
+const actionsFromSheet = new Set((ACTS.actions || []).map(a => stripCost(a.name).toLowerCase()));
 const bareAction = n => stripCost(n).toLowerCase();
 // An actions.json cost is "0".."6" (or "passive") with `reaction` and `reactionCost` beside it;
 // the v3.x keys "free" and "reaction" still print (design brief, Glyphs).
@@ -415,15 +416,8 @@ kids.push(stripedTable(["Trait", "Effect"], (R.armorTraits || []).map(r => [{ te
 kids.push(h1("Appendix C. Maneuvers & Activities"));
 kids.push(para("A Maneuver is an action or activity with a listed cost: a Step, a Strike, a Gain Control, a spell. Every combatant receives six actions at the start of each round, and each Maneuver costs some of them, marked ⓿ to ❻; unspent actions expire when the round ends. Initiative order is fixed and play cycles through it. Each time it reaches you is an Opportunity: perform one Maneuver you can afford, begin or finish a Prepared Maneuver, or Pass ⓿. A zero-action Maneuver costs nothing and does not use up your Opportunity. A Maneuver of three or more actions is Prepared: one action now, the rest reserved, resolved at your next Opportunity. A Reaction ↺ is a Maneuver used when its Trigger occurs, including outside your Opportunity, paid from the same six; a Reaction cannot trigger another Reaction. The round ends when no combatant has actions left, or when everyone Passes through a complete circuit."));
 sheetActionTables(kids, "Encounter");
-for (const [grp, rows] of Object.entries(R.actions || {})) {
-  const kept = notSheet(rows);
-  if (!kept.length) continue;
-  kids.push(h2(/maneuver/i.test(grp) ? grp : grp + " Maneuvers"));
-  kids.push(stripedTable(["Maneuver", "Traits", "Effect"],
-    kept.map(r => [{ text: r[0], bold: true }, r[1], fmtPara(r[2], 19)]), [1700, 1500, 6160]));
-}
-// The Activities and the Endeavors are rows of data/activities.xlsx and data/endeavors.xlsx since
-// 0.20.0 (PHB v4.24, Chapter 8); the roster's hand-kept tables went with them.
+// The Activities and the Endeavors are rows typed Activity and Endeavor on the sheets of actions
+// since 0.20.0 (PHB v4.24, Chapter 8); the roster's hand-kept tables went with them.
 kids.push(h2("Exploration Mode"));
 sheetActionTables(kids, "Exploration");
 kids.push(h2("Downtime Mode"));

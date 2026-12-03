@@ -401,14 +401,15 @@ export const BindMixin = Base => class extends Base {
     ])];
   }
 
-  /** The Gain Control row: this actor's own copy, else the Basic Maneuver. Null when neither exists. */
+  /**
+   * The Gain Control row: this actor's own copy, else the Basic Maneuver (helpers/content.mjs,
+   * `findNative`: a row that declares `[RESOLVE gain control]` before one only named for it,
+   * 0.40.0). Null when no row can be read.
+   */
   async #gainControlRow() {
-    const is = i => (i?.type === "action") && (SW.slugify(SW.plainName(i.name)) === "gain-control");
-    const own = this.items.find(is);
-    if (own) return own;
     try {
-      const { loadBasicActions } = await import("../../helpers/content.mjs");
-      return (await loadBasicActions()).find(is) ?? null;
+      const { findNative } = await import("../../helpers/content.mjs");
+      return await findNative(this, "gain-control", { anywhere: false });
     } catch {
       return null;
     }

@@ -11,9 +11,11 @@ Kinds, highlight those cells in red in the data/ spreadsheets."
 What it does, workbook by workbook (data/*.xlsx, the equipment and languages workbooks aside):
 
   * Finds every Automation cell the converter would read (tree sheets, action sheets, the
-    Backgrounds sheet) and every Effect cell carrying an `@Maneuver[Name]` marker, by the same
-    header rules xlsx_to_trees.py uses (its helpers are imported, so the two never disagree about
-    which column is which).
+    Backgrounds sheet, the Conditions sheet) and every Effect cell carrying an `@Maneuver[Name]`
+    marker, by the converter's own rules: a tab is what xlsx_to_trees.py's `sheet_kind` says it is
+    and a column is what its header helpers say (both imported, so the two never disagree about
+    which tab is read or which column is which). No workbook needs a `_Tree Index` (0.40.0), so a
+    workbook without one is read like any other.
   * Hands the cells to assets/lib/parse_cells.mjs, which parses each with the system's own grammar
     and the build's own resolver over the trees and the Maneuver rows read from these very
     workbooks (ruling 120: Python holds no parser). A cell is red here exactly when
@@ -23,15 +25,16 @@ What it does, workbook by workbook (data/*.xlsx, the equipment and languages wor
   * Paints each failing cell with a solid red fill and a cell comment giving the grammar's own
     message for each bad line and a one-line reading of WHY (mis-typed, with the nearest name when
     one is close; no kind yet, when the grammar has no word for what the line asks; not yet
-    readable, when the cell is right but the sheet it names is not indexed or the workbook it
-    names is not read by the pipeline).
+    readable, when the cell is right but what it names sits on a tab the converter reads nothing
+    from).
   * Clears its own red (fill and comment) from a cell that reads again, so the run is a status, not
     a stain: fix the cell, run it again, the red goes. A fill or comment that is not the tool's is
     left alone.
   * Writes automation-cells-report.md in the project root: every red cell by workbook, sheet, cell
     address and Talent, the cause, and the grammar's message; then the kinds the cells ask for that
     the grammar does not have yet; then the data-shape notes that stop the pipeline reading a cell
-    at all (an unindexed sheet, an actions index without its Type column).
+    at all (a tab whose header row the converter does not recognise, a workbook whose name says no
+    Category, an Ancestry whose Root states no Vigor).
 
 Workbooks are loaded with rich_text=True and saved only when a cell's state changed, so the Effect
 cells' bold and italics (which the converter mirrors into the app) survive the round trip. A
@@ -58,7 +61,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
-import xlsx_to_trees as xt  # noqa: E402  (plain, header_map, enabled_flag, action_bare, blank_none, CATEGORIES)
+import xlsx_to_trees as xt  # noqa: E402  (sheet_kind, tree_name_of, action_name_col, workbook_category, plain, header_map, ...)
 
 NODE_HELPER = os.path.join(HERE, "lib", "parse_cells.mjs")
 REPORT_DEFAULT = os.path.join(ROOT, "automation-cells-report.md")
@@ -107,109 +110,88 @@ class Cell:
 
 
 def read_workbooks():
-    """Every workbook the converter reads, in its order, with the facts the resolver needs."""
+    """Every workbook the converter reads, in its order, with the facts the resolver needs. A tab
+    is what the converter's own `sheet_kind` says it is (0.40.0: no workbook is known by an index),
+    so the cells judged here are the cells the converter reads, in every workbook."""
     files = [f for f in sorted(glob.glob(os.path.join(DATA, "*.xlsx"))) if not os.path.basename(f).startswith("~$")]
     books = {}            # fname -> workbook (kept open for painting)
     locked = set()
-    trees = {}            # tree name -> {parent, category, workbook, sheet}
-    unindexed = {}        # fname -> [sheet titles a tree workbook has that its index does not name]
-    index_without_sheet = []  # (fname, tree name)
+    trees = {}            # tree name -> {parent, category, workbook, sheet, root}
+    unread = {}           # fname -> [tab titles the converter reads nothing from]
     actions = {}          # key -> {name, enabled, workbook, sheet}
-    other_rows = {}       # key -> (fname, sheet) for rows on sheets the converter ignores (Activity columns)
     notes = []            # data-shape notes for the report
     cells = []
-    index_rows = {}       # fname -> [(tree, {column: value})] for the chassis notes
     for path in files:
         fname = os.path.basename(path)
         if os.path.exists(os.path.join(DATA, "~$" + fname)):
             locked.add(fname)
         wb = load_workbook(path, rich_text=True)
         books[fname] = wb
-        if "_Tree Index" in wb.sheetnames:
-            idx = wb["_Tree Index"]
-            probe = xt.header_map(idx, {"tree": "tree", "name": "name"})
-            if "tree" not in probe and "name" in probe:
-                # The converter's own rule since 0.20.0: the Type column is any header containing
-                # "type" and is optional (the row's own Type cell types it). Named here only so the
-                # report says what the index lacks; nothing is refused.
-                if xt.header_containing(idx, "type", exclude=("categ",)) is None:
-                    notes.append(f"**{fname}**: its `_Tree Index` has no Type column (the header reads "
-                                 f"`{' | '.join(xt.plain(idx.cell(1, j)) for j in range(1, idx.max_column + 1))}`); the "
-                                 f"converter types every row by its own Type cell or its sheet, and "
-                                 f"`python assets/index_sheets.py` fills the index.")
-                read_actions_workbook(wb, fname, actions, other_rows, cells, notes)
-                continue
-        if "_Tree Index" not in wb.sheetnames:
-            if "Backgrounds" in wb.sheetnames:
-                read_backgrounds(wb, fname, cells)
-            # The Conditions workbook (0.33.0): each row's Automation cell, read as a Condition's row.
-            if xt.is_conditions_workbook(wb.sheetnames):
-                read_conditions(wb, fname, cells)
-            continue
-        read_tree_workbook(wb, fname, trees, unindexed, index_without_sheet, cells, index_rows)
-    return dict(books=books, locked=locked, trees=trees, unindexed=unindexed, index_without_sheet=index_without_sheet,
-                actions=actions, other_rows=other_rows, cells=cells, notes=notes, index_rows=index_rows)
+        kinds = {ws.title: xt.sheet_kind(ws) for ws in wb.worksheets}
+        is_equipment = xt.is_equipment_workbook(wb.sheetnames, fname)
+        is_conditions = xt.is_conditions_workbook(wb.sheetnames, fname)
+        read_something = is_equipment or kinds.get("Languages") == "languages"
+        if kinds.get("Backgrounds") == "backgrounds":
+            read_backgrounds(wb, fname, cells); read_something = True
+        # The Conditions workbook (0.33.0): each row's Automation cell, read as a Condition's row.
+        if is_conditions:
+            read_conditions(wb, fname, cells); read_something = True
+        for ws in wb.worksheets:
+            if kinds[ws.title] == "actions":
+                read_action_sheet(ws, fname, actions, cells); read_something = True
+        # A Constellation's Category is its workbook's (the converter's rule). A workbook whose
+        # name says none is refused by the converter; its cells are still judged here, so the
+        # report is whole while the converter is refusing to write.
+        tree_tabs = [ws for ws in wb.worksheets if kinds[ws.title] == "tree"]
+        category = xt.workbook_category(fname)
+        if tree_tabs and category is None:
+            notes.append(f"**{fname}**: holds Constellation sheets ({', '.join(f'`{ws.title}`' for ws in tree_tabs)}) but its name says "
+                         f"no Category, so the converter refuses it; name it for what it holds (`talents_skills.xlsx`, "
+                         f"`talents_ancestries.xlsx`, ...).")
+        for ws in tree_tabs:
+            read_tree_sheet(ws, fname, category or "", trees, cells); read_something = True
+        stray = [title for title, kind in kinds.items()
+                 if kind == "unknown" or (kind == "equipment" and not is_equipment) or (kind == "conditions" and not is_conditions)]
+        if stray and read_something:
+            unread[fname] = stray
+        elif not read_something:
+            notes.append(f"**{fname}**: no tab the converter reads, so the workbook is skipped whole.")
+    return dict(books=books, locked=locked, trees=trees, unread=unread, actions=actions, cells=cells, notes=notes)
 
 
-def read_tree_workbook(wb, fname, trees, unindexed, index_without_sheet, cells, index_rows):
-    idx = wb["_Tree Index"]
-    im = xt.header_map(idx, {"tree": "tree", "cat": "categ", "parent": "parent", "vigor": "vigor", "hp": "hp",
-                             "size": "size", "speed": "speed", "senses": "senses", "traits": "trait",
-                             "languages": "language", "skills": "skills"})
-    if "tree" not in im or "cat" not in im:
+def read_tree_sheet(ws, fname, category, trees, cells):
+    """One Constellation's tab: its Automation cells and marker cells, and what the resolver needs
+    of the tree (its Category, the workbook's; its Parent, the Root row's Parent cell)."""
+    name = xt.tree_name_of(ws.title)
+    if name in trees:  # the first workbook read stands (the converter's rule since 2026-11-07)
         return
-    named = set()
-    index_rows[fname] = []
-    for row in idx.iter_rows(min_row=2):
-        g = lambda k: xt.plain(row[im[k]]) if k in im and len(row) > im[k] else ""
-        name = g("tree")
-        if not name:
+    cm = xt.header_map(ws, {"name": "talent", "tier": "tier", "root": "root", "effect": "effect",
+                            "automation": "automation", "enabled": "enabled", "parent": "parent"})
+    tree = trees[name] = {"parent": "", "category": category, "workbook": fname, "sheet": ws.title, "root": None}
+    if "name" not in cm or "effect" not in cm:
+        return
+    for r in ws.iter_rows(min_row=2):
+        cv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
+        # The Lore template's "(LORE_NAME)" placeholder leaves the Talent names, as the converter reads them.
+        talent = xt.strip_lore(xt.plain(cv("name")))
+        if not talent:
             continue
-        named.add(name)
-        category = xt.CATALIAS.get(g("cat"), g("cat"))
-        if g("cat") not in xt.CATEGORIES:
-            continue
-        index_rows[fname].append((name, {k: g(k) for k in ("vigor", "hp", "size", "speed", "senses", "traits", "languages", "skills")}))
-        # The Lore template (0.20.0): the index's `Lore` row reads a sheet named "Lore (…)", as the
-        # converter reads it, and the "(LORE_NAME)" placeholder leaves the Talent names.
-        sheet_name = name if name in wb.sheetnames else next(
-            (sn for sn in wb.sheetnames if name == "Lore" and xt.LORE_TEMPLATE_SHEET.match(sn)), None)
-        if sheet_name is None:
-            if not (category == "Background" and "Backgrounds" in wb.sheetnames):
-                index_without_sheet.append((fname, name))
-            continue
-        named.add(sheet_name)
-        if name in trees:  # the first workbook read stands (the converter's rule since 2026-11-07)
-            continue
-        trees[name] = {"parent": g("parent"), "category": category, "workbook": fname, "sheet": sheet_name}
-        ws = wb[sheet_name]
-        cm = xt.header_map(ws, {"name": "talent", "tier": "tier", "root": "root", "effect": "effect",
-                                "automation": "automation", "enabled": "enabled"})
-        if "name" not in cm or "effect" not in cm:
-            continue
-        for r in ws.iter_rows(min_row=2):
-            cv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
-            talent = xt.strip_lore(xt.plain(cv("name")))
-            if not talent:
-                continue
-            enabled = xt.enabled_flag(cv("enabled"), "enabled" in cm)
-            is_root = xt.plain(cv("root")).lower() in ("x", "h")
-            source = f"{name} / {talent}"
-            if "automation" in cm:
-                c = cv("automation")
-                text = xt.strip_lore(text_of(c.value)) if c is not None else ""
-                if text.strip():
-                    cell = Cell(fname, ws, c.row, c.column, text, talent, name, "talent", source, enabled, "automation")
-                    cell.root = is_root
-                    cells.append(cell)
-            e = cv("effect")
-            if e is not None and MARKER.search(text_of(e.value)):
-                cells.append(Cell(fname, ws, e.row, e.column, xt.strip_lore(text_of(e.value)), talent, name, "talent", source, enabled, "effect"))
-    extra = [t for t in wb.sheetnames if t != "_Tree Index" and not t.endswith(" Lore") and t not in named]
-    if extra:
-        unindexed[fname] = extra
-
-
+        enabled = xt.enabled_flag(cv("enabled"), "enabled" in cm)
+        is_root = xt.plain(cv("root")).lower() in xt.ROOT_WORDS
+        if is_root and tree["root"] is None:
+            tree["root"] = talent
+            tree["parent"] = xt.blank_none(xt.plain(cv("parent")))
+        source = f"{name} / {talent}"
+        if "automation" in cm:
+            c = cv("automation")
+            text = xt.strip_lore(text_of(c.value)) if c is not None else ""
+            if text.strip():
+                cell = Cell(fname, ws, c.row, c.column, text, talent, name, "talent", source, enabled, "automation")
+                cell.root = is_root
+                cells.append(cell)
+        e = cv("effect")
+        if e is not None and MARKER.search(text_of(e.value)):
+            cells.append(Cell(fname, ws, e.row, e.column, xt.strip_lore(text_of(e.value)), talent, name, "talent", source, enabled, "effect"))
 def read_backgrounds(wb, fname, cells):
     ws = wb["Backgrounds"]
     bm = xt.header_map(ws, {"name": "background", "effect": "effect", "enabled": "enabled", "automation": "automation"})
@@ -257,50 +239,34 @@ def read_conditions(wb, fname, cells):
         cells.append(cell)
 
 
-def read_actions_workbook(wb, fname, actions, other_rows, cells, notes):
-    """The rows as the converter keeps them: one per bare name per workbook, an enabled row over a
-    disabled one, else the earlier sheet; a sheet with no Action column (an Activity column, say) is
-    not read, and its rows are remembered only so a cell naming one can be told why it fails."""
-    for ws in wb.worksheets:
-        if ws.title in ("_Tree Index", "About"):
+def read_action_sheet(ws, fname, actions, cells):
+    """One sheet of actions, its rows as the converter keeps them: one per bare name, an enabled
+    row over a disabled one, else the earlier sheet. The name column is the converter's
+    (`action_name_col`: headed Action, Activity or Endeavor, and never "Action Type")."""
+    cm = xt.header_map(ws, {"effect": "effect", "automation": "automation", "enabled": "enabled"})
+    name_col = xt.action_name_col(ws)
+    if name_col is None or "effect" not in cm:
+        return
+    cm["name"] = name_col
+    for r in ws.iter_rows(min_row=2):
+        cv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
+        raw = xt.strip_lore(xt.plain(cv("name")))
+        if not raw:
             continue
-        cm = xt.header_map(ws, {"name": "action", "effect": "effect", "automation": "automation", "enabled": "enabled"})
-        if "name" not in cm:
-            om = xt.header_map(ws, {"name": ("activity", "endeavor"), "automation": "automation"})
-            if "name" in om:
-                for r in ws.iter_rows(min_row=2):
-                    raw = xt.plain(r[om["name"]]) if len(r) > om["name"] else ""
-                    if raw:
-                        other_rows.setdefault(xt.action_key(raw), (fname, ws.title))
-                    if "automation" in om and len(r) > om["automation"]:
-                        c = r[om["automation"]]
-                        if text_of(c.value).strip():
-                            cells.append(Cell(fname, ws, c.row, c.column, text_of(c.value), xt.action_bare(raw), ws.title, "action",
-                                              f"data/{fname} / {ws.title} / {xt.action_bare(raw)}", True, "automation"))
-                notes.append(f"**{fname} / {ws.title}**: no `Action` column (the rows are under `{xt.plain(ws.cell(1, om['name'] + 1))}`), "
-                             f"so the converter ignores the sheet; its rows are not Maneuvers the grammar can name.")
-            continue
-        if "effect" not in cm:
-            continue
-        for r in ws.iter_rows(min_row=2):
-            cv = lambda k: (r[cm[k]] if k in cm and len(r) > cm[k] else None)
-            raw = xt.plain(cv("name"))
-            if not raw:
-                continue
-            name = xt.action_bare(raw)
-            key = name.lower()
-            enabled = xt.enabled_flag(cv("enabled"), "enabled" in cm)
-            if key in actions:
-                if enabled and not actions[key]["enabled"]:
-                    actions[key] = {"name": name, "enabled": enabled, "workbook": fname, "sheet": ws.title}
-            else:
+        name = xt.action_bare(raw)
+        key = name.lower()
+        enabled = xt.enabled_flag(cv("enabled"), "enabled" in cm)
+        if key in actions:
+            if enabled and not actions[key]["enabled"]:
                 actions[key] = {"name": name, "enabled": enabled, "workbook": fname, "sheet": ws.title}
-            if "automation" in cm:
-                c = cv("automation")
-                text = text_of(c.value) if c is not None else ""
-                if text.strip():
-                    cells.append(Cell(fname, ws, c.row, c.column, text, name, ws.title, "action",
-                                      f"data/{fname} / {ws.title} / {name}", enabled, "automation"))
+        else:
+            actions[key] = {"name": name, "enabled": enabled, "workbook": fname, "sheet": ws.title}
+        if "automation" in cm:
+            c = cv("automation")
+            text = text_of(c.value) if c is not None else ""
+            if text.strip():
+                cells.append(Cell(fname, ws, c.row, c.column, text, name, ws.title, "action",
+                                  f"data/{fname} / {ws.title} / {name}", enabled, "automation"))
 
 
 # ------------------------------------------------------------------------------------------------
@@ -337,7 +303,7 @@ def parse_cells(data):
             if rule.get("kind") == "maneuver" and rule.get("enabled") is False and c.enabled:
                 c.failures.append((rule.get("line", 0), rule.get("text", ""),
                                    f"[MANEUVER {rule.get('name')}] names a Maneuver whose row is not enabled (Enabled? on its row in "
-                                   f"data/actions_maneuvers.xlsx); Foundry cannot grant it"))
+                                   f"the actions workbooks); Foundry cannot grant it"))
     # The markers: a name that is no Maneuver row is an error naming the cell (parse_rules.mjs).
     for c in data["cells"]:
         if c.kind != "effect":
@@ -345,7 +311,7 @@ def parse_cells(data):
         for m in MARKER.finditer(c.text):
             key = xt.action_key(m.group(1))
             if key not in data["actions"]:
-                c.failures.append((0, m.group(0), f"@Maneuver[{m.group(1).strip()}] names no row of the actions workbooks (data/actions_maneuvers.xlsx)"))
+                c.failures.append((0, m.group(0), f"@Maneuver[{m.group(1).strip()}] names no row of the actions workbooks (data/actions_*.xlsx)"))
     return reply["vocabulary"]
 
 
@@ -418,19 +384,14 @@ def why(message, text, data, vocab, item_name=""):
         name = m.group(1).strip()
         if what == "disabled":
             return "not yet readable", f"the Maneuver row \"{name}\" exists but its Enabled? cell is not Yes; set it to Yes or disable this Talent"
-        # The name is right but the pipeline cannot see it yet: an exact match on a sheet the index
-        # does not name, a row of a workbook the converter does not read, an index row with no sheet.
+        # The name is right but the pipeline cannot see it yet: an exact match on a tab the
+        # converter reads nothing from (its header row says neither a Constellation nor actions).
         if what in ("name", "constellation", "maneuver"):
-            for fname, sheets in data["unindexed"].items():
+            for fname, sheets in data["unread"].items():
                 hit = next((s for s in sheets if s.lower() == name.lower()), None)
                 if hit:
-                    return "not yet readable", f"\"{hit}\" is a sheet of {fname} but not a row of its _Tree Index; add the row and this reads"
-            other = data["other_rows"].get(xt.action_key(name))
-            if other:
-                return "not yet readable", f"\"{name}\" is a row of {other[0]} / {other[1]}, a sheet the pipeline does not read (no Action column)"
-            for fname, tree in data["index_without_sheet"]:
-                if tree.lower() == name.lower():
-                    return "not yet readable", f"\"{tree}\" is in {fname}'s _Tree Index but has no sheet yet"
+                    return "not yet readable", (f"\"{hit}\" is a tab of {fname} the converter reads nothing from: head it Talent, Tier and "
+                                                f"Effect for a Constellation's sheet, and this reads")
             # A [MANEUVER X] or @Maneuver[X] on a Talent whose own name IS a row: the row was renamed, or the cell was.
             if what == "maneuver" and item_name and xt.action_key(item_name) in data["actions"] and xt.action_key(item_name) != xt.action_key(name):
                 return "mis-typed", f"did you mean \"{data['actions'][xt.action_key(item_name)]['name']}\", this Talent's own name, which is a row?"
@@ -484,6 +445,17 @@ def why(message, text, data, vocab, item_name=""):
             or "the drop is a minus and a whole number" in low or "does not say how many: write `1 round`" in low
             or "a duration in rounds is written" in low):
         return "mis-typed", "on a Condition's own row write `UNTIL: each round -1`; after APPLY or GIVE write `UNTIL: 2 rounds`"
+    # What the system's own code runs (0.40.0). The message names the nearest word of either row
+    # and says where it is written, so the hint is the message's own offer.
+    if "is not something the system runs by a word" in low:
+        offer = re.search(r"did you mean (`\[RESOLVE [^`]+\]`)\?( That is [^.]+\.)?", message)
+        if offer:
+            return "mis-typed", f"did you mean {offer.group(1)}?{offer.group(2) or ''}"
+        return "names nothing", "the system's own code runs nothing by that word; a row the table resolves by hand takes no RESOLVE block"
+    if "so `[resolve" in low or low.startswith("resolve is written on a maneuver's own row"):
+        return "wrong shape", "a Maneuver's word goes on that Maneuver's own row and a Reaction's on the row of the Talent that gives it"
+    if low.startswith("resolve takes one word") or low.startswith("resolve names what") or low.startswith("resolve is a block of its own") or low.startswith("resolve is a feature"):
+        return "wrong shape", "write one block with one word, as in `[RESOLVE strike]`"
     # A Defense a Condition takes away (0.38.0), read on a row of data/conditions.xlsx alone. Before
     # the immunity hints, whose wording ("is read on a Condition's row for now") this one shares.
     if low.startswith("`cannot:` says what a creature cannot use"):
@@ -611,41 +583,24 @@ def paint(data, vocab, dry_run):
 # ------------------------------------------------------------------------------------------------
 
 def chassis_notes(data):
-    """The _Tree Index columns parse_rules.mjs will compare with the Root's blocks (the 0.16.0 one-release rule)."""
+    """What assets/parse_rules.mjs will say of an Ancestry's chassis (0.40.0): the Root's blocks are
+    the only source of its Vigor, so a Root that states none stops the build."""
     out = []
     roots = {}
-    for c in data["cells"]:   # the first Root of a tree in row order, as parse_rules.mjs's rootOf reads it
+    for c in data["cells"]:   # the Root's Automation cell of each tree, where it has one
         if c.kind == "automation" and c.root and c.constellation not in roots:
             roots[c.constellation] = c
-    for fname, rows in data["index_rows"].items():
-        for tree, cols in rows:
-            root = roots.get(tree)
-            if not root or not root.rules:
-                continue
-            rules = root.rules
-            vig = next((r for r in rules if r.get("kind") == "vigor" and r.get("scope") == "level"), None)
-            col_v = cols.get("vigor") or cols.get("hp")
-            if vig and col_v and str(vig.get("value")) != str(col_v).strip():
-                out.append(f"{fname} / {tree}: the index's Vigor column reads {col_v} but the Root's [VIGOR] says {vig.get('value')}")
-            size = next((r for r in rules if r.get("kind") == "size"), None)
-            if size and cols.get("size") and str(size.get("size", "")).lower() != cols["size"].strip().lower():
-                out.append(f"{fname} / {tree}: the index's Size column reads {cols['size']} but the Root's [SIZE] says {size.get('size')}")
-            speed = next((r for r in rules if r.get("kind") == "speed" and r.get("mode") == "set"), None)
-            if speed and cols.get("speed"):
-                m = re.match(r"\s*(\d+)", cols["speed"])
-                if m and int(m.group(1)) != int(speed.get("feet", -1)):
-                    out.append(f"{fname} / {tree}: the index's Speed column reads {cols['speed']} but the Root's [SPEED] says {speed.get('feet')}")
-            senses = [r.get("name", "").lower() for r in rules if r.get("kind") == "sense"]
-            col_s = [s.strip().lower() for s in re.split(r",|•", cols.get("senses", "")) if s.strip() and s.strip() not in ("—", "-", "none")]
-            if senses and col_s and sorted(senses) != sorted(col_s):
-                out.append(f"{fname} / {tree}: the index's Senses column reads \"{cols['senses']}\" but the Root's [SENSES] says \"{', '.join(senses)}\"")
-            langs = [l.lower() for r in rules if r.get("kind") == "language" for l in r.get("languages", [])]
-            col_l = [s.strip().lower() for s in re.split(r",|•", cols.get("languages", "")) if s.strip()]
-            if langs and col_l and sorted(langs) != sorted(col_l):
-                out.append(f"{fname} / {tree}: the index's Languages column reads \"{cols['languages']}\" but the Root's [LANGUAGE] says \"{', '.join(langs)}\"")
+    for name, tree in data["trees"].items():
+        if tree["category"] != "Ancestry" or not tree["root"]:
+            continue
+        root = roots.get(name)
+        if root is not None and root.failures:
+            continue   # the cell is red already, with its own message
+        rules = root.rules if root is not None else []
+        if not any(r.get("kind") == "vigor" and r.get("scope") == "level" for r in rules):
+            out.append(f"{tree['workbook']} / {name}: the Root ({tree['root']}) carries no `[VIGOR n]` block, so the Ancestry has no "
+                       f"Vigor per level and the build stops on it; write it in the Root's Automation cell, as `[VIGOR 8]`")
     return out
-
-
 def write_report(path, data, vocab, changed, dry_run):
     today = _dt.date.today().isoformat()
     red = [c for c in data["cells"] if c.failures]
@@ -709,11 +664,9 @@ def write_report(path, data, vocab, changed, dry_run):
     lines.append("## Data-shape notes (what stops the pipeline reading a cell at all)")
     lines.append("")
     notes = list(data["notes"])
-    for fname, sheets in data["unindexed"].items():
-        notes.append(f"**{fname}**: sheets not in its `_Tree Index`, so the converter ignores them and no cell names them: "
-                     + ", ".join(f"`{s}`" for s in sheets))
-    for fname, tree in data["index_without_sheet"]:
-        notes.append(f"**{fname}**: `{tree}` is in the `_Tree Index` but has no sheet")
+    for fname, sheets in data["unread"].items():
+        notes.append(f"**{fname}**: tabs the converter reads nothing from (no Talent column, and no Action, Activity or Endeavor "
+                     f"column), so no cell on them is checked and no cell can name them: " + ", ".join(f"`{s}`" for s in sheets))
     notes.extend(f"**chassis**: {n}" for n in chassis_notes(data))
     if notes:
         lines.extend(f"- {n}" for n in notes)

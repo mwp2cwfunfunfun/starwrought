@@ -10,14 +10,13 @@ inconsistencies/rulesdecisions. include your recommended solution as well."
 
 build_all.mjs captures what every step printed (build/build-log.json: the mode, each step's
 output and exit, the drift check, the version stamps) and runs this last, on success and on
-failure. This reads that log and adds two analyses of its own, so the workbook is complete even
+failure. This reads that log and adds an analysis of its own, so the workbook is complete even
 when the converter refused to write:
 
   * the red cells: every Automation line the grammar cannot read, judged exactly as
     highlight_automation.py judges them (its functions are imported; nothing is painted, no
-    markdown written), with the cause and the hint;
-  * the indexes: what assets/index_sheets.py would add or report, on workbooks loaded and never
-    saved;
+    markdown written), with the cause and the hint, and the tabs the converter reads nothing
+    from (no workbook has an index to be behind since 0.40.0, so the second analysis went);
 
 and one hand-kept list, assets/open_decisions.json: the standing questions only a person can
 close (a rule the book leaves open, a row to retype, a redline to accept), each with the
@@ -81,11 +80,69 @@ RULES = [
     (r"root has nothing that gets rolled", "Note", "Data",
      "The Root Rule, part 1: give the Root something that is rolled so the Constellation can Flare from it, or accept it for a "
      "Defense or discipline Training root whose Talents roll."),
-    (r"in _Tree Index but no worksheet yet; skipped", "Decision", "Index",
-     "Write the sheet (the index row is waiting for it) or delete the row. index_sheets.py reports it every run and never drops it."),
-    (r"is in _Tree Index but has no row on any sheet", "Note", "Index",
-     "Intended for Parry, Void, Counter and Intercept (Reactions are Talents since v4.21) and Avert Gaze (not in v4.24's "
-     "Maneuvers): the name keeps the roster row retired. Add a row if the book gains the action, else leave or delete the index row."),
+    # 0.40.0: no workbook has a _Tree Index. A tab is what its header says, a Constellation's
+    # Category is its workbook's, its Key Attribute and Parent are on its Root row, and the chassis
+    # is the Root's blocks. These rows sit above the older ones so no older pattern takes their lines.
+    (r"sheets the converter does not read \(ignored\)", "Fix", "Data",
+     "A tab the converter does not recognise is read by nothing. Head a Constellation's sheet Talent, Tier and Effect (with "
+     "Attribute); head a sheet of actions with an Action (or Activity, or Endeavor) column; name a sheet of notes 'About'."),
+    (r"no sheet the converter reads; file skipped", "Fix", "Data",
+     "Nothing in this workbook is read. Head a Constellation's sheet Talent, Tier and Effect; head a sheet of actions with an "
+     "Action (or Activity, or Endeavor) column; or move the file out of data/ if it is not content."),
+    (r"reads like the header of a (?:Constellation's sheet|sheet of actions); the header row must be the first row", "Error", "Data",
+     "Delete the rows above the header so the header is row 1 (a title typed above it hides the whole tab from the converter), "
+     "or name the tab About if it is notes."),
+    (r"has a Tier column and no Talent column", "Error", "Data",
+     "Head the name column Talent: a Constellation's sheet is known by its Talent column, and without it the Constellation "
+     "would leave the build. Name the tab About if it is notes."),
+    (r"constellations: \d+ Constellations? of the last build", "Decision", "Data",
+     "These Constellations were in the last build and no tab is read as one of them now, so they are no longer written and "
+     "Sync content takes them and their Talents out of the compendium. If the tab was renamed or removed on purpose there is "
+     "nothing to do; if not, look for a tab whose Talent header was renamed, and put it back."),
+    (r"the Constellations it held are not compared with the sheets", "Note", "Build",
+     "The last trees.json could not be read, so the build cannot say which Constellations left the sheets; the next build can."),
+    (r"It reads like a copy of ([\w. -]+?xlsx)", "Error", "Data",
+     "Move the copy out of data/ (every workbook there is read): it is a second {1}, and its name says no Category."),
+    (r"its name says no Category", "Error", "Data",
+     "Rename the workbook for what it holds (talents_skills.xlsx, talents_ancestries.xlsx and so on, as the message lists): "
+     "a Constellation's Category is its workbook's, since no index says it any more."),
+    (r"the Root's (?:Attribute|Feeds) cell is blank", "Error", "Data",
+     "Fill the Attribute cell of the Root row (the row marked x in the Root column) with Might, Agility, Wits or Presence: "
+     "it is the Constellation's Key Attribute, which the index's Primary Attribute column used to say."),
+    (r"the Root's (?:Attribute|Feeds) '([^']+)' is not an Attribute", "Error", "Data",
+     "Write Might, Agility, Wits or Presence in the Root row's Attribute cell ('{1}' is none of them)."),
+    (r"the Root's (?:Attribute|Feeds) is 'TBD'", "Fix", "Data",
+     "Set the Root row's Attribute cell (Might, Agility, Wits, Presence): until then the Constellation has no Key Attribute."),
+    (r"trees need a Key Attribute on the Root row", "Error", "Data",
+     "Set the Root row's Attribute cell: a Constellation that is rolled Untrained needs its Key Attribute."),
+    (r"sheet needs an Attribute column", "Error", "Data",
+     "Add an Attribute column to the sheet and fill at least the Root row's cell: it is the Constellation's Key Attribute."),
+    (r"a Parent cell on (.+?) is ignored", "Fix", "Data",
+     "Move the Parent to the Root row (the row marked x) or clear the cell: the Parent is the Constellation's, not a Talent's."),
+    (r"Parent names no Constellation in the book|has a parent of its own|cannot be its own Parent", "Error", "Data",
+     "Mend the Parent cell on the Root row: it names the Constellation this one is a group of (Melee, Ranged, a magical "
+     "discipline), spelled as that Constellation's tab is, and that Constellation may have no Parent itself."),
+    (r"no Type cell on (.+?); typed '([^']+)' from the sheet", "Fix", "Data",
+     "Fill the Type cell of those rows (Maneuver, Talent Maneuver, Activity or Endeavor); they are read as '{2}' meanwhile."),
+    (r"of the last build (?:is|are) on no sheet now", "Decision", "Data",
+     "These actions were in the last build and no sheet has a row for them now, so they are no longer written and Sync content "
+     "takes them out of the compendium. If the row was renamed or removed on purpose there is nothing to do; if not, put it back."),
+    (r"no sheet of actions in data/", "Fix", "Build",
+     "No workbook in data/ has a sheet of actions (a tab with an Action Name, Activity or Endeavor column), so actions.json "
+     "was left as the last build wrote it. Put the actions workbooks back in data/, or head the name column Action Name."),
+    (r"the actions it held are not compared with the sheets", "Note", "Build",
+     "The last actions.json could not be read, so the build cannot say which actions left the sheets; the next build can."),
+    (r"the Root carries no \[VIGOR n\] block", "Error", "Data",
+     "Write the Ancestry's Vigor per level in its Root's Automation cell, beside its other chassis blocks ([VIGOR 8]). The "
+     "Root's blocks are the only source of an Ancestry's Vigor, Size, Speed, Senses and Traits."),
+    (r"the Root carries no \[(SIZE|SPEED)", "Fix", "Data",
+     "Write the [{1} ...] block in the Root's Automation cell so the sheet says it ([SIZE Medium], [SPEED 6]); the default "
+     "is assumed meanwhile."),
+    (r"the Root states no \[LANGUAGE", "Fix", "Data",
+     "Write the Culture's languages in its Root's Automation cell, as [LANGUAGE Common, Serrovine]; until then the Culture "
+     "grants none."),
+    (r"an Ancestry needs its bloodline roots", "Error", "Data",
+     "Mark the Ancestry's bloodline Talents 'h' in the Root column; the Ancestry's own Root is the row marked 'x'."),
     (r"also on sheet '([^']+)', which stands", "Fix", "Data",
      "Delete the duplicate row; the row on '{1}' is the one that ships."),
     (r"also on sheet '([^']+)', whose row is not enabled", "Fix", "Data",
@@ -101,16 +158,10 @@ RULES = [
      "cell if the circle is centred somewhere other than the carrier."),
     (r"no Range; the book names none, so the table decides", "Note", "Data",
      "A spell with no Range: fill the Range column when the book names one; until then the table decides at the Cast."),
-    (r"the _Tree Index columns? (.+?) (?:is|are) retired", "Fix", "Index",
-     "Delete the {1} column from the index once the Root's Automation block carries the value ([LANGUAGE ...], [VIGOR ...])."),
     (r"the (.+?) column(?:s)? (?:is|are) retired \(0\.16\.0\)", "Fix", "Data",
      "Move the cell into the Talent's Automation ([CHOICE Weapon Group or Technical Weapon], [TALENT Weapon Familiarity]) and delete the column."),
     (r"unknown column '([^']+)' \(ignored\)", "Fix", "Data",
      "Rename the column '{1}' to a header the converter knows, or ask Claude to read it (the sheet columns are listed in data/README.txt)."),
-    (r"no Type cell and not in _Tree Index; typed by its sheet name", "Fix", "Data",
-     "Fill the row's Type cell (Maneuver, Talent Maneuver, Activity, Endeavor) or run python assets/index_sheets.py."),
-    (r"the actions _Tree Index has no Type column", "Fix", "Index",
-     "Run python assets/index_sheets.py, or add a Type column; rows with their own Type cell are fine as they are."),
     (r"open in Excel; converting the last saved version", "Note", "Build",
      "Save the workbook in Excel before the build if the latest edits should be in it."),
     (r"enabled, but Requires '([^']+)', which is not", "Fix", "Data",
@@ -142,13 +193,40 @@ RULES = [
      "Take the [CHECK ...] block off this {1}'s row. An Activity's check is its Check column where the sheet has one, else its Constellation column; an Endeavor rolls nothing through the system."),
     (r"checks: \d+ rows? declare the check with a CHECK block; (\d+) still read from the Effect's prose", "Note", "Data",
      "{1} rows still have their check guessed from prose. AUTOMATION_GRAMMAR.md section 5, 'Declaring a check', prints the block for each; paste them when you reach those rows."),
+    # 0.40.0: RESOLVE, the row the system's own code runs. The first three are failures of a cell
+    # (so "Automation cell", which the Red cells analysis fills); the rest are the build's.
+    (r"is not something the system runs by a word", "Fix", "Automation cell",
+     "RESOLVE names one of the words the system's own code runs (AUTOMATION_GRAMMAR.md section 4, `resolve`, lists them). Take the "
+     "word the message offers, or take the block out: a row the table resolves by hand needs none."),
+    (r"RESOLVE takes one word|RESOLVE names what the system's own code runs|RESOLVE is a block of its own|RESOLVE is a feature and is written in brackets",
+     "Fix", "Automation cell", "Write one block with one word, as in [RESOLVE strike]. A row is run by one thing."),
+    (r"is a Maneuver the system runs, so `\[RESOLVE|is a Reaction, so `\[RESOLVE|RESOLVE is written on a Maneuver's own row, or on the row of the Talent that gives a Reaction: it says",
+     "Fix", "Automation cell",
+     "Move the block: a Maneuver's word (strike, move, recenter) goes on that Maneuver's own row, a Reaction's word (parry, give "
+     "ground, posture) on the row of the Talent that gives it, and nowhere else."),
+    (r"the row has (\d+) RESOLVE blocks; a row is run by one thing", "Error", "Data",
+     "Keep one [RESOLVE ...] block on the row."),
+    (r"a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction\. An (Activity|Endeavor)", "Error", "Data",
+     "Take the [RESOLVE ...] block off this {1}'s row. What the system runs for an Activity or an Endeavor has no word yet; say when you want one."),
+    (r"is named for (.+?) and its block says (\[RESOLVE [^\]]+\]); the block is the one read", "Fix", "Data",
+     "The block wins, so the row is run as {2} says. Rename it so its name does not promise {1}, or change the block."),
+    (r"the system runs this row as (.+?), so its ([A-Z]+) line is read by nothing", "Fix", "Data",
+     "Take the {2} line off, or move it to a Maneuver of its own: the system's own code runs this row and never reads the line."),
+    (r"\[RESOLVE ([^\]]+)\]: (\d+) Basic rows are run as", "Fix", "Data",
+     "Keep [RESOLVE {1}] on one Basic row. A character who owns none of them is given the first, so the others are never "
+     "reached from a door with no row in hand (the Macro, a card's button)."),
+    (r"\[RESOLVE posture\] is the general Posture rule, for a Talent of Evade or Guard", "Fix", "Data",
+     "Move the Talent to the Evade or Guard sheet, or take the block off: the general Posture stands on the Defense its Talent is filed under."),
+    (r"resolve: (\d+) of (\d+) rows the system runs declare it with a RESOLVE block; (\d+) are still run by their name", "Note", "Data",
+     "{3} rows are still run by their name. AUTOMATION_GRAMMAR.md section 5 prints the [RESOLVE ...] block for each; a row keeps "
+     "working without it until you say to end that."),
+    (r"resolve: no shipping row is run as:", "Note", "Data",
+     "Nothing to do unless one of these is a row you meant to ship: no enabled row declares the word or carries its name."),
     (r"is read as a named Effect of its own, not the Condition", "Fix", "Data",
      "Write the Condition's own name, with a whole number after one that carries a value (frightened 2); if a named Effect was meant, give it a name that does not begin with a Condition's."),
     (r"granted by a Talent, so not basic though typed \"Maneuver\"", "Fix", "Data",
-     "Retype the row 'Talent Maneuver' in data/actions_maneuvers.xlsx; the build reads it as granted meanwhile, so nothing ships wrong."),
-    (r"retired by a disabled sheet row or an index name with no row", "Note", "Data",
-     "These actions ship nowhere until their row reads Enabled? = Yes (Drop Prone) or has a row at all; intended for the retired Reactions."),
-    (r"was actions\.xlsx's and is now defined|also defined in ([\w.]+xlsx), which stands", "Note", "Data",
+     "Retype the row 'Talent Maneuver' on its sheet; the build reads it as granted meanwhile, so nothing ships wrong."),
+    (r"also defined in ([\w.]+xlsx), which stands", "Note", "Data",
      "The same name in two workbooks: the first read stands. Delete the other once the move is done."),
     (r"needs a Group, the Weapon Group it feeds", "Error", "Data",
      "Fill the Group cell of the Ammunition row with the Weapon Group it feeds, as the Weapons sheet spells it (Bows, Crossbows, Slings)."),
@@ -240,7 +318,7 @@ RULES = [
      "Defense is a second line. What else a creature cannot do (move, use a Maneuver, use Reactions) has no word yet: say what "
      "is wanted and Claude will propose it."),
     (r"cannot name a Condition|the name reads as a named Effect|would read the name as something else|the name cannot be written in a cell|cannot read the name",
-     "Error", "Data", "Rename the Condition: the name already means something else where a cell is read (a REQUIRES word, a weapon or a "
+     "Error", "Data", "Rename the Condition: the name already means something else where a cell is read (a VISIBLE word, a weapon or a "
      "creature phrase, Exposed), so nothing could ever ask for it."),
     (r"is marked System, and the system knows no Condition of that name", "Error", "Data",
      "Clear the System cell: only the Conditions the system itself runs are System, and they are fixed in code."),
@@ -294,7 +372,7 @@ RULES = [
      "own code (a Strike, a Cast, a Reaction, a built-in) and cost what they always cost. Say if one of them should be raised too, "
      "and Claude will plan it; otherwise nothing to do."),
     (r"the traits kept for when its row cannot be read", "Fix", "Build",
-     "Claude: bring BUILT_IN_TRAITS in foundry/starwrought/module/documents/maneuvers.mjs level with the row's Traits cell. "
+     "Claude: bring the `traits` of that word's entry in RESOLVERS (foundry/starwrought/module/documents/maneuvers.mjs) level with the row's Traits cell. "
      "Nothing for Mike to do: the row is what the system reads, and the kept list only stands in when the row cannot be read."),
     # 0.35.0: immunity to a trait.
     (r"`IMMUNE: TRAIT\(\.\.\.\)` is read on a Condition's row for now", "Fix", "Automation cell",
@@ -315,30 +393,24 @@ RULES = [
     (r"assets/conditions\.json could not be registered|no Conditions workbook in data/", "Fix", "Build",
      "Run node assets/build_all.mjs --conditions (sync_conditions.cmd) to rebuild assets/conditions.json from data/conditions.xlsx."),
     (r"CONDITION ERRORS", None, None, None),      # a banner, skipped
-    (r"is now ([\w.]+xlsx) \(renamed", "Note", "Data",
-     "Nothing to do: the workbook was renamed and its actions are read under the new name. The line goes once a full content build has written actions.json again."),
     (r"also defined in ([\w.]+xlsx)$|also defined in ([\w.]+xlsx)\b(?!, which)", "Error", "Data",
      "The same action in two workbooks is an error: keep one row."),
     (r"no Cost column on (.+?); an action with no glyph", "Fix", "Data",
      "Add a Cost column to {1} (or glyphs in the names); until then every costless row is ❶."),
-    (r"a Lore sheet for '([^']+)', which is not a tree", "Fix", "Index",
-     "Rename the sheet to '<Tree> Lore' for a tree the index names, or add the tree's index row."),
-    (r"sheets not in its _Tree Index \(ignored\)", "Fix", "Index",
-     "Run python assets/index_sheets.py to add the rows (then fill Primary Attribute for a Skill)."),
+    (r"a Lore sheet for '([^']+)', which is not a Constellation's sheet", "Fix", "Data",
+     "Name the sheet '<Constellation> Lore' for a Constellation whose own sheet is in the same workbook ('{1}' is none), or delete it."),
     (r"the Lore sheet is empty", "Note", "Data", "Fill the Lore sheet (label | text rows) or leave it; the chassis ships with no blurb."),
     (r"Attribute 'TBD'", "Fix", "Data", "Set the Attribute cell (Might, Agility, Wits, Presence)."),
     (r"blank Attribute cell", "Error", "Data", "Fill the Attribute cell: no Attribute cell may be blank (Might, Agility, Wits, Presence)."),
     (r"tier must be T/E/M/L", "Error", "Data", "Set the Tier cell to T, E, M or L."),
     (r"empty Effect", "Error", "Data", "Write the Effect, or delete the row."),
     (r"needs exactly 1 root", "Error", "Data", "Mark exactly one row 'x' in the Root column (an Ancestry's bloodlines 'h')."),
-    (r"bad category '([^']+)'", "Error", "Index", "Set the index row's Category to one the converter knows (Skill, Defense, Weapon, Combat Style, Calling, Ancestry, Culture, Magic)."),
-    (r"need a tree-level Feeds", "Error", "Index", "Fill the Primary Attribute cell of the index row."),
     (r"Cost '([^']+)' not understood", "Error", "Data", "Write the Cost as ❶, ❷ to ❸, ⓿↺, '1 or 3', reaction or free."),
     (r"requires unknown '([^']+)'", "Error", "Data", "The Requires/Prerequisites cell names '{1}', which is no Talent of the sheet: fix the spelling or move the text to Prerequisites prose."),
     (r"the roster's callings row reads (\d+) Opening Vigor but the Root's \[VIGOR opening\] says (\d+)", "Fix", "Data",
      "Make the roster's callings row and the Root's [VIGOR opening {2}] agree (the Root's block is the authoring)."),
     (r"names no row of the actions workbooks?", "Fix", "Automation cell",
-     "The @Maneuver[...] marker names no row of data/actions_maneuvers.xlsx: fix the name or add the row."),
+     "The @Maneuver[...] marker names no row of the actions workbooks (data/actions_*.xlsx): fix the name or add the row."),
     (r"did not read\.|AUTOMATION ERRORS", None, None, None),      # banners, skipped
     (r"HANDBOOK DRIFT", "Decision", "Handbook", "A newer handbook is on the shelf: plan and run the sync, then node assets/build_all.mjs --accept-phb."),
     (r"VERSION STAMPS DISAGREE", "Fix", "Build", "Bump the stamp named to the system.json version."),
@@ -355,7 +427,7 @@ COMPILED = [(re.compile(p, re.I), sev, cat, rec) for p, sev, cat, rec in RULES]
 
 SKIP = re.compile(r"^\s*(PASS|wrote |written |rendered|compiled |sheets written|=== |STARWROUGHT|  system:|  python:|  handbook on|  repository synced|"
                   r"  \w+\s+\d+ documents|  index\.json|  \d+ documents written|  enabled for Foundry|  equipment:|  automation:|  grammar journal|"
-                  r"  \d+ of \d+ action|  retired by|rules framework|rules: |Sources and index|\(the GM is also|the compendia on disk|Done\.|"
+                  r"  \d+ of \d+ action|  actions not shipped|rules framework|rules: |Sources and index|\(the GM is also|the compendia on disk|Done\.|"
                   r"Content rebuilt|sync the open world|All steps clean|style clean|automation cells:|  \w+\.xlsx: \d+ actions|"
                   r"Each is stored|in play; the full|=+$|Pipeline stopped|Bump SYSTEM_VERSION|CLAUDE\.md:|STYLE VIOLATIONS|NOTES \(advisory|"
                   r"staged |  conditions\.json |  \w+\.xlsx: \d+ Conditions|Conditions rebuilt|in Foundry, sync|Conditions on every|"
@@ -379,7 +451,7 @@ def classify(line):
 
 
 def split_where(line):
-    """('maneuvers.xlsx / Guile Actions', 'Brace an Object', 'also on sheet ...') from a converter line."""
+    """('actions_skill.xlsx / Guile Actions', 'Brace an Object', 'also on sheet ...') from a converter line."""
     text = re.sub(r"^\s*(WARNING:|ERROR:|-\s)\s*", "", line.strip())
     m = WHERE_RE.match(text)
     if not m:
@@ -425,14 +497,16 @@ def findings_from_step(step):
         is_finding = (s.startswith("WARNING") or s.startswith("- ") or "exited" in s or banner in ("rule", "automation")
                       or s.startswith("granted by a Talent") or "error" in s.lower()
                       # 0.34.0: build_foundry's two CHECK failures and its checks summary carry no prefix.
-                      or "CHECK block" in s or s.startswith("checks: "))
+                      or "CHECK block" in s or s.startswith("checks: ")
+                      # 0.40.0: its two RESOLVE failures and its two summary lines carry none either.
+                      or "RESOLVE block" in s or s.startswith("resolve: "))
         if not is_finding:
             continue
         if s.startswith("granted by a Talent"):
             names = [n.strip() for n in s.split(":", 1)[1].split(",") if n.strip()]
             sev, cat, rec = classify(s)
             for n in names:
-                out.append(Finding(sev, cat, "data/actions_maneuvers.xlsx", n, "typed \"Maneuver\" though a Talent grants it (read as a Talent Maneuver)", rec, step["name"]))
+                out.append(Finding(sev, cat, "the actions workbooks", n, "typed \"Maneuver\" though a Talent grants it (read as a Talent Maneuver)", rec, step["name"]))
             continue
         if s.startswith("- automation:") or s.startswith("automation:"):
             # "automation: <source>, line n: <message> ("text")" from parse_rules or build_foundry.
@@ -462,8 +536,12 @@ def findings_from_step(step):
 
 
 # ------------------------------------------------------------------------------------------------
-#  The two analyses of the workbooks themselves
+#  The analysis of the workbooks themselves
 # ------------------------------------------------------------------------------------------------
+
+# What red_cells() says of a tab the converter reads nothing from; main() drops it when the
+# converter's own step already said it in this build.
+UNREAD_SHEETS = "sheets the converter does not read (ignored)"
 
 def red_cells():
     """[(Finding, row)] for every Automation line the grammar cannot read, as highlight_automation judges it."""
@@ -487,42 +565,13 @@ def red_cells():
             findings.append(Finding(sev, "Automation cell", where, c.item_name, f"{message} [{text}]", rec, "red cells"))
             rows.append([c.wb_name, c.ws.title, c.address, c.item_name, c.constellation, text, message, cause, hint,
                          "yes" if c.enabled else "no"])
-    for fname, sheets in data.get("unindexed", {}).items():
-        findings.append(Finding("Fix", "Index", fname, ", ".join(sheets), "sheets not in the _Tree Index (ignored by the converter)",
-                                "Run python assets/index_sheets.py, then fill Primary Attribute for a Skill row.", "red cells"))
+    for fname, sheets in data.get("unread", {}).items():
+        findings.append(Finding("Fix", "Data", fname, ", ".join(sheets), UNREAD_SHEETS,
+                                "A tab the converter does not recognise is read by nothing, its Automation cells included. Head a "
+                                "Constellation's sheet Talent, Tier and Effect; head a sheet of actions with an Action (or Activity, "
+                                "or Endeavor) column; name a sheet of notes 'About'.", "red cells"))
     return findings, rows, len(data["cells"])
 
-
-def index_findings():
-    """What index_sheets.py would add or report, on workbooks loaded and never saved."""
-    import index_sheets as ix
-    out = []
-    files = [f for f in sorted(glob.glob(os.path.join(DATA, "*.xlsx"))) if not os.path.basename(f).startswith("~$")]
-    for path in files:
-        fname = os.path.basename(path)
-        wb = load_workbook(path, rich_text=True)
-        if "_Tree Index" not in wb.sheetnames:
-            continue
-        report = []
-        hdrs = ix.headers(wb["_Tree Index"])
-        if ix.find_col(hdrs, starts=("tree",)):
-            changes = ix.index_tree_workbook(wb, fname, report)
-        elif ix.find_col(hdrs, starts=("name",)):
-            changes = ix.index_actions_workbook(wb, fname, report)
-        else:
-            continue
-        if changes:
-            out.append(Finding("Fix", "Index", fname, "", f"the _Tree Index is behind the sheets by {len(changes)} cell(s)",
-                               "Run python assets/index_sheets.py (backs up first, fills only blank cells).", "index"))
-        for line in report:
-            if "row added" in line:
-                continue   # a dry change, counted above
-            sev = "Decision" if "has no sheet" in line else "Note" if "no sheet has a row" in line else "Fix"
-            rec = ("Write the sheet or delete the row." if sev == "Decision"
-                   else "Intended for the retired Reactions; add a row if the book gains the action." if sev == "Note"
-                   else "Rename or add the row the message names.")
-            out.append(Finding(sev, "Index", fname, "", line.split(": ", 1)[-1], rec, "index"))
-    return out
 
 
 def decisions():
@@ -601,23 +650,14 @@ def main():
         red, red_rows, cells_read = red_cells()
         # The parse_rules lines say the same thing with less; keep the judged rows.
         findings = [f for f in findings if not (f.category == "Automation cell" and f.step in ("parse_rules", "build_foundry") and f.severity != "Error")]
-        findings.extend(red)
+        # When the full converter ran it already named the tabs it reads nothing from, in its own
+        # words; the one-workbook runs (equipment, Conditions) read no other workbook and say none.
+        converter_said = (log.get("mode") not in ("equipment", "conditions")) and any(
+            s.get("name") == "xlsx_to_trees" and (s.get("status") == 0 or UNREAD_SHEETS in (s.get("output") or ""))
+            for s in log.get("steps", []))
+        findings.extend(f for f in red if not (converter_said and f.finding == UNREAD_SHEETS))
     except Exception as e:  # the report never dies over an analysis
         notes.append(f"red cells not analysed: {e}")
-        traceback.print_exc()
-    try:
-        # The equipment-only run (0.30.0) is the converter's step by name and reads no tree or action,
-        # so it prints none of the index lines this flag would otherwise take as already said.
-        converter_ran = (log.get("mode") != "equipment") and any(
-            s.get("name") == "xlsx_to_trees" and s.get("status") == 0 for s in log.get("steps", []))
-        for f in index_findings():
-            # When the converter ran it already said which index rows have no sheet or no row, in
-            # its own words; the analysis adds only what the converter does not say.
-            if converter_ran and ("has no sheet" in f.finding or "no sheet has a row" in f.finding):
-                continue
-            findings.append(f)
-    except Exception as e:
-        notes.append(f"indexes not analysed: {e}")
         traceback.print_exc()
 
     # 3. Dedupe, first-seen, sort.

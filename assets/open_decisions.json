@@ -1,5 +1,75 @@
 [
   {
+    "id": "0.40.0-visible-find-replace",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx (34 blocks), data/actions_origin.xlsx (3), data/actions_skill.xlsx (25); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
+    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). Your three actions workbooks hold 62 blocks on 42 rows in the old keyword, and each shows red until it is replaced. Three cells also use words that did not read before either: Gain Control's 'bind, not controlling', Reload's 'ranged weapon not loaded' and Raise a Shield's 'shield not raised'; and Recenter's 'bind or exposed' has no word for an Exposed Zone.",
+    "recommendation": "In Excel, in each of the three workbooks: Find [REQUIRES and Replace All with [VISIBLE. Then reword the three cells as the changelog prints them: Gain Control [VISIBLE bind][VISIBLE not controlling]; Reload [VISIBLE weapon unloaded]; Raise a Shield [VISIBLE shield][VISIBLE not shield raised]. Take the block off Recenter, so it is always listed, until a word for an Exposed Zone is built.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.40.0-resolve-cells",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, fourteen rows; foundry/starwrought/CHANGELOG.md (0.40.0), What to type; AUTOMATION_GRAMMAR.md section 5",
+    "question": "A row the system's own code runs says so with a [RESOLVE <word>] block since 0.40.0 (ruling 407). Fourteen Maneuver rows are run that way and none carries the block yet: Strike, Cast, Close, Gain Control, Reload, Raise a Shield, Recenter, Pass, Move, Step, Rush, Crawl, Squeeze, Leap. Each is still run by its name meanwhile, so nothing breaks. The eleven Reaction Talents' cells are already written, in data/talents_defenses.xlsx and data/talents_martial.xlsx.",
+    "recommendation": "Add the block to each of the fourteen rows as the changelog prints it ([RESOLVE strike] on Strike, [RESOLVE pass] in place of Pass's N/A, and so on), after the row's VISIBLE blocks.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.40.0-name-fallback",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Decision",
+    "where": "foundry/starwrought/module/rules/native.mjs (nativeWordOf); ruling 416",
+    "question": "A row with no RESOLVE block is still run by its name, because the shipped content was built before the word existed. The build lists every such row each run, and the row's own window says it is run by its name.",
+    "recommendation": "Leave it until your sheets carry the blocks and a content build has shipped them. Then say, and Claude will plan the end of the fallback: a world Item or a hand-made copy never gains a block by itself, so that step needs its own care.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.40.0-claudes-readings",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.40.0), rulings 410 to 419",
+    "question": "Ten readings 0.40.0 makes that Mike did not rule on. 410: a tab is what its header says, a Constellation is named for its tab and listed in the order of the tabs. 411: its Category comes from its workbook's file name. 412: its Key Attribute is its Root row's. 413: a group names its parent in a Parent column on its Root row. 414: the carry-over of a missing workbook's actions is retired. 415: nine Maneuvers keep their old compendium ids by a fixed list, and Parry and Intercept stay out of the Maneuvers by one. 416: the block wins over the name, and over being the Root. 417: one Basic row to a word; with two, the first stands. 418: Cover the Angle has no word until it has code, and a spell needs none. 419: a Posture by the general rule stands on the Defense its Talent is filed under.",
+    "recommendation": "Say if any should be otherwise. The two most visible: 410 (Cultures and Skills will follow the order of their tabs at the next content build) and 416 (a Root that declares a Reaction gives that Reaction and no longer its Training's own).",
+    "decidedBy": ""
+  },
+  {
+    "id": "handbook-v4.25-changed-again",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Handbook",
+    "where": "Starwrought_Players_Handbook_v4.25.docx against the recorded copy (data/SYNC.json)",
+    "question": "The saved v4.25 differs from the recorded one in about 97 lines outside the contents page: Deliberate Strike is Focused Strike throughout, the Recovery results no longer say 'with 1 Vigor' or that Dying means unconscious, an Exposed Zone's Protection counts as 0 'against all attacks', and the Conditions table is replaced by a placeholder. 0.40.0 does not sync it, so build_all.mjs --check reports handbook drift.",
+    "recommendation": "A handbook sync of its own, planned next: each change is followed through the sheets, the app and the system, then the file is recorded again.",
+    "decidedBy": ""
+  },
+  {
+    "id": "conditions-sheet-new-words",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Automation cell",
+    "where": "data/conditions.xlsx as saved (not built by 0.40.0)",
+    "question": "The Conditions sheet has a new Enabled? column, a new Grabbing row, and cells in words the grammar does not read yet: CANNOT: move, ACTIONS: lose N, DROP: held, MUST: escape, SPEED -N, IFT: X. The Conditions build writes nothing until the whole sheet reads, so Frightened's new line, which is in the sheet, is not live yet.",
+    "recommendation": "The words come one at a time, with you. Say which first; or mark the cells that wait N/A and run sync_conditions.cmd so Frightened's drop goes live now.",
+    "decidedBy": ""
+  },
+  {
+    "id": "activities-own-words",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Automation cell",
+    "where": "data/actions_basic.xlsx, the Activities rows",
+    "question": "The Activities' cells are in words of your own ([TRAVEL SPEED half], [INIT OPTION Stealth]) and the Movement Speed, Check and Initiative columns are gone from that tab. The grammar reads neither word, and RESOLVE is not read on an Activity or an Endeavor yet (Travel, Search, Scout, Defend, Look Harmless, Investigate, Train).",
+    "recommendation": "Plan it as its own step: the two words, and RESOLVE for the Activities the system runs. Until then the party's road reads the columns the shipped content was built with.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.39.0-frightened-cell",
     "since": "2026-11-19",
     "status": "open",
@@ -272,12 +342,12 @@
   {
     "id": "strike-requires-cell",
     "since": "2026-11-15",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
-    "where": "data/actions_maneuvers.xlsx, Basic Actions sheet, the Strike row's Automation cell; printed in foundry/starwrought/CHANGELOG.md (0.29.0) and AUTOMATION_GRAMMAR.md section 5",
-    "question": "Strike's conditions are a cell for Mike to paste: [REQUIRES foe in reach or ranged weapon loaded or weapon thrown] [REQUIRES foe in sight] [REQUIRES not restrained] [REQUIRES not unconscious]. Until the row carries it the Maneuvers tab always lists Strike. The [REQUIRES weapon reload] printed for Reload with 0.28.0 is withdrawn: Reload's condition is in code now.",
-    "recommendation": "Paste the four blocks in place of the N/A and run sync_content.cmd. Do not paste the Reload block from the 0.28.0 list.",
-    "decidedBy": ""
+    "where": "data/actions_basic.xlsx, the Strike row's Automation cell",
+    "question": "Strike's four conditions are in your saved sheet. Since 0.40.0 the keyword in front of each is VISIBLE, and the row also says what runs it with [RESOLVE strike].",
+    "recommendation": "Nothing more for this row than the two 0.40.0 rows ask (the Find and Replace, and the RESOLVE block).",
+    "decidedBy": "Mike pasted the cell; the keyword is VISIBLE by ruling 409"
   },
   {
     "id": "0.29.0-claudes-readings",
@@ -302,12 +372,12 @@
   {
     "id": "maneuver-requires-cells",
     "since": "2026-11-15",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
-    "where": "data/actions_maneuvers.xlsx, the Automation cells of 28 rows; the blocks are printed in foundry/starwrought/CHANGELOG.md (0.28.0) and AUTOMATION_GRAMMAR.md section 5",
-    "question": "The Maneuvers tab lists only what applies now, and a Maneuver's own conditions are a [REQUIRES ...] block in its row's Automation cell. Until a row has its block the tab always lists it. Twenty-eight rows have a block written for them (Stand and Kip Up: [REQUIRES prone or supine]; Grapple: [REQUIRES free hand or weapon grapple][REQUIRES creature in reach]; and the rest), and three more are a judgement about how the table plays (Release, Sneak, Battle Cry).",
-    "recommendation": "Paste the 28 in place of the N/A or empty cells and run sync_content.cmd; leave Release, Sneak and Battle Cry unwritten unless the table tracks what they ask (a Grab held with an empty hand, Hidden as a Condition on the token). Since 0.29.0 the Reload block of that list is withdrawn (Reload's condition is in code), so 27 remain; Strike's cell is its own row here.",
-    "decidedBy": ""
+    "where": "data/actions_basic.xlsx, data/actions_origin.xlsx, data/actions_skill.xlsx",
+    "question": "A Maneuver's own conditions are blocks in its row's Automation cell, and your saved sheets carry them on 42 rows. Since 0.40.0 the keyword is VISIBLE.",
+    "recommendation": "See the 0.40.0 Find and Replace row: one replace in each of the three workbooks brings every block across.",
+    "decidedBy": "Mike wrote the blocks; the keyword is VISIBLE by ruling 409"
   },
   {
     "id": "maneuvers-tab-claudes-readings",
@@ -402,12 +472,12 @@
   {
     "id": "murovian",
     "since": "2026-11-08",
-    "status": "open",
+    "status": "decided",
     "category": "Index",
-    "where": "data/talents_cultures.xlsx _Tree Index row 6",
-    "question": "Murovian is indexed with no sheet, and PHB v4.24 has no Murovian Culture. Is a sheet coming, or should the row go?",
-    "recommendation": "Write the Murovian sheet and its Lore sheet when the Culture is authored; until then the row costs one warning a run. Delete it only if the Culture is dropped.",
-    "decidedBy": ""
+    "where": "data/talents_cultures.xlsx, the _Tree Index tab (read by nothing since 0.40.0)",
+    "question": "Murovian was an index row with no sheet. No workbook's index is read any more, so the row costs nothing and warns of nothing.",
+    "recommendation": "Nothing to do. Write a Murovian tab and its Lore tab if the Culture is ever authored; delete the workbook's _Tree Index tab whenever you like.",
+    "decidedBy": "ruling 403 (no _Tree Index is read) and 404"
   },
   {
     "id": "necromancer-root-text",

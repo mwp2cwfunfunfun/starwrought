@@ -99,10 +99,10 @@ const BUILT_INS = Object.freeze({
 
 /**
  * The words a NEW Condition may not be named, each because it already means something where a
- * Condition's name is read: the words a `[REQUIRES ...]` block reads before it asks for a
- * Condition (module/rules/requires.mjs), the words of a name (module/rules/effect-list.mjs), and
+ * Condition's name is read: the words a `[VISIBLE ...]` block reads before it asks for a
+ * Condition (module/rules/visible.mjs), the words of a name (module/rules/effect-list.mjs), and
  * "exposed", which is a Zone's own. Compared squeezed (lower-cased, spaces and hyphens out). The
- * self-test holds this list against the REQUIRES words, so the two cannot drift.
+ * self-test holds this list against the VISIBLE words, so the two cannot drift.
  */
 export const RESERVED_CONDITION_NAMES = Object.freeze([
   "bind", "spell", "spells", "shield", "shieldraised", "raisedshield", "rigid", "freehand", "handfree", "holding",
@@ -115,7 +115,7 @@ export const RESERVED_CONDITION_NAMES = Object.freeze([
 ]);
 
 /**
- * The words a new Condition's name may not BEGIN with: a `[REQUIRES ...]` block reads the phrase
+ * The words a new Condition's name may not BEGIN with: a `[VISIBLE ...]` block reads the phrase
  * they open as something else (`weapon loaded`, `foe in reach`, `effect Blessed`, `bind, neutral`,
  * `not prone`), so a Condition called "Weapon Bound" could never be asked for.
  */
@@ -392,7 +392,7 @@ export function builtInConditionIds() {
 
 /**
  * A Condition by the name a cell writes (0.28.0; the `prevent` kind's own reading since 0.13.0,
- * shared with `requires`): the id, the name the workbook gives it, the English name that ends a
+ * shared with `visible`): the id, the name the workbook gives it, the English name that ends a
  * built-in's i18n key, or an alias, with case, spaces and hyphens ignored, so `prone`,
  * `Off-Guard`, `off guard`, `offGuard` and `Blind` all read. The Exposed-by-Zone statuses are
  * mirrors of a Zone and never a Condition a rule names. Null for a word that is none.

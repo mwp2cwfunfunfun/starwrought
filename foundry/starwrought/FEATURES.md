@@ -10,11 +10,11 @@ entry 269 to 280, the 0.28.0 entry 281 to 289, the 0.29.0 entry 290 to 296, the 
 297 to 304, the 0.31.0 entry 305 to 310, the 0.32.0 entry 311 to 321, the 0.33.0 entry 322
 to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 entry 361 to
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
-392 and the 0.39.0 entry 393 to 402). Since
+392, the 0.39.0 entry 393 to 402 and the 0.40.0 entry 403 to 419). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.39.0**.
+too (section 5). System version **0.40.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -1702,16 +1702,17 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   cost above the actions you have left ("Costs ❷, 1 action left"). In an encounter outside your
   Opportunity, with no approval of the GM's standing, anything but a Reaction ("Not your
   Opportunity"), so off-turn the tab is Reactions and Favorites.
-- **Its own conditions** are `[REQUIRES ...]` blocks in the Automation cell of the Maneuver's row
-  (section 7): `[REQUIRES prone or supine]` on Stand, `[REQUIRES free hand or weapon
-  grapple][REQUIRES creature in reach]` on Grapple. Six Maneuvers the system itself runs need
-  nothing written: Cast is left out with no spell, Close with no Control, Gain Control with no Bind
-  or one you already Control, Raise a Shield with no shield in hand, Pass outside an encounter,
-  and since 0.29.0 Reload with nothing in hand to load. Since 0.29.0 a block can also ask whether
-  you can see somebody (`foe in sight`, `ally in sight`, `creature in sight`) and whether a weapon
-  in hand is loaded (`ranged weapon loaded`) or could be (`weapon unloaded`).
-  **A row with no block is always listed**; the blocks for the rows that can have one are in the
-  0.28.0 changelog entry, and Strike's in the 0.29.0 entry, for Mike to paste.
+- **Its own conditions** are `[VISIBLE ...]` blocks in the Automation cell of the Maneuver's row
+  (section 7; `VISIBLE` is the keyword since 0.40.0): `[VISIBLE prone or supine]` on Stand,
+  `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]` on Grapple. Six Maneuvers the
+  system itself runs carry theirs in code until their row has a block of its own: Cast is left out
+  with no spell, Close with no Control, Gain Control with no Bind or one you already Control, Raise
+  a Shield with no shield in hand, Pass outside an encounter, and since 0.29.0 Reload with nothing
+  in hand to load. Since 0.29.0 a block can also ask whether you can see somebody (`foe in sight`,
+  `ally in sight`, `creature in sight`) and whether a weapon in hand is loaded (`ranged weapon
+  loaded`) or could be (`weapon unloaded`).
+  **A row with no block is always listed**; the cells for the rows the system runs are in the
+  0.40.0 changelog entry and in section 5 of the grammar document.
 - **Only when the system knows.** A condition is met, not met, or cannot be told (your token is
   not on the map, a hand the system is unsure of, you are Blinded). Only "not met" leaves a row
   out. Who is near is every other token on the scene your character can see, edge to edge: a foe
@@ -2408,7 +2409,7 @@ What the sheet's rows do today, for a character and for an adversary alike:
 | Wrong-Footed [X] | Off-Guard against the creature that put it on, and nobody else |
 
 - **Counts as.** A Condition that includes another IS that Condition to every rule, once: a
-  Prone creature takes Off-Guard's -2 once however many ways it came to be Off-Guard, `[REQUIRES
+  Prone creature takes Off-Guard's -2 once however many ways it came to be Off-Guard, `[VISIBLE
   off-guard]` holds for it, and a Talent's `IFT: EFFECT(off-guard)` holds against it.
 - **Its value.** A line written `-N` counts the Condition's own value: Frightened 2 is -2.
 - **Against one creature.** A Feint's Wrong-Footed makes its target Off-Guard when the creature
@@ -2543,13 +2544,14 @@ to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 
 Talent sheet in `data/*.xlsx` may carry an
 **Automation** column, as the action sheets already did, and the system has a framework for
 reading it: the column is parsed, stored on the Item, indexed on the Actor and shown on the Item
-sheet. Twenty-seven kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
+sheet. Twenty-eight kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
 `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`), two creation kinds
 (`grant`, `aura`), ten feature kinds
 (`trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`, `talent`, `choice`) that say
-what owning the Talent does to the character, and `requires` (0.28.0), a block on a Maneuver's own
-row that says what the Maneuver needs before it can be used: `[REQUIRES prone or supine]`,
-`[REQUIRES free hand or weapon grapple][REQUIRES creature in reach]`. Every block on the row must
+what owning the Talent does to the character, and `visible` (0.28.0; its keyword is `VISIBLE`
+since 0.40.0), a block on a Maneuver's own row that says when the Maneuvers tab lists it:
+`[VISIBLE prone or supine]`, `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]`.
+Every block on the row must
 hold, `or` inside one gives alternatives, `not` turns a word round; the words are a Condition's
 name, `supine`, `bind`, `spell`, `shield`, `shield raised`, `rigid`, `free hand`, `holding`,
 `weapon` (with `melee`, `ranged` or a trait), `foe`, `ally` or `creature` with `adjacent`, `in
@@ -2557,14 +2559,51 @@ reach` or `within <feet>`, and `encounter`; and since 0.31.0 `effect <Name>` (a 
 `bind, neutral` (the Bind in one state) and `with` after a nearness word (`creature adjacent with
 dying`). It acts at no roll and refuses nothing: the character
 sheet's Maneuvers tab reads it and lists the row only while it holds (section 3), and the Item
-window's As read line says `needs: Prone or Supine`. And `check` (0.34.0), a block on a
+window's As read line says `listed while: Prone or Supine`. And `check` (0.34.0), a block on a
 Maneuver's own row that says what the Maneuver rolls and against what: `[CHECK Athletics vs
-Evade or Guard]` (its own part, below). Nothing else reads a rule: no Strike's commitment,
+Evade or Guard]` (its own part, below). And `resolve` (0.40.0), a block that says the system's
+own code runs the row: `[RESOLVE strike]` on a Maneuver's row, `[RESOLVE parry]` on the row of the
+Talent that gives the Reaction (its own part, next). Nothing else reads a rule: no Strike's commitment,
 no damage step, because no kind for them exists, and Mike's instruction stands ("we will build
 automation syntax hooks one at a time").
 
+**A row says when the system's own code runs it** (0.40.0; rulings 407, 408 and 416 to 419; Mike:
+"so it is explicit when an action uses a built-in/native automation"). Some rows are run by code
+that the Automation cell could never fully say: the Strike row's buttons, Recenter, Pass, Gain
+Control, Reload, Raise a Shield, the visor, a Parry in the Combat window. Through 0.39.0 the
+system knew them by name alone, so a renamed row quietly became a plain one. Now the cell says it:
+`[RESOLVE strike]` on a Maneuver's own row, `[RESOLVE parry]` on the row of the Talent that gives
+the Reaction.
+
+- **Sixteen words for Maneuvers** (strike, cast, move, step, crawl, rush, leap, squeeze, close,
+  recenter, pass, gain control, reload, raise a shield, lower the visor, raise the visor) **and
+  eleven for Reactions** (give ground, set your feet, sidestep, slip the line, drop flat, parry,
+  riposte, kneel behind the shield, deflecting palms, intercept, posture). A word the list does
+  not hold is refused, with the nearest one offered.
+- **The block wins over the name.** A Maneuver called "Attack" with `[RESOLVE strike]` Strikes. A
+  Talent renamed "Turn Aside" with `[RESOLVE parry]` is offered as Parry in the Combat window.
+- **`posture` is the general Posture rule**: a free answer worth +2 on the Defense the Talent is
+  filed under (Evade or Guard), with a Zone of your choice Exposed. Catch the Blade is the one
+  Talent that uses it today.
+- **Nothing changes on the day.** A row with no block is still run by its name, as it always was.
+  The Item window says so under As read ("The system's own code runs this as Strike, because of
+  its name"), with the block to write, and the build lists every such row. Ending that waits for
+  Mike's word, once the sheets carry the blocks and a content build has shipped them.
+- **Where a character has two rows for one word**, the system uses the one that carries the block
+  (for Recenter's cost, Gain Control, Reload and the Recenter Macro).
+- **One Reaction to a Talent.** A Training Root that declares a word gives that Reaction and no
+  longer its Training's own as well, so one Talent never carries two Postures.
+- **What a block says that nothing then does is said.** A second `RESOLVE` block on a row does
+  nothing (the first is read): the Item window marks it in amber and the build stops on it. A
+  `posture` Talent filed under no Defense is offered nowhere: the window and the build say so. A
+  block on an Activity's or an Endeavor's row stops the build.
+- **A misspelt word is offered the nearest one of either list**, with which row it belongs on:
+  `[RESOLVE pary]` on a Maneuver's row is told Parry is a Reaction, written on its Talent's row.
+- **Not built**: a word for an Exploration Activity or an Endeavor (ruling 407); Cover the Angle,
+  which has no code to name (ruling 418); a Cast chooser on the Cast row.
+
 **Effects are read by name** (0.31.0; rulings 305 to 310; Mike, 2026-11-17: "assuming each Actor
-has an Effects list of whatever effects they have, conditions, etc., REQUIRES should just look
+has an Effects list of whatever effects they have, conditions, etc.", a line "should just look
 for a string in that Effects list"). A creature's Effects are its Conditions (the Bind's three
 states, Preparing, Spent, Wounded and Dying among them, as they always were) and every other
 active effect on it by its name; nothing new is stored. So a **named Effect** is anything on a
@@ -2573,8 +2612,8 @@ Active Effects on the Effects tab and names it ("Blessed"), and the tag beside i
 reads it, `EFFECT(Blessed)`; a character's custom effect row counts by its label; one switched
 off counts for nothing. Three lines read the list.
 
-- **`[REQUIRES effect Blessed]`** on a Maneuver's row lists the row only while the character has
-  it; `[REQUIRES bind, neutral]` only in a neutral Bind; `[REQUIRES creature adjacent with dying]`
+- **`[VISIBLE effect Blessed]`** on a Maneuver's row lists the row only while the character has
+  it; `[VISIBLE bind, neutral]` only in a neutral Bind; `[VISIBLE creature adjacent with dying]`
   only beside a Dying creature. A bare word is still a Condition or a known word, so a mistyped
   one is an error and its cell shows red.
 - **`IF: EFFECT(Blessed)`** on a bonus line (CHECK, ATK, DEF, INIT, SPEED) holds while the
@@ -2649,7 +2688,7 @@ becomes a named Effect. What a player and a GM see:
   carries one for Prone and one for Supine, and its card says only what it took off.
 - **Supine is a Condition since 0.33.0**, made by its row of the Conditions workbook: Drop
   Supine's `[EFFECT APPLY: Supine]` puts it on, Stand's `[EFFECT REMOVE: Supine]` takes it off,
-  `[REQUIRES prone or supine]` lists Stand for a creature on its back, and the token palette
+  `[VISIBLE prone or supine]` lists Stand for a creature on its back, and the token palette
   toggles it. The cells written while it was only a named Effect (0.32.1) mean the Condition
   with no rewrite.
 - **"Applied by me".** `[EFFECT ATK: 1 situation; IFT: EFFECT(wrong-footed, mine)]` on a Talent
@@ -2921,10 +2960,13 @@ Steady the Line     [MANEUVER Steady the Line]         (its Effect: @Maneuver[St
 **The chassis is written on the Root** (0.16.0; ruling 183). Humanity's `[TRAIT Human][SIZE
 Medium][SPEED 6][VIGOR 8]` and the Serrovanian's `[LANGUAGE Common, Serrovine]` are where the
 Ancestry's and the Culture's facts live now; a Calling's `[VIGOR opening N]` is its Opening Vigor
-and `[Athletics trained]` its free Training. The `_Tree Index` columns that carried them (Vigor,
-Size, Speed, Senses, Traits, Languages, the Callings' Skills) and the tree sheets' Choice and Free
-Talent columns are retired: read this release with one warning per workbook, and a disagreement
-with the Root's block fails the build. The pipeline's new step, `assets/parse_rules.mjs`, parses
+and `[Athletics trained]` its free Training. **Since 0.40.0 the Root's blocks are the only
+source** (Mike: "Maintaining _Tree Index is an unnecessary recordkeeping task"; ruling 403): no
+workbook has a `_Tree Index`, so the columns that once carried these facts are read by nothing,
+an Ancestry's Root with no `[VIGOR n]` stops the build, and a missing `[SIZE ...]`, `[SPEED n]`
+or `[LANGUAGE ...]` is a warning. The tree sheets' Choice and Free Talent columns are retired:
+read with a warning, and a disagreement with the Root's block fails the build. The pipeline's
+step `assets/parse_rules.mjs` parses
 every cell once and carries the Root's blocks into the records the web app, the compendium docx
 and this system's chassis Items read, so every consumer sees one source and the converter still
 holds no grammar. On the character, any owned Talent's feature lines are read live: a `[SPEED +1]`
@@ -3836,7 +3878,7 @@ before; the sources and the index are.
   ship (two bows, four crossbows, the Sling and the Bolas), so loading and ammunition act on
   shipped content; through 0.30.0 none was enabled.
 - **What the Maneuvers tab leaves to the table** (0.28.0): it lists and it never refuses, so a
-  Maneuver used when it does not apply is the table's. A row with no `[REQUIRES ...]` block is
+  Maneuver used when it does not apply is the table's. A row with no `[VISIBLE ...]` block is
   always listed, and the blocks are Mike's to paste. Not read: Size limits ("no more than one
   Size larger"), cover and concealment, tools and supplies, mounts and animals, "can hear you",
   "willing", whether a Reaction's Trigger has happened, anything about the creature targeted
@@ -3846,6 +3888,11 @@ before; the sources and the index are.
   Together permits is not known to the tab: the ally's Move row still says "Not your Opportunity",
   though the drag is allowed. The adversary sheet's abilities are not filtered, and the Reaction
   Talents offered in the Combat window are not rows of the tab.
+- **What `RESOLVE` leaves to Mike** (0.40.0): the cells. No shipped row carries a block yet, so
+  every row the system runs is still run by its name, and a hand-made copy or a world Item never
+  gains a block by itself. Ending the name fallback is a later step with its own plan. A block
+  names the code and writes none of it: a Reaction's cost, Defense and bonus stay the system's
+  for that word, whatever the Talent's own cells say.
 - **A Prepared Rush is charged at once.** A drag is a move already made, so a Rush-length drag pays
   its three actions on the drop and the telegraphing the Prepared trait implies is left to the
   table.

@@ -1,29 +1,78 @@
 STARWROUGHT talent authoring
 ============================
 Any number of .xlsx files in this folder: split them however you like (e.g. one per
-category). RULE: each spreadsheet needs its own "_Tree Index" sheet listing the trees
-inside THAT file. The converter merges every file; the same tree in two files is an error;
-sheets missing from their file's index are ignored with a warning. A workbook open in Excel
-(~$lock file present) is converted from its last saved version, with a warning saying so.
-  THE INDEX TOOL (0.20.0; Mike, 2026-11-08: "generate/re-generate/update the _Tree Index tabs
-  in all of them"): python assets/index_sheets.py brings every workbook's _Tree Index up to the
-  sheets it holds. A tree sheet with no row gets one with its Category (talents_ancestries.xlsx ->
-  Ancestry, talents_skills.xlsx -> Skill, and so on) and its other cells blank and named in the report
-  (Primary Attribute and Parent are hand-kept, so the tool never guesses them); an actions
-  workbook's index gets one row per action with the row's Type and the sheet's Category or name;
-  an index row whose sheet or row is gone is REPORTED with the nearest name, never dropped;
-  filled cells are never touched; a workbook is saved only when a cell changed, after a copy to
-  backup/index-<date>/. --dry-run reports only. A workbook open in Excel is skipped.
-
+category). NO WORKBOOK NEEDS A "_Tree Index" SHEET, AND NONE IS READ (0.40.0; Mike, 2026-12-02:
+"remove the _Tree Index requirement ... Maintaining _Tree Index is an unnecessary recordkeeping
+task"). A tab is what its own header row says it is, so adding a Constellation is adding a tab
+and adding a Maneuver is adding a row. The converter merges every file; the same tree in two
+files is a WARNING and the first one read stands; the same action in two files is an ERROR. A
+workbook open in Excel (~$lock file present) is converted from its last saved version, with a
+warning saying so.
+  WHAT A TAB IS, read off row 1 (the first word of a header decides, in any column order):
+    a Talent column                              a Constellation's sheet (Tree columns, below). It
+                                                 then NEEDS Tier, Effect and Attribute columns: a
+                                                 tab with a Talent column and no Tier is an ERROR,
+                                                 not a tab of notes. (A tab with a Talent column,
+                                                 an action's name column and no Tier is a sheet of
+                                                 actions that names the granting Talent.)
+    an Action, Activity or Endeavor column       a sheet of actions (ACTIONS WORKBOOKS, below);
+                                                 "Action Type" is the Type column, not the name
+    a tab named "<Tree> Lore"                    that tree's player-facing text (label | text rows).
+                                                 The NAME decides before row 1 does, since a Lore
+                                                 sheet has no header: a first label of "Talents"
+                                                 or "Activity" is still Lore. Only a first row that
+                                                 is wholly a header (Talent, Tier and Effect) makes
+                                                 a tab of that name a Constellation, "Sea Lore" say
+    Backgrounds, Languages                       known by the tab's name, as ever
+    Conditions                                   the Conditions workbook, as ever
+    Weapons, Armor, Shields, Ammunition          the equipment workbook, as ever
+    About, and a _Tree Index left in a workbook  ignored, in silence
+    anything else                                ignored, with ONE WARNING that names the tabs
+  A HIDDEN TAB IS READ LIKE ANY OTHER: hiding a tab in Excel does not take it out of the build.
+  To park a Constellation, set Enabled? on its Root, or move the tab to a workbook outside data/.
+  A WORKBOOK NAMED talents_<what> OR actions_<what> IS NEVER THE EQUIPMENT OR THE CONDITIONS
+  WORKBOOK, whatever its tabs are called: a Constellation's tab may be named Weapons or
+  Conditions, and a tab of those names with no Talent column there is said in the one warning.
+  A CONSTELLATION NEVER LEAVES THE BUILD IN SILENCE. Its tab is the only thing that says it
+  exists, so the converter guards the two slips that would lose one: a row typed above the header
+  row (the header must be row 1) and a Talent header renamed on a sheet that still has its Tier
+  column are both ERRORS that name the tab; and every Constellation of the last build that no
+  tab is read as now is named in a WARNING ("constellations: 1 Constellation of the last build is
+  on no sheet now ..."), as the actions of the last build are. A tab you deleted or renamed on
+  purpose is named there once, on the build that takes it out.
+  WHAT THE INDEX USED TO SAY, and where each fact is now:
+    which tabs are trees        the tab's header row (above)
+    the tree's name             the tab's name ("Lore (LORE_NAME)" is the Lore template)
+    the Category                the WORKBOOK'S NAME (THE WORKBOOKS' NAMES, below)
+    the Key Attribute           the Root row's Attribute cell (Tree columns, below)
+    the Parent of a group       a Parent column on the tree's sheet, filled on the Root row
+    the order of the trees      the order of the tabs, workbook by workbook
+    an action's Type            the row's own Type cell
+    the chassis, the blurb      the Root's Automation blocks, and the Lore sheet's Summary row
+  The four workbooks that still had an index when it went (talents_combat_styles, talents_defenses,
+  talents_magic, talents_martial) were brought across ONCE by assets/migrate_tree_index.py: it
+  wrote each index's Primary Attribute into the Root row's blank Attribute cell, added the Parent
+  column, wrote the Reactions' Automation cells, and removed the tab. It is a one-time tool: a
+  dry run by default, --write to save (after a copy to backup/pre-0.40.0/), and it refuses a
+  workbook open in Excel or one whose index says something a sheet cannot hold.
 THE WORKBOOKS' NAMES (Mike, 2026-11-15; system 0.30.0)
   A talent workbook is talents_<what>.xlsx and an actions workbook actions_<what>.xlsx:
     talents_ancestries, talents_cultures, talents_callings, talents_skills, talents_defenses,
     talents_combat_styles, talents_magic, talents_martial (weapons.xlsx until the rename);
-    actions_maneuvers, actions_activities, actions_endeavors.
-  backgrounds.xlsx, languages.xlsx and equipment.xlsx kept their names. The converter tells a
-  workbook by what is in it, never by its name, so a rename breaks nothing; the index tool reads
-  the Category from the name with its prefix removed. Older notes in this file and in the
-  changelog name the files as they were then.
+    actions_basic, actions_origin, actions_skill (Mike's three since 2026-11-20; they were
+    actions_maneuvers, actions_activities and actions_endeavors until then).
+  backgrounds.xlsx, languages.xlsx, equipment.xlsx and conditions.xlsx kept their names.
+  THE NAME OF A TALENT WORKBOOK DECIDES THE CATEGORY OF ITS CONSTELLATIONS (0.40.0; it was the
+  index's Category column until then), read with the talents_ prefix removed:
+    ancestries -> Ancestry     cultures -> Culture     callings -> Calling     skills -> Skill
+    defenses -> Defense        martial (or weapons) -> Weapon                  magic -> Magic
+    combat_styles -> Combat Style
+  A workbook that holds Constellation sheets under any other name is an ERROR that lists these
+  names: rename the file, or move the sheets. A COPY LEFT IN data/ ("talents_skills - Copy.xlsx")
+  is such a workbook, and the message says it reads like a copy: move it out, every workbook in
+  this folder is read. An actions workbook, backgrounds.xlsx,
+  languages.xlsx, equipment.xlsx and conditions.xlsx are told by what is in them, so their names
+  decide nothing. Older notes in this file and in the changelog name the files as they were then.
 
 THESE WORKBOOKS ARE THE ONLY SOURCE FOR TALENTS AND MANEUVERS (Mike, 2026-11-15; PHB v4.25)
   "I removed ALL Talent details in Chapter 6 as well as ALL of the Maneuver details from Chapter 8
@@ -116,7 +165,7 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
     Listed?      Yes prints the row in the reference tables. A sheet without the column lists all.
     Icon, Notes  optional. Notes is yours (what the code still does for the row); never read.
   A NEW ROW MAKES A NEW CONDITION: its own status on the token palette, and a name every cell can
-  write ([EFFECT APPLY: Supine], [REQUIRES supine]). The build prints NEW CONDITION: "<Name>" for
+  write ([EFFECT APPLY: Supine], [VISIBLE supine]). The build prints NEW CONDITION: "<Name>" for
   each, every time, so a slip in a name is seen at once. A row deleted from the sheet is gone at
   the next build, except the Conditions the system itself has: the build refuses to go without
   one of those. THE ROW IS THE WORD: a row whose Automation cell is N/A (or blank) means the
@@ -145,11 +194,12 @@ ADDING CONTENT: the loop (Mike, 2026-10-03; system 0.8.0)
   written through the code the world is running, and older code drops the fields it does not
   know. From 0.30.0 the sync refuses sources built for a newer release than the world runs; a
   world still on 0.29.0 or earlier does not, which is why the build's last line says it too.
-  Add rows to a sheet, a sheet to a workbook, or a whole new workbook in this folder. A new
-  workbook needs its own "_Tree Index" sheet naming the trees inside it, as the first paragraph
-  says; an actions workbook carries a  Name | Type | Category  index instead (ACTIONS WORKBOOKS,
-  below; python assets/index_sheets.py fills it); weapons, armor and shields live in equipment.xlsx and nowhere else (EQUIPMENT WORKBOOK,
-  below). Set Enabled? to Yes on anything that should ship to Foundry; the web app shows everything
+  Add rows to a sheet, a sheet to a workbook, or a whole new workbook in this folder. Nothing
+  else has to be told about it: a new Constellation is a new tab with the Tree columns and its
+  Root row (in the workbook named for its Category, as the first section says), and a new
+  Maneuver, Activity or Endeavor is a row with its Type cell on any sheet of actions (ACTIONS
+  WORKBOOKS, below); weapons, armor and shields live in equipment.xlsx and nowhere else (EQUIPMENT
+  WORKBOOK, below). Set Enabled? to Yes on anything that should ship to Foundry; the web app shows everything
   regardless. Save the workbook (leaving it open in Excel is fine: the last saved version converts).
   Then double-click sync_content.cmd in the project root, or from the project root run
     node assets/build_all.mjs --content
@@ -181,49 +231,44 @@ ADDING CONTENT: the loop (Mike, 2026-10-03; system 0.8.0)
   and prevent, with the operators IF, FOR, WHILE, AGAINST, FIRST, ONCE, DIFFERENT, VISIBLE; 0.14.0:
   SEEN and IF(Trait=<Trait>)).
 
-Index columns:  Tree | Category | Primary Attribute (Might/Agility/Wits/Presence; "Feeds" still reads) |
-                Flare Triggers | Meta note | Parent | Traits
+The tree (what the _Tree Index said until 0.40.0, and where each thing is written now):
   An unknown header on any sheet is WARNED about by name (0.13.0), so a renamed column is never
-  silently dropped. Flare Triggers and Meta note are optional (Flares are one universal rule, and
-  the meta line is derived from the chassis columns when blank); Mike deleted both from the
-  ancestries index on 2026-11-05.
-  Traits (0.14.0; Mike's column): the creature traits the tree's chassis confers ("Human"), comma
-  separated. They print on the web app's Ancestry card and the compendium docx's Ancestry table,
+  silently dropped.
+  Name: the tab's name. Category: the workbook's name (THE WORKBOOKS' NAMES, at the top). One of
+  Skill, Defense, Weapon, Combat Style, Calling, Ancestry, Culture, Magic (v4.21: the five
+  disciplines and their specialties, in talents_magic.xlsx).
+  Key Attribute: the Root row's Attribute cell (Tree columns, below). Every tree needs one: a
+  blank Root cell is an ERROR, and "TBD" WARNS on any tree and is an ERROR on a Skill, Defense,
+  Weapon, Combat Style or Magic tree, which needs it as the untrained fallback.
+  Traits: the creature traits the tree's chassis confers ("Human") are the Root's [TRAIT ...]
+  block. They print on the web app's Ancestry card and the compendium docx's Ancestry table,
   and in Foundry on the Ancestry chassis (system.traits) and the character sheet's header, read off
   the Ancestry, Bloodline and Culture by name at render and never stored on the character.
   Parent (v4.10; a GROUP since PHB v4.21): names the Constellation this tree is a group of Talents
-  within. A Combat Style names Melee or Ranged; a magical specialty (Flamecraft, Stormcraft, ...)
+  within, in the Parent column of the tree's own sheet, on the Root row. A Combat Style names
+  Melee or Ranged; a magical specialty (Flamecraft, Stormcraft, ...)
   names its discipline (Elementalism, ...). A tree with a Parent has NO rank of its own: every
   Talent bought in it counts once toward the parent's rank and feeds its Attribute once, its row
   in Foundry wears the parent's badge, and a Flare lit on it records the particular training. The
   parent's own Talents must still be bought. The converter writes group: true on such a tree and
-  ERRORS on a Parent that names no tree, or one that has a parent of its own.
-  Category must be one of: Skill, Defense, Weapon, Combat Style, Armor, Calling, Ancestry,
-  Culture, Bloodline, Background, Magic (v4.21: the five disciplines and their specialties, in
-  talents_magic.xlsx). The v1.8 spellings Save and Heritage still convert, as aliases
-  for Defense and Bloodline (CATALIAS in xlsx_to_trees.py), and are normalised on the way in.
-  Skill / Defense / Weapon / Combat Style / Armor / Magic trees REQUIRE a tree-level Feeds (untrained fallback).
-  Ancestry rows may also carry: Vigor (or HP) | Size | Speed | Senses; those generate the
-  "ancestries" block of roster.json, so the chassis is authored once, here. Speed is feet per
-  Move (a Human's is 6). The one-line blurb the app card, the compendium docx and the Ancestry
-  chassis print is the Lore sheet's Summary row (0.14.0; the index's Summary column was a copy
-  of it and is gone; a sheet that still has one is read where the Lore sheet has no Summary row).
-  Calling rows may carry Skills: the Training the Calling grants at creation. A Calling's Vigor is
-  NOT authored here: it is the third column of the hand-kept callings block of assets/roster.json,
-  and since PHB v4.11 that column is the Calling's Opening Vigor (paid once, at 1st level, by your
-  first Calling: Berserker 12, Ambusher 8, Hunter, Bravo and Weaponmaster 10; the v4.21 casters
-  Spellshaper 6, Blood Mage 8, Necromancer 6, Summoner 6, Spellblade 8, per their root texts), not
+  ERRORS on a Parent that names no tree, one that has a parent of its own, or a tree named as
+  its own Parent.
+  The Ancestry chassis (Vigor per level, Size, Speed, Senses, Traits, Natural Reach) is the Root's
+  Automation blocks, [TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8], read by parse_rules.mjs onto
+  the "ancestries" block of roster.json, so the chassis is authored once, on the Root. Speed is
+  feet per Move (a Human's is 6). The one-line blurb the app card, the compendium docx and the
+  Ancestry chassis print is the Lore sheet's Summary row (0.14.0).
+  A Calling's Training is its Root's [<Skill> trained] block (the index's Skills column until
+  0.40.0) and its Opening Vigor the Root's [VIGOR opening N] block, which parse_rules.mjs carries
+  onto the roster's hand-kept callings block (its third column; paid once, at 1st level, by your first Calling: Berserker 12,
+  Ambusher 8, Hunter, Bravo and Weaponmaster 10; the v4.21 casters per their root texts), not
   Vigor per level. The Ancestry's Vigor stays per level; the two meet in Vigor = 10 + Opening
   Vigor + Ancestry Vigor × level (v4.21; the Endure Bonus to Vigor of v4.11 to v4.15 is gone).
-  Culture rows may carry Skills, but v1.8 cultures grant no skill points, so it stays empty.
-  Culture rows (0.15.0) generate the "cultures" block of assets/roster.json, as Ancestry rows
-  generate the ancestries block: one record per Culture tree, every row with its enabled flag
+  A Culture generates a record of the "cultures" block of assets/roster.json, as an Ancestry
+  does of the ancestries block: one record per Culture tree, every one with its enabled flag
   (name, attribute, languages, blurb, lore, traits, tree), so hand edits to that block are
-  pointless. The _Tree Index of talents_cultures.xlsx may carry Languages (comma separated, "Serrovine,
-  Common"; " • " also reads) and Traits (the creature traits the Culture confers, as on an
-  Ancestry). While it has no Languages column the converter carries each Culture's languages from
-  the previous roster row and WARNS once naming the column to add; with no row to carry from the
-  languages are blank and it says so. The blurb the app card, the compendium docx and the Culture
+  pointless. Its languages are the Root's [LANGUAGE Common, Serrovine] block and its traits the
+  Root's [TRAIT ...] block. The blurb the app card, the compendium docx and the Culture
   chassis print is the "<Tree> Lore" sheet's Summary row, and the Culture chassis's Special
   Ability in Foundry is its Root Talent's Effect; nothing parses the Effect prose for languages.
   A sheet named "<Tree> Lore" beside a tree's sheet (0.13.0) is the tree's player-facing text:
@@ -231,7 +276,8 @@ Index columns:  Tree | Category | Primary Attribute (Might/Agility/Wits/Presence
   want..., You Might..., Others Probably..., Physical Description, Society, Beliefs, Popular
   Edicts, Popular Anathemas, Names, as the Human Lore sheet has them). Rich text carries as the
   Effect column's does. An Ancestry's Lore shows on its compendium window's Description tab and
-  under the highlighted card in Character Creation. A Lore sheet for a name not in the index WARNS.
+  under the highlighted card in Character Creation. A Lore sheet for a name that is no
+  Constellation's sheet in the same workbook WARNS and is not read.
 
 Tree columns:   Talent | Tier (T/E/M/L) | Root | Requires | Prerequisites | Description | Effect |
                 Attribute (or Feeds) | Choice | Free Talent | Enabled? | Automation | Traits
@@ -249,8 +295,17 @@ Tree columns:   Talent | Tier (T/E/M/L) | Root | Requires | Prerequisites | Desc
         when the first Fear spell or adversary attack is authored.
   Attribute (0.13.0; "Feeds" through 0.12.0): the Attribute this Talent's point feeds. On a sheet
         headed "Attribute" a BLANK cell is an ERROR ("no Attribute cell should ever be blank",
-        Mike, 2026-11-05); on a sheet still headed "Feeds" a blank inherits the tree's Primary
-        Attribute, until that sheet is renamed too. "TBD" WARNS on either.
+        Mike, 2026-11-05); on a sheet still headed "Feeds" a blank inherits the Root's, until
+        that sheet is renamed too. "TBD" WARNS on either.
+        THE ROOT ROW'S CELL IS THE CONSTELLATION'S KEY ATTRIBUTE (0.40.0; the index's Primary
+        Attribute until then): the untrained fallback, the Attribute a check in the Constellation
+        rolls, and the word on its plate. So the Root's cell (Root = x) may NEVER be blank, on a
+        sheet headed either way: a blank one, or a word that is no Attribute, is an ERROR naming
+        the sheet. Every other row may still feed another Attribute (Armored Fighting's rows do).
+  Parent (0.40.0, optional; the index's Parent column until then): on the ROOT ROW, the
+        Constellation this tree is a group of Talents within (see Parent under The tree, above).
+        A cell on any other row is ignored with a WARNING. A sheet with no Parent column, or a
+        blank cell on its Root row, is a Constellation with a rank of its own.
   Spell columns (PHB v4.21, Spellwork): a row with a Threat is a spell, and the Foundry system
         gives its Talent the Cast ❷ / ❸ / ❹ buttons; a row without one is an ordinary Talent
         whatever else the sheet says. Threat is Blow, Blast, Blight or Beguilement (ERROR
@@ -354,8 +409,10 @@ Tree columns:   Talent | Tier (T/E/M/L) | Root | Requires | Prerequisites | Desc
         @Maneuver[Name] names no row, solid red (FF9999) with a cell comment giving the grammar's
         message for each bad line and WHY: mis-typed (with the nearest name when one is close), no
         kind yet (the grammar has no word for what the line asks), or not yet readable (the cell is
-        right but the sheet it names is not in its _Tree Index, or the workbook it names is one the
-        converter does not read). It writes automation-cells-report.md in the project root with the
+        right but the tab it names is one the converter does not read: no Talent header and no
+        Action, Activity or Endeavor header). It reads every workbook by the converter's own rule
+        for what a tab is, so a workbook with no index is checked like any other (0.40.0; through
+        0.39.0 such a workbook was skipped whole). It writes automation-cells-report.md in the project root with the
         same list, the kinds the cells ask for, and the data-shape notes. Fix the cell and run it
         again: its own red and comment go, and a yellow of yours underneath is put back. It reads
         the workbooks directly through assets/lib/parse_cells.mjs (the system's parser and the
@@ -369,17 +426,19 @@ Tree columns:   Talent | Tier (T/E/M/L) | Root | Requires | Prerequisites | Desc
         under --lenient), and a line the grammar warns about is a WARNING naming the cell. The
         converter, likewise, lets a build through a restructure in progress (2026-11-07): the same
         Maneuver on two sheets of one workbook is a WARNING and one row stands (an enabled row
-        over a disabled one, else the earlier sheet), and a tree indexed in two workbooks is a
+        over a disabled one, else the earlier sheet), and a tree on a sheet of two workbooks is a
         WARNING with the first workbook's standing; an action in two WORKBOOKS stays an ERROR. The
         same step reads the Root Talent's feature lines
         ([VIGOR 8], [SIZE Medium], [SPEED 6], [SENSES Low-light vision], [TRAIT Human],
         [LANGUAGE Common, Serrovine]; a Calling's [VIGOR opening 12]) onto the roster's ancestry,
-        culture and callings records, where they WIN: the _Tree Index columns Vigor (or HP), Size,
-        Speed, Senses, Traits, Languages and Skills, and the tree sheets' Choice and Free Talent
-        columns, are RETIRED, read this release with one warning per workbook or sheet, and a
-        column that disagrees with the Root's line is an ERROR naming the column (the Grants
-        column's precedent; a column reading the converter's own default, Medium, 6 ft or no
-        Senses, is taken as saying nothing). It also expands @Maneuver[Name] in any Talent's or
+        culture and callings records. THE ROOT'S BLOCKS ARE THE ONLY SOURCE OF THE CHASSIS SINCE
+        0.40.0: the index columns that once said the same (Vigor or HP, Size, Speed, Senses,
+        Traits, Languages, Skills) went with the index. An Ancestry Root with no [VIGOR n] block
+        is an ERROR (the Ancestry cannot be built); with no [SIZE ...] or [SPEED n] block Medium
+        and 6 ft are assumed with a WARNING; a Culture Root with no [LANGUAGE ...] block WARNS
+        and grants no language. The tree sheets' Choice and Free Talent columns are RETIRED,
+        read with one warning per sheet, and a filled cell that disagrees with the Root's block
+        is an ERROR naming the column (the Grants column's precedent). It also expands @Maneuver[Name] in any Talent's or
         Background's Effect into the named Maneuver's block (name and cost glyphs, Trigger and
         Requirements when the row has them, then its Effect) from the matching row of the actions
         workbook, keeping the text as written as `effectSource`; a name that is no row is an ERROR.
@@ -429,22 +488,23 @@ BACKGROUNDS (backgrounds.xlsx)
   to assets/backgrounds.json with its flag. The converter WARNS when an enabled Background grants
   a Skill whose constellation root is disabled, since that Training point has nowhere to land.
 
-ACTIONS WORKBOOKS (actions_maneuvers.xlsx, actions_activities.xlsx, actions_endeavors.xlsx; PHB v4.24's three kinds)
-  Recognised by a _Tree Index carrying a Name column and no Tree column:  Name | Type | Category
-  (actions_activities.xlsx, actions_endeavors.xlsx) or Mike's  Name | Action Type | Category/Type
-  (actions_maneuvers.xlsx)
-  both read, the Type column being any header containing "type" and OPTIONAL since 0.20.0 (the
-  index is a fallback for a row with no Type cell, and python assets/index_sheets.py keeps it
-  filled). Any number of them are read; the same action in two of them is an ERROR, a duplicate on
+ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; PHB v4.24's three kinds)
+  A SHEET OF ACTIONS IS ANY TAB WHOSE ROW 1 HAS A NAME COLUMN headed Action, Activity or Endeavor
+  ("Action Name" reads; "Action Type" is the Type column and never the name), in any workbook
+  (0.40.0; through 0.39.0 a workbook needed a  Name | Type | Category  index to be read at all, so
+  Mike's three workbooks of 2026-11-20, which have none, were skipped). Any number of workbooks
+  are read; the same action in two of them is an ERROR, a duplicate on
   two sheets of ONE workbook is a WARNING (an enabled row beats a disabled one, else the earlier
   sheet stands), and a sheet named "About" is skipped as notes for the author (as in the equipment
-  workbook). Every other sheet holds one action per row. Columns (first word wins, order free):
+  workbook). One action per row. Columns (first word wins, order free):
     Action (or Activity, or Endeavor) | Cost | Traits | Type | Constellation | Prerequisites |
     Requirements | Trigger | Frequency | Range | Target | Duration | Movement Speed | Category |
     Check | Initiative | Description | Effect | Automation | Aura | Enabled?
-  Type is the row's own Type cell (Maneuver, Talent Maneuver, Activity, Endeavor), else the
-    _Tree Index row of that name, else the sheet's name (with a warning only when the row has no
-    Type cell either). An ACTIVITY is an Exploration Mode Item in Foundry (the party sheet's road;
+  Type is the row's own Type cell (Maneuver, Talent Maneuver, Activity, Endeavor), in the column
+    whose header contains "type" ("Type", "Action Type"; "Category/Type" is the Category). A row
+    with NO Type cell is typed from its sheet with a WARNING naming it (Activity or Endeavor when
+    the name column or the tab says so, Talent Maneuver on a tab named for Talents, else
+    Maneuver): fill the cell. An ACTIVITY is an Exploration Mode Item in Foundry (the party sheet's road;
     category "Exploration Mode", its old `exploration:` document id), an ENDEAVOR a Downtime Mode
     one (the Downtime panel; `downtime:`), whichever sheet the row sits on (Treat Wounds on the
     Medicine sheet is one as Search is); neither spends actions, so neither needs a Cost. Every
@@ -527,17 +587,18 @@ ACTIONS WORKBOOKS (actions_maneuvers.xlsx, actions_activities.xlsx, actions_ende
     trigger, or within the LIMIT, the use is refused. For this to work Aid's own row must carry
     its GIVE lines, or no Aid gives a result to use up.
   EFFECTS BY NAME (0.31.0; Mike, 2026-11-17: "REQUIRES should just look for a string in that
-    Effects list"). A creature's Effects are its Conditions (prone, off-guard, and the Bind's
+    Effects list"; the block he meant is written VISIBLE since 0.40.0, and the old word is read
+    by nothing). A creature's Effects are its Conditions (prone, off-guard, and the Bind's
     bound, controlling and controlled among them) and every other active effect on it, by its
     name: a NAMED EFFECT, put on by a Maneuver's APPLY line (below) or by hand in Foundry (the
     plus beside Active Effects on a sheet's Effects tab). Three ways to read one:
-          [REQUIRES effect Taking Cover]             on an action's row: listed only with that Effect
-          [REQUIRES bind, neutral]                   ... only in a neutral Bind (controlling, controlled)
-          [REQUIRES creature adjacent with dying]    ... only beside a creature that has it
+          [VISIBLE effect Taking Cover]              on an action's row: listed only with that Effect
+          [VISIBLE bind, neutral]                    ... only in a neutral Bind (controlling, controlled)
+          [VISIBLE creature adjacent with dying]     ... only beside a creature that has it
           [EFFECT DEF: 1 situation; IF: EFFECT(Taking Cover)]     a bonus while YOU have it
           [EFFECT ATK: 1 situation; IFT: EFFECT(prone)]           a bonus while the OTHER PARTY has it
     IF: is the creature rolling and IFT: the roll's other party; only CHECK, ATK, DEF, INIT and
-    SPEED lines read EFFECT(<name>). A bare word in [REQUIRES ...] is still a Condition or a known
+    SPEED lines read EFFECT(<name>). A bare word in [VISIBLE ...] is still a Condition or a known
     word, so a named Effect there always has the word "effect" in front, and a typo is an error.
     A Condition's name is reserved: EFFECT(prone) is always the Condition.
   PUTTING EFFECTS ON (0.32.0; Mike, 2026-11-17: the tags are APPLY and REMOVE). On an action's
@@ -587,55 +648,39 @@ ACTIONS WORKBOOKS (actions_maneuvers.xlsx, actions_activities.xlsx, actions_ende
     sheet: "30 ft", "15 ft allies", "15 ft enemies", "visible" appended to show the ring by
     default, "none" when the Effect's "within N feet" is centred elsewhere, blank for no aura.
   Writes assets/actions.json, every action stamped with the `sheet` and `workbook` it came from.
-    THE SHEET WINS: any action it names retires the roster.json row of the same name from the
-    compendium, the app and the compendium docx, under the same document id. Roster rows no sheet
-    carries yet stay (none today: the roster's Exploration and Downtime blocks went with 0.20.0,
-    replaced by actions_activities.xlsx and actions_endeavors.xlsx, and every Encounter row is named by a sheet).
-    Basic rows (above) appear on every character's Actions tab in Foundry, read from the
-    compendium rather than copied.
+    THE SHEETS ARE THE ONLY SOURCE OF AN ACTION (0.40.0): the roster's hand-kept `actions` block,
+    which printed the Maneuvers no sheet carried, is gone (every row of it had been named by a
+    sheet since 0.20.0), and so is the index that could keep a name off the table with no row. An
+    action ships from a row or not at all. A row keeps the document id the roster's row of its
+    name had, so a Maneuver already on a character sheet keeps working. A row of the roster's
+    Reactions table (the `postures` block, still hand-kept) whose name a sheet row carries is
+    left to the sheet row. Basic rows (above) appear on every character's Actions tab in Foundry,
+    read from the compendium rather than copied.
   Enabled? works as on a tree sheet: "Yes" ships the action to Foundry, anything else keeps it
     out, and a sheet without the column ships every row. Every action is still written to
-    actions.json with its flag. A disabled action STILL retires the roster row of the same name
-    (the sheet is authoritative for any action it names), so a blank Maneuver row ships nowhere in
-    Foundry and keeps the roster's row out too. Aid reads Yes (Mike, 2026-10-03) and ships.
-  actions_maneuvers.xlsx (maneuvers.xlsx until 2026-11-15; Mike, 2026-10-01, T17; restructured
-  2026-11-07 for PHB v4.24) holds the
-    Maneuvers: a Basic Actions sheet whose Category column carries the book's Chapter 8 groups
-    (Movement, Attack, Defense & Recovery, Other Basic Maneuvers), an Ancestry Actions and a
-    Culture Actions sheet for the Talent-granted Maneuvers, and one "<Skill> Actions" sheet per
-    Skill Constellation for the book's Skill action tables, each row naming its Constellation.
-    actions_activities.xlsx holds the eight Exploration Activities and actions_endeavors.xlsx the
-    two Endeavors
-    (Retrain, Train; Provision left the book in v4.24). It was scaffolded ONCE from the roster's Maneuver tables by
-    assets/make_maneuvers_xlsx.py: names written plain with the glyphs moved to Cost, the
-    "Requirements" and "Trigger" lines lifted out of the Effect into their columns, Type "Basic
-    Action", Aura filled where the text earns it (Seek, 30 ft), and Enabled? BLANK on every row.
-    Blank is the point: naming a roster row retires it, so the roster's Maneuvers ship nowhere in
-    Foundry until a row reads Yes, one at a time as Mike curates them. The file is a SOURCE now:
-    edit it, never regenerate it (the script refuses to overwrite it; --force does, and loses every
-    edit made since). Aid was left out of the scaffold because actions.xlsx, Mike's untracked
-    working file, then defined it; on 2026-10-03 he moved Aid onto the "Watching, Deceiving &
-    Helping" sheet (row 9) with Enabled? = Yes and deleted actions.xlsx, so maneuvers.xlsx is the
-    one actions workbook and Aid ships for the first time, under the roster row's old document id.
-    Since 0.20.0 the index is filled by python assets/index_sheets.py and a row typed by its own
-    Type cell is not warned about; Parry, Void, Counter, Intercept and Avert Gaze are index names
-    with no row on any sheet (the Reactions are Talents since PHB v4.21), reported each run, and
-    an index name with no row RETIRES a roster row of the name exactly as a blank sheet row did
-    (actions.json carries them as `retired`), so deleting a blank row and keeping its name in the
-    index keeps the action off the table.
-  A workbook that goes missing keeps what it last wrote: the converter carries over, as found, the
-    actions of any workbook actions.json names that is missing from data/, and WARNS, so a checkout
-    without that workbook still retires the roster rows it retired. An action a present workbook
-    now defines is that workbook's, and the run says the two will collide when the absent one is
-    back (which is how Aid's move was reported: "'Aid' was actions.xlsx's and is now defined in
-    maneuvers.xlsx, which wins"). With one workbook in data/ and nothing absent, the rule has
-    nothing to carry today.
-
+    actions.json with its flag. Aid reads Yes (Mike, 2026-10-03) and ships.
+  AN ACTION THAT LEAVES THE SHEETS LEAVES THE BUILD, AND THE CONVERTER SAYS SO: when the last
+    actions.json names an action that is on no sheet now, the run WARNS with the names ("N actions
+    of the last build are on no sheet now and are no longer written"). A renamed row is a new
+    action under a new document id; a deleted row's Item leaves the compendium at the next Sync
+    content. Nothing is carried over from a workbook that is missing from this folder (through
+    0.39.0 the converter kept a missing workbook's actions as it last found them).
+  The three workbooks (Mike's restructure of 2026-11-20; they replaced actions_maneuvers.xlsx,
+    actions_activities.xlsx and actions_endeavors.xlsx, which are deleted): actions_basic.xlsx
+    holds the Maneuvers every character has, the Exploration Activities and the Endeavors;
+    actions_origin.xlsx the Maneuvers an Ancestry's or a Culture's Talents grant;
+    actions_skill.xlsx the Skill Constellations' action tables, each row naming its Constellation.
+    Which workbook or tab a row sits on decides nothing but its group when the row has no Category
+    cell: the row's Type cell says what it is, and its Constellation cell what it rolls.
+    History: maneuvers.xlsx was scaffolded once from the roster's Maneuver tables (2026-10-01) by
+    a script that went with 0.40.0, and was Mike's to edit from then on; Parry, Void, Counter,
+    Intercept and Avert Gaze, which the old index named with no row, are in no sheet and ship
+    nowhere (the Reactions are Talents since PHB v4.21).
 EQUIPMENT WORKBOOK (equipment.xlsx)
   The ONLY source for weapons, armor, shields and ammunition (Mike, 2026-10-01, v4.10 sync
   report ruling 64; the only source since 2026-11-15, when the handbook's Chapter 5 tables it
-  was built from left the book). It has NO _Tree Index: the converter recognises it by its
-  Weapons, Armor, Shields and Ammunition sheets, and ignores any other sheet in it (About).
+  was built from left the book). The converter recognises it by the names of its Weapons,
+  Armor, Shields and Ammunition sheets, and ignores an About sheet in it.
   Shields are their own sheet because their columns differ from armor's. One piece per row.
   Columns (first word wins, order free):
     Weapons: Weapon | Kind | Handling | Group | Damage | Reach | Range | Traits | Price | Notes | Enabled?

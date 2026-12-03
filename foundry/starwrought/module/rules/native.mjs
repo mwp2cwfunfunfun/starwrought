@@ -1,0 +1,214 @@
+/**
+ * The words of `[RESOLVE <word>]` (0.40.0; rulings 407, 408, 416 to 419): what the system's own
+ * code runs, by the word a row declares. Mike, 2026-12-02, of Strike's cell: "for native functions
+ * like Strike and Cast, I think I should have a RESOLVE grammar ... That way it is explicit when an
+ * action uses a built-in/native automation", and of its reach: "Anything that has complex code
+ * that will not otherwise be fully specified in the Automation column".
+ *
+ * Through 0.39.0 the system knew such a row by its NAME: a row named Strike Struck, a Talent named
+ * Parry was the Parry Reaction, and a rename quietly made either a plain row. The word says it in
+ * the cell now, and this module is the one list of the words.
+ *
+ * TWO FAMILIES. A Maneuver word is written on a Maneuver's own row (`[RESOLVE strike]`); a
+ * Reaction word on the row of the Talent that gives the Reaction (`[RESOLVE parry]`, and
+ * `[RESOLVE give ground]` on Evade Training, the Root that grants it). `posture` is the general
+ * Posture rule (ruling 408): a free answer on the Defense whose Constellation the Talent is filed
+ * under, with a Zone of the defender's choice Exposed.
+ *
+ * A word is read by its slug, so `gain control`, `Gain Control` and `gain-control` are one word.
+ *
+ * THE BLOCK WINS OVER THE NAME, AND THE NAME STILL STANDS WHERE THERE IS NO BLOCK (ruling 416):
+ * shipped content was built before the word existed, so `nativeWordOf` answers the Item's own
+ * block first and its name second, and says which (`declared`). Ending that fallback is a later
+ * step, once the sheets ship with the blocks.
+ *
+ * The code says "native" where the cell says RESOLVE: every kind's parse context already carries
+ * a `resolve` function, the resolver of a target's name, which is something else.
+ *
+ * This module imports nothing but the name rules, so the kind's file, the table of what each word
+ * runs (documents/maneuvers.mjs), the build and the self-test may each import it first.
+ *
+ * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS AT MODULE SCOPE (the build imports it from Node).
+ */
+
+import { slugify, plainName } from "../config/names.mjs";
+
+/** A word written on a Maneuver's own row. */
+export const MANEUVER_FAMILY = "maneuver";
+
+/** A word written on the row of the Talent that gives a Reaction. */
+export const REACTION_FAMILY = "reaction";
+
+/** The general Posture rule's word (ruling 408). No Talent is a Posture by its name alone. */
+export const POSTURE_WORD = "posture";
+
+/**
+ * @typedef {object} NativeWord
+ * @property {string} word        The word, as a slug: what a rule stores and every table is keyed by.
+ * @property {string} name        The word as the book prints it ("Gain Control").
+ * @property {string} family      `MANEUVER_FAMILY` or `REACTION_FAMILY`.
+ * @property {readonly string[]} aliases  Other slugs that read as this word.
+ * @property {boolean} byName     Does an Item of this name stand for the word while it declares
+ *                                no block? False for `posture` alone.
+ */
+
+/** @returns {NativeWord} */
+function entry(word, name, family, { aliases = [], byName = true } = {}) {
+  return Object.freeze({ word, name, family, aliases: Object.freeze([...aliases]), byName });
+}
+
+/**
+ * Every word, in the order the document lists them: sixteen Maneuvers, eleven Reactions. A new
+ * word is a row here, its entry in the table of what it runs (documents/maneuvers.mjs for a
+ * Maneuver; `REACTIONS` in config/exchange.mjs for a Reaction, which the self-test holds level
+ * with this list), its row in AUTOMATION_GRAMMAR.md, and its check.
+ * @type {readonly NativeWord[]}
+ */
+export const NATIVE_WORDS = Object.freeze([
+  entry("strike", "Strike", MANEUVER_FAMILY),
+  entry("cast", "Cast", MANEUVER_FAMILY),
+  entry("move", "Move", MANEUVER_FAMILY),
+  entry("step", "Step", MANEUVER_FAMILY),
+  entry("crawl", "Crawl", MANEUVER_FAMILY),
+  entry("rush", "Rush", MANEUVER_FAMILY),
+  entry("leap", "Leap", MANEUVER_FAMILY),
+  entry("squeeze", "Squeeze", MANEUVER_FAMILY),
+  entry("close", "Close", MANEUVER_FAMILY),
+  entry("recenter", "Recenter", MANEUVER_FAMILY),
+  entry("pass", "Pass", MANEUVER_FAMILY),
+  entry("gain-control", "Gain Control", MANEUVER_FAMILY),
+  entry("reload", "Reload", MANEUVER_FAMILY),
+  entry("raise-a-shield", "Raise a Shield", MANEUVER_FAMILY),
+  entry("lower-the-visor", "Lower the Visor", MANEUVER_FAMILY, { aliases: ["lower-visor"] }),
+  entry("raise-the-visor", "Raise the Visor", MANEUVER_FAMILY, { aliases: ["raise-visor"] }),
+
+  entry("give-ground", "Give Ground", REACTION_FAMILY),
+  entry("set-your-feet", "Set Your Feet", REACTION_FAMILY),
+  entry("sidestep", "Sidestep", REACTION_FAMILY),
+  entry("slip-the-line", "Slip the Line", REACTION_FAMILY),
+  entry("drop-flat", "Drop Flat", REACTION_FAMILY),
+  entry("parry", "Parry", REACTION_FAMILY),
+  entry("riposte", "Riposte", REACTION_FAMILY),
+  entry("kneel-behind-the-shield", "Kneel Behind the Shield", REACTION_FAMILY),
+  entry("deflecting-palms", "Deflecting Palms", REACTION_FAMILY),
+  entry("intercept", "Intercept", REACTION_FAMILY),
+  entry(POSTURE_WORD, "Posture", REACTION_FAMILY, { byName: false })
+]);
+
+/** Slug (the word's own, or an alias) to its entry. A Map, so no word is read off a prototype. */
+const BY_SLUG = new Map();
+for (const item of NATIVE_WORDS) {
+  BY_SLUG.set(item.word, item);
+  for (const alias of item.aliases) BY_SLUG.set(alias, item);
+}
+
+/**
+ * The entry a slug names, by the word or one of its aliases; null for anything else.
+ * @param {string} slug
+ * @returns {NativeWord|null}
+ */
+export function nativeEntry(slug) {
+  return (typeof slug === "string") ? (BY_SLUG.get(slug) ?? null) : null;
+}
+
+/**
+ * The entry a cell's word names, read by its slug: `gain control`, `Gain Control` and
+ * `gain-control` are one word. Null when the system runs nothing by that word.
+ * @param {string} written
+ * @returns {NativeWord|null}
+ */
+export function readNativeWord(written) {
+  return nativeEntry(slugify(String(written ?? "")));
+}
+
+/**
+ * The words of a family (both, with none named), as slugs, in the list's order.
+ * @param {string} [family]
+ * @returns {string[]}
+ */
+export function nativeWords(family) {
+  return NATIVE_WORDS.filter(item => !family || (item.family === family)).map(item => item.word);
+}
+
+/**
+ * A word as a cell writes it: the book's name in lower case (`gain control`).
+ * @param {NativeWord|string|null} item  An entry, or a slug.
+ * @returns {string}
+ */
+export function writtenWord(item) {
+  const found = (typeof item === "string") ? nativeEntry(item) : item;
+  return found ? found.name.toLowerCase() : String(item ?? "");
+}
+
+/**
+ * The word nearest to what was written, for "did you mean": the fewest single-letter changes,
+ * and only when that is few enough to be a slip (one letter for a word of five letters or fewer,
+ * else a third of its letters, two at least). EVERY word is looked at, whichever row the block
+ * sits on (the review): `pary` on a Maneuver's row is Parry, a Reaction, and saying so is more
+ * use than offering Pass; the caller says which row the word belongs on. Words as near as each
+ * other go to the family named.
+ * @param {string} written
+ * @param {string} [prefer]  The family that wins a tie: the row's own.
+ * @returns {NativeWord|null}
+ */
+export function nearestNativeWord(written, prefer) {
+  const slug = slugify(String(written ?? ""));
+  if (!slug) return null;
+  let best = null;
+  let bestDistance = Infinity;
+  for (const item of NATIVE_WORDS) {
+    for (const candidate of [item.word, ...item.aliases]) {
+      const d = editDistance(slug, candidate);
+      const tie = (d === bestDistance) && !!prefer && (item.family === prefer) && (best?.family !== prefer);
+      if ((d < bestDistance) || tie) {
+        best = item;
+        bestDistance = d;
+      }
+    }
+  }
+  const allowed = (slug.length <= 5) ? 1 : Math.max(2, Math.floor(slug.length / 3));
+  return (best && (bestDistance <= allowed)) ? best : null;
+}
+
+/**
+ * What the system runs for this Item, and whether the Item says so itself.
+ *
+ * The Item's own `[RESOLVE <word>]` block is read first (`declared: true`); with none, an Item
+ * whose name is a word's stands for it (`declared: false`), as every such row did through 0.39.0.
+ * A row named for one word that declares another is the word it declares.
+ *
+ * @param {object|null} item     An Item, or plain data shaped like one (`{ name, system: { rules } }`).
+ * @param {string} family        `MANEUVER_FAMILY` for an action Item, `REACTION_FAMILY` for a Talent.
+ * @returns {{word: string, declared: boolean, entry: NativeWord}|null}
+ */
+export function nativeWordOf(item, family) {
+  if (!item) return null;
+  const rules = item.system?.rules;
+  if (Array.isArray(rules)) {
+    for (const rule of rules) {
+      if (!rule || rule.error || (rule.kind !== "resolve")) continue;
+      const found = nativeEntry(rule.what);
+      if (found && (!family || (found.family === family))) return { word: found.word, declared: true, entry: found };
+    }
+  }
+  const named = nativeEntry(slugify(plainName(item.name ?? "")));
+  if (named && named.byName && (!family || (named.family === family))) return { word: named.word, declared: false, entry: named };
+  return null;
+}
+
+/** The fewest single-letter insertions, deletions and substitutions that turn `a` into `b`. */
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = (a[i - 1] === b[j - 1]) ? 0 : 1;
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}

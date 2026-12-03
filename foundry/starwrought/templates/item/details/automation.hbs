@@ -7,7 +7,11 @@
      build fails on such a line, while a line edited here saves and is marked (SwItem#_preUpdate).
      The Grammar control (0.17.0) opens the shipped Automation Grammar journal at its first page; an
      anchor rather than a button, as the Cast and Choose controls are, so a player's read-only Talent
-     sheet keeps it clickable (DocumentSheetV2 disables every form element there). --}}
+     sheet keeps it clickable (DocumentSheetV2 disables every form element there).
+     Under the list (0.40.0): a row the system's own code runs WITHOUT a `[RESOLVE ...]` block of
+     its own says how the system knows it (its name, its Root, the general Posture rule) and what
+     to write, so that fallback is never invisible; and a block that nothing then acts on (a
+     second one on the row, `posture` on a Talent of no Defense) says so. --}}
 <div class="sw-panel sw-rules-panel">
   <h3 class="sw-panel-title">
     <span>
@@ -37,4 +41,7 @@
     <li class="sw-rule sw-rule-empty"><em class="sw-empty">{{localize "STARWROUGHT.Rules.none"}}</em></li>
     {{/each}}
   </ol>
+  {{#each runNotes as |note|}}
+  <p class="sw-note sw-rule-byname{{#if note.warn}} sw-warn{{/if}}"><i class="fa-solid {{#if note.warn}}fa-triangle-exclamation{{else}}fa-gears{{/if}}"></i> {{localize note.key name=note.name block=note.block}}</p>
+  {{/each}}
 </div>

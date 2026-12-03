@@ -8,13 +8,13 @@ import { parseAutomation, ruleEntries } from "../rules/grammar.mjs";
 // content.mjs imports config.mjs alone at module scope (its other imports are dynamic), so this
 // closes no circle; a static import of this file from there would, and must not be added.
 import { resolveRuleTarget, findManeuver } from "../helpers/content.mjs";
-// The Maneuvers the system implements, by name (0.10.1): Recenter, Raise a Shield.
-import { BUILT_IN_MANEUVERS, CHARACTER_BUILT_INS } from "./maneuvers.mjs";
 import { relation as tokenRelation } from "../rules/scene.mjs";
 import { usableByRule } from "../rules/engine.mjs";
 // Where a Maneuver's cost is settled (0.23.0, `paidElsewhere`), and what a Condition adds to it
 // (0.37.0, `rowRaise`): one module, shared with the Maneuvers tab and the build.
-import { paidElsewhere, rowRaise, raiseWords, raiseReason } from "../rules/cost.mjs";
+// What the system's own code runs for a row (0.40.0, `nativeOf`): the word its `[RESOLVE ...]`
+// block declares, else the word its name is, and the entry of documents/maneuvers.mjs behind it.
+import { paidElsewhere, rowRaise, raiseWords, raiseReason, nativeOf } from "../rules/cost.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A check read against another creature's Threshold (0.15.0; shared with Gain Control since 0.27.0).
 import { readTargetThreshold } from "../helpers/threshold-read.mjs";
@@ -114,7 +114,8 @@ export class SwItem extends Item {
    * on a check made without it).
    *
    * A Maneuver the system implements (Recenter, Raise a Shield, the visor, Pass since 0.23.1, Strike and Reload since 0.29.0;
-   * documents/maneuvers.mjs, by the slug of its plain name) runs that behaviour when used (0.10.1): the Action is the entry
+   * documents/maneuvers.mjs, by the word its row declares with `[RESOLVE <word>]` since 0.40.0, else by its name)
+   * runs that behaviour when used (0.10.1): the Action is the entry
    * point, the sheet button and the Macro are other doors to the same method. The behaviour pays
    * its own action and posts its own card, so nothing here does either for it.
    * @param {object} [options]
@@ -191,11 +192,12 @@ export class SwItem extends Item {
     // from `paid` (the version) when a Condition raised the price. Only the card's glyph reads it.
     const { prepared = false, partOf = null, paid = null, charged = null, ...config } = rest;
     const plain = SW.plainName(this.name);
-    const slug = SW.slugify(SW.plainName(this.name));
-    // A built-in that is a character's alone (Reload: it loads a weapon Item) is passed by for an
-    // adversary, whose row stays the plain Maneuver it was (0.29.0). An own key only: a Maneuver
-    // named "Constructor" is no built-in (the review of 0.37.0).
-    const builtIn = (!Object.hasOwn(BUILT_IN_MANEUVERS, slug) || (CHARACTER_BUILT_INS.has(slug) && (actor?.type !== "character"))) ? null : BUILT_IN_MANEUVERS[slug];
+    // What the system's own code runs for this row (0.40.0): the word its `[RESOLVE <word>]` block
+    // declares, else the word its name is (rules/cost.mjs, `nativeOf`). A behaviour that is a
+    // character's alone (Reload: it loads a weapon Item) is passed by for an adversary, whose row
+    // stays the plain Maneuver it was (0.29.0).
+    const native = actor ? nativeOf(this, { actorType: actor.type }) : null;
+    const builtIn = native?.runs ? native.resolver.run : null;
     if (builtIn && actor) {
       // A built-in pays and posts for itself, so it cannot be handed another Maneuver's cost yet
       // (`#performSubordinate` refuses it first; this is the guard for any other caller).
@@ -646,7 +648,12 @@ export class SwItem extends Item {
     if (!target) return void ui.notifications.warn(F("STARWROUGHT.Subordinate.missing", { parent: named, name: perform.name }));
     const sub = SW.plainName(target.name);
     const counted = !!actor?.inEncounter && setting("trackActions", true);
-    if (BUILT_IN_MANEUVERS[perform.slug] || paidElsewhere(target) || (counted && (cost >= SW.PREPARED_THRESHOLD))) {
+    // By the word the target row is run by, never by the name the line wrote (0.40.0; through
+    // 0.39.0 this read the old table without asking whether the key was its own). A row the
+    // system runs FOR ANYBODY is refused, as it always was: an adversary's Reload is a plain row
+    // when used by itself, and is still not performed as part of another Maneuver.
+    const runsItself = typeof nativeOf(target, { actorType: actor?.type })?.resolver?.run === "function";
+    if (runsItself || paidElsewhere(target) || (counted && (cost >= SW.PREPARED_THRESHOLD))) {
       return void ui.notifications.warn(F("STARWROUGHT.Subordinate.notYet", { parent: named, name: sub }));
     }
     // What the kinds had to say goes to the user as notices: there is no card of this Item's own.

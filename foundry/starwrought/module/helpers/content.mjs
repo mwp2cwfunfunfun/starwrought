@@ -18,6 +18,9 @@
  */
 
 import * as SW from "../config.mjs";
+// The words a row may be run by (0.40.0). rules/native.mjs imports the name rules and nothing
+// else, so this static import closes no circle either.
+import { MANEUVER_FAMILY, nativeWordOf } from "../rules/native.mjs";
 
 const INDEX_PATH = "systems/starwrought/content/constellations.json";
 const SYNC_PATH = "systems/starwrought/content/sync.json";
@@ -375,6 +378,45 @@ export async function findManeuver(actor, slug) {
   if (!pack) return null;
   const entry = (await pack.getIndex()).find(e => slugOf(e.name) === slug);
   return entry ? pack.getDocument(entry._id) : null;
+}
+
+/**
+ * The row the system runs for a `[RESOLVE <word>]` word, for this actor (0.40.0; ruling 416): what
+ * `findManeuver` is to a name. Read by the behaviours that are reached from doors with no Item in
+ * hand and want their row's text or traits: Recenter's cost (`SwActor#recenterCost`), Gain
+ * Control's and Reload's cards, and the Recenter Macro, through `game.starwrought.findNative`.
+ *
+ * The same places `findManeuver` looks, in the same order: the actor's own rows, the Basic
+ * Maneuvers, then any world Maneuver and the pack. IN EACH PLACE A ROW THAT DECLARES THE WORD
+ * STANDS BEFORE ONE THAT IS ONLY NAMED FOR IT, so a row a GM renamed and declared is found, and a
+ * row named Recenter that declares another word is not Recenter's.
+ * @param {Actor|null} actor
+ * @param {string} word  A Maneuver word of rules/native.mjs, as a slug ("recenter", "gain-control").
+ * @param {object} [options]
+ * @param {boolean} [options.anywhere=true]  Also look among the world's Maneuvers and the whole
+ *        pack; false keeps to the actor's own rows and the Basic Maneuvers.
+ * @returns {Promise<Item|null>}
+ */
+export async function findNative(actor, word, { anywhere = true } = {}) {
+  const pick = items => {
+    let named = null;
+    for (const item of items ?? []) {
+      if (item?.type !== "action") continue;
+      const found = nativeWordOf(item, MANEUVER_FAMILY);
+      if (found?.word !== word) continue;
+      if (found.declared) return item;
+      named ??= item;
+    }
+    return named;
+  };
+  const owned = pick(actor?.items);
+  if (owned) return owned;
+  const basic = pick(await loadBasicActions());
+  if (basic || !anywhere) return basic;
+  const world = pick(game.items);
+  if (world) return world;
+  const pack = game.packs.get(`${SW.SYSTEM_ID}.actions`);
+  return pack ? pick(await pack.getDocuments()) : null;
 }
 
 /* -------------------------------------------- */

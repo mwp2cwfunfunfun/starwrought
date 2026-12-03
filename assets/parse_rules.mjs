@@ -20,13 +20,13 @@
  *
  * THE CHASSIS FACTS. A Root's feature lines are the authoring of what the chassis confers
  * ([VIGOR 8], [SIZE Medium], [SPEED 6], [SENSES ...], [TRAIT Human], [LANGUAGE Common, Serrovine],
- * a Calling's [VIGOR opening 12]); the _Tree Index columns that carried them are retired and read
- * for one release. Where the Root states a fact it WINS and the record is overwritten; where the
- * converter also put a value from a retired column that DISAGREES, that is an ERROR naming the
- * column (the Grants column's precedent); where the Root says nothing the column's value stands
- * silently. The converter supplies a default where the column is blank or absent (Size Medium,
- * Speed 6 ft, Senses "—"), and the record cannot tell a default from a typed value, so a record
- * that reads the default is taken as the column saying nothing: the Root wins without a word.
+ * a Calling's [VIGOR opening 12]), and since 0.40.0 they are the ONLY source (ruling 413): no
+ * workbook has an index to carry them, and the converter writes an Ancestry's and a Culture's
+ * record with the facts empty. This step writes every one of them, each run: an Ancestry's Vigor
+ * (a Root with no [VIGOR n] is an ERROR, since nothing else says it), its Size and Speed (Medium
+ * and 6 ft where the Root states none, with a warning), its Senses, Traits and Reach, and the
+ * chassis line in brackets at the end of its tree's `meta`; a Culture's languages and traits. A
+ * fact the Root stops stating is gone from the record on the next run, never left over.
  *
  * THE MARKER. `@Maneuver[Name]` in a Talent's or a Background's Effect prints the named Maneuver's
  * block (its name with the cost glyphs, its Trigger and Requirements when it has them, then its
@@ -226,6 +226,8 @@ if (conditionsOnly) {
  */
 const lenient = process.argv.includes("--lenient");
 const unread = [];
+/** The carriers whose cell did not read in a strict run: their lines are errors already. */
+const failedCells = new Set();
 
 /* -------------------------------------------- */
 /*  The cells                                   */
@@ -254,6 +256,7 @@ function parseCell(carrier, context) {
     (lenient ? unread : errors).push(`automation: ${context.source}, line ${e.line}: ${e.message} ("${e.text}")`);
   }
   if (parsed.errors.length) {
+    failedCells.add(carrier);
     if (!lenient) return;
     // Lenient: the lines that read are rules, the rest error entries, all on the carrier.
     tally.unread += parsed.errors.length;
@@ -274,7 +277,7 @@ function parseCell(carrier, context) {
     tally.kinds.add(rule.kind);
     if ((rule.kind === "maneuver") && (rule.enabled === false)) {
       const message = `${context.source}: [MANEUVER ${rule.name}] names a Maneuver whose row is not enabled `
-        + `(Enabled? on its row in data/actions_maneuvers.xlsx); Foundry cannot grant it`;
+        + `(Enabled? on its row in the actions workbooks); Foundry cannot grant it`;
       (carrier.enabled === false ? warnings : errors).push(message);
     }
   }
@@ -310,34 +313,12 @@ for (const background of backgrounds.data) {
 /* -------------------------------------------- */
 
 const titled = word => (word ? word[0].toUpperCase() + word.slice(1) : word);
-const sameWords = (a, b) => {
-  const norm = list => list.map(s => String(s).trim().toLowerCase()).filter(Boolean).sort().join("|");
-  return norm(a) === norm(b);
-};
-const splitList = text => String(text ?? "").split(/,|•/).map(s => s.trim()).filter(Boolean);
 
 /** The Root of a tree and its rules; null when the tree or its Root is missing. */
 function rootOf(treeName) {
   const tree = trees.data[treeName];
   const root = (tree?.nodes ?? []).find(n => n.root);
   return root ? { tree, root, rules: root.rules ?? [] } : null;
-}
-
-/**
- * One fact from one Root onto one record field. `read` turns the rule(s) into the value to store;
- * `shown` renders a value for the message; `agrees` compares the record's value with the Root's;
- * `isDefault` says the record holds the converter's default, which cannot be told from a column
- * saying nothing. Returns true when the Root supplied the fact.
- */
-function fact({ where, column, keyword, record, field, current, value, shown, agrees, isDefault = () => false }) {
-  if (value === undefined) return false;
-  const has = (current !== undefined) && (current !== null) && (current !== "") && !isDefault(current);
-  if (has && !agrees(current, value)) {
-    errors.push(`${where}: the _Tree Index ${column} reads ${shown(current)} but the Root's [${keyword}] says ${shown(value)}; drop the column`);
-    return false;
-  }
-  record[field] = value;
-  return true;
 }
 
 /** The one rule of a kind on a Root, or an error when it is written twice. */
@@ -347,102 +328,103 @@ function single(rules, kind, where, keyword, predicate = () => true) {
   return found[0];
 }
 
+/** How a record says "no senses": the table's null marker first, which is what is written. */
+const NO_SENSES = ["—", "-", "none"];
+
+/** The lines of a Root's cell the content loop stored as unread, quoted for a message. */
+function unreadLines(root) {
+  const bad = (root.rules ?? []).filter(r => r && r.error).map(r => `"${r.text}"`);
+  return bad.length ? `; ${bad.length === 1 ? "a line" : `${bad.length} lines`} of that cell did not read (${bad.join(", ")})` : "";
+}
+
+/**
+ * An Ancestry's display line: "Ancestry constellation • Might (Medium • Vigor 8 • 6 ft)". The
+ * converter writes the Category and the Key Attribute; the chassis line in brackets is the
+ * record's facts, so it is added here, where they are read (through 0.39.0 the converter built it
+ * from the index's columns). Rebuilt from what precedes the brackets, so the step is the same run
+ * twice.
+ */
+function ancestryMeta(tree, record) {
+  const base = String(tree.meta ?? "").replace(/\s*\([^()]*\)\s*$/, "");
+  const senses = String(record.senses ?? "").trim();
+  const bits = [record.size, `Vigor ${record.vigor}`, record.speed];
+  if (senses && !NO_SENSES.includes(senses.toLowerCase())) bits.push(senses.toLowerCase());
+  tree.meta = `${base} (${bits.filter(Boolean).join(" • ")})`;
+}
+
+/**
+ * An Ancestry's record, from its Root's blocks and nothing else (0.40.0; ruling 413). Every fact
+ * is written each run, so the record is what the Root says today.
+ */
 function ancestryFacts(record) {
   const treeName = record.tree ?? record.name;
   const found = rootOf(treeName);
   if (!found) return;
-  const { rules } = found;
+  const { tree, root, rules } = found;
   const where = treeName;
-  let supplied = 0;
+  // A Root whose cell stopped a strict run is listed line by line already; say nothing more.
+  if (!lenient && failedCells.has(root)) return;
 
   const vigor = single(rules, "vigor", where, "VIGOR", r => r.scope === "level");
   if (rules.some(r => (r.kind === "vigor") && (r.scope === "opening"))) {
     warnings.push(`${where}: an Ancestry's Vigor is per level; [VIGOR opening N] is a Calling's and is ignored here`);
   }
-  supplied += fact({
-    where, column: "Vigor", keyword: "VIGOR", record, field: "vigor",
-    current: record.vigor ?? record.hp, value: vigor?.value,
-    shown: v => String(v), agrees: (a, b) => Number(a) === Number(b)
-  });
-  if (vigor) record.hp = vigor.value; // mirrored for one release, as the converter writes it
+  if (!vigor) {
+    errors.push(`${where}: the Root carries no [VIGOR n] block, so the Ancestry has no Vigor per level and cannot be built. `
+      + `Write it in the Root's Automation cell beside the other chassis blocks, as [TRAIT ${treeName}][SIZE Medium][SPEED 6][VIGOR 8]`
+      + unreadLines(root));
+    return;
+  }
+  record.vigor = vigor.value;
+  record.hp = vigor.value; // mirrored for readers not yet moved, as it has been since v4.10
 
   const size = single(rules, "size", where, "SIZE");
-  supplied += fact({
-    where, column: "Size", keyword: "SIZE", record, field: "size",
-    current: record.size, value: size ? titled(size.size) : undefined,
-    shown: v => String(v), agrees: (a, b) => String(a).toLowerCase() === String(b).toLowerCase(),
-    isDefault: v => String(v).toLowerCase() === "medium"
-  });
+  if (!size) warnings.push(`${where}: the Root carries no [SIZE ...] block; Medium is assumed (write [SIZE Medium] to say so)`);
+  record.size = size ? titled(size.size) : "Medium";
 
   const speed = single(rules, "speed", where, "SPEED", r => r.mode === "set");
-  supplied += fact({
-    where, column: "Speed", keyword: "SPEED", record, field: "speed",
-    current: record.speed, value: speed ? `${speed.feet} ft` : undefined,
-    shown: v => String(v), agrees: (a, b) => parseInt(String(a), 10) === parseInt(String(b), 10),
-    isDefault: v => parseInt(String(v), 10) === 6
-  });
+  if (!speed) warnings.push(`${where}: the Root carries no [SPEED n] block; a Speed of 6 ft is assumed (write [SPEED 6] to say so)`);
+  record.speed = `${speed ? speed.feet : 6} ft`;
 
-  // Natural Reach (0.30.0, ruling 301): a Root's `[REACH N]`, for the cards to print. There was
-  // never a column for it, so there is nothing to agree with: the record carries it when the Root
-  // sets one and not otherwise (with no block, Natural Reach is the Size's).
+  // Natural Reach (0.30.0, ruling 301): a Root's `[REACH N]`, for the cards to print. The record
+  // carries it when the Root sets one and not otherwise (with no block, Natural Reach is the Size's).
   const reach = single(rules, "reach", where, "REACH", r => r.mode === "set");
-  if (reach) { record.reach = `${reach.feet} ft`; supplied += 1; }
+  if (reach) record.reach = `${reach.feet} ft`;
   else delete record.reach;
 
   const senses = rules.filter(r => r.kind === "sense").map(r => r.name);
-  supplied += fact({
-    where, column: "Senses", keyword: "SENSES", record, field: "senses",
-    current: record.senses, value: senses.length ? senses.join(", ") : undefined,
-    shown: v => `"${v}"`, agrees: (a, b) => sameWords(splitList(a), splitList(b)),
-    isDefault: v => ["—", "-", "none"].includes(String(v).trim().toLowerCase())
-  });
+  record.senses = senses.length ? senses.join(", ") : NO_SENSES[0];
 
-  const traits = rules.filter(r => r.kind === "trait").map(r => r.name);
-  supplied += fact({
-    where, column: "Traits", keyword: "TRAIT", record, field: "traits",
-    current: Array.isArray(record.traits) && record.traits.length ? record.traits : undefined,
-    value: traits.length ? traits : undefined,
-    shown: v => `"${[].concat(v).join(", ")}"`, agrees: sameWords
-  });
+  record.traits = rules.filter(r => r.kind === "trait").map(r => r.name);
 
   // An Ancestry record carries no languages today (only a Culture grants a language); a Root that
   // states them is written as the cultures' field, for a reader that wants it.
   const languages = rules.filter(r => r.kind === "language").flatMap(r => r.languages ?? []);
-  supplied += fact({
-    where, column: "Languages", keyword: "LANGUAGE", record, field: "languages",
-    current: record.languages, value: languages.length ? languages.join(", ") : undefined,
-    shown: v => `"${v}"`, agrees: (a, b) => sameWords(splitList(a), splitList(b))
-  });
+  if (languages.length) record.languages = languages.join(", ");
+  else delete record.languages;
 
-  if (supplied) tally.roots += 1;
+  ancestryMeta(tree, record);
+  tally.roots += 1;
 }
 
+/** A Culture's record: its languages and traits, from its Root's blocks and nothing else. */
 function cultureFacts(record) {
   const treeName = record.tree ?? record.name;
   const found = rootOf(treeName);
   if (!found) return;
-  const { rules } = found;
+  const { root, rules } = found;
   const where = treeName;
-  let supplied = 0;
+  if (!lenient && failedCells.has(root)) return;
 
   const languages = rules.filter(r => r.kind === "language").flatMap(r => r.languages ?? []);
-  supplied += fact({
-    where, column: "Languages", keyword: "LANGUAGE", record, field: "languages",
-    current: record.languages, value: languages.length ? languages.join(", ") : undefined,
-    shown: v => `"${v}"`, agrees: (a, b) => sameWords(splitList(a), splitList(b))
-  });
-
-  const traits = rules.filter(r => r.kind === "trait").map(r => r.name);
-  supplied += fact({
-    where, column: "Traits", keyword: "TRAIT", record, field: "traits",
-    current: Array.isArray(record.traits) && record.traits.length ? record.traits : undefined,
-    value: traits.length ? traits : undefined,
-    shown: v => `"${[].concat(v).join(", ")}"`, agrees: sameWords
-  });
-
-  if (supplied) tally.roots += 1;
+  if (!languages.length) {
+    warnings.push(`${where}: the Root states no [LANGUAGE ...] block, so the Culture grants no language. `
+      + `Write it in the Root's Automation cell, as [LANGUAGE Common, Serrovine]` + unreadLines(root));
+  }
+  record.languages = languages.join(", ");
+  record.traits = rules.filter(r => r.kind === "trait").map(r => r.name);
+  tally.roots += 1;
 }
-
 /** The roster's hand-kept callings rows: [name, training, openingVigor, attribute, ability]. */
 function callingFacts(row) {
   const name = row[0];
@@ -510,7 +492,7 @@ function expandMarkers(carrier, where) {
   const expanded = source.replace(MARKER, (whole, name) => {
     const action = actionsByName.get(plainName(name).trim().toLowerCase());
     if (!action) {
-      errors.push(`${where}: @Maneuver[${name.trim()}] names no row of the actions workbooks (data/actions_maneuvers.xlsx)`);
+      errors.push(`${where}: @Maneuver[${name.trim()}] names no row of the actions workbooks (data/actions_*.xlsx)`);
       failed = true;
       return whole;
     }

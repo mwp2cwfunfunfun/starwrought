@@ -6,16 +6,16 @@
  * have no Spells, you cannot Cast. If nobody is within your reach, you cannot Grapple."
  *
  * A Maneuver's Requirements are prose, which nothing can check; so the conditions are written on
- * the Maneuver's own row, in the Automation cell, as `[REQUIRES ...]` blocks (the `requires` kind,
- * ./kinds/requires.mjs, reads them with `readRequires` below):
+ * the Maneuver's own row, in the Automation cell, as `[VISIBLE ...]` blocks (the `visible` kind,
+ * ./kinds/visible.mjs, reads them with `readVisible` below):
  *
- *   [REQUIRES prone or supine]                                     Stand, Kip Up
- *   [REQUIRES free hand or weapon grapple][REQUIRES creature in reach]  Grapple
- *   [REQUIRES grabbed or restrained]                               Escape
- *   [REQUIRES not prone]                                           Drop Prone
+ *   [VISIBLE prone or supine]                                     Stand, Kip Up
+ *   [VISIBLE free hand or weapon grapple][VISIBLE creature in reach]  Grapple
+ *   [VISIBLE grabbed or restrained]                               Escape
+ *   [VISIBLE not prone]                                           Drop Prone
  *
  * Every block on a row must hold; inside one block `or` gives alternatives; `not` turns a word
- * round. The words (REQUIRE_WORDS, for the message that lists them):
+ * round. The words (VISIBLE_WORDS, for the message that lists them):
  *
  *   <Condition>               the character has the Condition (prone, grabbed, hidden, controlling)
  *   supine                    the character has the named Effect Supine (0.32.1), until Supine is built
@@ -33,7 +33,7 @@
  *   ... with <Condition>, ... with effect <Name>   and that creature has it (0.31.0)
  *   encounter                 a fighter in a running encounter
  *
- * EFFECTS-BASED (0.31.0; rulings 305 to 310; Mike, 2026-11-17: "REQUIRES should just look for a
+ * EFFECTS-BASED (0.31.0; rulings 305 to 310; Mike, 2026-11-17: the block "should just look for a
  * string in that Effects list"). A Condition's name has always been looked up in the character's
  * statuses, and the Bind, Preparing, Spent, Wounded and Dying are Conditions, so most of the list
  * was already read here. Three forms were missing. `effect <Name>` reads a named Effect, anything
@@ -60,7 +60,7 @@
  * the Foundry side, in one place (module/helpers/situation.mjs).
  *
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS AT MODULE SCOPE (the build and the self-test import it
- * from Node). It imports ./syntax.mjs and the config.
+ * from Node). It imports ./syntax.mjs, ./effect-list.mjs and the config.
  */
 
 import { RuleSyntaxError, splitAlternatives } from "./syntax.mjs";
@@ -71,11 +71,11 @@ import { conditionTitle, readEffectName } from "./effect-list.mjs";
 /*  Reading the block                           */
 /* -------------------------------------------- */
 
-const SHAPE = "[REQUIRES <condition> or <condition>]";
-const EXAMPLE = "[REQUIRES prone or supine]";
+const SHAPE = "[VISIBLE <condition> or <condition>]";
+const EXAMPLE = "[VISIBLE prone or supine]";
 
 /** The words a block may use besides a Condition's name, as the refusal lists them. */
-export const REQUIRE_WORDS = Object.freeze([
+export const VISIBLE_WORDS = Object.freeze([
   "supine", "bind", "spell", "shield", "shield raised", "rigid", "free hand", "holding",
   "weapon", "melee weapon", "ranged weapon", "weapon <trait>", "weapon loaded", "weapon unloaded",
   "foe adjacent", "foe in reach", "foe in sight", "foe within <feet>", "ally ...", "creature ...", "encounter",
@@ -101,7 +101,7 @@ const NEAR_WHO = Object.freeze({
 
 /** "prone or supine" and the rest, for the message a word nobody knows gets. */
 function wordList() {
-  return `a Condition (${conditionWords().slice(0, 6).join(", ")}, ...), ${REQUIRE_WORDS.join(", ")}`;
+  return `a Condition (${conditionWords().slice(0, 6).join(", ")}, ...), ${VISIBLE_WORDS.join(", ")}`;
 }
 
 /**
@@ -111,7 +111,7 @@ function wordList() {
  */
 function readTerm(written) {
   let words = String(written ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-  if (!words) throw new RuleSyntaxError(`REQUIRES is written \`${SHAPE}\`, as in \`${EXAMPLE}\`: an \`or\` has nothing beside it`);
+  if (!words) throw new RuleSyntaxError(`VISIBLE is written \`${SHAPE}\`, as in \`${EXAMPLE}\`: an \`or\` has nothing beside it`);
   let not = false;
   if (/^not\s+/.test(words)) {
     not = true;
@@ -143,7 +143,7 @@ function readBareTerm(words, written) {
   if (words === "supine") return { test: "supine" };
   if (words === "bind") return { test: "bind" };
   // `bind, neutral` (0.31.0; Mike's example): the Bind in one state. The comma has been taken out
-  // by `readRequires`, so `bind neutral` reads the same.
+  // by `readVisible`, so `bind neutral` reads the same.
   let m = words.match(/^bind (\S+)$/);
   if (m) {
     if (!BIND_STATES.includes(m[1])) throw new RuleSyntaxError(`"${written}": a Bind's state is ${BIND_STATES.join(", ")}, as in \`bind, neutral\``);
@@ -193,27 +193,27 @@ function readBareTerm(words, written) {
 
   const id = conditionIdOf(words);
   if (id) return { test: "condition", id };
-  throw new RuleSyntaxError(`"${written}" is not something REQUIRES can check: write ${wordList()}`);
+  throw new RuleSyntaxError(`"${written}" is not something VISIBLE can check: write ${wordList()}`);
 }
 
 /**
- * A `[REQUIRES ...]` block's data, read into its alternatives.
+ * A `[VISIBLE ...]` block's data, read into its alternatives.
  * @param {string} data  The text after the keyword.
  * @returns {{any: object[]}}
  */
-export function readRequires(data) {
+export function readVisible(data) {
   let text = String(data ?? "").trim().replace(/\.$/, "").trim();
-  if (!text) throw new RuleSyntaxError(`REQUIRES is written \`${SHAPE}\`, as in \`${EXAMPLE}\``);
+  if (!text) throw new RuleSyntaxError(`VISIBLE is written \`${SHAPE}\`, as in \`${EXAMPLE}\``);
   // `bind, neutral` (0.31.0): the one place a comma is read, a name and then its state, as
   // `EFFECT(Aid, used)` is written. It is taken out here so every other comma keeps its message,
   // and only where `bind` BEGINS an alternative (the block's start, after `or`, after `not`): an
   // Effect whose name ends in "bind" keeps its comma's refusal (the review of 0.31.0).
   text = text.replace(/(^|\bor\s+)(not\s+)?bind\s*,\s*(?=\S)/gi, "$1$2bind ");
   if (/[,;]/.test(text)) {
-    throw new RuleSyntaxError(`REQUIRES joins alternatives with \`or\`, and a condition that must ALSO hold is a second block: \`[REQUIRES free hand or weapon grapple][REQUIRES creature in reach]\``);
+    throw new RuleSyntaxError(`VISIBLE joins alternatives with \`or\`, and a condition that must ALSO hold is a second block: \`[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]\``);
   }
   if (/(^|\s)and(\s|$)/i.test(text)) {
-    throw new RuleSyntaxError(`REQUIRES has no \`and\`: a condition that must ALSO hold is a second block, as in \`[REQUIRES free hand or weapon grapple][REQUIRES creature in reach]\``);
+    throw new RuleSyntaxError(`VISIBLE has no \`and\`: a condition that must ALSO hold is a second block, as in \`[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]\``);
   }
   // Split on the word `or` wherever it stands, so one left dangling ("prone or") is an empty
   // alternative and is told so, never a Condition called "prone or".
@@ -291,7 +291,7 @@ export function termWords(term) {
 }
 
 /** A block in words: its alternatives joined by "or". */
-export function requireWords(rule) {
+export function visibleWords(rule) {
   return (rule?.any ?? []).map(termWords).filter(Boolean).join(" or ");
 }
 
@@ -334,7 +334,7 @@ function bare(term, s) {
     // Supine is in the book's Conditions table and not in the system (ruling 266): the word is
     // accepted so a cell can be written once. Until the Condition exists it reads the NAMED
     // EFFECT called Supine (0.32.1; Mike split Drop Prone into Drop Prone and Drop Supine, and
-    // Drop Supine's `[EFFECT APPLY: Supine]` puts that Effect on), so `[REQUIRES prone or
+    // Drop Supine's `[EFFECT APPLY: Supine]` puts that Effect on), so `[VISIBLE prone or
     // supine]` lists Stand for a creature a row laid on its back. True only when that Effect is
     // known to be there; with no list of Effects it is the known "no" it always was.
     // Since 0.33.0 Supine is a Condition its row of the Conditions workbook makes, and the word
@@ -421,7 +421,7 @@ export function checkCondition(term, situation) {
 /**
  * Do a row's blocks hold? A block FAILS only when every alternative is known false; one that
  * cannot be told is not a failure, and is reported as `unknown` so a caller may say so.
- * @param {object[]} rules      The row's `requires` rules.
+ * @param {object[]} rules      The row's `visible` rules.
  * @param {Situation} situation
  * @returns {{ok: boolean, failed: object[], unknown: boolean}}
  */
@@ -438,17 +438,18 @@ export function availability(rules, situation) {
 }
 
 /**
- * The conditions that stand for a row: its own `[REQUIRES ...]` rules, else the engine's for a
- * Maneuver the system itself runs (`ENGINE_REQUIRES` in documents/maneuvers.mjs: the data of each
- * block, read here). A block in the cell REPLACES the engine's: the sheet is the author.
+ * The conditions that stand for a row: its own `[VISIBLE ...]` rules, else the system's for a
+ * Maneuver its own code runs (the `visible` words of the row's entry in `RESOLVERS`,
+ * documents/maneuvers.mjs: the data of each block, read here). A block in the cell REPLACES the
+ * system's: the sheet is the author.
  * @param {object[]} rules      The Item's `system.rules`.
  * @param {string[]} [engine]   The engine's blocks for the Maneuver, each a block's data.
- * @returns {object[]}  `requires` rules.
+ * @returns {object[]}  `visible` rules.
  */
-export function requiresFor(rules, engine = []) {
-  const own = (Array.isArray(rules) ? rules : []).filter(r => (r?.kind === "requires") && !r.error && Array.isArray(r.any));
+export function visibleFor(rules, engine = []) {
+  const own = (Array.isArray(rules) ? rules : []).filter(r => (r?.kind === "visible") && !r.error && Array.isArray(r.any));
   if (own.length) return own;
-  return (engine ?? []).map(data => ({ kind: "requires", ...readRequires(data) }));
+  return (engine ?? []).map(data => ({ kind: "visible", ...readVisible(data) }));
 }
 
 /* -------------------------------------------- */
@@ -456,13 +457,13 @@ export function requiresFor(rules, engine = []) {
 /* -------------------------------------------- */
 
 /** The reasons a row is left out of the tab, in the order they are said. */
-export const STATUS_REASONS = Object.freeze(["requires", "mode", "opportunity", "cost"]);
+export const STATUS_REASONS = Object.freeze(["visible", "mode", "opportunity", "cost"]);
 
 /**
  * Does this Maneuver apply now, and if not, why not?
  *
  * Four reasons (Mike's choices of 2026-11-15, by question):
- *  - `requires`: a `[REQUIRES ...]` block the character does not meet, one reason per block;
+ *  - `visible`: a `[VISIBLE ...]` block the character does not meet, one reason per block;
  *  - `mode`: in an encounter, an Exploration Activity or a Downtime Endeavor;
  *  - `opportunity`: in an encounter, outside the character's Opportunity with no approval of the
  *    GM's standing, anything but a Reaction (the gate every such Maneuver waits at, 0.19.0);
@@ -471,7 +472,7 @@ export const STATUS_REASONS = Object.freeze(["requires", "mode", "opportunity", 
  * Outside an encounter only the first applies.
  *
  * @param {object} row
- * @param {object[]} [row.requires]      The row's `requires` rules.
+ * @param {object[]} [row.visible]      The row's `visible` rules.
  * @param {"encounter"|"exploration"|"downtime"} [row.mode]
  * @param {boolean} [row.reaction]       Performed outside the Opportunity.
  * @param {number[]} [row.costs]         Every number of actions the row may cost.
@@ -482,7 +483,7 @@ export const STATUS_REASONS = Object.freeze(["requires", "mode", "opportunity", 
 export function maneuverStatus(row, situation) {
   const reasons = [];
   const s = situation ?? {};
-  for (const rule of availability(row?.requires, s).failed) reasons.push({ code: "requires", needs: requireWords(rule) });
+  for (const rule of availability(row?.visible, s).failed) reasons.push({ code: "visible", needs: visibleWords(rule) });
 
   if (s.encounter === true) {
     const mode = row?.mode ?? "encounter";

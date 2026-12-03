@@ -612,7 +612,8 @@ if (PY) LOG.python = PY.path;
  * Human-readable Automation Grammar/Syntax document; make sure to update it with any automation
  * code changes"). The cheapest honest check: AUTOMATION_GRAMMAR.md must contain a heading for each
  * registered kind (`### \`<kind>\``) and the name of each operator in operators.mjs. A kind or an
- * operator added without its paragraph fails the build here, before any step runs.
+ * operator added without its paragraph fails the build here, before any step runs. Since 0.40.0
+ * the same holds for every word a `[RESOLVE ...]` block may name (module/rules/native.mjs).
  * @returns {Promise<string[]>}  One line per problem.
  */
 async function grammarDocCheck() {
@@ -642,6 +643,16 @@ async function grammarDocCheck() {
     const { OPERATORS } = await import(pathToFileURL(path.join(SYSTEM, "module", "rules", "operators.mjs")).href);
     for (const op of OPERATORS) {
       if (!new RegExp(`\\| \`${op}\\b`).test(doc)) problems.push(`AUTOMATION_GRAMMAR.md does not list the ${op} operator in its legacy table (section 9).`);
+    }
+    // 0.40.0: every word a `[RESOLVE ...]` block may name is in a row of the table of the
+    // `resolve` section, written as a cell writes it (`[RESOLVE gain control]`). A word the code
+    // learns without its row fails here, as a kind without its section does.
+    const native = await import(pathToFileURL(path.join(SYSTEM, "module", "rules", "native.mjs")).href);
+    for (const word of native.nativeWords()) {
+      const written = native.writtenWord(word);
+      if (!new RegExp(`^\\|.*\`\\[RESOLVE ${written}\\]\``, "m").test(doc)) {
+        problems.push(`AUTOMATION_GRAMMAR.md does not list \`[RESOLVE ${written}]\` in a table row of its \`resolve\` section (4. The kinds).`);
+      }
     }
   } catch (error) {
     problems.push(`the rules modules do not import in plain Node: ${error.message}`);

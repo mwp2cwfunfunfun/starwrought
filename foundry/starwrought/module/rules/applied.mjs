@@ -192,7 +192,7 @@ export function appliedBy(record, uuid) {
  * find out at the table.
  *
  *  - A NAMED EFFECT THAT IS READ AND NEVER APPLIED: a line asks `EFFECT(Taking Cover)`, or a
- *    Maneuver `[REQUIRES effect Taking Cover]`, and no row's APPLY puts that Effect on. It may be a
+ *    Maneuver `[VISIBLE effect Taking Cover]`, and no row's APPLY puts that Effect on. It may be a
  *    typo of the name, or an Effect the GM is meant to add by hand; the line reads, and holds for
  *    nobody until something puts the Effect on.
  *  - AN APPLY OR REMOVE ON A ROW THE SYSTEM RUNS ANOTHER WAY (ruling 321): a built-in (Strike,
@@ -208,10 +208,12 @@ export function appliedBy(record, uuid) {
  * @param {Array<{source: string, name: string, type: string, rules: object[], rolls?: boolean}>} carriers
  *        Every Item the build read, with the rules its cell parsed to; `rolls` on a Maneuver says
  *        whether it rolls a check of its own, when the build knows.
- * @param {{runsElsewhere?: (slug: string) => boolean, runsItself?: (slug: string) => boolean, takesUse?: (kind: string) => boolean, slugOf?: (name: string) => string}} [options]
- *        `runsElsewhere` answers for a Maneuver's slug (a built-in, or a row another act pays
- *        for); `runsItself` for a built-in alone; `takesUse` for a kind whose line takes the whole
- *        use; `slugOf` makes that slug from its name.
+ * @param {{runsElsewhere?: (slug: string, carrier: object) => boolean, runsItself?: (slug: string, carrier: object) => boolean, takesUse?: (kind: string) => boolean, slugOf?: (name: string) => string}} [options]
+ *        `runsElsewhere` answers for a Maneuver (a row the system runs, or a row another act pays
+ *        for); `runsItself` for a row the system runs alone; `takesUse` for a kind whose line
+ *        takes the whole use; `slugOf` makes the slug from the name. Each of the first two is
+ *        handed the slug AND the carrier (0.40.0): a row is run by the word its own `[RESOLVE
+ *        ...]` block declares before its name, so the caller reads the carrier's rules.
  * @returns {string[]}  The warnings, in the order found.
  */
 export function effectCensus(carriers, { runsElsewhere = () => false, runsItself = null, takesUse = () => false, slugOf = name => String(name ?? "") } = {}) {
@@ -239,7 +241,7 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
     // A row that declares its check rolls one, whatever the build made of its prose.
     const rollsNone = (carrier?.rolls === false) && !declares;
     if (declares) {
-      if (builtIn(slugOf(carrier.name))) {
+      if (builtIn(slugOf(carrier.name), carrier)) {
         warnings.push(`${source}: the system runs this Maneuver itself (its own button or method), so its CHECK block is read by nothing`);
       } else {
         const taker = rules.find(rule => (rule.kind !== "check") && takesUse(rule.kind));
@@ -250,7 +252,7 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
       if (!rule || (typeof rule !== "object") || rule.error) continue;
       if (rule.kind === "apply") {
         if ((rule.op === "apply") && !rule.effect?.condition && rule.effect?.slug) applied.add(rule.effect.slug);
-        const elsewhere = (carrier.type === "action") && runsElsewhere(slugOf(carrier.name));
+        const elsewhere = (carrier.type === "action") && runsElsewhere(slugOf(carrier.name), carrier);
         if (!said && elsewhere) {
           said = true;
           warnings.push(`${source}: this Maneuver is run by the system another way (its own button, the drag or the spell), so its APPLY and REMOVE lines apply nothing`);
@@ -263,7 +265,7 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
         continue;
       }
       for (const h of Array.isArray(rule.has) ? rule.has : []) if (h && !h.condition) ask(h.slug, h.name, source);
-      if (rule.kind === "requires") {
+      if (rule.kind === "visible") {
         for (const term of Array.isArray(rule.any) ? rule.any : []) {
           if (term?.test === "effect") ask(term.slug, term.name, source);
           if ((term?.test === "near") && term.with && !term.with.condition) ask(term.with.slug, term.with.name, source);

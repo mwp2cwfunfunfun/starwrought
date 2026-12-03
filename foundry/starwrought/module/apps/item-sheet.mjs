@@ -13,6 +13,10 @@ import { enabledConstellations } from "../helpers/content.mjs";
 import { openRulesPage } from "../documents/chat.mjs";
 import { promptForChoice } from "./chargen.mjs";
 import { checkWords } from "../rules/check.mjs";
+// 0.40.0: what the system's own code runs for a row, and whether the row says so itself.
+import { nativeOf } from "../rules/cost.mjs";
+import { reactionRunBy, postureDefenseOf } from "../helpers/answers.mjs";
+import { POSTURE_WORD, nativeEntry, writtenWord } from "../rules/native.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -176,6 +180,40 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         twice: plan.extra > 0
       }
       : null;
+
+    // RUN BY THE SYSTEM (0.40.0; ruling 416). A row the system's own code runs says so with a
+    // `[RESOLVE <word>]` block; one that carries none is still known by its name (a Maneuver, a
+    // Reaction Talent), by being its Constellation's Root, or by the general Posture rule. The
+    // Automation panel says which, and what to write, so the fallback is never invisible. It is
+    // asked for whoever holds the Item: an adversary's own Reload row is a plain Maneuver, so it
+    // gets no note. Two things a block can say that nothing then does are said here too (the
+    // review): a second RESOLVE block on the row, and `posture` on a Talent of no Defense.
+    const runNotes = [];
+    const resolves = (item.system.rules ?? []).filter(rule => rule && !rule.error && (rule.kind === "resolve"));
+    const native = (item.type === "action") ? nativeOf(item, { actorType: item.actor?.type ?? "character" }) : null;
+    const runBy = (native && (native.runs || native.elsewhere)) ? { word: native.word, how: native.declared ? "declared" : "name" }
+      : (item.type === "talent") ? reactionRunBy(item) : null;
+    if (runBy && (runBy.how !== "declared")) {
+      runNotes.push({
+        key: { name: "STARWROUGHT.Rules.runByName", root: "STARWROUGHT.Rules.runByRoot", rule: "STARWROUGHT.Rules.runByRule" }[runBy.how],
+        name: nativeEntry(runBy.word)?.name ?? runBy.word,
+        block: `[RESOLVE ${writtenWord(runBy.word)}]`,
+        warn: false
+      });
+    }
+    if (resolves.length > 1) {
+      const first = resolves[0];
+      runNotes.push({
+        key: "STARWROUGHT.Rules.resolveTwice",
+        name: nativeEntry(first.what)?.name ?? String(first.what ?? ""),
+        block: `[RESOLVE ${writtenWord(first.what)}]`,
+        warn: true
+      });
+    }
+    if ((item.type === "talent") && (runBy?.how === "declared") && (runBy.word === POSTURE_WORD) && !postureDefenseOf(item)) {
+      runNotes.push({ key: "STARWROUGHT.Rules.postureNowhere", name: "", block: `[RESOLVE ${POSTURE_WORD}]`, warn: true });
+    }
+    context.runNotes = runNotes;
 
     // Choice lists, localized once here so the templates stay declarative.
     const costs = Object.fromEntries(Object.keys(SW.ACTION_COSTS).map(k => [k, costLabel(k)]));

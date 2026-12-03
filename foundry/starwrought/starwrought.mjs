@@ -84,7 +84,7 @@ import { registerHandlebarsHelpers, preloadTemplates } from "./module/helpers/ha
 import {
   loadConstellationIndex, refreshConstellationRegistry, checkContent, checkSceneGrid, rulesVersion,
   loadChassisIndex, invalidateChassisIndex, chassisByName,
-  invalidateBasicActions, loadTerrainKinds, unarmedStrikeData,
+  invalidateBasicActions, loadTerrainKinds, unarmedStrikeData, findNative,
   // THE CONDITIONS (0.33.0): the workbook's rows, the palette's list, and putting them to work.
   loadConditions, conditionsReady, applyConditions, statusEffectList
 } from "./module/helpers/content.mjs";
@@ -128,6 +128,12 @@ Hooks.once("init", async () => {
      * Cast to declare at. `game.starwrought.targetInside(region)`.
      */
     targetInside,
+    /**
+     * The row the system runs for a `[RESOLVE <word>]` word (0.40.0), for a macro:
+     * `await game.starwrought.findNative(actor, "recenter")` is the Recenter row for that actor
+     * (its own copy, else the Basic Maneuver), whatever the row is named. The Recenter Macro uses it.
+     */
+    findNative,
     /** Which Player's Handbook the shipped content was built from. */
     rules: rulesVersion
   };
