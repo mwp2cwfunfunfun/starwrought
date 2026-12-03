@@ -1,54 +1,107 @@
 /**
- * Distance on the grid, the way the handbook measures it.
+ * Distance on the grid, the way the handbook measures it, and since 0.42.0 in three dimensions.
  *
  * Everything in STARWROUGHT is measured from the edge of one creature's space to the edge of the
- * other's, in whole squares, with diagonals exact (PHB v4.10, Measure: "the shortest gap between
+ * other's, in whole squares, with diagonals exact (PHB v4.25, Measure: "the shortest gap between
  * the edges of your spaces, rounding up to the next foot; adjacent is 0"). "Adjacent" is a gap of
  * zero: the two spaces are touching, a corner included. One square between them is one foot. That
  * is a question about footprints, not about token centres, and this module answers it once so the
- * reach bands, the Unwieldy penalty, the Intercept trigger and anything else that needs a distance
- * all agree.
+ * Unwieldy penalty, the Intercept trigger and anything else that needs a distance all agree.
+ *
+ * SINCE 0.42.0 A SPACE HAS A HEIGHT (Mike, 2026-12-03; rulings 441 to 447). Through 0.41.0 the gap
+ * was flat: elevation was read nowhere, so a foe 30 ft overhead was adjacent when its token sat
+ * beside yours. Now the vertical gap runs between the bodies (the lower one's head to the higher
+ * one's feet) and joins the flat gap as one straight line. The arithmetic is `gap.mjs`'s, pure,
+ * for the self-test; this module is the Foundry side: it reads a token into a BODY (`bodyOf`) and
+ * hands it over.
+ *
+ * ONE PLACE A TOKEN BECOMES A BODY: `bodyOf`. Its height is `SW.bodyHeight` (config/sizes.mjs):
+ * the creature's Size, read now, unless the token's Z-Size has been changed from Foundry's default.
+ * Nothing is written to a token. A new reader of distance hands `gapBetween` two tokens, or a
+ * token and `bodyOf(token, waypoint)` for a place the token is not at yet, and NEVER builds a flat
+ * answer of its own from `x`, `y`, `width` and `height`.
+ *
+ * WHAT STAYS FLAT, on purpose (ruling 446): the rings this folder draws (`ringRuns`, reach.mjs,
+ * auras.mjs, rings.mjs) lie on the ground, so a creature above a ring can be inside the drawing and
+ * outside the reach; the sight line (rules/scene.mjs: Foundry's walls have no height); Give
+ * Ground's push; and the Bind's chain as it is drawn.
  */
 
 // auras.mjs imports this module for the ring runs, and `aurasOver` below needs its range list. The
 // cycle is safe: every export on both sides is a function declaration, used only inside functions.
 import { visibleRanges } from "./auras.mjs";
+import { bodyHeight } from "../config/sizes.mjs";
+import { gapOf, minGapOnPath, centreGap } from "./gap.mjs";
+
+/** The grid a token stands on: pixels to a cell and feet to a cell. The viewed scene's by default. */
+function gridFor(doc) {
+  const grid = doc?.parent?.grid ?? canvas.scene.grid;
+  return { size: grid.size, distance: grid.distance };
+}
 
 /**
- * A token's footprint in whole grid cells.
- * @param {TokenDocument|{x: number, y: number, width: number, height: number}} doc
- * @returns {{c0: number, r0: number, c1: number, r1: number}}
+ * A token as a BODY (gap.mjs): its footprint, where its feet are and how tall it stands.
+ *
+ * `at` is a place the token is not at yet, or is no longer at: a movement's origin, a waypoint,
+ * its destination. While `preMoveToken` runs the document still holds the origin, so a reader that
+ * means "where the drag ends" passes the end. Foundry's waypoints carry `x`, `y`, `elevation`,
+ * `width`, `height` and `depth`; whatever `at` leaves out is the token's own.
+ *
+ * Something that is already a body (it has `tall`) is handed back as it is.
+ *
+ * WHILE A TOKEN'S MOVE ANIMATES its document reports where the token IS, on its way: `x`, `y`,
+ * `elevation` and its sizes are in-between values, and `_source` holds where it was sent (found
+ * live, 0.42.0). Its PLACE is read as the document gives it, as it always was, so a distance to a
+ * token still gliding is to where it is on screen. Its Z-SIZE is read from `_source`: a Z-Size is
+ * a setting and no place, and one typed into the token window is animated from 1 through every
+ * value on the way, each of which `bodyHeight` would have taken for a height somebody set (the
+ * review: a Medium token set to Z 4 stood 1.2 ft tall for a quarter of a second).
+ *
+ * @param {TokenDocument|object} doc
+ * @param {object|null} [at]
+ * @returns {{x: number, y: number, width: number, height: number, elevation: number, tall: number}}
  */
-export function footprint(doc) {
-  const size = canvas.scene.grid.size;
-  const c0 = Math.round(doc.x / size);
-  const r0 = Math.round(doc.y / size);
-  const w = Math.max(1, Math.round(doc.width));
-  const h = Math.max(1, Math.round(doc.height));
-  return { c0, r0, c1: c0 + w - 1, r1: r0 + h - 1 };
-}
-
-/** Squares between two spans on one axis: zero when they touch or overlap. */
-function axisGap(a0, a1, b0, b1) {
-  return Math.max(0, b0 - a1 - 1, a0 - b1 - 1);
-}
-
-/**
- * The gap between two footprints, in cells, measured exactly across the diagonal.
- * A cell two across and one up from the edge of a space sits at the square root of five.
- */
-export function cellGap(a, b) {
-  return Math.hypot(axisGap(a.c0, a.c1, b.c0, b.c1), axisGap(a.r0, a.r1, b.r0, b.r1));
+export function bodyOf(doc, at = null) {
+  if (!at && doc && (typeof doc.tall === "number")) return doc;
+  const grid = gridFor(doc);
+  return {
+    x: at?.x ?? doc.x,
+    y: at?.y ?? doc.y,
+    width: at?.width ?? doc.width,
+    height: at?.height ?? doc.height,
+    elevation: Number(at?.elevation ?? doc.elevation) || 0,
+    tall: bodyHeight(doc.actor?.system?.size, { depth: at?.depth ?? doc._source?.depth ?? doc.depth, distance: grid.distance })
+  };
 }
 
 /**
- * The gap between two tokens in scene units, edge to edge.
- * @param {TokenDocument|{x: number, y: number, width: number, height: number}} docA
- * @param {TokenDocument|{x: number, y: number, width: number, height: number}} docB
- * @returns {number}  Feet, on the system's one-foot grid.
+ * The gap between two tokens in feet: edge to edge on the flat, body to body up and down, the two
+ * as one straight line (gap.mjs). Two tokens at one elevation measure as they always did.
+ * @param {TokenDocument|object} docA  A token, or a body from `bodyOf`.
+ * @param {TokenDocument|object} docB
+ * @returns {number}  Feet.
  */
 export function gapBetween(docA, docB) {
-  return cellGap(footprint(docA), footprint(docB)) * canvas.scene.grid.distance;
+  return gapOf(bodyOf(docA), bodyOf(docB), gridFor(docA?.parent ? docA : docB));
+}
+
+/**
+ * Does a move end nearer another token than it began, middle to middle? Asked of a Close in a
+ * Bind (documents/movement.mjs): two fighters whose spaces touch cannot get nearer by the gap, and
+ * a Step that walks round the foe at the same distance is no Close. In three dimensions since
+ * 0.42.0, so a Step up toward a partner overhead is one. "Nearer" is by more than half a pixel, as
+ * it was on the flat.
+ * @param {TokenDocument} doc     The mover.
+ * @param {object} from           Where the move began (a waypoint).
+ * @param {object} to             Where it ends.
+ * @param {TokenDocument} other   The token it may be closing on.
+ * @returns {boolean}
+ */
+export function endsNearer(doc, from, to, other) {
+  const grid = gridFor(doc);
+  const there = bodyOf(other);
+  const hair = 0.5 * (grid.distance / (grid.size || 1));
+  return centreGap(bodyOf(doc, to), there, grid) < (centreGap(bodyOf(doc, from), there, grid) - hair);
 }
 
 /**
@@ -102,9 +155,10 @@ export function withinRange(docA, feet, docB) {
 
 /**
  * Every pinned or Visible range standing over a token: the ranges of other tokens on the scene
- * whose carrier is within range of this one, with the carrier named. The same geometry the rings
- * are drawn from, so what the map shows and what this answers never disagree. Nothing acts on it
- * yet beyond tests; it is here for the automation that will.
+ * whose carrier is within range of this one, with the carrier named. On one elevation this is the
+ * geometry the rings are drawn from; since 0.42.0 the answer is three-dimensional and the rings
+ * are still drawn on the ground, so a token above a ring can be inside the drawing and not under
+ * the range. Nothing acts on it yet beyond tests; it is here for the automation that will.
  * @param {TokenDocument} tokenDoc
  * @returns {Array<{token: TokenDocument, range: object}>}
  */
@@ -121,37 +175,24 @@ export function aurasOver(tokenDoc) {
 }
 
 /**
- * The smallest gap, in feet, between a moving footprint and another token anywhere along a path.
+ * The smallest gap, in feet, between a moving token and another anywhere along a path.
  *
  * The Intercept trigger (PHB v4.10) is "a foe Moves from outside your Total Reach to inside it",
  * and the strike lands "at the moment they enter", so a Move that crosses a reach and leaves it
- * again still entered it. Each segment is sampled one grid cell at a time, which on a one-foot grid
- * is every foot of the path.
+ * again still entered it. The path is sampled a grid cell at a time, along its climb as well as
+ * its run since 0.42.0 (gap.mjs, `minGapOnPath`), so a descent into a reach is an entry.
  *
- * @param {{width: number, height: number}} mover   The mover's footprint in cells.
- * @param {Array<{x: number, y: number}>} path      Top-left pixel positions, the start first.
- * @param {TokenDocument} other                     The token whose reach is in question.
+ * Each waypoint is read as a body of its own (`bodyOf(doc, waypoint)`), as the caller reads the
+ * origin, so a move that also changes the token's size is measured at each point with the size
+ * it has there (the review); whatever a waypoint leaves out is the token's own.
+ *
+ * @param {TokenDocument} doc     The mover.
+ * @param {Array<{x: number, y: number, elevation?: number}>} path  The movement's waypoints, the
+ *        origin first.
+ * @param {TokenDocument} other   The token whose reach is in question.
  * @returns {number}  Feet. Infinity for an empty path.
  */
-export function minGapAlongPath(mover, path, other) {
-  const grid = canvas.scene.grid;
-  const target = footprint(other);
-  const at = (x, y) => cellGap(footprint({ x, y, width: mover.width, height: mover.height }), target) * grid.distance;
-
-  let min = Infinity;
-  for (let i = 0; i < path.length; i++) {
-    const to = path[i];
-    if (i === 0) {
-      min = Math.min(min, at(to.x, to.y));
-      continue;
-    }
-    const from = path[i - 1];
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / grid.size));
-    for (let s = 1; s <= steps; s++) {
-      min = Math.min(min, at(from.x + (dx * s / steps), from.y + (dy * s / steps)));
-    }
-  }
-  return min;
+export function minGapAlongPath(doc, path, other) {
+  const points = (path ?? []).map(waypoint => bodyOf(doc, waypoint));
+  return minGapOnPath(bodyOf(doc), points, bodyOf(other), gridFor(doc));
 }

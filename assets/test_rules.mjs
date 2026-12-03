@@ -85,10 +85,10 @@ import {
 import { RESOLVERS, resolverOf } from "../foundry/starwrought/module/documents/maneuvers.mjs";
 // 0.40.0: the words of `[RESOLVE <word>]`, and what a row or a Talent is run by.
 import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, nativeWordOf, nativeEntry, writtenWord } from "../foundry/starwrought/module/rules/native.mjs";
-import { readVisible, visibleWords, termWords, checkCondition, availability, visibleFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES } from "../foundry/starwrought/module/rules/visible.mjs";
+import { readVisible, visibleWords, termWords, checkCondition, availability, visibleFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES, reloadable as weaponReloadable, reloadCosts, costsFor } from "../foundry/starwrought/module/rules/visible.mjs";
 import { effectList, effectsOn, readEffectName, listHas, namedEffects, namedEffectOf, effectSlug, conditionTitle } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // 0.29.0: what a ranged weapon holds to shoot, and what a Strike does to it.
-import { parseWeaponTraits, splitTraits, ammunitionOf, shotPlan, nextLoaded, longestMelee, strikeOptions, reloadOptions, isNaturalGroup, hasNaturalWeapon, ammunitionFor, takeAmmunition } from "../foundry/starwrought/module/data/items/weapon-traits.mjs";
+import { parseWeaponTraits, splitTraits, ammunitionOf, shotPlan, nextLoaded, longestMelee, strikeOptions, reloadOptions, isNaturalGroup, hasNaturalWeapon, ammunitionFor, takeAmmunition, ammunitionCarried } from "../foundry/starwrought/module/data/items/weapon-traits.mjs";
 
 // 0.33.0: the Conditions workbook. The registry (the config's CONDITIONS, which is NOT the list of
 // condition WORDS the effect reader exports under the same name above), the row's item type, what
@@ -132,6 +132,10 @@ import { travelSpeedWords, activityPlanOf, isInitLine, giftOf, giftProblem, GIFT
 import { KEYWORD_AND_TAG } from "../foundry/starwrought/module/rules/features.mjs";
 import { ACTIVITY_CHOICE } from "../foundry/starwrought/module/config.mjs";
 import { readActionRow, travelWordOf } from "./lib/activity_build.mjs";
+// 0.42.0: the gap in three dimensions. gap.mjs is the arithmetic and imports nothing; the height
+// of a space is config's (`bodyHeight`).
+import { footprintOf, cellGap, spanOf, verticalGap, gapOf, minGapOnPath, centreOf, centreGap } from "../foundry/starwrought/module/canvas/gap.mjs";
+import { SIZES as SIZE_ROWS, bodyHeight } from "../foundry/starwrought/module/config.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -4081,7 +4085,7 @@ check("visible: sight alone, and a weapon loaded or to reload (0.29.0)", () => {
   same([anyOf("[VISIBLE weapon loaded]"), anyOf("[VISIBLE ranged weapon loaded]"), anyOf("[VISIBLE weapon unloaded]"), anyOf("[VISIBLE not ranged weapon loaded]")],
     [[{ test: "weapon", state: "loaded" }], [{ test: "weapon", reach: "ranged", state: "loaded" }], [{ test: "weapon", state: "unloaded" }], [{ test: "weapon", reach: "ranged", state: "loaded", not: true }]], "the two states, never a trait called loaded");
   same([words("[VISIBLE ranged weapon loaded]"), words("[VISIBLE weapon loaded]"), words("[VISIBLE weapon unloaded]"), words("[VISIBLE not ranged weapon loaded]")],
-    ["a loaded ranged weapon in hand", "a loaded weapon in hand", "a weapon in hand to reload", "no loaded ranged weapon in hand"], "said in English");
+    ["a loaded ranged weapon in hand", "a loaded weapon in hand", "a weapon in hand to reload, with ammunition for it", "no loaded ranged weapon in hand"], "said in English");
   const bow = (extra = {}) => ({ reach: "ranged", traits: ["ranged", "reload"], takesAmmunition: true, loaded: true, full: true, ...extra });
   const bolas = { reach: "ranged", traits: ["ranged", "nonlethal", "trip"], takesAmmunition: false, loaded: true, full: true };
   const sword = { reach: "melee", traits: ["versatile"], takesAmmunition: false, loaded: true, full: true };
@@ -4091,6 +4095,14 @@ check("visible: sight alone, and a weapon loaded or to reload (0.29.0)", () => {
     [true, false, true, false, false, null], "a bow with a shot; an empty one; one that needs no loading; a sword is no ranged weapon; empty hands; not known");
   same([with_("[VISIBLE weapon unloaded]", [bow()]), with_("[VISIBLE weapon unloaded]", [bow({ loaded: false, full: false })]), with_("[VISIBLE weapon unloaded]", [bow({ loaded: true, full: false })]), with_("[VISIBLE weapon unloaded]", [bolas, sword])],
     [false, true, true, false], "to reload: empty, or a Capacity weapon part spent; never a full one, never one that takes no ammunition");
+  // 0.42.0 (rulings 448, 450, 451): and ammunition for it is not KNOWN to be missing.
+  const spent = (extra = {}) => bow({ loaded: false, full: false, ...extra });
+  same([with_("[VISIBLE weapon unloaded]", [spent({ ammunition: true })]), with_("[VISIBLE weapon unloaded]", [spent({ ammunition: false })]), with_("[VISIBLE weapon unloaded]", [spent({ ammunition: null })]),
+    with_("[VISIBLE weapon unloaded]", [spent({ ammunition: false }), spent({ ammunition: true })]), with_("[VISIBLE weapon unloaded]", [spent({ ammunition: false }), sword]), with_("[VISIBLE not weapon unloaded]", [spent({ ammunition: false })])],
+    [true, false, true, true, false, true], "Arrows carried; none carried; nothing counted for it (no Weapon Group); any one fed weapon is enough; an unfed bow beside a sword is nothing to reload; and `not` turns it round");
+  same([with_("[VISIBLE not weapon unloaded]", [spent({ ammunition: true })]), with_("[VISIBLE not weapon unloaded]", [spent({ ammunition: null })]), with_("[VISIBLE not weapon unloaded]", undefined),
+    with_("[VISIBLE ranged weapon unloaded]", [spent({ ammunition: true })]), with_("[VISIBLE melee weapon unloaded]", [spent({ ammunition: true })]), with_("[VISIBLE ranged weapon unloaded]", [spent({ ammunition: false })])],
+    [false, false, null, true, false, false], "`not` of a fed weapon, and of one nothing is counted for, is false; with no list of weapons it cannot be told; the reach word in front still narrows it");
   // The bare fist is in every hand since 0.29.0: it is no "weapon in hand", and a trait still asks it.
   same([with_("[VISIBLE weapon]", [fist]), with_("[VISIBLE melee weapon]", [fist]), with_("[VISIBLE weapon loaded]", [fist]), with_("[VISIBLE weapon]", [fist, sword]), with_("[VISIBLE weapon finesse]", [fist])],
     [false, false, false, true, true], "the fist is no weapon in hand, loaded or otherwise; a trait is asked of it as of anything");
@@ -4472,6 +4484,80 @@ check("visible: a Zone's own state, `exposed` and `critically hit` (0.40.1; ruli
   must(/Exposed Zone/.test(nameError("exposed-head")) && /Exposed Zone/.test(nameError("exposedHead")) && /Exposed Zone/.test(nameError("Exposed: Head")), "an Exposed Zone however it is spaced is still none");
 });
 
+check("reload on the tab: ammunition carried, and the weapon's own cost (0.42.0; rulings 448 to 452)", () => {
+  // ONE COUNT of what is carried for a Weapon Group, wherever it is carried.
+  const stacks = [
+    { id: "a", name: "Arrows", ammunition: "Bows", quantity: 10, held: false },
+    { id: "s", name: "Silver Arrows", ammunition: "bows", quantity: 3, held: true },
+    { id: "b", name: "Bolts", ammunition: "Crossbows", quantity: 5, held: false },
+    { id: "r", name: "Rope", ammunition: "", quantity: 1, held: false }
+  ];
+  same([ammunitionCarried("Bows", stacks), ammunitionCarried(" bows ", stacks), ammunitionCarried("Crossbows", stacks), ammunitionCarried("Slings", stacks), ammunitionCarried("Bows", [])],
+    [13, 13, 5, 0, 0], "every stack that feeds the Group, packed or in hand, the Group's case and spaces aside; none carried is 0");
+  same([ammunitionCarried("", stacks), ammunitionCarried(null, stacks), ammunitionCarried(undefined, undefined)], [null, null, null], "a weapon with no Weapon Group is fed by nothing: not counted, which is not 0");
+  same(ammunitionCarried("Bows", [{ name: "Arrows", ammunition: "Bows", quantity: 0 }, { name: "Arrows", ammunition: "Bows", quantity: -2 }, { name: "Arrows", ammunition: "Bows", quantity: "x" }, { name: "Arrows", ammunition: "Bows" }]), 0,
+    "an empty stack, and a count that is no count, add nothing");
+
+  // THE ONE TEST of a weapon the tab lists Reload for.
+  const weapon = (extra = {}) => ({ reach: "ranged", traits: ["ranged", "reload"], takesAmmunition: true, loaded: false, full: false, ...extra });
+  same([weaponReloadable(weapon({ ammunition: true })), weaponReloadable(weapon({ ammunition: false })), weaponReloadable(weapon({ ammunition: null })), weaponReloadable(weapon())],
+    [true, false, true, true], "fed; known to have none; nothing counted for it; a caller that says nothing reads as it did through 0.41.0");
+  same([weaponReloadable(weapon({ ammunition: true, full: true, loaded: true })), weaponReloadable(weapon({ ammunition: true, takesAmmunition: false })), weaponReloadable(weapon({ ammunition: true, natural: true })), weaponReloadable(weapon({ ammunition: true, full: undefined })), weaponReloadable(null)],
+    [false, false, false, false, false], "never a full one, one that takes no ammunition, the fist, one whose count is not known, or nothing");
+
+  // What a Reload would cost now: the fed weapons' own costs, each once, the cheapest first.
+  const bow = (extra = {}) => weapon({ reloadCost: 1, ammunition: true, ...extra });
+  const light = (extra = {}) => weapon({ reloadCost: 2, ammunition: true, ...extra });
+  const heavy = (extra = {}) => weapon({ reloadCost: 3, ammunition: true, ...extra });
+  same([reloadCosts([heavy(), light(), light()]), reloadCosts([bow({ ammunition: false }), heavy()]), reloadCosts([bow({ full: true, loaded: true }), light()]), reloadCosts([bow({ ammunition: false })]), reloadCosts([]), reloadCosts(undefined)],
+    [[2, 3], [3], [2], [], [], []], "the cheapest first and each once; a bow with no Arrows is not counted; a full one is not; nothing to reload is no cost");
+  same([reloadCosts([weapon({ ammunition: true })]), reloadCosts([weapon({ ammunition: true, reloadCost: null })]), reloadCosts([weapon({ ammunition: true, reloadCost: "" })]), reloadCosts([weapon({ ammunition: true, reloadCost: 0 })])],
+    [[], [], [], [0]], "a weapon that does not say what its Reload costs gives no cost, and is never read as free; one that says 0 is free");
+
+  // The row is judged by the weapon's cost only where the row says it pays the weapon's cost.
+  must(RESOLVERS.reload.weaponCost === true, "Reload pays the weapon's cost");
+  same(Object.entries(RESOLVERS).filter(([, r]) => r.weaponCost).map(([word]) => word), ["reload"], "and no other row the system runs does");
+  const reloadRow = (extra = {}) => ({ visible: visibleFor([], RESOLVERS.reload.visible), costs: [0], weaponCost: true, ...extra });
+  same([costsFor(reloadRow(), { weapons: [light()] }), costsFor(reloadRow({ weaponCost: false }), { weapons: [light()] }), costsFor(reloadRow(), { weapons: [light({ ammunition: false })] }), costsFor(reloadRow(), {}), costsFor(reloadRow(), undefined), costsFor({ weaponCost: true }, { weapons: [] })],
+    [[2], [0], [0], [0], [0], []], "the weapon's cost in place of the row's; a row that pays its own is left alone; with nothing to reload, and with no situation, the row's printed costs stand");
+
+  // The tab's answer, through the function it asks: `maneuverStatus` over `costsFor`.
+  const judged = (weapons, more = {}) => {
+    const s = { encounter: true, isTurn: true, tracking: true, actionsLeft: 1, weapons, ...more };
+    const row = reloadRow();
+    return maneuverStatus({ ...row, costs: costsFor(row, s) }, s);
+  };
+  same(judged([light()]), { applicable: false, reasons: [{ code: "cost", cost: 2, left: 1 }] }, "a Light Crossbow to reload with 1 action left: it costs 2 (ruling 449)");
+  same([judged([light()], { actionsLeft: 2 }).applicable, judged([bow()]).applicable, judged([light()], { encounter: false }).applicable, judged([light()], { tracking: false }).applicable],
+    [true, true, true, true], "listed with 2 left; a bow costs 1; outside an encounter and with the round not tracked cost is not asked, as for every row");
+  same(judged([heavy()], { actionsLeft: 2 }), { applicable: false, reasons: [{ code: "cost", cost: 3, left: 2 }] }, "a Heavy Crossbow with 2 left is left out, though a Reload of three is Prepared: the whole cost against the actions left, as for every row (ruling 452)");
+  same([judged([bow(), heavy()]).applicable, judged([bow({ ammunition: false }), heavy()], { actionsLeft: 2 }).reasons], [true, [{ code: "cost", cost: 3, left: 2 }]],
+    "with two to reload the cheaper decides; and it is the cheapest FED one: a bow with no Arrows lends its cost to nobody (ruling 451)");
+  // One action left, so a cost of 2 WOULD be named if an unfed weapon lent its cost (the review:
+  // with 6 left this said nothing).
+  same(judged([light({ ammunition: false })]), { applicable: false, reasons: [{ code: "visible", needs: "a weapon in hand to reload, with ammunition for it" }] },
+    "no Bolts carried: left out for want of ammunition, and never for a cost, even with 1 action left (ruling 448)");
+  // The link from the row to `weaponCost` is the word the row is run by, not its name.
+  same([nativeOf(rowOf("Reload")).resolver.weaponCost, nativeOf(rowOf("Strike")).resolver.weaponCost ?? false, nativeOf(rowOf("Aid ❶"))], [true, false, null],
+    "the Reload row is run by the entry that pays the weapon's cost; Strike is not; a row the table resolves by hand has no entry");
+  const renamed = { name: "Nock and Draw", type: "action", system: { rules: parseAutomation("[RESOLVE reload]", { itemName: "Nock and Draw", itemType: "action" }).rules } };
+  must(nativeOf(renamed)?.resolver === RESOLVERS.reload, "a row of any name that declares [RESOLVE reload] is judged the same way");
+  same(judged([light({ ammunition: null })], { actionsLeft: 6 }).applicable, true, "a weapon with no Weapon Group is asked for no ammunition (ruling 450)");
+
+  // The Foundry side, which nothing in Node can drive: held by its source.
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const sit = code(text("module/helpers/situation.mjs"));
+  must(/const carried = items\.filter\(i => i\.type === "gear"\)\.map\(/.test(sit), "ammunition is counted over every piece of gear, wherever it is carried, and not only what is in hand");
+  must(/const pieces = w\.system\.takesAmmunition \? ammunitionCarried\(w\.system\.group, carried\) : null;/.test(sit) && /ammunition: \(pieces === null\) \? null : \(pieces > 0\),/.test(sit), "each weapon in hand says whether it is fed, or that nothing is counted for it");
+  must(/reloadCost: Math\.max\(0, Number\(w\.system\.reloadCost\) \|\| 0\)/.test(sit), "and what its own Reload costs");
+  must(/weaponCost: !!native\?\.resolver\?\.weaponCost/.test(sit) && /row\.costs = costsFor\(row, situation\);\s*const status = maneuverStatus\(row, situation\);/.test(sit), "the tab hands the row's costs through costsFor before it judges the row");
+  must(/const carried = ammunitionCarried\(sys\.group, stacks\) \?\? 0;/.test(code(text("module/apps/actor-sheet.mjs"))), "the Loaded chip's tooltip counts with the same function, so the chip and the tab cannot disagree");
+  // Reload itself is as it was: what it may load is not narrowed by ammunition (ruling 448).
+  same(reloadOptions([{ id: "x", name: "Shortbow", held: true, takesAmmunition: true, full: false, ammunition: false }]).map(w => w.id), ["x"], "Reload still offers a weapon you carry nothing for: it loads it and warns");
+});
+
 check("visible: the Maneuvers the system runs carry their conditions in code, and a cell replaces them", () => {
   const listed = Object.entries(RESOLVERS).filter(([, r]) => r.visible);
   for (const [word, r] of listed) {
@@ -4479,7 +4565,7 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
     for (const data of r.visible) readVisible(data);
   }
   same(listed.map(([word]) => word).sort(), ["cast", "close", "gain-control", "pass", "raise-a-shield", "reload"], "the six (Reload since 0.29.0)");
-  same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload"], "Reload: something in hand to load");
+  same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload, with ammunition for it"], "Reload: something in hand to load, and something to load it with (0.42.0)");
   const reloadable = weapons => availability(visibleFor([], RESOLVERS.reload.visible), { weapons }).ok;
   same([reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: false, full: false }]), reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: true, full: true }]), reloadable([{ reach: "melee", traits: [], takesAmmunition: false, loaded: true, full: true }]), reloadable([])],
     [true, false, false, false], "listed with an empty bow in hand; not with a full one, a sword, or empty hands");
@@ -7272,6 +7358,229 @@ check("activity words: the words' file, the two kinds' and the build's reader ma
   const imports = path => [...readFileSync(fileURLToPath(module(path)), "utf8").matchAll(/^import .* from "([^"]+)";/gm)].map(m => m[1]);
   same(imports("rules/activity.mjs"), ["./syntax.mjs", "../config.mjs", "./check.mjs"], "the words' file imports the syntax, the config and the check's words, none of which reaches the registry");
   same([imports("rules/kinds/travel.mjs"), imports("rules/kinds/initiative.mjs")], [["../syntax.mjs", "../activity.mjs"], ["../syntax.mjs", "../activity.mjs", "../check.mjs"]], "and the kinds' files import those alone");
+});
+
+/* -------------------------------------------- */
+/*  0.42.0: the gap in three dimensions         */
+/* -------------------------------------------- */
+
+/** The system's grid: 20 pixels to a cell, one foot to a cell. */
+const FOOT_GRID = { size: 20, distance: 1 };
+/** A body of a Size whose top-left cell is (col, row), its feet at `elevation`. */
+const bodyAt = (col, row, size = "medium", elevation = 0) => ({
+  x: col * FOOT_GRID.size, y: row * FOOT_GRID.size,
+  width: SIZE_ROWS[size].space, height: SIZE_ROWS[size].space,
+  elevation, tall: bodyHeight(size)
+});
+
+check("elevation: a space is twice as tall as it is wide (ruling 442)", () => {
+  same(Object.entries(SIZE_ROWS).map(([key, row]) => [key, row.space, row.tall]),
+    [["tiny", 1, 2], ["small", 2, 4], ["medium", 3, 6], ["large", 5, 10], ["huge", 10, 20], ["gargantuan", 15, 30]], "Mike's table");
+  for (const [key, row] of Object.entries(SIZE_ROWS)) must(row.tall === 2 * row.space, `${key} is twice as tall as it is wide`);
+  same(Object.keys(SIZE_ROWS).map(key => bodyHeight(key)), [2, 4, 6, 10, 20, 30], "bodyHeight reads the row");
+  for (const row of Object.values(SIZE_ROWS)) must(!("height" in row), "the key is `tall`: a token's `height` is its Y size on the grid");
+});
+
+check("elevation: the height is the Size's, unless the token's Z-Size has been changed from 1 (ruling 443)", () => {
+  same(bodyHeight("medium", { depth: 1 }), 6, "Foundry's default Z-Size leaves the Size to decide");
+  same(bodyHeight("medium", { depth: 2 }), 2, "a Z-Size somebody set is the height");
+  same(bodyHeight("medium", { depth: 0 }), 0, "a Z-Size of 0 is a body with no height");
+  same(bodyHeight("medium", { depth: 6 }), 6, "a Z-Size set to the Size's own height");
+  same(bodyHeight("gargantuan", { depth: 1 }), 30, "the largest Size");
+  same(bodyHeight("medium", { depth: 2, distance: 5 }), 10, "a Z-Size is in grid spaces: on a 5 ft grid two spaces are 10 ft");
+  same(bodyHeight("medium", { depth: 1, distance: 5 }), 6, "the Size's height is feet, whatever the grid");
+  same(bodyHeight(undefined, { depth: 1 }), 1, "no Size known: the Z-Size is all there is, the default included");
+  same(bodyHeight("no-such-size", { depth: 3 }), 3, "a Size the table does not know");
+  same(bodyHeight(undefined, { depth: 1, distance: 5 }), 5, "and that Z-Size is in grid spaces too");
+  same([bodyHeight(undefined), bodyHeight(null, {}), bodyHeight("no-such-size")], [0, 0, 0], "nothing known is no height");
+  same([null, undefined, "", NaN, -2, "tall", Infinity].map(depth => bodyHeight("medium", { depth })), [6, 6, 6, 6, 6, 6, 6],
+    "no Z-Size at all (Foundry 13), or one that is no height: the Size decides");
+  same([bodyHeight("medium", { depth: 2, distance: 0 }), bodyHeight("medium", { depth: 2, distance: -5 }), bodyHeight("medium", { depth: 2, distance: "x" })], [2, 2, 2],
+    "a grid distance that is no distance reads as one foot");
+  same(bodyHeight("small", { depth: "3" }), 3, "a Z-Size that arrives as text is read as its number");
+});
+
+check("elevation: two creatures on one elevation measure exactly as they did on the flat", () => {
+  // The flat answer as it was computed through 0.41.0, WRITTEN OUT HERE from that release's
+  // geometry.mjs (`footprint`, `axisGap`, `cellGap`, `gapBetween`) and sharing nothing with the new
+  // file, so a slip in the moved functions cannot hide behind itself (the review).
+  const flat = (a, b) => {
+    const print = doc => {
+      const c0 = Math.round(doc.x / FOOT_GRID.size);
+      const r0 = Math.round(doc.y / FOOT_GRID.size);
+      const w = Math.max(1, Math.round(doc.width));
+      const h = Math.max(1, Math.round(doc.height));
+      return { c0, r0, c1: c0 + w - 1, r1: r0 + h - 1 };
+    };
+    const axis = (a0, a1, b0, b1) => Math.max(0, b0 - a1 - 1, a0 - b1 - 1);
+    const A = print(a);
+    const B = print(b);
+    return Math.hypot(axis(A.c0, A.c1, B.c0, B.c1), axis(A.r0, A.r1, B.r0, B.r1)) * FOOT_GRID.distance;
+  };
+  must(flat(bodyAt(0, 0), bodyAt(5, 4)) === cellGap(footprintOf(bodyAt(0, 0), 20), footprintOf(bodyAt(5, 4), 20)), "the moved pieces give the old arithmetic's answer");
+  let pairs = 0;
+  for (const first of Object.keys(SIZE_ROWS)) {
+    for (const second of Object.keys(SIZE_ROWS)) {
+      const wide = SIZE_ROWS[first].space;
+      for (const [dc, dr] of [[0, 0], [1, 0], [wide, 0], [wide + 2, 1], [wide + 4, wide + 3], [-7, -9], [20, 35], [0, wide], [-40, 3]]) {
+        for (const elevation of [0, 10, -5]) {
+          const a = bodyAt(40, 40, first, elevation);
+          const b = bodyAt(40 + dc, 40 + dr, second, elevation);
+          must(gapOf(a, b, FOOT_GRID) === flat(a, b), `${first} and ${second} at ${dc},${dr} on elevation ${elevation}: ${gapOf(a, b, FOOT_GRID)} is not the flat ${flat(a, b)}`);
+          must(verticalGap(a, b) === 0, "two bodies on one elevation have no vertical gap");
+          pairs += 1;
+        }
+      }
+    }
+  }
+  same(pairs, 36 * 9 * 3, "every pair of Sizes was measured");
+  same(gapOf(bodyAt(0, 0), bodyAt(3, 0), FOOT_GRID), 0, "adjacent is 0");
+  same(gapOf(bodyAt(0, 0), bodyAt(3, 3), FOOT_GRID), 0, "touching at a corner is adjacent");
+  same(gapOf(bodyAt(0, 0), bodyAt(4, 0), FOOT_GRID), 1, "one square between is one foot");
+  same(gapOf(bodyAt(0, 0), bodyAt(5, 4), FOOT_GRID), Math.hypot(2, 1), "the diagonal is exact: two across and one up");
+  same(gapOf(bodyAt(0, 0), bodyAt(1, 1), FOOT_GRID), 0, "overlapping spaces");
+  same(footprintOf({ x: 60, y: 40, width: 3, height: 3 }, 20), { c0: 3, r0: 2, c1: 5, r1: 4 }, "a footprint in whole cells");
+  same(footprintOf({ x: 9, y: 11, width: 0.5, height: 0.5 }, 20), { c0: 0, r0: 1, c1: 0, r1: 1 }, "rounded to the cell, at least one cell wide");
+});
+
+check("elevation: the vertical gap runs between the bodies, and joins the flat gap as one line (rulings 441 and 444)", () => {
+  const you = bodyAt(0, 0);
+  const beside = elevation => bodyAt(3, 0, "medium", elevation);
+  // Mike's table: two Medium creatures, 6 ft tall each.
+  same(gapOf(you, beside(3), FOOT_GRID), 0, "beside you on a 3 ft crate: the bodies overlap in height");
+  same(gapOf(you, beside(6), FOOT_GRID), 0, "its feet at the height of your head: the bodies touch");
+  same(gapOf(you, beside(10), FOOT_GRID), 4, "beside you on a 10 ft wall: your head to its feet");
+  same(gapOf(you, beside(-10), FOOT_GRID), 4, "beside you in a 10 ft pit: its head to your feet");
+  same(gapOf(beside(-10), you, FOOT_GRID), 4, "the same either way round");
+  const flier = bodyAt(13, 0, "medium", 20);
+  same(gapOf(you, bodyAt(13, 0), FOOT_GRID), 10, "10 ft away on the ground");
+  same(gapOf(you, flier, FOOT_GRID), Math.hypot(10, 14), "10 ft away, flying 20 ft up: 10 across and 14 up, as one diagonal");
+  same(Math.round(gapOf(you, flier, FOOT_GRID)), 17, "which is 17 ft");
+  same(gapOf(you, bodyAt(0, 0, "medium", 8), FOOT_GRID), 2, "flying directly over you, 8 ft up");
+  same([verticalGap(you, beside(10)), verticalGap(beside(10), you), verticalGap(you, beside(3)), verticalGap(you, beside(6))], [4, 4, 0, 0], "the vertical part alone");
+  same([spanOf(beside(10)), spanOf(you), spanOf({}), spanOf({ elevation: 4, tall: -3 })], [{ z0: 10, z1: 16 }, { z0: 0, z1: 6 }, { z0: 0, z1: 0 }, { z0: 4, z1: 4 }], "a body's feet and head");
+  // Other Sizes.
+  same(gapOf(bodyAt(0, 0, "tiny"), bodyAt(0, 0, "huge", 2), FOOT_GRID), 0, "a Tiny creature under a Huge one that hovers at its head");
+  same(gapOf(bodyAt(0, 0, "tiny"), bodyAt(0, 0, "huge", 5), FOOT_GRID), 3, "and 3 ft below one that hovers higher");
+  same(gapOf(bodyAt(0, 0, "gargantuan"), bodyAt(15, 0, "medium", 29), FOOT_GRID), 0, "a Gargantuan space stands 30 ft tall");
+  same(gapOf(bodyAt(0, 0, "gargantuan"), bodyAt(15, 0, "medium", 34), FOOT_GRID), 4, "and a creature above its head is that far off");
+  // A height that is the token's own (a Z-Size somebody set).
+  same(gapOf(you, { ...beside(10), tall: 2 }, FOOT_GRID), 4, "the higher body's height changes nothing: the gap is to its feet");
+  same(gapOf({ ...you, tall: 2 }, beside(10), FOOT_GRID), 8, "the lower body's does: a serpent 2 ft tall is 8 ft below");
+  same(gapOf({ ...you, tall: 0 }, beside(10), FOOT_GRID), 10, "a body with no height");
+  same(gapOf({ x: 0, y: 0, width: 3, height: 3 }, { x: 80, y: 0, width: 3, height: 3 }, FOOT_GRID), 1, "bodies that say no elevation and no height read as the flat did");
+  same(gapOf({ x: 0, y: 0, width: 3, height: 3 }, beside(10), FOOT_GRID), 10, "a body with no height under one overhead");
+  // A grid that is not one foot to a cell.
+  const five = { size: 100, distance: 5 };
+  const cell = (col, elevation = 0, tall = 6) => ({ x: col * 100, y: 0, width: 1, height: 1, elevation, tall });
+  same([gapOf(cell(0), cell(1), five), gapOf(cell(0), cell(3), five)], [0, 10], "on a 5 ft grid: adjacent, and two cells between");
+  same(gapOf(cell(0), cell(3, 16), five), Math.hypot(10, 10), "elevation and height are feet there too");
+  same(gapOf(cell(0), cell(3), { size: 0, distance: 0 }), gapOf(cell(0), cell(3), { size: 1, distance: 1 }), "a grid with no numbers divides by nothing");
+});
+
+check("elevation: a path is sampled along its climb, so a descent into a reach is an entry (ruling 445)", () => {
+  const foe = bodyAt(0, 0);
+  const mover = { width: 3, height: 3, tall: 6 };
+  const px = col => col * FOOT_GRID.size;
+  const drop = [{ x: px(3), y: 0, elevation: 20 }, { x: px(3), y: 0, elevation: 0 }];
+  same(gapOf({ ...mover, x: px(3), y: 0, elevation: 20 }, foe, FOOT_GRID), 14, "before the drop: 14 ft above the foe's head");
+  same(minGapOnPath(mover, drop, foe, FOOT_GRID), 0, "a drop straight down beside a foe ends adjacent");
+  same(minGapOnPath(mover, [...drop].reverse(), foe, FOOT_GRID), 0, "and a climb away began adjacent");
+  const pass = [{ x: px(-20), y: 0, elevation: 20 }, { x: px(20), y: 0, elevation: 20 }];
+  same(minGapOnPath(mover, pass, foe, FOOT_GRID), 14, "a pass 20 ft overhead never comes nearer than 14 ft");
+  same(minGapOnPath(mover, pass.map(p => ({ ...p, elevation: 0 })), foe, FOOT_GRID), 0, "the same pass on the ground crosses the foe's space");
+  const swoop = [{ x: px(-20), y: 0, elevation: 20 }, { x: px(0), y: 0, elevation: 8 }, { x: px(20), y: 0, elevation: 20 }];
+  same(minGapOnPath(mover, swoop, foe, FOOT_GRID), 2, "a swoop to 8 ft over the foe and away again came within 2 ft");
+  // A leg with no run at all is still sampled, a foot at a time: both ends are 34 ft off, the middle is not.
+  const fall = [{ x: px(3), y: 0, elevation: 40 }, { x: px(3), y: 0, elevation: -40 }];
+  same([gapOf({ ...mover, ...fall[0] }, foe, FOOT_GRID), gapOf({ ...mover, ...fall[1] }, foe, FOOT_GRID)], [34, 34], "a fall past a foe: far above, then far below");
+  same(minGapOnPath(mover, fall, foe, FOOT_GRID), 0, "and beside it on the way");
+  // A long shallow descent: the run asks for more samples than the climb.
+  const glide = [{ x: px(43), y: 0, elevation: 10 }, { x: px(3), y: 0, elevation: 0 }];
+  same(minGapOnPath(mover, glide, foe, FOOT_GRID), 0, "a glide that lands adjacent");
+  must(minGapOnPath(mover, [glide[0], { x: px(23), y: 0, elevation: 5 }], foe, FOOT_GRID) === 20, "and half of it stops 20 ft short, on the flat, its body still level with the foe's");
+  same(minGapOnPath(mover, [{ x: px(10), y: 0 }, { x: px(4), y: 0 }], foe, FOOT_GRID), 1, "waypoints that say no elevation are on the ground");
+  same(minGapOnPath(mover, [{ x: px(3), y: 0, elevation: 10 }], foe, FOOT_GRID), 4, "one point is where the mover stands");
+  must(minGapOnPath(mover, [], foe, FOOT_GRID) === Infinity, "an empty path is never near");
+  must(minGapOnPath(mover, null, foe, FOOT_GRID) === Infinity, "nor is no path");
+  // The mover's own height: a Huge creature's head reaches up to a foe a Medium one passes under.
+  const perch = bodyAt(0, 0, "medium", 15);
+  const under = [{ x: px(-20), y: 0, elevation: 0 }, { x: px(20), y: 0, elevation: 0 }];
+  same(minGapOnPath(mover, under, perch, FOOT_GRID), 9, "a Medium creature passes 9 ft under a foe perched at 15 ft");
+  same(minGapOnPath({ width: 10, height: 10, tall: 20 }, under, perch, FOOT_GRID), 0, "a Huge one, 20 ft tall, does not pass under it at all");
+  // A point of the path may carry its own size (a move that also resizes the mover): the leg is
+  // measured with the size of the point it ends at, and a point that says none is the mover's.
+  const grows = [{ x: px(-20), y: 0, elevation: 0 }, { x: px(20), y: 0, elevation: 0, width: 10, height: 10, tall: 20 }];
+  same(minGapOnPath(mover, grows, perch, FOOT_GRID), 0, "a mover that is Huge at the end of the leg is measured as Huge along it");
+  same(minGapOnPath({ width: 10, height: 10, tall: 20 }, [{ ...under[0], width: 3, height: 3, tall: 6 }, { ...under[1], width: 3, height: 3, tall: 6 }], perch, FOOT_GRID), 9,
+    "and one whose points say Medium is measured as Medium, whatever the mover handed in");
+  // The climb is sampled a FOOT at a time on any grid. On a 5 ft grid two Tiny bodies overlap in
+  // height for under 4 ft of a fall: a sample every 5 ft lands 0.5 ft above and 0.5 ft below.
+  const five = { size: 100, distance: 5 };
+  const tinyFoe = { x: 0, y: 0, width: 1, height: 1, elevation: 0, tall: 2 };
+  const tiny = { width: 1, height: 1, tall: 2 };
+  const past = [{ x: 100, y: 0, elevation: 42.5 }, { x: 100, y: 0, elevation: -37.5 }];
+  same([42.5, 37.5, 2.5, -2.5].map(elevation => gapOf({ ...tiny, x: 100, y: 0, elevation }, tinyFoe, five)), [40.5, 35.5, 0.5, 0.5], "a sample every 5 ft never touches");
+  same(minGapOnPath(tiny, past, tinyFoe, five), 0, "a sample every foot does: a Tiny creature falling past another on a 5 ft grid is beside it on the way");
+});
+
+check("elevation: nearer is between the middles of the two bodies (a Close in a Bind)", () => {
+  same(centreOf(bodyAt(0, 0), FOOT_GRID), { x: 1.5, y: 1.5, z: 3 }, "the middle of a Medium body on the ground");
+  same(centreOf(bodyAt(3, 0, "medium", 10), FOOT_GRID), { x: 4.5, y: 1.5, z: 13 }, "and of one 10 ft up");
+  same(centreOf({ x: 100, y: 200, width: 1, height: 1, elevation: 0, tall: 6 }, { size: 100, distance: 5 }), { x: 7.5, y: 12.5, z: 3 }, "in feet on any grid");
+  same(centreGap(bodyAt(0, 0), bodyAt(3, 0), FOOT_GRID), 3, "two adjacent Medium creatures are 3 ft apart, middle to middle");
+  same(centreGap(bodyAt(0, 0), bodyAt(7, 4), FOOT_GRID), Math.hypot(7, 4), "on one elevation it is the flat distance it was");
+  same(centreGap(bodyAt(0, 0), bodyAt(3, 0, "medium", 4), FOOT_GRID), 5, "3 across and 4 up is 5");
+  const partner = bodyAt(3, 0, "medium", 10);
+  const from = centreGap(bodyAt(0, 0), partner, FOOT_GRID);
+  must(centreGap(bodyAt(0, 0, "medium", 2), partner, FOOT_GRID) < from, "a Step up toward a partner overhead ends nearer");
+  must(centreGap(bodyAt(0, 0, "medium", -2), partner, FOOT_GRID) > from, "a Step down ends farther");
+  must(centreGap(bodyAt(0, 3), bodyAt(3, 0), FOOT_GRID) > centreGap(bodyAt(0, 0), bodyAt(3, 0), FOOT_GRID), "and a Step round a foe on the ground is no nearer");
+});
+
+check("elevation: the arithmetic imports nothing, and no reader outside the canvas folder builds a flat gap of its own", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const gap = text("module/canvas/gap.mjs");
+  must(!/^\s*import\s/m.test(gap), "gap.mjs imports nothing");
+  must(!/\b(canvas|game|foundry|CONFIG|ui)\s*[.?[]/.test(code(gap)), "and touches no Foundry global");
+  const geometry = text("module/canvas/geometry.mjs");
+  must(!/export (function|const) (footprint|cellGap)\b/.test(geometry), "geometry.mjs hands out no footprint and no flat gap");
+  for (const name of ["bodyOf", "gapBetween", "minGapAlongPath", "endsNearer", "withinRange", "ringRuns"]) {
+    must(new RegExp(`export function ${name}\\b`).test(geometry), `geometry.mjs exports ${name}`);
+  }
+  must(/import \{ bodyHeight \} from "\.\.\/config\/sizes\.mjs";/.test(geometry), "the one place a token becomes a body asks config for its height");
+  // Every other module asks geometry.mjs; none reaches for the pieces a flat answer is made of.
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const modules = walk(new URL("module/", root)).filter(url => /\.mjs$/.test(url.pathname));
+  must(modules.length > 150, `the modules were read (${modules.length} files)`);
+  const outside = modules.filter(url => !/\/module\/canvas\//.test(url.pathname));
+  const flat = outside.filter(url => {
+    const source = code(readFileSync(fileURLToPath(url), "utf8"));
+    return /\b(footprint|footprintOf|cellGap|gapOf|minGapOnPath|centreGap)\s*\(/.test(source) || /from "[^"]*\/gap\.mjs"/.test(source);
+  }).map(url => url.pathname.split("/").at(-1));
+  same(flat, [], "no module outside module/canvas/ measures with the pieces");
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/import \{ gapBetween, bodyOf, minGapAlongPath, endsNearer \} from "\.\.\/canvas\/geometry\.mjs";/.test(movement), "the movement readers import the three-dimensional measure");
+  must(!/getCenterPoint\(/.test(movement.slice(movement.indexOf("async function settleBindOnMove"), movement.indexOf("async function markManeuverMove"))), "and a Close no longer measures flat centre points");
+  must(/TOKEN_WATCH_KEYS = Object\.freeze\(\[[^\]]*"elevation", "depth"\]\)/.test(text("module/apps/actor-sheet.mjs")), "the Maneuvers tab watches a token's elevation and its Z-Size");
+  // What the review of 0.42.0 added, each held here because nothing in Node can drive a canvas.
+  const sheet = code(text("module/apps/actor-sheet.mjs"));
+  must(/Hooks\.on\("updateActor", \(actor, changes\) => \{\s*if \(foundry\.utils\.hasProperty\(changes \?\? \{\}, "system\.size"\)\) look\(\);/.test(sheet), "the tab looks again when another creature's Size changes: its height is its Size's");
+  must(/this\.#maneuverDrawn = context\?\.maneuvers\?\.signature \?\? "";\s*this\.#lookWhenArrived\(\);/.test(sheet), "a tab drawn while a token is on its way looks again when it has arrived");
+  must(/const moving = SwCharacterSheet\.#movingTokens\(\);\s*try \{[\s\S]*?this\.#lookWhenArrived\(moving\);/.test(sheet), "who is still moving is asked before the rows are read, not after");
+  must(/depth: at\?\.depth \?\? doc\._source\?\.depth \?\? doc\.depth/.test(code(geometry)), "a token's Z-Size is read from its source: the animated value on the way is no height somebody set");
+  must(/const points = \(path \?\? \[\]\)\.map\(waypoint => bodyOf\(doc, waypoint\)\);/.test(code(geometry)), "each waypoint of a path is read as a body of its own, as the origin is");
+  // The height is shown where the space is.
+  const lang = JSON.parse(text("lang/en.json"));
+  for (const key of ["Field.spaceTall", "Field.spaceHint", "Field.spaceOfSize"]) {
+    must((typeof lang[`STARWROUGHT.${key}`] === "string") && lang[`STARWROUGHT.${key}`].length, `STARWROUGHT.${key} is a string`);
+  }
+  must(/\{space\}.*\{tall\}/.test(lang["STARWROUGHT.Field.spaceTall"]) && /\{space\}.*\{tall\}/.test(lang["STARWROUGHT.Field.spaceOfSize"]), "and each prints the space and the height");
+  must(/STARWROUGHT\.Field\.spaceTall" space=system\.space tall=system\.tall/.test(text("templates/actor/overview.hbs")), "the Overview prints the height beside the space");
+  must(/STARWROUGHT\.Field\.spaceOfSize' space=system\.space tall=system\.tall/.test(text("templates/actor/npc-header.hbs")), "and the adversary's Size says it on hover");
+  must(/data\.tall = SW\.bodyHeight\(data\.size\);/.test(text("module/data/character/offense.mjs")) && /this\.tall = SW\.bodyHeight\(this\.size\);/.test(text("module/data/actor.mjs")), "both data models derive `tall` from the Size");
 });
 
 /* -------------------------------------------- */

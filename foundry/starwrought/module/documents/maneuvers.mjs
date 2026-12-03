@@ -33,6 +33,10 @@
  *   characterOnly  the behaviour is a CHARACTER'S alone: for any other actor the row is used as a
  *                  plain Maneuver (Reload loads a weapon Item, and an adversary has none).
  *   raised         its own code asks whether a Condition raises its cost (0.37.0, ruling 378).
+ *   weaponCost     it pays THE WEAPON'S cost and not the row's own (0.42.0, ruling 449: Reload,
+ *                  whose row prints only the range the book's weapons span), so the Maneuvers
+ *                  tab judges "can it be paid" by the weapon in hand (`costsFor` in
+ *                  ../rules/visible.mjs).
  *   traits         the traits the book gives it, standing in when its row cannot be read; the
  *                  build holds them to the shipped row.
  *
@@ -55,6 +59,7 @@
  * @property {readonly string[]} [visible]
  * @property {boolean} [characterOnly]
  * @property {boolean} [raised]
+ * @property {boolean} [weaponCost]
  * @property {readonly string[]} [traits]
  */
 
@@ -146,11 +151,14 @@ export const RESOLVERS = Object.freeze({
    * (documents/actor/carrying.mjs, `reloadWeapon`). `prepared` is Finish coming back for a Reload
    * of three or more. A CHARACTER'S alone: an adversary has attack rows and no weapons, so its
    * Reload row asks the cost, pays and shows its text. Listed while a weapon in hand takes
-   * ammunition and is not full.
+   * ammunition, is not full and (0.42.0, ruling 448) has ammunition carried for it.
+   * `weaponCost` (0.42.0, ruling 449): the row pays the weapon's cost and not its own, so the
+   * Maneuvers tab judges "can it be paid" by the weapon in hand (`costsFor` in rules/visible.mjs).
    */
   reload: Object.freeze({
     run: (actor, item, options) => actor.reloadWeapon({ item, prepared: options?.prepared === true }),
     characterOnly: true,
+    weaponCost: true,
     visible: Object.freeze(["weapon unloaded"])
   }),
 

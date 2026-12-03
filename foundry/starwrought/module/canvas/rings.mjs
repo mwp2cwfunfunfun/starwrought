@@ -17,7 +17,11 @@
  *
  * Why not Foundry's Regions: on an exact-diagonal square grid its "circle" is an eight-point
  * octagon, and the rules' membership is "the whole-square gap from the edge of your space, as a
- * hypotenuse, is N or less" (geometry.mjs cellGap). The two disagree at the diagonals.
+ * hypotenuse, is N or less" (gap.mjs cellGap). The two disagree at the diagonals.
+ *
+ * A RING LIES ON THE GROUND (0.42.0, ruling 446). The measure is three-dimensional now and a ring
+ * is not: a creature standing over a ring can be inside the drawing and outside the reach or the
+ * range, which is its distance body to body (geometry.mjs, `gapBetween`).
  */
 
 import * as SW from "../config.mjs";

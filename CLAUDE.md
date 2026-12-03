@@ -264,7 +264,8 @@ every character gets both roots free.
 
 **VTT assumption (Mike's ruling, v0.40, standing).** STARWROUGHT assumes a virtual tabletop. Not
 "supports one," assumes one. The grid is 1 foot, diagonals are measured exactly, and every weapon has
-a reach in feet. There is no battlemat fallback and no theatre-of-the-mind mode, and Claude should
+a reach in feet. Since 0.42.0 a space has a height, twice its width, and every distance is
+measured in three dimensions, body to body. There is no battlemat fallback and no theatre-of-the-mind mode, and Claude should
 stop offering them.
 
 What this licenses, and Claude should design accordingly: **arithmetic and tracked state are now
@@ -957,6 +958,116 @@ is named when it is Trained** (ruling 198): `SwActor#nameLore(field)` (`document
 spending into the template and holding Next until named, `onCreateItem` prompting for a Lore
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
+
+**0.42.0 (Mike, 2026-12-03; rulings 441 to 452): elevation in the distance measure: a space has
+a height; and Reload on the Maneuvers tab (its own paragraph, below).** Mike asked what decides `foe in reach`, then of one sentence of the answer:
+""Elevation is not read. The gap is measured on the flat." why not?", then "Yes, plan it"
+(`dazzling-floating-simon.md`; his decisions by question: the vertical gap runs "Between the
+bodies", and a space is "Twice its width" tall). **No kind, tag, word or hook point is new, and
+no cell changes.** **THE MEASURE**: the gap between two creatures is `Math.hypot(the flat gap
+between their footprints, the vertical gap between their bodies)`. A body spans its elevation to
+its elevation plus its height; the vertical gap is the lower one's head to the higher one's
+feet, and 0 when the heights touch or overlap (a foe on a 3 ft crate is as near as one on the
+ground; one on a 10 ft wall beside a Medium creature is 4 ft away). **Two tokens on one elevation
+measure exactly as they did.** **A space is twice as tall as it is wide** (`tall` on each row of
+`SIZES` in `module/config/sizes.mjs`: Tiny 2, Small 4, Medium 6, Large 10, Huge 20, Gargantuan
+30 ft; `tall` and not `height`, which is a token's Y size). **THE HEIGHT IS THE SIZE'S, READ
+WHEN THE GAP IS MEASURED (ruling 443): NOTHING IS WRITTEN TO A TOKEN, and there is no
+`migrateWorld` step.** `SW.bodyHeight(size, { depth, distance })` (in the barrel) is the one
+computation: the token's Z-Size (`depth`, grid spaces) when it is anything but Foundry's default
+1, else the Size's `tall`; with no Size the Z-Size is all there is. **Why the height is not kept
+in the token's Z-Size** (the second reader of the plan): `depth` is a movement field in Foundry
+14, so writing it IS a movement (a wall can refuse it, it leaves an undo step on a fighter in a
+started Combat, it fires region move events), and a token made another way would have read as
+1 ft in silence. **The arithmetic is one pure file, `module/canvas/gap.mjs`** (it imports
+nothing; the self-test drives it, which it cannot do with `geometry.mjs`): `footprintOf` and
+`cellGap` (moved from `geometry.mjs`), `spanOf`, `verticalGap`, `gapOf`, `minGapOnPath` (each
+leg sampled a grid cell at a time along its run and A FOOT at a time along its climb; a point of
+the path may carry its own `width`, `height` and `tall`), `centreOf`, `centreGap`. **ONE PLACE A
+TOKEN BECOMES A BODY: `bodyOf(doc, at)` in `module/canvas/geometry.mjs`** (`at` is a waypoint
+standing in for the token's own place: the document still holds the origin while `preMoveToken`
+runs); `gapBetween`, `minGapAlongPath` and the new `endsNearer` (a Close in a Bind: nearer
+between the middles of the two bodies, in three dimensions) are wrappers over the pure file;
+`footprint` and `cellGap` are no longer exported from `geometry.mjs`. **A new reader of distance
+hands `gapBetween` two tokens, or a token and `bodyOf(token, waypoint)`, and NEVER builds a flat
+answer of its own from `x`, `y`, `width` and `height`** (the self-test holds every module
+outside `module/canvas/` to that, by function name). Every reader that already handed
+`gapBetween` two tokens followed with no change (the rule engine's `scene.gap`, `nearOf` in
+`module/helpers/situation.mjs`, the targeting arrow, a Strike's reach and range notes, Support,
+the thrown reading); three in `module/documents/movement.mjs` built positions of their own and
+were moved over: `offerIntercepts` (the origin and every waypoint carry their elevation, so a
+descent into a reach is an entry and a pass overhead is not), `maneuverNotes` (Move Together's
+end gap) and `settleBindOnMove` (a Close). **FOUNDRY ANIMATES A MOVE THROUGH THE DOCUMENT (found
+live)**: while a token's movement animates, its TokenDocument reports the values ON THE WAY
+(`x`, `y`, `elevation`, `depth`, its sizes) and `_source` holds where it was sent; `updateToken`
+fires once, as the move begins; the placeable's `movementAnimationPromise` settles on arrival;
+a browser tab in the background gets no animation frames, so there a move does not end until
+the tab is looked at. So: **a token's PLACE is read as the document gives it** (a distance to a
+gliding token is to where it is on screen, as it always was), **its Z-SIZE is read from
+`_source`** (a setting and no place: a Z-Size typed in the token window is animated from 1
+through values `bodyHeight` would take for a height somebody set), and **the Maneuvers tab looks
+again when a moving token has arrived** (`#lookWhenArrived` and `#movingTokens` in
+`module/apps/actor-sheet.mjs`: who is moving is asked BEFORE the rows are read, and `_onRender`
+asks too, for a sheet opened mid-move; the tab could be left a step behind by any animated move
+since 0.28.0). The tab's `TOKEN_WATCH_KEYS` gained `depth`, and it watches `updateActor` for
+ANOTHER creature's `system.size`, since a creature's height is its Size's. **A test that moves a
+token and reads a distance at once passes `{ animate: false }`, and never reuses one options
+object for two token updates** (Foundry defines the movement on it: "Cannot redefine
+property"). **Screens**: `system.tall` on a character (`module/data/character/offense.mjs`) and
+an adversary (`module/data/actor.mjs`); the Overview's Space reads "3 × 3 ft, 6 ft tall"
+(`Field.spaceTall`, `Field.spaceHint`) and an adversary's Size says it on hover
+(`Field.spaceOfSize`). **WHAT STAYS FLAT, on purpose (ruling 446)**: the drawn reach bands and
+aura rings (`ringRuns`: a creature above a ring can be inside the drawing and outside the
+reach), the sight line (`canSeeToken`: Foundry's walls have no height), Give Ground's push, and
+the Bind's chain as it is drawn. **Rulings 443 to 447 are Claude's** (the height read at measure
+time, with the Z-Size standing in; the two parts as one straight line; every reader follows;
+what stays flat; a Prone or Supine creature keeps its height). **Stated and not changed**:
+Foundry's own regions and templates still see a token as its Z-Size, 1 ft unless it is set;
+scene levels are not read; a creature whose Size changes is measured at its new height at once
+while its placed tokens keep their footprint (the second half is older); a drag that changes
+elevation was already charged by what Foundry measures; "nearer" in a Close between bodies of
+different heights is not literally the old flat test (no Close gained or lost within about
+20 ft). **No handbook sentence is proposed** (the sync is deferred; a row in
+`assets/open_decisions.json`). **The repository's built files were not rebuilt**: only the
+Grammar journal's source was brought across from a scratch build. His workbooks in progress,
+the Conditions sheet and the handbook among them, were not converted, built, staged or written.
+
+**ALSO IN 0.42.0: RELOAD ON THE MANEUVERS TAB (rulings 448 to 452).** Mike, of the answer to
+"what are the coded conditions for [VISIBLE weapon unloaded]" ("the check ignores whether you
+carry ammunition or can pay Reload"): "can we code this in? I have Ammunition in the equipment
+spreadsheet." Planned first (his decisions by question: with no ammunition "Leave the tab only";
+the weapon's own cost, "Yes"; "One commit for both"). **`weapon unloaded` now also asks that
+ammunition for the weapon is NOT KNOWN TO BE MISSING.** `reloadable(weapon)` in
+`module/rules/visible.mjs` (pure) is THE ONE TEST (not the fist, takes ammunition,
+`full === false`, `ammunition !== false`), asked by the word and by the cost.
+`ammunitionCarried(group, stacks)` in `module/data/items/weapon-traits.mjs` is THE ONE COUNT:
+every stack that feeds the Weapon Group, wherever it is carried (in hand, worn or packed, which
+is where a Reload takes it from), an empty stack nothing, and NULL for no Weapon Group (nothing
+is counted for such a weapon, so nobody may ask it for ammunition); the Loaded chip's tooltip
+(`#loadedChip`) counts with it too. `situationOf` hands each weapon in hand `ammunition` (true,
+false, or null for "not counted") and `reloadCost`; a caller that hands no `ammunition` reads as
+through 0.41.0. **A ROW THAT PAYS A COST OTHER THAN ITS OWN SAYS SO IN `RESOLVERS`
+(`weaponCost: true` on `reload`), AND THE TAB FOLLOWS**: `maneuverRow` reports `weaponCost`,
+`statusOf` sets `row.costs = costsFor(row, situation)` (the Reload costs of the weapons
+`reloadable` counts, each once, the cheapest first; the row's printed costs when there is
+nothing to reload), and `maneuverStatus` is unchanged, so the test is every row's: the whole
+cost against the actions left, in an encounter with the round tracked (a Light Crossbow with 1
+left reads "Costs ❷, 1 action left"; a Reload of three with two left is left out though it would
+be Prepared, ruling 452). **RELOAD ITSELF IS AS IT WAS (ruling 448; ruling 299 stands)**:
+`reloadWeapon`, `loadWeapon` and `reloadOptions` were not touched, so used from a dimmed row it
+loads the weapon and warns, and it still offers every unloaded weapon in hand. The Reload row
+still prints its own cost; only the dimmed row's reason names the weapon's. **A new reader of
+"is there something to reload" asks `reloadable`, and one of "how much ammunition is carried"
+asks `ammunitionCarried`.** Rulings 450 to 452 are Claude's (where ammunition counts; the word
+carries the test and the cheapest fed weapon decides; the cost test is every row's).
+**Stated by the review of the Reload half and not changed**: a weapon with no ammunition carried
+lends no cost, so a cell that lists Reload another way (`[VISIBLE ranged weapon]`) reads it as
+payable at the row's cheapest printed cost, where the Reload would charge the weapon's; the costs
+`costsFor` hands back carry no raise (Reload's road is never raised: a raised row that one day
+pays a weapon's cost must add it there); `maneuverRow` reads `weaponCost` off the word whoever
+the actor is, because THE TAB IS A CHARACTER'S (an adversary's sheet that ever asks must pass its
+actor type to `nativeOf`); `not weapon unloaded` is now true for an empty weapon with nothing
+carried, and no row writes it.
 
 **0.41.0 (Mike, 2026-12-03; rulings 429 to 440): the Activity words: `TRAVEL SPEED`, `INIT
 OPTION`, `CHECK` on an Activity, and Scout's line.** Mike wrote `[EFFECT INIT: OPTION endure]` on
@@ -3397,6 +3508,40 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.42.0 leaves to the table or to Mike** (elevation in the measure): rulings 443 to 447 are
+  Claude's readings and his to overrule (`assets/open_decisions.json`); the two to know are 443
+  (the height is the Size's at the moment of measuring, a token's Z size other than 1 standing
+  in its place, so nothing was written to any token) and 447 (a Prone or Supine creature keeps
+  its height). **The handbook has no sentence for how tall a space is or for a vertical gap**:
+  held for the big sync, and not proposed now. Not built: falling and any damage from it; flying
+  and climbing with their speeds and costs; a Prone or Supine creature lying lower than it
+  stands; high ground as a bonus; sight over a wall or between scene levels; rings drawn for the
+  elevation they are read at; cover by elevation; a spell's area in three dimensions. Stated by
+  the review and not changed: "nearer" in a Close between bodies of different heights; the
+  Foundry side (`bodyOf`, `endsNearer`, the wait for a moving token) is held by checks of its
+  source and by the live drive, since nothing in Node can drive a canvas; the check that no
+  reader builds a flat gap of its own matches function names, so a new `Math.hypot` over `x` and
+  `y` written elsewhere would pass it. Not driven live: a move that also resizes the mover, a
+  grid that is not 1 ft, scene levels, a table with no GM. The test world was driven on 0.42.0
+  with a GM tab and a player tab (Foundry restarted for the manifest) and left as found (450
+  messages, his Combat with testpc8 active at round 4, every token where it was at elevation 0
+  and Z size 1), **its pending "Sync content" offer of his 2 December build closed and NOT
+  applied**, and no fixture added. To try 0.42.0 there: put the Bandit's token beside Tess's,
+  open Tess's Maneuvers tab, raise the Bandit's elevation to 10 in its Token HUD (Strike stays:
+  the gap is 4 and her reach is 4) and then to 11 (Strike leaves); target the Bandit as Tess and
+  read the arrow's number; open the Bandit's token window and set its Z size to 2; open Tess's
+  Overview and read "3 × 3 ft, 6 ft tall". **The Reload half** (rulings 448 to 452): 450 to
+  452 are Claude's readings and his to overrule; the one to know is 452 (a Heavy Crossbow with
+  2 actions left is left off the tab, though a Reload of three is Prepared). The Reload row
+  still prints its own cost. Not built: Reload refusing or loading only what ammunition there
+  is, a word of its own for "ammunition carried", ammunition for an adversary's attack rows.
+  Stated by the review and not changed: an unfed weapon lends no cost (a cell that lists Reload
+  another way reads it as payable at the row's cheapest printed cost); `not weapon unloaded` is
+  now true for an empty weapon with nothing carried; the tab is a character's.
+  To try it there: drag a Shortbow and Arrows from the Equipment compendium onto Tess, put the
+  bow in hand, click its Loaded chip until it reads Empty and open her Maneuvers tab (Reload is
+  listed); set the Arrows to 0 on her Equipment tab (Reload leaves; Show every Maneuver dims
+  it and says why). The drive's lent Items, Combat and card were removed.
 - **0.41.0 leaves to the table or to Mike** (the Activity words): **the eight cells wait for him
   to type**, in the Exploration Activities tab of `data/actions_basic.xlsx` (the 0.41.0 changelog
   entry, What to type, and `AUTOMATION_GRAMMAR.md` section 5): Travel, Hustle, Search, Avoid
@@ -4032,6 +4177,44 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-03 (elevation in the distance measure, and Reload on the Maneuvers tab, system
+0.42.0; rulings 441 to 452 in the
+0.42.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question:
+between the bodies, twice its width): the gap between two creatures measured on the flat with
+elevation read nowhere (a foe 30 ft overhead adjacent when its token sat beside yours), now
+three-dimensional, the vertical part from the lower body's head to the higher one's feet and
+joined to the flat part as one straight line; a space with no height, now twice as tall as it is
+wide, read from the Size each time a gap is measured, a token's Z size standing in when it is
+set; the Intercept blind to a descent, now reading the path's climb; a Close blind to a Step
+upward, now nearer between the middles of the two bodies; three readers in the movement code
+building flat positions of their own, now through `bodyOf`; and, in the same release at his
+word ("can we code this in?", "One commit for both"), Reload listed on the Maneuvers tab with
+an empty quiver and whatever it cost, now left out when no ammunition is carried for the
+unloaded weapon in hand and, in an encounter, when that weapon's own Reload costs more than the
+actions left, with Reload itself untouched. The Reload half had an independent review of its own (no high and no medium finding; six low:
+four mended, the rest stated) and its own live drive as the GM. Mended beside it, older than the
+release and found by the live drive: the Maneuvers tab left a step behind by any animated move
+(since 0.28.0), now looking again when the token has arrived. Checked by 307 self-test checks,
+`node --check` on every module, `build_all.mjs --check` (handbook drift alone), the style check
+(the em-dash in Dwarf Lore B13 and its copies in his own built files), a scratch build of the
+committed data (the Grammar journal alone moves), a second reader on the design before the plan
+was shown (ten corrections, one of which moved the height off the token), an independent review
+of the finished change (no high and no medium finding; nine low: seven mended, one closed by
+looking, the rest stated) and live in the test world with a GM tab and a player tab, before the
+review and again for its mends (the 0.42.0 changelog entry lists what, and what was not
+driven). Not built, and said so: falling, flying, climbing, high ground, cover and sight by
+elevation, rings by elevation, the handbook sync (deferred by Mike until the module is
+finalized). No cell waits for him: the release changes no word. His workbooks in progress, the
+Conditions sheet and the handbook among them, were not converted, built, staged or written.
+`data/SYNC.json` is untouched. Committed on 2026-12-03 at his word, both halves together, and
+tagged `v0.42.0`. Left out of the commit: his workbooks in progress (the three new actions
+workbooks, `talents_ancestries`, `talents_callings`, `talents_skills`), the Conditions sheet,
+the deletion of the three old actions workbooks, the handbook and his deletion of the older
+editions, and the built files his own content run of 2026-12-02 left (the web app, the viewer,
+`trees.json`, `roster.json`, `actions.json`, the pack sources but the Grammar journal, the
+system's content files, the plates, the build reports, `build/report-seen.json` and
+`build/conditions.staged.json`). Not pushed until he says.
 
 Cleared 2026-12-03 (the Activity words, system 0.41.0; rulings 429 to 440 in the 0.41.0 changelog
 entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: ask at the roll,

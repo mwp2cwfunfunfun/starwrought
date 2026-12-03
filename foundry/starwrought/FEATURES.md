@@ -11,7 +11,7 @@ entry 269 to 280, the 0.28.0 entry 281 to 289, the 0.29.0 entry 290 to 296, the 
 to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 entry 361 to
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
-428 and the 0.41.0 entry 429 to 440). Since
+428, the 0.41.0 entry 429 to 440 and the 0.42.0 entry 441 to 452). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
@@ -434,7 +434,8 @@ the next round; if that fighter is out of the fight, the next one in the order s
   actions.
 - **The Unwieldy penalty is applied, not just drawn.** A Strike with an Unwieldy N weapon against a
   target within N feet takes the −2 Situation penalty automatically, measured edge to edge with the
-  same arithmetic as the reach band, and the modifier line on the card says why. The Grabbed clause,
+  same arithmetic as the reach band (and body to body since 0.42.0, where the two stand at
+  different elevations), and the modifier line on the card says why. The Grabbed clause,
   which forbids the attack outright, is announced rather than enforced: a warning to the attacker,
   a card in chat, and the roll posts.
 - **Relevant Check.** The handbook's term for a roll whose Constellation is the actor's to choose,
@@ -843,7 +844,9 @@ in the book. Bolas has no Reload and never needs loading. It holds its Capacity,
   Crossbow, ❸ for a Heavy or a Repeating Crossbow, which is Prepared as any three-action Maneuver
   is (two actions now, the rest reserved, and Finish at your next Opportunity loads it; Abandon
   loads nothing). A Capacity weapon is filled whole. With nothing in hand to reload, it says so
-  and does nothing. The Maneuvers tab lists Reload only while something in hand can be loaded.
+  and does nothing. The Maneuvers tab lists Reload only while something in hand can be loaded,
+  and since 0.42.0 only while you carry ammunition for it and can pay for it (below, and the
+  Maneuvers tab in section 3).
 - **Outside an encounter nothing is counted**, as with actions: a Strike uses no shot, and Reload
   loads for nothing. With "Track the six-action round" off, shots are still counted in an
   encounter and Reload is free.
@@ -861,6 +864,13 @@ in the book. Bolas has no Reload and never needs loading. It holds its Capacity,
   - **With none left the weapon is still loaded** (Mike's choice: warn and go on). The card says
     what was missing ("No Arrows left for Shortbow. Loaded anyway; whether it stands is the
     table's call.") and you get a notice.
+  - **With none carried the Maneuvers tab stops listing Reload** (0.42.0, rulings 448 and 450;
+    Mike: "the check ignores whether you carry ammunition or can pay Reload. can we code this
+    in?"). Under Show every Maneuver the row is dimmed and says "Needs: a weapon in hand to
+    reload, with ammunition for it". Used from there it still loads the weapon and warns, as
+    above: only the list changed. Ammunition counts wherever it is carried, in hand, worn or
+    packed, which is where a Reload takes it from. An empty stack is none. A weapon with no
+    Weapon Group is asked for none, since nothing is counted for it.
   - **Only a Reload takes ammunition.** A Strike does not (the weapon was loaded), nor the chip's
     correction, nor the shot a cancelled attack returns. A weapon starts loaded, so a new bow's
     first shot costs no arrow. A weapon with no Weapon Group is fed by nothing and counts nothing.
@@ -1078,6 +1088,57 @@ a question about squares rather than a radius, and the drawing follows: whole ce
 every outline runs along a grid line. Diagonals are exact, so the shape comes out as a stepped
 octagon rather than a stepped square. It shows on the token you control or hover over.
 
+**And body to body (0.42.0; Mike, 2026-12-03; rulings 441 to 447).** Through 0.41.0 the measure
+was flat: elevation was read nowhere, so a foe 30 feet overhead was adjacent when its token sat
+beside yours. Now a space has a height, **twice its width**: a Tiny creature stands 2 feet, a
+Small one 4, a Medium one 6, a Large one 10, a Huge one 20 and a Gargantuan one 30. Where two
+creatures stand at different elevations the vertical part of the gap runs **between the
+bodies**, from the top of the lower one to the feet of the higher one, and joins the flat part
+as one straight line. Bodies whose heights touch or overlap have no vertical gap. Two Medium
+creatures:
+
+| Where the foe is | The gap |
+|---|---|
+| Beside you, on a 3 ft crate | 0 ft: the bodies overlap in height |
+| Beside you, on a 10 ft wall | 4 ft: your head to its feet |
+| Beside you, in a 10 ft pit | 4 ft: its head to your feet |
+| 10 ft away, flying 20 ft up | 17 ft: 10 across and 14 up, as one diagonal |
+| Flying directly over you, 8 ft up | 2 ft |
+
+Two creatures on one elevation measure exactly as they always did.
+
+- **Everything that asks how far follows**: whether a Strike is in reach and its out-of-reach
+  and out-of-range notes, the thrown reading, the Unwieldy penalty, Support, the Intercept
+  offer (a descent into a reach is an entry; a pass 20 feet overhead is not), the targeting
+  arrow's number and its gold, the Maneuvers tab's `foe in reach`, `adjacent` and
+  `within <feet>`, a rule's `FOR: allies 15`, an aura's effect and the `ALLIES(...)` and
+  `ENEMIES(...)` counts, Move Together's range warning, and a Close in a Bind (a Step up toward
+  a partner overhead ends nearer).
+- **The height is the Size's, read each time a gap is measured.** Nothing is written to a
+  token, so there was nothing to migrate, and a creature whose Size changes is measured at its
+  new height at once. The Overview prints it beside the space ("3 × 3 ft, 6 ft tall") and an
+  adversary's Size says it on hover.
+- **A token's own Z size stands in its place.** Foundry's token window has a Z box beside the
+  token's X and Y size. Left at Foundry's default of 1 the Size decides; changed to anything
+  else, that many grid spaces is the height (a long, low serpent: Z 2). A token with no
+  creature behind it is as tall as its Z size. The Z size is read as it was set: Foundry
+  animates a change of it through every value on the way, and none of those is a height.
+- **The drawing stays on the ground.** The reach bands and the aura rings are flat, so a
+  creature above a band can be inside the drawing and outside the reach. The sight line is flat
+  too (Foundry's walls have no height: a flier above a wall is not seen over it), and so are
+  Give Ground's push and the Bind's chain as it is drawn.
+- **Foundry's own regions and templates still see a token as its Z size**, one foot unless you
+  set it. That shows only for a region you give an elevation range.
+- **Scene levels are not read**: two creatures are measured by their elevations, whichever
+  level each is on.
+- **A token still gliding is measured where it is on screen.** While Foundry animates a
+  move, a distance to that token is to where it is on its way, as it always was. A browser
+  tab left in the background gets no animation frames, so there a token stays on its way
+  until the tab is looked at again.
+- **Not built**: falling, flying and climbing with their speeds and costs, a Prone or Supine
+  creature lying lower than it stands (it keeps its height), high ground as a bonus, cover by
+  elevation, and a spell's area in three dimensions.
+
 Three bands, from the inside out:
 
 | Band | Colour | What it is |
@@ -1104,9 +1165,10 @@ within 3; only the cells at three across and one up (3.16 feet) fall outside. La
 their corners the way you would expect: a Halberd's 4 and a Longspear's 7 both read as stepped
 octagons. The shape is the arithmetic, not a drawing choice.
 
-The same edge-to-edge arithmetic decides the Unwieldy penalty, the Support count, and whether a
-Move entered a foe's Total Reach, so the reach band, the modifier line and the Intercept card can
-never disagree about a distance.
+The same arithmetic decides the Unwieldy penalty, the Support count, and whether a Move entered a
+foe's Total Reach, so the modifier line and the Intercept card never disagree about a distance,
+and on one elevation the reach band agrees with both. Since 0.42.0 the arithmetic is
+three-dimensional and the band is not: a foe overhead can stand over the band and out of reach.
 
 ### Targeting, made visible
 
@@ -1124,7 +1186,8 @@ going for" comes up every round, and a pip does not answer it.
   Mike: "short distances have non-ideal targeting and bind arrows"); the Bind chain's label keeps
   the lower side, so the two never trade places. **Each carries the distance**, measured the way the handbook measures
   everything: edge to edge, in whole squares, diagonals exact, so adjacent reads 0 ft and a square
-  two across and one up reads 2.2 ft. The number is gold when the target is within the source's
+  two across and one up reads 2.2 ft; and body to body since 0.42.0, so a foe beside you on a
+  10 ft wall reads 4 ft. The number is gold when the target is within the source's
   Total Reach and plain when it is not. Client setting `showTargetArrows`.
 - **In the Combat Tracker.** A line under each combatant names its targets, and the rows of whoever
   the active combatant has in its sights are tinted red down the left edge.
@@ -1488,6 +1551,8 @@ Natural Reach, Total Reach, an Unwieldy weapon's dead zone, a Torchbearer's fift
 a Hunter's sixty feet of prey, and any ring the table draws by hand. They live in one list on the
 actor, and one renderer draws them all: whole grid cells, outlined along grid lines, measured from
 the edge of the token's space with exact diagonals, exactly as the book measures "within N feet".
+A ring lies on the ground: what a range reaches is its distance body to body (0.42.0), so a
+creature overhead can stand over a ring and outside the range.
 Foundry 14's own token-attached Regions were considered and rejected: on an exact-diagonal grid
 Foundry's circle is an eight-point octagon, which leaves out cells the rules put inside (48 of
 them at 15 feet), so a Region would show an ally standing outside a bonus the book gives them.
@@ -1708,7 +1773,7 @@ the GM. A **Strikes panel** shows Melee and Ranged with rank and Proficiency, th
 rank rolls, and the three Strike kinds with their glyphs. The body block has the Ancestry's
 Vigor per level and the Calling's Opening Vigor, Speed with Step, Rush ❷, the three Leaps and (when
 you cannot Stand) Crawl beside it, Natural
-and Total Reach, Space, Load Strain (its tooltip, for the GM and the player alike, gives the Wind
+and Total Reach, Space (with its height since 0.42.0: "3 × 3 ft, 6 ft tall"), Load Strain (its tooltip, for the GM and the player alike, gives the Wind
 Threshold and says whether your Endure Threshold meets it), Initiative and Familiarity. A row of
 table buttons: Recovery check, Refuse Death, a night's rest (showing what it would restore).
 Constellations groups your skies by category,
@@ -1775,7 +1840,11 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
 
 - **Four things leave a Maneuver out.** Its own conditions (below). In an encounter, an Exploration
   Activity or a Downtime Endeavor. In an encounter with the six-action round tracked, a cheapest
-  cost above the actions you have left ("Costs ❷, 1 action left"). In an encounter outside your
+  cost above the actions you have left ("Costs ❷, 1 action left"). **Reload is judged by the
+  weapon's own Reload cost** and not by the range its row prints (0.42.0, ruling 449): with a
+  Light Crossbow to load and 1 action left it is left out, and with two weapons to load the
+  cheaper one you carry ammunition for decides. A Heavy Crossbow with 2 actions left is left out
+  too, as any three-action row is. In an encounter outside your
   Opportunity, with no approval of the GM's standing, anything but a Reaction ("Not your
   Opportunity"), so off-turn the tab is Reactions and Favorites.
 - **Its own conditions** are `[VISIBLE ...]` blocks in the Automation cell of the Maneuver's row
@@ -1784,9 +1853,10 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   system itself runs carry theirs in code until their row has a block of its own: Cast is left out
   with no spell, Close with no Control, Gain Control with no Bind or one you already Control, Raise
   a Shield with no shield in hand, Pass outside an encounter, and since 0.29.0 Reload with nothing
-  in hand to load. Since 0.29.0 a block can also ask whether you can see somebody (`foe in sight`,
-  `ally in sight`, `creature in sight`) and whether a weapon in hand is loaded (`ranged weapon
-  loaded`) or could be (`weapon unloaded`). Since 0.40.1 a block can ask about your own Zones:
+  in hand to load, or since 0.42.0 with no ammunition carried for it. Since 0.29.0 a block can
+  also ask whether you can see somebody (`foe in sight`, `ally in sight`, `creature in sight`)
+  and whether a weapon in hand is loaded (`ranged weapon loaded`) or could be (`weapon unloaded`,
+  which since 0.42.0 also asks that ammunition for it is carried). Since 0.40.1 a block can ask about your own Zones:
   `exposed` (any Zone is Exposed) and `critically hit` (any Zone carries a Critical Hit effect),
   each with a Zone after it for that Zone alone (`exposed legs`, `critically hit arms`), and each
   after `with` for a creature near you (`foe in reach with exposed`). Recenter's cell is
@@ -1795,7 +1865,8 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   0.40.0 changelog entry and in section 5 of the grammar document.
 - **Only when the system knows.** A condition is met, not met, or cannot be told (your token is
   not on the map, a hand the system is unsure of, you are Blinded). Only "not met" leaves a row
-  out. Who is near is every other token on the scene your character can see, edge to edge: a foe
+  out. Who is near is every other token on the scene your character can see, edge to edge and,
+  where the two stand at different elevations, body to body (0.42.0): a foe
   hidden from the players, a party token and a dead body are not counted, so a hidden foe never
   makes Grapple appear. "In reach" is the longer of your own reach and the reach of what is in
   your hands. The GM's copy of your sheet lists what yours does.
@@ -1807,7 +1878,12 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   actions change, when the Opportunity moves, when a token on the scene moves, appears or is
   hidden, when another creature's Conditions change (a foe beside you dies, or goes Hidden), and
   when a wall or a door changes; the tab redraws only when the list changed. So a row can leave
-  while you are looking at it (a foe steps out of reach). A Favorite never does.
+  while you are looking at it (a foe steps out of reach). A Favorite never does. A token's
+  elevation and its Z size count as moving it (0.42.0), and so does another creature's Size
+  changing, since its height is its Size's. **It looks again when a moving token has
+  arrived** (0.42.0): while Foundry animates a move the token reports where it is on the way, so
+  through 0.41.0 the one look taken as a move began could leave the tab a step behind until
+  something else stirred it. A sheet opened while a token is on its way does the same.
 - **A Maneuver is listed once.** Where the character owns a copy of a Basic Maneuver (copied down,
   or granted by a Talent), the copy is listed and the Basic row of the same name is not.
 
@@ -3249,7 +3325,8 @@ and Torchbearer's +1 on an ally's first Defense of the round land on the prompt 
 not on the sheet, whose Threshold tooltip says so. `FIRST(round)` and `ONCE(encounter)` are
 remembered on the recipient (`flags.starwrought.rules`) by the client that resolved the roll, never
 by a preview; outside an encounter they apply every time. Allies and enemies are by token
-disposition as Support counts them; ranges edge to edge, `0ft` adjacency. A bonus to a Maneuver is
+disposition as Support counts them; ranges edge to edge and, since 0.42.0, body to body (an ally
+10 ft overhead is 4 ft away, not adjacent), `0ft` adjacency. A bonus to a Maneuver is
 applied when the roll is made from that Maneuver's Item and otherwise **offered** unticked in the
 roll dialog ("Humanity: Aid"; ruling 122), never on an attack, a Defense or an Initiative. Since
 0.21.0 (ruling 222) it is applied as well when that Maneuver's check is rolled with a Defense

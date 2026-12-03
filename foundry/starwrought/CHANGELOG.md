@@ -7,6 +7,373 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.42.0 (2026-12-03): elevation in the distance measure, and Reload on the Maneuvers tab
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike asked what decides `foe in reach`, and then about one sentence of the answer. His words:
+
+- **"what is in code for determining whether "foe in reach" is true?"**
+- **""Elevation is not read. The gap is measured on the flat." why not?"** Nothing had decided
+  it. The measure was built flat, and the handbook never says how tall a space is, so there was
+  nothing to build from.
+- **"Yes, plan it"**, and by question: the vertical gap runs **"Between the bodies"**, and a
+  space is **"Twice its width"** tall.
+
+Through 0.41.0 the gap between two creatures was flat: edge to edge of their spaces, the
+diagonal exact, elevation read nowhere. A foe 30 feet overhead was adjacent when its token sat
+beside yours. Now every "how far" in the system is three-dimensional. **No kind, tag, word or
+hook point is new, and no cell changes.** Nothing is written to any token, so there is no
+one-time step. His workbooks in progress (the three actions workbooks, the Ancestries, Callings
+and Skills workbooks, the Conditions sheet) were not converted, built, staged or written.
+
+**A second change rides in the same release**, by his choice ("One commit for both"): Reload
+on the Maneuvers tab now asks whether ammunition is carried and what the weapon's own Reload
+costs. It is the last section of this entry, with rulings 448 to 452. It adds no kind, tag,
+word or hook point either: one word, `weapon unloaded`, asks for more than it did.
+
+### What changes at the table
+
+**A space is twice as tall as it is wide** (ruling 442):
+
+| Size | Space | Height |
+|---|---|---|
+| Tiny | 1 ft | 2 ft |
+| Small | 2 ft | 4 ft |
+| Medium | 3 ft | 6 ft |
+| Large | 5 ft | 10 ft |
+| Huge | 10 ft | 20 ft |
+| Gargantuan | 15 ft | 30 ft |
+
+**The vertical gap runs between the bodies** (ruling 441): from the top of the lower one to the
+feet of the higher one, joined to the flat gap as one straight line. Two Medium creatures:
+
+| Where the foe is | Through 0.41.0 | Now |
+|---|---|---|
+| Beside you, on a 3 ft crate | 0 ft | 0 ft: the bodies overlap in height |
+| Beside you, on a 10 ft wall | 0 ft | 4 ft: your head to its feet |
+| Beside you, in a 10 ft pit | 0 ft | 4 ft: its head to your feet |
+| 10 ft away, flying 20 ft up | 10 ft | 17 ft: 10 across and 14 up, as one diagonal |
+| Flying directly over you, 8 ft up | 0 ft | 2 ft |
+
+Two creatures on one elevation measure exactly as they did.
+
+- **Everything that asks how far follows**:
+  - whether a Strike is in reach, and its "out of reach" and "out of range" notes;
+  - whether a weapon is read as thrown; the Unwieldy penalty;
+  - Support (allies beside the foe);
+  - the Intercept offer when a creature moves into a foe's reach. A descent into a reach is an
+    entry; a pass 20 feet overhead is not;
+  - the targeting arrow's number, and its gold for "in reach";
+  - `[VISIBLE foe in reach]`, `adjacent` and `within <feet>` on the Maneuvers tab;
+  - `FOR: allies 15`, an aura's effect, and the `ALLIES(...)` and `ENEMIES(...)` counts;
+  - Move Together's range warning, and a Close in a Bind: a Step up toward a partner overhead
+    ends nearer.
+- **The height is the Size's, read each time a gap is measured** (ruling 443). A creature whose
+  Size changes is measured at its new height at once.
+- **A token's own Z size stands in its place.** Foundry's token window has a Z box beside the
+  token's X and Y size. Left at Foundry's default of 1, the Size decides. Changed to anything
+  else, that many grid spaces is the height (a long, low serpent: Z 2).
+- **The Overview prints the height** beside the space ("3 × 3 ft, 6 ft tall"), and an
+  adversary's Size says it on hover.
+- **What stays flat** (ruling 446): the drawn reach bands and aura rings, so a creature above a
+  band can be inside the drawing and outside the reach; the sight line (Foundry's walls have no
+  height, so a flier above a wall is not seen over it); Give Ground's 3 ft push; the Bind's
+  chain as it is drawn.
+
+### The rulings
+
+Mike's:
+
+- **441. The gap between two creatures is measured in three dimensions**, the vertical part
+  between the bodies.
+- **442. A space is twice as tall as it is wide.**
+
+Claude's readings, his to overrule:
+
+- **443. The height is the Size's, read when the gap is measured.** A token's Z size that has
+  been changed from 1 is used in its place. A token with no creature behind it is as tall as
+  its Z size.
+- **444. The two parts join as one straight line**, as a flat diagonal already does. Bodies
+  that touch or overlap in height have no vertical gap.
+- **445. Every reader of distance follows.** The Intercept reads the path's elevation, and a
+  Close is "nearer" between the middles of the two bodies.
+- **446. The drawn rings, the sight line and Give Ground's push stay flat.**
+- **447. A Prone or Supine creature keeps its height.**
+
+### Why the height is not written to the token
+
+The first design wrote each creature's height into its token's Z size, as the space is kept in
+the token's width and height, with a one-time step for the tokens already placed. The second
+reader of the plan showed what that costs in Foundry 14:
+
+- A Z size is a movement field. Changing it is a movement of the token: it can be refused by a
+  wall, it leaves an undo step on a fighter in a running Combat, and it fires any region
+  behavior that waits for a token to move. A silent one-time step should do none of that.
+- A token made outside the usual path (imported with a scene, copied from before) would have
+  read as one foot tall, with nothing to say so.
+- A creature whose Size changed would have kept its old height on every placed token, as its
+  placed tokens keep their old width today.
+
+Reading the Size has none of that. One thing the reader raised did not turn out to matter, and
+is recorded so it is not raised again: Foundry samples a token's whole volume at each step of a
+move, so a taller token is more work. Measured in the test world, a 30 ft move costs 0.2 ms for
+a Gargantuan token one space tall and 3.5 ms for one thirty spaces tall.
+
+What reading the Size leaves: Foundry's own regions and templates still see a token as its Z
+size, one foot unless it is set. That shows only for a region given an elevation range.
+
+### How it is built
+
+- **`module/config/sizes.mjs`**: `tall` on each row of `SIZES` (not `height`, which is a
+  token's Y size), and `bodyHeight(size, { depth, distance })`, the one computation of a
+  space's height, beside `naturalReach`. Re-exported from the barrel.
+- **`module/canvas/gap.mjs`** (new, pure, importing nothing, so the self-test drives it):
+  `footprintOf`, `cellGap` (both moved from `geometry.mjs`), `spanOf`, `verticalGap`, `gapOf`,
+  `minGapOnPath`, `centreOf`, `centreGap`. `minGapOnPath` samples each leg of a path a grid
+  cell at a time along its run and a foot at a time along its climb, and a point of the path
+  may carry its own size, for a move that also resizes the mover.
+- **`module/canvas/geometry.mjs`**: `bodyOf(doc, at)`, the one place a token becomes a body
+  (its footprint, its elevation, its height); `at` is a movement's waypoint standing in for
+  the token's own position, since the document still holds the origin while `preMoveToken`
+  runs. A token's Z size is read from its source (`_source.depth`): Foundry animates a change
+  of it through every value on the way, and none of those is a height somebody set.
+  `gapBetween` and `minGapAlongPath` are wrappers over the pure file, and each waypoint of a
+  path is read as a body of its own. `endsNearer` is new. `footprint` and `cellGap` are no longer handed out: **a new reader of distance hands
+  `gapBetween` two tokens, or a token and `bodyOf(token, waypoint)`, and never builds a flat
+  answer of its own.**
+- **`module/documents/movement.mjs`**: the three readers that built their own positions.
+  `offerIntercepts` (the origin and every waypoint carry their elevation, and the path is
+  sampled along its climb as well as its run), `maneuverNotes` (Move Together's end gap) and
+  `settleBindOnMove` (a Close).
+- **Every other reader** already handed `gapBetween` two tokens and needed no change: the rule
+  engine's `scene.gap`, `nearOf` in `module/helpers/situation.mjs`, the targeting arrow, the
+  Strike's reach and range notes, Support, the thrown reading.
+- **`module/data/`**: `system.tall` on a character and an adversary, for the sheet.
+  `templates/actor/overview.hbs`, `npc-header.hbs`, three strings in `lang/en.json`.
+- **`assets/test_rules.mjs`**: seven checks (the table above; every pair of Sizes on one
+  elevation against the flat answer, written out again from the 0.41.0 arithmetic so the
+  moved functions are not their own baseline; a Z size override, a Z size of 0 and a token
+  with no Size; a negative elevation; a grid that is not one foot; a fall past a foe and a
+  swoop over one; a path whose points carry their own size; a Tiny creature falling past
+  another on a 5 ft grid; a Close; that the pure file imports nothing and that no module
+  outside `module/canvas/` measures with the pieces; the review's mends, by their source).
+
+### Mended beside it
+
+- **The Maneuvers tab could be left a step behind by any animated move**, since 0.28.0. While
+  Foundry animates a token's movement the token's document reports where the token is on its
+  way, not where it was sent, and the tab looked once, 150 ms after the move began. So a row
+  could stay listed for a foe that had just left reach until something else stirred the tab.
+  Found when a Z size typed into the token window, which Foundry animates as a resize, left
+  Strike listed. A look that finds a token still moving now waits for it and looks once more
+  (`#lookWhenArrived` in `module/apps/actor-sheet.mjs`). Who is still moving is asked before
+  the rows are read, so a token that arrives during the read is not missed, and a sheet
+  opened while a token is on its way looks again when it has arrived. The tab also watches a
+  token's Z size as well as its elevation, and another creature's Size, since a creature's
+  height is its Size's (through 0.41.0 it watched only its own character).
+
+### What it leaves to the table or to Mike
+
+- **Not built**: falling and any damage from it; flying and climbing with their speeds and
+  costs; a Prone or Supine creature lying lower than it stands; high ground as a bonus; sight
+  over a wall or between scene levels; rings drawn for the elevation they are read at; cover
+  by elevation; a spell's area in three dimensions.
+- **A drag that changes elevation was already charged**, and still is: Foundry measures it in
+  three dimensions and the system charges what Foundry measures.
+- **Scene levels are not read.** Two creatures are measured by their elevations, whichever
+  level each is on.
+- **While a token is still gliding to where it was sent, a distance to it is to where it is on
+  screen.** That is Foundry's, and it is not new. A browser tab left in the background gets
+  no animation frames, so there a token stays on its way until the tab is looked at again.
+- **A creature whose Size changes is measured at its new height at once**, while its placed
+  tokens keep the footprint they had. The second half is older than this release.
+- **The handbook has no sentence for any of this.** None is proposed now; it is on the list
+  for the big sync (`assets/open_decisions.json`).
+- **Stated by the review and not changed**:
+  - "nearer" in a Close is between the middles of the two bodies, so between bodies of
+    different heights on one elevation it is not literally the old flat test. No Close is
+    gained or lost unless the middles are more than about 20 ft apart, which does not happen
+    in a Bind;
+  - nothing in Node can drive a canvas, so the Foundry side (`bodyOf`, `endsNearer`, the wait
+    for a moving token) is held by checks of its source and by the live drive;
+  - the check that no reader builds a flat gap of its own matches function names. A new
+    `Math.hypot` over `x` and `y` written somewhere else would pass it.
+- **Not driven live**: a move that also resizes the mover, a grid that is not one foot, scene
+  levels, a table with no GM.
+
+### Checked
+
+- `node assets/test_rules.mjs`: 306 checks pass (307 with the Reload change below). `node --check`
+  on every module.
+  `build_all.mjs --check`: handbook drift alone. The style check: one failure, the em-dash in
+  Dwarf Lore B13 of his workbook in progress, with its copies in his own built files.
+- **A second reader on the design, before the plan was shown**, against the code and against
+  Foundry's own: ten corrections, among them the one that moved the height off the token.
+- **Live in the test world**, a GM tab and a player tab, Foundry restarted for the manifest:
+  - nothing written at load: every token's and every prototype's Z size still 1, the Combat
+    with testpc8 still active at round 4;
+  - the Bandit beside Tess at 0, 3 and 6 ft: gap 0, Strike, Feint and Grapple listed on her
+    Maneuvers tab. At 10 ft: gap 4, in reach (her Total Reach is 4), still listed. At 11 ft:
+    gap 5, all three gone. At 20 ft: gap 14;
+  - the targeting arrow: "0 ft" and "4 ft" in gold, "5 ft" and "14 ft" plain;
+  - the Strike's note: none at 10 ft; at 11 ft "Out of reach: the target is 5 ft away and
+    this weapon reaches 4 ft";
+  - the Bandit in a 10 ft pit: gap 4. Its Z size set to 2 by hand: gap 8. To 0: gap 10. Back
+    to 1: gap 4;
+  - the Maneuvers tab following animated changes of Z size, of elevation and of place, each
+    way, after the mend;
+  - in an encounter, the Bandit's Move down from 20 ft to 15 ft beside Tess: a Move card and no
+    Intercept. From 15 ft to 10 ft: "Bandit Moves from outside Tess's Total Reach (4 ft) to
+    inside it";
+  - Tess Controlling a Bind with the Bandit on a 4 ft ledge: a Step up 2 ft is "A Close: Tess
+    Steps toward Bandit, and the Bind holds"; the Step back down ends the Bind;
+  - Close Ranks (`FOR: self+allies 0`): Tess's Guard against a Blow 16 with Wren apart, 17
+    with Wren adjacent, 16 with Wren 10 ft overhead, 17 with Wren on a 5 ft ledge;
+  - the Overview: "3 × 3 ft, 6 ft tall" on one line; the Bandit's Size on hover; a Small
+    creature's numbers 2 × 2 ft, 4 ft tall;
+  - as the player: Tess's Maneuvers tab dropped Strike when the GM raised the Bandit to
+    11 ft and listed it again when the GM lowered it, and the arrow read "5 ft";
+  - the world left as found: 450 messages, the Combat with testpc8 active at round 4, every
+    token where it was at elevation 0 and Z size 1, the drive's Combat and its cards deleted,
+    the pending "Sync content" offer of his 2 December build closed and not applied.
+- **An independent review of the finished change**: no high and no medium finding, nine low.
+  - Mended: a sheet opened while a token is on its way; who is moving asked before the read;
+    another creature's Size change not watched; a Z size misread while Foundry animates it (a
+    Medium token set to Z 4 stood 1.2 ft tall for a quarter of a second); a move that also
+    resizes the mover measured at the old size; the climb sampled a grid cell's worth of feet
+    at a time, which on a 5 ft grid could step a Tiny creature past another; a flat baseline
+    in the self-test that was the new code's own.
+  - Looked at and closed: the longest line, "15 × 15 ft, 30 ft tall", takes 126 px of the
+    field's 156 and stays on one line.
+  - Stated: the three under What it leaves.
+- **Live again for the mends**, as the GM:
+  - the Bandit in the pit beside Tess, its Z size set to 4 with Foundry animating it: the
+    gap read 6 from the first sample, never a value on the way, and Strike left the tab;
+  - Tess's sheet opened 147 ms into the Bandit's glide in from 22 ft: drawn without Strike,
+    and Strike listed once the token had arrived, 3.7 s later;
+  - the Bandit's Size set to Small while in the pit: 4 ft tall, gap 6, Strike gone; back to
+    Medium: gap 4, Strike listed;
+  - the world left as found again.
+
+### Also in this release: Reload on the Maneuvers tab (rulings 448 to 452)
+
+Mike asked what `[VISIBLE weapon unloaded]` checks. The answer ended that the check ignores
+whether you carry ammunition and whether you can pay for the Reload. His words: **"can we code
+this in? I have Ammunition in the equipment spreadsheet."** Planned first
+(`dazzling-floating-simon.md`), his decisions by question: with no ammunition, **"Leave the tab
+only"**; the weapon's own cost, **"Yes"**; and **"One commit for both"**.
+
+Through 0.41.0 Reload was listed whenever a weapon in hand took ammunition and was not full. So
+it was listed with an empty quiver. And in an encounter it was never left out for cost, because
+the tab read the row's printed cost, the range the book's weapons span, which starts at 0.
+
+**What changes at the table**
+
+- **`weapon unloaded` also asks for ammunition.** A weapon in hand counts when it is not the
+  fist, takes ammunition, is not full, and at least one piece of ammunition for its Weapon Group
+  is carried (Arrows for Bows, Bolts for Crossbows, Bullets for Slings).
+- **Ammunition counts wherever it is carried**: in hand, worn or packed, which is where a
+  Reload takes it from. An empty stack is none. A weapon with no Weapon Group is asked for none,
+  since nothing is counted for it.
+- **With none, Reload leaves the tab.** Under Show every Maneuver it is dimmed and says "Needs:
+  a weapon in hand to reload, with ammunition for it".
+- **Reload itself is as it was** (ruling 299 stands). Used from the dimmed row it loads the
+  weapon and warns, and it still asks "which one?" among every unloaded weapon in hand.
+- **In an encounter the tab reads the weapon's own Reload cost.** With a Light Crossbow to load
+  and 1 action left, Reload leaves the tab, and the dimmed row says "Costs ❷, 1 action left".
+  With two weapons to load, the cheaper one that is fed decides. Outside an encounter, or with
+  "Track the six-action round" off, cost is not asked, as for every row.
+- **No cell changes.** His Reload cell already reads `[VISIBLE weapon unloaded]`
+  `[RESOLVE reload]`, and a row with no block is run by the same word.
+
+**The rulings**
+
+Mike's:
+
+- **448. With no ammunition carried for the unloaded weapon in hand, Reload is left off the
+  Maneuvers tab.** Used anyway it loads and warns.
+- **449. On the tab, Reload costs what the weapon's Reload costs.** In an encounter it is left
+  off when that is more than the actions left.
+
+Claude's readings, his to overrule:
+
+- **450. Ammunition counts wherever it is carried**, an empty stack is none, and a weapon with
+  no Weapon Group is asked for none.
+- **451. The word `weapon unloaded` carries the ammunition test.** No new word. Any one fed
+  weapon makes it true, and the cheapest fed one decides the cost.
+- **452. The cost test is the one every row gets**: the whole cost against the actions left.
+  A Heavy Crossbow (Reload 3) with 2 actions left is left off, though a Reload of three is
+  Prepared.
+
+**How it is built**
+
+- **`module/data/items/weapon-traits.mjs`**: `ammunitionCarried(group, stacks)`, the one count
+  of what is carried for a Weapon Group, null for a weapon with none. The Loaded chip's tooltip
+  (`#loadedChip` in `module/apps/actor-sheet.mjs`) counts with it too, so the chip and the tab
+  cannot disagree.
+- **`module/rules/visible.mjs`** (pure): `reloadable(weapon)`, the one test, asked by the word
+  and by the cost; `reloadCosts(weapons)`; `costsFor(row, situation)`. Ammunition must not be
+  KNOWN to be missing: `ammunition` is true, false, or null where nothing is counted, and a
+  caller that hands no such fact reads as it did.
+- **`module/helpers/situation.mjs`**: each weapon in hand gains `ammunition` and `reloadCost`;
+  the gear read for ammunition is every piece on the character; `maneuverRow` reports
+  `weaponCost`, and `statusOf` hands the row's costs through `costsFor` before `maneuverStatus`
+  judges the row. `maneuverStatus` itself is unchanged.
+- **`module/documents/maneuvers.mjs`**: `weaponCost: true` on the `reload` entry of
+  `RESOLVERS`. **A row that pays a cost other than its own says so there, and the tab follows.**
+- **`assets/test_rules.mjs`**: one new check and two edited ones.
+
+**What it leaves to the table or to Mike**
+
+- **The Reload row still prints its own cost.** Only the dimmed row's reason names the
+  weapon's.
+- **Not built**: Reload refusing, or loading only what ammunition there is; a word of its own
+  for "ammunition carried"; ammunition for an adversary's attack rows.
+- **Stated by the review and not changed**:
+  - a weapon with no ammunition carried lends no cost. On the shipped row that never shows,
+    since the word has already left the row out. A cell that lists Reload another way
+    (`[VISIBLE ranged weapon]`) reads it as payable at the row's cheapest printed cost, where
+    the Reload would charge the weapon's;
+  - `not weapon unloaded` is now true for an empty weapon with nothing carried. No row writes
+    it;
+  - the tab is a character's. An adversary's sheet does not ask, and its Reload is a plain row
+    with its printed cost;
+  - nothing in Node can drive a sheet, so `situationOf` and `statusOf` are held by checks of
+    their source and by the live drive.
+
+**Checked**
+
+- `node assets/test_rules.mjs`: 307 checks pass. `node --check` on every module.
+  `build_all.mjs --check`: handbook drift alone. The style check: the one failure named above.
+  A scratch build of the committed data: the Grammar journal alone moves.
+- **Live in the test world as the GM**, with a Shortbow, a Light Crossbow, Arrows and Bolts lent
+  to Tess from the Equipment compendium:
+  - the bow in hand and empty, Arrows packed: Reload listed. Arrows in hand: listed;
+  - Arrows at 0: Reload leaves the tab. Under Show every Maneuver it is dimmed with "Needs: a
+    weapon in hand to reload, with ammunition for it". A click loads the bow, the card says "No
+    Arrows left for Shortbow. Loaded anyway; whether it stands is the table's call.", and the
+    notice comes up;
+  - in an encounter, the Light Crossbow empty with Bolts carried: listed with 2 actions left;
+    not listed with 1 and with 0, and the dimmed row says "Costs ❷, 1 action left";
+  - no Bolts: the reason is the ammunition, and no cost is named;
+  - the bow (Reload 1, Arrows carried) beside the crossbow, 1 action left: listed. The Arrows
+    at 0: left out for the crossbow's cost;
+  - the drive's Combat deleted: listed again;
+  - the lent Items, the Combat and the one card removed, and the world left as found (450
+    messages, his Combat with testpc8 active at round 4).
+- **An independent review of the finished change**: no high and no medium finding, six low.
+  - Mended: the header and the typedef of `RESOLVERS` did not name `weaponCost`; a test that
+    could not fail (the "never for a cost" case had 6 actions left, and has 1 now); the link
+    from a row to `weaponCost` was untested (now asked through `nativeOf`, for the Reload row
+    and for a row of another name that declares `[RESOLVE reload]`); `not`, and a reach word in
+    front of the word, were thinly tested.
+  - Stated: the four under What it leaves.
+
+---
+
 ## 0.41.0 (2026-12-03): the Activity words: `TRAVEL SPEED`, `INIT OPTION`, `CHECK` on an Activity, and Scout's line
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

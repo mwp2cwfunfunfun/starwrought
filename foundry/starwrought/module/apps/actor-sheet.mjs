@@ -37,7 +37,7 @@ import { cycleRuleState, addEffect, removeEffect, removeGiven, removeUsed } from
 import { situationOf, statusOf } from "../helpers/situation.mjs";
 import { arrangeManeuvers } from "../rules/visible.mjs";
 // 0.29.0: the hand-correction of a ranged weapon's shots, and the chooser behind the Strike row.
-import { nextLoaded, ammunitionFor } from "../data/items/weapon-traits.mjs";
+import { nextLoaded, ammunitionFor, ammunitionCarried } from "../data/items/weapon-traits.mjs";
 
 /** The character flag that holds the Favorites (0.28.0): the slugs of the bookmarked Maneuvers, in the order marked. */
 const FAVORITES_FLAG = "favoriteManeuvers";
@@ -61,8 +61,12 @@ const MANEUVER_WATCH_HOOKS = Object.freeze([
   "createSetting", "updateSetting"
 ]);
 
-/** The token changes that move who is near whom; anything else on a token is not looked at. */
-const TOKEN_WATCH_KEYS = Object.freeze(["x", "y", "width", "height", "hidden", "disposition", "elevation"]);
+/**
+ * The token changes that move who is near whom; anything else on a token is not looked at.
+ * `elevation` and `depth` (the Z-Size) count since 0.42.0: the gap is three-dimensional, and a
+ * Z-Size somebody has set is that token's height (canvas/geometry.mjs, `bodyOf`).
+ */
+const TOKEN_WATCH_KEYS = Object.freeze(["x", "y", "width", "height", "hidden", "disposition", "elevation", "depth"]);
 
 /**
  * The `bonus` rules on a character that touch a Defense but need the moment to be read (0.15.0):
@@ -268,6 +272,8 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   #maneuverDrawn = "";
   #maneuverHooks = null;
   #maneuverTimer = null;
+  /** The wait for the tokens still on their way (0.42.0; `#lookWhenArrived`), or null. */
+  #maneuverArrival = null;
 
   /* -------------------------------------------- */
 
@@ -300,7 +306,12 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!(this.document.limited && !game.user.isGM)) {
       this.#watchManeuvers();
       const parts = options?.parts;
-      if (!Array.isArray(parts) || parts.includes("actions")) this.#maneuverDrawn = context?.maneuvers?.signature ?? "";
+      if (!Array.isArray(parts) || parts.includes("actions")) {
+        this.#maneuverDrawn = context?.maneuvers?.signature ?? "";
+        // A sheet opened, or a tab drawn, while a token is still on its way was drawn from where
+        // the token was then (0.42.0, the review): look once more when it has arrived.
+        this.#lookWhenArrived();
+      }
     }
     const input = this.element?.querySelector(".sw-constellation-filter");
     if (!input) return;
@@ -968,7 +979,8 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const stacks = ammunitionFor(sys.group, this.document.items.filter(i => i.type === "gear").map(i => ({
       id: i.id, name: i.name, ammunition: i.system.ammunition, quantity: i.system.quantity, held: !!i.system.held
     })));
-    const carried = stacks.reduce((sum, stack) => sum + (Number(stack.quantity) || 0), 0);
+    // The one count (0.42.0): the Maneuvers tab's `weapon unloaded` asks the same function.
+    const carried = ammunitionCarried(sys.group, stacks) ?? 0;
     const carriedTip = !String(sys.group ?? "").trim() ? ""
       : (stacks.length
         ? game.i18n.format("STARWROUGHT.Ammunition.carried", { n: carried, kind: stacks[0].name })
@@ -1242,12 +1254,19 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     hooks.push(["updateToken", Hooks.on("updateToken", (doc, changes) => {
       if (TOKEN_WATCH_KEYS.some(key => key in (changes ?? {}))) look();
     })]);
+    // ANOTHER creature's Size (0.42.0, the review): a space's height is its Size's, so a foe made
+    // Large stands 10 ft tall and may now be in reach of a character hovering over it. The
+    // character's own Size redraws its sheet anyway.
+    hooks.push(["updateActor", Hooks.on("updateActor", (actor, changes) => {
+      if (foundry.utils.hasProperty(changes ?? {}, "system.size")) look();
+    })]);
     this.#maneuverHooks = hooks;
   }
 
   #unwatchManeuvers() {
     for (const [hook, id] of this.#maneuverHooks ?? []) Hooks.off(hook, id);
     this.#maneuverHooks = null;
+    this.#maneuverArrival = null;
     if (this.#maneuverTimer) {
       clearTimeout(this.#maneuverTimer);
       this.#maneuverTimer = null;
@@ -1262,13 +1281,48 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       // A sheet whose viewer has since been cut down to LIMITED is the glance alone: it has no
       // Maneuvers part to draw, and asking for one is a warning on the screen.
       if (this.document.limited && !game.user.isGM) return;
+      // Who is still moving is asked BEFORE the read (the review): a move that ends while the rows
+      // are being worked out was read on its way, and must still get its second look.
+      const moving = SwCharacterSheet.#movingTokens();
       try {
         const fresh = SwCharacterSheet.#maneuverSignature(await this.#maneuverRows());
         if (fresh !== this.#maneuverDrawn) await this.render({ parts: ["actions"] });
       } catch (err) {
         console.error("STARWROUGHT | the Maneuvers tab could not look again", err);
       }
+      this.#lookWhenArrived(moving);
     }, MANEUVER_WATCH_DELAY);
+  }
+
+  /** The movement animations running on the viewed scene's tokens right now: one promise each. */
+  static #movingTokens() {
+    return (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.movementAnimationPromise).filter(Boolean);
+  }
+
+  /**
+   * LOOK AGAIN WHEN THE TOKENS HAVE ARRIVED (0.42.0). While a token's movement animates, its
+   * document reports where the token IS, on its way: `x`, `y`, `elevation` and its sizes are the
+   * animated values, and only `_source` holds where it was sent. `updateToken` fires once, as the
+   * move begins, so the look above reads a token that has not arrived, and nothing asks again when
+   * it has. A drag did this from 0.28.0 (the tab could be left a step behind until something else
+   * stirred it); it was found when a Z-Size typed into the token window, which Foundry animates as
+   * a resize, left Strike listed for a foe that had just gone out of reach. So a look that finds a
+   * token still moving waits for the last of them and looks once more. One wait at a time; a token
+   * that sets off meanwhile is found by the look that follows. In a browser tab that is hidden no
+   * animation runs, so the wait simply stands until the tab is shown again, which is when the
+   * tokens arrive there.
+   * @param {Promise[]} [before]  The animations that were running when the read began.
+   */
+  #lookWhenArrived(before = []) {
+    if (this.#maneuverArrival || !this.#maneuverHooks) return;
+    const moving = [...new Set([...before, ...SwCharacterSheet.#movingTokens()])];
+    if (!moving.length) return;
+    const arrival = Promise.allSettled(moving).then(() => {
+      if (this.#maneuverArrival !== arrival) return;
+      this.#maneuverArrival = null;
+      if (this.#maneuverHooks) this.#queueManeuverLook();
+    });
+    this.#maneuverArrival = arrival;
   }
 
   /* -------------------------------------------- */

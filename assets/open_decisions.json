@@ -1,5 +1,25 @@
 [
   {
+    "id": "0.42.0-claudes-readings",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.42.0), rulings 443 to 447 and 450 to 452",
+    "question": "Eight readings 0.42.0 makes that Mike did not rule on. Elevation: 443: a creature's height is its Size's, read each time a gap is measured, and a token's Z size that has been changed from 1 is used in its place, so nothing was written to any token. 444: the flat part and the vertical part of a gap join as one straight line, and bodies whose heights touch or overlap have no vertical gap. 445: every reader of distance follows, the Intercept reading a descent and a Close being nearer between the middles of the two bodies. 446: the drawn reach bands and aura rings, the sight line and Give Ground's push stay flat. 447: a Prone or Supine creature keeps its height. Reload on the Maneuvers tab: 450: ammunition counts wherever it is carried, an empty stack is none, and a weapon with no Weapon Group is asked for none. 451: the word weapon unloaded carries the ammunition test, with no new word; any one fed weapon makes it true and the cheapest fed one decides the cost. 452: the cost test is the one every row gets, the whole cost against the actions left, so a Heavy Crossbow (Reload 3) with 2 actions left is left off the tab though a Reload of three is Prepared.",
+    "recommendation": "Say if any should be otherwise. The three most visible: 446 (a flier above a wall is not seen over it, and a creature above a drawn ring can be inside the drawing and outside the reach), 447 (lying down brings nobody nearer to or further from a foe above or below) and 452 (say if a Reload of three should stay listed whenever the two actions a Prepared Maneuver spends now can be paid).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.42.0-height-in-the-handbook",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Handbook",
+    "where": "Starwrought_Players_Handbook_v4.25.docx, Measure and the Sizes table; foundry/starwrought/CHANGELOG.md (0.42.0)",
+    "question": "The handbook says how wide a space is and never how tall, and its Measure paragraph speaks of the gap between the edges of two spaces. Since 0.42.0 the system measures in three dimensions: a space is twice as tall as it is wide (Tiny 2 ft to Gargantuan 30 ft), and the vertical part of a gap runs from the top of the lower body to the feet of the higher one. The book has no sentence for either.",
+    "recommendation": "Held for the handbook sync that follows the finished module. Then: a Height column in the Sizes table, and one sentence in Measure.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.41.0-activity-cells",
     "since": "2026-12-03",
     "status": "open",

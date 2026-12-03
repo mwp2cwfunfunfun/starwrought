@@ -28,7 +28,8 @@
  *   rigid                     a rigid implement in hand
  *   free hand, holding        a hand is free (an estimate); anything is in hand
  *   weapon, melee weapon, ranged weapon, weapon <trait>
- *   weapon loaded, ranged weapon loaded, weapon unloaded   (0.29.0: ready to shoot; to reload)
+ *   weapon loaded, ranged weapon loaded, weapon unloaded   (0.29.0: ready to shoot; to reload,
+ *                             and since 0.42.0 with ammunition for it carried)
  *   foe | ally | creature, then adjacent | in reach | in sight | within <feet>
  *   ... with <Condition>, ... with effect <Name>   and that creature has it (0.31.0)
  *   encounter                 a fighter in a running encounter
@@ -124,10 +125,72 @@ export const BIND_STATES = Object.freeze(["neutral", "controlling", "controlled"
 
 /**
  * The two words after `weapon` that are a state and not a trait (0.29.0): `loaded`, the weapon is
- * ready to shoot (a shot is in it, or it needs none), and `unloaded`, it takes ammunition and is
- * not full. Read before the trait reading, which would otherwise take them for traits.
+ * ready to shoot (a shot is in it, or it needs none), and `unloaded`, it takes ammunition, is
+ * not full and (0.42.0) has ammunition carried for it: `reloadable` below. Read before the trait
+ * reading, which would otherwise take them for traits.
  */
 export const WEAPON_STATES = Object.freeze(["loaded", "unloaded"]);
+
+/**
+ * Is this a weapon in hand the Reload Maneuver is worth listing for (0.42.0; Mike, 2026-12-03:
+ * "the check ignores whether you carry ammunition or can pay Reload. can we code this in?";
+ * rulings 448, 450 and 451)? Not the bare fist; it takes ammunition; it is not full; and
+ * ammunition for it is NOT KNOWN TO BE MISSING. `ammunition` is true (some is carried), false
+ * (none is) or null (nothing is counted: the weapon has no Weapon Group), and a caller that
+ * hands no such fact reads as it did through 0.41.0. THE ONE TEST: the word `weapon unloaded`
+ * and the Reload row's cost both ask it.
+ *
+ * It decides what the TAB lists and nothing else: Reload used with no ammunition still loads
+ * the weapon and warns (ruling 299), and still offers every unloaded weapon in hand.
+ * @param {{natural?: boolean, takesAmmunition?: boolean, full?: boolean, ammunition?: boolean|null}} weapon
+ * @returns {boolean}
+ */
+export function reloadable(weapon) {
+  return !!weapon && !weapon.natural && !!weapon.takesAmmunition && (weapon.full === false) && (weapon.ammunition !== false);
+}
+
+/**
+ * What a Reload would cost now (0.42.0, ruling 449): the Reload cost of each weapon in hand that
+ * `reloadable` counts, each once, the cheapest first. Empty with nothing to reload, or where no
+ * weapon says what its Reload costs.
+ * @param {Array<{reloadCost?: number}>} weapons  The situation's weapons in hand.
+ * @returns {number[]}
+ */
+export function reloadCosts(weapons) {
+  const costs = new Set();
+  for (const weapon of (Array.isArray(weapons) ? weapons : [])) {
+    if (!reloadable(weapon)) continue;
+    const n = (weapon.reloadCost === null) || (weapon.reloadCost === undefined) || (weapon.reloadCost === "") ? NaN : Number(weapon.reloadCost);
+    if (Number.isFinite(n) && (n >= 0)) costs.add(n);
+  }
+  return [...costs].sort((a, b) => a - b);
+}
+
+/**
+ * The costs a row is judged by (0.42.0, ruling 449). A row that pays THE WEAPON'S cost and not
+ * its own (`weaponCost`: Reload, whose printed cost is only the range the book's weapons span)
+ * is judged by the weapons in hand it could load; with none of those, and for every other row,
+ * by the costs the row prints. The test itself is `maneuverStatus`'s, unchanged: the cheapest
+ * against the actions left, so a Reload of three with two left is left out as any such row is
+ * (ruling 452).
+ *
+ * Two things it does not do, both stated by the review of 0.42.0. (1) A weapon with NO ammunition
+ * carried lends no cost, so with only such weapons to load the printed costs stand: on the
+ * shipped row that never shows, since `weapon unloaded` has already left the row out, but a cell
+ * that lists Reload another way (`[VISIBLE ranged weapon]`) reads it as payable at the row's
+ * cheapest printed cost, where the Reload would charge the weapon's. (2) The costs it hands back
+ * carry no raise (0.37.0): Reload's road is the system's own and is never raised. A raised row
+ * that one day pays a weapon's cost must add the raise here.
+ * @param {{costs?: number[], weaponCost?: boolean}} row
+ * @param {Situation} situation
+ * @returns {number[]}
+ */
+export function costsFor(row, situation) {
+  const printed = Array.isArray(row?.costs) ? row.costs : [];
+  if (!row?.weaponCost) return printed;
+  const own = reloadCosts(situation?.weapons);
+  return own.length ? own : printed;
+}
 
 /** Whom a nearness word is about, by the word written. */
 const NEAR_WHO = Object.freeze({
@@ -358,7 +421,7 @@ export function termWords(term) {
     case "weapon": {
       const kind = term.reach ? `${term.reach} weapon` : "weapon";
       if (term.state === "loaded") return noun(`loaded ${kind} in hand`);
-      if (term.state === "unloaded") return noun(`${kind} in hand to reload`);
+      if (term.state === "unloaded") return noun(`${kind} in hand to reload, with ammunition for it`);
       const trait = term.trait ? ` with the ${term.trait[0].toUpperCase()}${term.trait.slice(1)} trait` : " in hand";
       return noun(`${kind}${trait}`);
     }
@@ -400,9 +463,11 @@ export function visibleWords(rule) {
  * @property {{held: boolean, raised: boolean}} [shield]
  * @property {boolean|null} [rigid]     A rigid implement is in hand.
  * @property {{free: boolean|null, holding: boolean}} [hands]  `freeHands` below.
- * @property {Array<{reach: "melee"|"ranged", traits: string[], natural?: boolean, takesAmmunition?: boolean, loaded?: boolean, full?: boolean}>} [weapons]
+ * @property {Array<{reach: "melee"|"ranged", traits: string[], natural?: boolean, takesAmmunition?: boolean, loaded?: boolean, full?: boolean, ammunition?: boolean|null, reloadCost?: number}>} [weapons]
  *   The weapons in hand: `natural` for the bare fist, which takes no hand and is no "weapon in
- *   hand"; `takesAmmunition`, `loaded` (a shot is in it, or it needs none) and `full` since 0.29.0.
+ *   hand"; `takesAmmunition`, `loaded` (a shot is in it, or it needs none) and `full` since 0.29.0;
+ *   `ammunition` (some is carried for it, none is, or null where nothing is counted) and
+ *   `reloadCost` (what its own Reload costs) since 0.42.0.
  * @property {string[]|Set<string>} [exposed]   The keys of the character's Zones that are Exposed
  *   (0.40.1), read off the Zones themselves and never off the statuses that mirror them.
  * @property {string[]|Set<string>} [critical]  The keys of the Zones that carry a Critical Hit
@@ -484,8 +549,9 @@ function bare(term, s) {
         if (w?.natural) return false;
         // `loaded`: ready to shoot, which a weapon that takes no ammunition always is.
         if (term.state === "loaded") return w?.loaded !== false;
-        // `unloaded`: it takes ammunition and is not full, so Reload has something to do.
-        if (term.state === "unloaded") return !!w?.takesAmmunition && (w?.full === false);
+        // `unloaded`: it takes ammunition, is not full and (0.42.0) is not known to have no
+        // ammunition carried for it, so Reload has something to do and something to do it with.
+        if (term.state === "unloaded") return reloadable(w);
         return true;
       });
     }

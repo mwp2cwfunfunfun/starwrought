@@ -18,7 +18,8 @@
         <span>{{localize "STARWROUGHT.Field.creatureType"}}</span>
         <input type="text" name="system.details.creatureType" value="{{system.details.creatureType}}">
       </label>
-      <label class="sw-field">
+      {{!-- The space the Size gives, with its height (0.42.0, ruling 442), on hover. --}}
+      <label class="sw-field" data-tooltip="{{localize 'STARWROUGHT.Field.spaceOfSize' space=system.space tall=system.tall}}">
         <span>{{localize "STARWROUGHT.Field.size"}}</span>
         <select name="system.size">{{selectOptions sizeChoices selected=system.size}}</select>
       </label>

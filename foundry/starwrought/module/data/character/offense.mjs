@@ -5,7 +5,7 @@
  * prepareDerivedData is the ordered pipeline; through 0.10.1 these were its private methods). A
  * plain function over the data model: `data` is the SwCharacterData instance, `data.parent` the
  * Actor. Reads: data.parent.items, data.familiarity, data.constellations, data.level, data.defenses.awareness, data.bonuses, data.visorPenalty, data.size, data.zones, data.loadStrain, data.details, the Actor's statuses and conditions.
- * Writes: data.familiar, data.melee, data.ranged (each with its weapon dice), data.initiative, data.reach, data.space, data.totalReach, data.reachWeapon, data.unwieldy, data.attackModifiers, movement through _prepareMovement, data.speed, data.conscious, data.reactions.
+ * Writes: data.familiar, data.melee, data.ranged (each with its weapon dice), data.initiative, data.reach, data.space, data.tall, data.totalReach, data.reachWeapon, data.unwieldy, data.attackModifiers, movement through _prepareMovement, data.speed, data.conscious, data.reactions.
  */
 
 import * as SW from "../../config.mjs";
@@ -47,6 +47,9 @@ export function prepareOffense(data) {
   // (0.30.0, ruling 301; config/sizes.mjs).
   data.reach = SW.naturalReach(data.size, data.features?.reach);
   data.space = SW.SIZES[data.size]?.space ?? 3;
+  // How tall the space stands (0.42.0, ruling 442): the Size's own, for the sheet. The distance
+  // measure asks `SW.bodyHeight` again with the token in hand, whose Z-Size may stand in its place.
+  data.tall = SW.bodyHeight(data.size);
 
   // Total Reach is your Natural Reach plus the weapon's, measured from the edge of your space
   // to the edge of your target's. The longest thing in your hands is what the token ring shows.

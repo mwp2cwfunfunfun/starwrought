@@ -166,9 +166,11 @@
         <span>{{localize "STARWROUGHT.Field.reach"}}</span>
         <strong>{{system.reach}} ft</strong>
       </div>
-      <div class="sw-field sw-readonly">
+      {{!-- The space's height beside its width (0.42.0, ruling 442): the gap between two creatures
+            is three-dimensional, and this is the body it is measured from. --}}
+      <div class="sw-field sw-readonly" data-tooltip="STARWROUGHT.Field.spaceHint">
         <span>{{localize "STARWROUGHT.Field.space"}}</span>
-        <strong>{{system.space}} × {{system.space}} ft</strong>
+        <strong>{{localize "STARWROUGHT.Field.spaceTall" space=system.space tall=system.tall}}</strong>
       </div>
       {{!-- Wind (PHB v4.12, ruling 74): the tooltip carries the Wind Threshold, the Endure Threshold
             and whether this fighter is exempt, for the GM and the player alike (windTip in

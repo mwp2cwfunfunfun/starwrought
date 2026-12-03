@@ -300,6 +300,15 @@ counts them: never a party token, a hidden token, or a Dying, unconscious or dea
 tokens of the opposite disposition. `all` is everyone but the owner. Ranges are measured edge to
 edge in feet; `0` is adjacency.
 
+**A range is three-dimensional (0.42.0).** A creature's space is twice as tall as it is wide (a
+Medium creature stands 6 ft). Where two creatures stand at different elevations, the vertical part
+of the distance runs from the top of the lower body to the feet of the higher one, and joins the
+flat part as one straight line. So an ally on a 3 ft crate beside you is adjacent (`0`), and one
+10 ft overhead is 4 ft away. This holds for every distance a cell writes: `FOR: allies 15`, the
+ring of an `[AURA ...]` block as its effect reads it, `ALLIES(...)`, `ENEMIES(...)`, and the
+`[VISIBLE ...]` words `adjacent`, `in reach` and `within <feet>`. The ring an aura DRAWS stays on
+the ground. No word in the grammar changed.
+
 **Rank.** `untrained`, `trained`, `expert`, `master`, `legendary`.
 
 **Attribute.** `might`, `agility`, `wits`, `presence`: the first descriptor of `USE`. The word
@@ -1062,10 +1071,10 @@ The words:
 | `weapon`, `melee weapon`, `ranged weapon` | a weapon is in hand, of that kind. A held object: the Unarmed Strike every character has (0.29.0) is never one |
 | `weapon <trait>`, `melee weapon <trait>` | a weapon in hand carries the trait, matched on the trait's first word: `weapon reload`, `weapon thrown`, `weapon grapple`, `weapon trip`, `weapon disarm`, `weapon shove`. The Unarmed Strike counts here, for a trait it carries |
 | `weapon loaded`, `ranged weapon loaded` | such a weapon in hand is ready to shoot (0.29.0): it has a shot in it, or it needs no loading (Bolas). A melee weapon needs none either, so `ranged weapon loaded` is the usual word |
-| `weapon unloaded` | a weapon in hand takes ammunition and is not full (0.29.0): something the Reload Maneuver could load. Not the opposite of `loaded`: a Repeating Crossbow at 3 of 5 is both |
-| `foe adjacent`, `ally adjacent`, `creature adjacent` | such a token touches the character's on the map |
-| `foe in reach` (`ally`, `creature`) | such a token is within the character's reach |
-| `foe within 30` (`ally`, `creature`; any number of feet) | such a token is within that many feet, edge to edge |
+| `weapon unloaded` | a weapon in hand takes ammunition, is not full (0.29.0) and has ammunition carried for it (0.42.0): something the Reload Maneuver could load, and something to load it with. Ammunition counts wherever it is carried (in hand, worn or packed), an empty stack is none, and a weapon with no Weapon Group is asked for none. Not the opposite of `loaded`: a Repeating Crossbow at 3 of 5 is both |
+| `foe adjacent`, `ally adjacent`, `creature adjacent` | such a token touches the character's on the map: no gap on the flat, and (0.42.0) the two bodies' heights touching or overlapping |
+| `foe in reach` (`ally`, `creature`) | such a token is within the character's reach, edge to edge and, where the two stand at different elevations, body to body (0.42.0) |
+| `foe within 30` (`ally`, `creature`; any number of feet) | such a token is within that many feet, edge to edge and body to body |
 | `foe in sight` (`ally`, `creature`) | the character can see such a token, at any distance (0.29.0). Sight is the reading every nearness word already uses: a clear line between the two tokens past the walls, and the other not Hidden or Undetected. For a Blinded character the system does not guess, and the row stays listed |
 | `... with <Condition>`, `... with effect <Name>` | after any of the four nearness words (0.31.0): such a token is that near AND has the Condition or the named Effect. `creature adjacent with dying` is Stabilize's; `foe in reach with effect Marked` |
 | `encounter` | the character is a fighter in a running encounter |
@@ -1114,6 +1123,13 @@ card reads it. The sheet's As read list says `listed while: Prone or Supine`.
 (`shield`), Pass (`encounter`) and Reload (`weapon unloaded`) carry theirs in code, under the word
 the row is run by (`resolve`, below). A `[VISIBLE ...]` block in such a row's cell replaces them.
 Strike carries none in code: its conditions are a cell, printed in section 5.
+
+**Reload is judged by the weapon's cost (0.42.0).** In an encounter the tab leaves a row out when
+its cheapest cost is above the actions left. Reload's row prints the range the book's weapons
+span, so for the row run as `reload` the tab reads the Reload cost of the weapon in hand that
+`weapon unloaded` counts, the cheapest where two could be loaded: a Light Crossbow with 1 action
+left reads "Costs ❷, 1 action left". No word says this and no cell changes. Reload itself is as
+it was: used from a dimmed row it still loads the weapon, and warns when no ammunition is carried.
 
 **Not read, and the table's:** Size limits ("no more than one Size larger"), cover and concealment,
 tools and supplies, mounts and animals, "can hear you", "willing", what a Reaction's Trigger needs,

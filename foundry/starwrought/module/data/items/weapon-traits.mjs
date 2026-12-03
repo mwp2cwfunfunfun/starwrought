@@ -182,6 +182,22 @@ export function ammunitionFor(group, stacks) {
 }
 
 /**
+ * How many pieces of ammunition are carried for a Weapon Group (0.42.0; rulings 448 and 450):
+ * every stack that feeds it (`ammunitionFor`), WHEREVER IT IS CARRIED, in hand, worn or packed,
+ * which is where a Reload takes it from. An empty stack adds nothing. NULL for no Weapon Group:
+ * nothing feeds such a weapon and nothing is counted for it, so nobody may ask it for ammunition.
+ * THE ONE COUNT: the Loaded chip's tooltip and the Maneuvers tab's `weapon unloaded` both ask it,
+ * so the chip and the tab cannot disagree.
+ * @param {string} group  The weapon's Weapon Group.
+ * @param {Array<{ammunition?: string, quantity?: number}>} stacks  The character's gear.
+ * @returns {number|null}
+ */
+export function ammunitionCarried(group, stacks) {
+  if (!groupKey(group)) return null;
+  return ammunitionFor(group, stacks).reduce((sum, stack) => sum + Math.max(0, Math.floor(Number(stack.quantity) || 0)), 0);
+}
+
+/**
  * What a Reload takes from the pack (rulings 298 and 299): `need` pieces, one for each shot it
  * loads, from the stacks that feed the weapon, each stack emptied before the next is touched.
  * When there are not enough the weapon is STILL loaded (Mike, by question: "Warn and go on"):

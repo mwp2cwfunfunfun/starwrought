@@ -34,7 +34,9 @@ import * as SW from "../config.mjs";
 import { registerCombatTracking } from "./combat.mjs";
 import { cardActions, cardHtml, postCard, ownersOf, tableFor, requireOwner } from "../helpers/cards.mjs";
 import { setting } from "../helpers/settings.mjs";
-import { footprint, cellGap, minGapAlongPath } from "../canvas/geometry.mjs";
+// Distance, in three dimensions since 0.42.0. A place the token is not at yet (a movement's origin,
+// its end) is `bodyOf(token, waypoint)`; nothing here builds a flat answer of its own.
+import { gapBetween, bodyOf, minGapAlongPath, endsNearer } from "../canvas/geometry.mjs";
 import { reachesOf } from "../canvas/reach.mjs";
 import { AttackCoordinator } from "../combat/attack-coordinator.mjs";
 // A bonus to Speed (0.15.0, ruling 181): the Automation rules' `Speed` target, feet on a Move.
@@ -405,7 +407,9 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, n
  * and those are the table's, with End Bind.
  *
  * "Nearer" is centre to centre: adjacent fighters' footprints cannot get nearer on the grid, and a
- * Step that walks round the foe at the same distance is no Close.
+ * Step that walks round the foe at the same distance is no Close. Between the middles of the two
+ * BODIES since 0.42.0 (canvas/geometry.mjs, `endsNearer`; ruling 445), so a Step up toward a
+ * partner overhead is a Close and a Step that only climbs away from one is not.
  * @returns {Promise<{note: string, close: boolean}|null>}  The line for the move's card.
  */
 async function settleBindOnMove({ token, movement, actor, move, announce = false }) {
@@ -417,11 +421,7 @@ async function settleBindOnMove({ token, movement, actor, move, announce = false
   if (other) {
     try {
       const end = movement.pending?.waypoints?.at(-1) ?? movement.destination;
-      const from = token.getCenterPoint(movement.origin);
-      const to = token.getCenterPoint(end);
-      const there = other.getCenterPoint();
-      const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-      towardPartner = gap(to, there) < gap(from, there) - 0.5;
+      towardPartner = endsNearer(token, movement.origin, end, other);
     } catch (err) {
       console.warn("STARWROUGHT | whether the move closes on the Bind's partner could not be measured", err);
     }
@@ -482,8 +482,7 @@ function maneuverNotes(token, movement, held) {
     if (Number.isFinite(range) && other) {
       try {
         const end = movement.pending?.waypoints?.at(-1) ?? movement.destination;
-        const here = footprint({ x: end.x, y: end.y, width: token.width, height: token.height });
-        const gap = cellGap(here, footprint(other)) * (token.parent.grid?.distance ?? 1);
+        const gap = gapBetween(bodyOf(token, end), other);
         if (gap > range + 1e-6) {
           notes.push(format("STARWROUGHT.Actions.maneuverMoveApart", { feet: Math.round(gap), user, from }));
         }
@@ -618,15 +617,16 @@ function hostileTo(a, b) {
  * (PHB v4.10, Intercept ❶↺: "When a foe Moves from outside your Total Reach to inside it ... make a
  * Quick Strike at the moment they enter. Once per foe per Move."). Only a foe whose Talents grant
  * the Reaction is asked, and only once per foe per move. Withdrawing provokes nothing.
+ *
+ * The reach is entered in three dimensions since 0.42.0 (ruling 445): the origin and every
+ * waypoint carry their elevation (Foundry's do), so a creature that drops into a reach from
+ * overhead has entered it, and one that passes 20 ft above a foe has not.
  */
 function offerIntercepts(token, movement, actor, move) {
   const scene = token.parent;
   if (!scene || !canvas?.ready || (canvas.scene?.id !== scene.id)) return;
-  const distance = scene.grid.distance;
-  const mover = { width: token.width, height: token.height };
-  const origin = { x: movement.origin.x, y: movement.origin.y, width: token.width, height: token.height };
-  const path = [movement.origin, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])]
-    .map(p => ({ x: p.x, y: p.y }));
+  const origin = bodyOf(token, movement.origin);
+  const path = [movement.origin, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])];
 
   for (const foe of scene.tokens) {
     if ((foe.id === token.id) || !foe.actor?.system) continue;
@@ -636,9 +636,9 @@ function offerIntercepts(token, movement, actor, move) {
     if (statuses.has("unconscious") || statuses.has("dying") || statuses.has("dead")) continue;
 
     const reach = Number(foe.actor.system.totalReach ?? reachesOf(foe.actor).total) || 0;
-    const before = cellGap(footprint(origin), footprint(foe)) * distance;
+    const before = gapBetween(origin, foe);
     if (before <= reach) continue;
-    if (minGapAlongPath(mover, path, foe) > reach) continue;
+    if (minGapAlongPath(token, path, foe) > reach) continue;
 
     postInterceptCard({ foe, mover: token, actor, move, reach });
   }

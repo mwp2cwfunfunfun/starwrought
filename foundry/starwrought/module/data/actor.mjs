@@ -927,6 +927,8 @@ export class SwNpcData extends SwActorData {
     this.spent = this.vigor.value === 0;
     this.reach = SW.SIZES[this.size]?.reach ?? 2;
     this.space = SW.SIZES[this.size]?.space ?? 3;
+    // How tall the space stands (0.42.0, ruling 442), for the sheet; the measure asks again with the token.
+    this.tall = SW.bodyHeight(this.size);
 
     // There is no Multiple Attack Penalty in v4.10: an adversary's second swing costs it actions,
     // not accuracy, so each attack carries one Threshold.

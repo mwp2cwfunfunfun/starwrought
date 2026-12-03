@@ -11,7 +11,8 @@
  * Who counts: the tokens `supportFor` counts as allies do (documents/actor/attack.mjs): never a
  * party token, a hidden token, or a Dying, unconscious or dead body. Relation is by disposition
  * against the owner's token: the same disposition is an ally, the opposite an enemy, anything else
- * neutral. Ranges are edge to edge in feet (canvas/geometry.mjs, `gapBetween`); 0 ft is adjacency.
+ * neutral. Ranges are edge to edge in feet, and body to body since 0.42.0 where two tokens stand at
+ * different elevations (canvas/geometry.mjs, `gapBetween`); 0 ft is adjacency.
  * Sight (`SEEN`, 0.14.0; ruling 170) is `canSeeToken` below: line of sight between the two tokens'
  * centres against the scene's sight-blocking walls, the seer not Blinded, the seen token not hidden
  * and its actor neither Hidden nor Undetected. Nothing finer (light, sight range, hearing).

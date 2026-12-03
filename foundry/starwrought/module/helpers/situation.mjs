@@ -28,7 +28,8 @@ import { relation, canSeeToken } from "../rules/scene.mjs";
 import { gapBetween } from "../canvas/geometry.mjs";
 import { reachesOf } from "../canvas/reach.mjs";
 import { hasPermit } from "../documents/cards/opportunity.mjs";
-import { freeHands, visibleFor, maneuverStatus } from "../rules/visible.mjs";
+import { freeHands, visibleFor, maneuverStatus, costsFor } from "../rules/visible.mjs";
+import { ammunitionCarried } from "../data/items/weapon-traits.mjs";
 import { effectsOn, conditionIdsFor } from "../rules/effect-list.mjs";
 // 0.37.0: what a Condition adds to a row's cost (Heedless), the one function the charge asks too.
 // 0.40.0: what the system's own code runs for a row (`nativeOf`), by the word the row declares.
@@ -124,6 +125,11 @@ export function situationOf(actor) {
   const weapons = items.filter(i => (i.type === "weapon") && i.system.held);
   const shields = items.filter(i => (i.type === "shield") && i.system.held);
   const gear = items.filter(i => (i.type === "gear") && i.system.held);
+  // Every piece of gear, wherever it is carried (0.42.0): ammunition is taken from the pack as
+  // well as the hand, so that is where it is counted.
+  const carried = items.filter(i => i.type === "gear").map(i => ({
+    id: i.id, name: i.name, ammunition: i.system.ammunition, quantity: i.system.quantity, held: !!i.system.held
+  }));
   const state = actor.system?.bind?.state;
   const encounter = !!actor.inEncounter;
   // WHO IS NEAR is worked out only when a row asks (a `foe adjacent`, a `creature in reach`), and
@@ -161,15 +167,25 @@ export function situationOf(actor) {
     ]),
     // Each weapon in hand, with what the weapon words ask of it (0.29.0): `natural` for the bare
     // fist every character has, which is no "weapon in hand"; whether it takes ammunition, is
-    // ready to shoot (`loaded`: a shot in it, or it needs none) and is full.
-    weapons: weapons.map(w => ({
-      reach: w.system.isRanged ? "ranged" : "melee",
-      traits: traitWords(w),
-      natural: !!w.system.natural,
-      takesAmmunition: !!w.system.takesAmmunition,
-      loaded: w.system.isLoaded !== false,
-      full: w.system.isFull !== false
-    })),
+    // ready to shoot (`loaded`: a shot in it, or it needs none) and is full. Since 0.42.0 also
+    // whether ammunition for it is carried (`ammunition`: null where nothing is counted, a
+    // weapon with no Weapon Group or one that takes none) and what its own Reload costs, for
+    // `weapon unloaded` and the Reload row's cost (rulings 448 and 449). The weapon model always
+    // derives `reloadCost`; one that cannot be read is 0 here, as the Reload itself charges it
+    // (documents/actor/carrying.mjs), so the tab and the charge agree.
+    weapons: weapons.map(w => {
+      const pieces = w.system.takesAmmunition ? ammunitionCarried(w.system.group, carried) : null;
+      return {
+        reach: w.system.isRanged ? "ranged" : "melee",
+        traits: traitWords(w),
+        natural: !!w.system.natural,
+        takesAmmunition: !!w.system.takesAmmunition,
+        loaded: w.system.isLoaded !== false,
+        full: w.system.isFull !== false,
+        ammunition: (pieces === null) ? null : (pieces > 0),
+        reloadCost: Math.max(0, Number(w.system.reloadCost) || 0)
+      };
+    }),
     encounter,
     // What a Condition adds to a row's cost (0.37.0), asked for each row as it is judged.
     raiseOf: (item, owned) => shownRaise(actor, item, { owned }),
@@ -197,7 +213,12 @@ export function situationOf(actor) {
  * @param {number} [options.extra]  What a Condition adds to each cost the row may be paid at
  *        (0.37.0; `rowRaise`): the "cannot pay" test compares the raised costs. A Reaction half's
  *        own cost is never raised (the Reaction's road is not reached).
- * @returns {{slug: string, native: string|null, visible: object[], mode: string, reaction: boolean, costs: number[], reactionCost: number|null}}
+ * @returns {{slug: string, native: string|null, visible: object[], mode: string, reaction: boolean, costs: number[], reactionCost: number|null, weaponCost: boolean}}
+ *   `weaponCost` (0.42.0): the row pays THE WEAPON'S cost and not its own (Reload), so the tab
+ *   judges it by the weapon in hand (`costsFor` in rules/visible.mjs). Read off the word the row
+ *   is run by, whoever the actor is: THE TAB IS A CHARACTER'S. An adversary's sheet does not ask
+ *   (its Reload is a plain row with its printed cost, `characterOnly`), and one that ever does
+ *   must pass its actor type to `nativeOf` here.
  */
 export function maneuverRow(item, { extra = 0 } = {}) {
   const sys = item.system ?? {};
@@ -224,7 +245,8 @@ export function maneuverRow(item, { extra = 0 } = {}) {
     mode,
     reaction: !!sys.reaction || traits.includes("reaction") || !!String(sys.trigger ?? "").trim(),
     costs: raisedCosts(SW.actionCostOptions(sys), extra),
-    reactionCost: (sys.reaction && (own !== undefined) && (own !== null) && (own !== "")) ? SW.actionCostValue(own) : null
+    reactionCost: (sys.reaction && (own !== undefined) && (own !== null) && (own !== "")) ? SW.actionCostValue(own) : null,
+    weaponCost: !!native?.resolver?.weaponCost
   };
 }
 
@@ -280,6 +302,9 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   // What a Condition adds to this row's cost (0.37.0): the same answer the charge will get.
   const raise = (typeof situation?.raiseOf === "function") ? situation.raiseOf(item, owned) : { extra: 0, by: [] };
   const row = maneuverRow(item, { extra: raise.extra });
+  // Reload costs what the weapon's Reload costs (0.42.0, ruling 449): the row's printed cost is
+  // the range the book's weapons span, so the "cannot pay" test reads the weapons in hand.
+  row.costs = costsFor(row, situation);
   const status = maneuverStatus(row, situation);
   return {
     slug: row.slug, native: row.native, applicable: status.applicable, reasons: status.reasons.map(reasonText),
