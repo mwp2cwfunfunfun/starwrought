@@ -86,6 +86,12 @@ export const PositionMixin = Base => class extends Base {
     // the effect. (A Torso Wound's Off-Guard is the Wound's own, read off the Zone, and stays; so
     // does an Off-Guard that was there before the Critical Hit landed.)
     if (ended.includes("torso")) await this._endCriticalOffGuard();
+    // The Critically Hit statuses follow the Zones they mirror (0.40.1), taken off here and
+    // awaited, so the card below is posted with the token already clear. (The Exposed ones follow
+    // by the hook in starwrought.mjs, which hears the update above.) Every Zone's, not only the
+    // ones that were marked (the review of 0.40.1): a status that had strayed from its Zone, on
+    // with the Zone unmarked, does not outlive the Recenter. With none on, nothing is written.
+    for (const zone of Object.keys(SW.ZONES)) await this.setCondition(SW.CRITICAL_CONDITIONS[zone], false);
     const hadBind = !!this.system.bind?.state;
     if (hadBind) await this.endBind({ announce: false });
     const endedLine = ended.length
@@ -118,6 +124,18 @@ export const PositionMixin = Base => class extends Base {
    * only when it carries that flag, so an Off-Guard the GM set from the token palette for another
    * reason outlives the Recenter. A Talent that prevents Off-Guard prevents the Torso's effect with
    * it: the Zone is not marked.
+   *
+   * CRITICALLY HIT ON THE TOKEN (0.40.1; rulings 421, 423 and 425). Mike made Critically Hit a
+   * Condition that takes a Zone, so each Zone's mark has a status that mirrors it ("Critically
+   * Hit: Arms"; `SW.CRITICAL_CONDITIONS`), exactly as an Exposed Zone has. The Zone is still the
+   * record: this method writes the Zone and then the status, and the hooks in starwrought.mjs
+   * carry a status toggled on the token back here. A call that changes nothing writes nothing, so
+   * the two settle in one pass.
+   * A Torso Critical Hit whose Off-Guard is PREVENTED leaves no mark, as before, and so no status
+   * (ruling 426): one that a token toggle had just put on is taken off again. A Torso that is
+   * ALREADY marked asks for no Off-Guard at all (the review of 0.40.1): the effect stands, the
+   * Zone itself counts as Off-Guard, and a second Critical Hit there used to spend a preventer and
+   * post its card while the Zone stayed marked.
    * @param {object} [options]
    * @param {boolean} [options.announced=false]  The caller's card already says it (the damage
    *   card). A switch by hand is left to the audit, which says it as it says a Zone Exposed.
@@ -125,16 +143,24 @@ export const PositionMixin = Base => class extends Base {
   async setCriticalEffect(zone, on = true, { announced = false } = {}) {
     if (!(zone in SW.ZONES)) return;
     const want = !!on;
+    const status = SW.CRITICAL_CONDITIONS[zone];
+    const marked = !!this.system.zones?.[zone]?.critical;
     if (zone === "torso") {
       if (!want) await this._endCriticalOffGuard();
-      else if (!this.statuses?.has("offGuard")) {
+      else if (!marked && !this.statuses?.has("offGuard")) {
         const effect = await this.setCondition("offGuard", true, { flags: { [SW.SYSTEM_ID]: { criticalHit: true } } });
-        if (!effect) return this.system.zones?.[zone];
+        if (!effect) {
+          // Prevented: the status says what the Zone says, which is "no".
+          await this.setCondition(status, !!this.system.zones?.[zone]?.critical);
+          return this.system.zones?.[zone];
+        }
       }
     }
     if (!!this.system.zones?.[zone]?.critical !== want) {
       await this.update({ [`system.zones.${zone}.critical`]: want }, { swAnnounced: !!announced });
     }
+    // The token status mirrors the Zone: Critically Hit: Arms on the token while the Arms' effect runs.
+    await this.setCondition(status, want);
     return this.system.zones?.[zone];
   }
 

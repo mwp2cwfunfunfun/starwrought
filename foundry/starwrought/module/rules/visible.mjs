@@ -32,6 +32,18 @@
  *   foe | ally | creature, then adjacent | in reach | in sight | within <feet>
  *   ... with <Condition>, ... with effect <Name>   and that creature has it (0.31.0)
  *   encounter                 a fighter in a running encounter
+ *   exposed, exposed <zone>   a Zone of the character's is Exposed; that Zone is (0.40.1)
+ *   critically hit, critically hit <zone>   a Zone carries a Critical Hit effect; that Zone does (0.40.1)
+ *
+ * A ZONE'S OWN STATE (0.40.1; rulings 420 to 428). Mike wrote `[VISIBLE bind or exposed]` on
+ * Recenter and was refused: "Exposed *is* a condition". It is, as four statuses that mirror the
+ * four Zones, which no cell names as a Condition; so the block has a word for the family, and one
+ * for Critically Hit, the Condition he made the same day for the other thing a Recenter ends
+ * ("change 'critical hit' to 'critically hit'"). Both read THE ZONE, never the status that mirrors
+ * it (`Situation.exposed`, `.critical`: the Zone keys): a status switched off on a sheet's Effects
+ * tab cannot hide Recenter while the Zone is still open. `exposed` counts a Zone a Posture
+ * Exposed, which a Recenter does not close: the block errs toward listing (ruling 427). Both read
+ * after `with` too (`foe in reach with exposed`). Only this block reads them (ruling 428).
  *
  * EFFECTS-BASED (0.31.0; rulings 305 to 310; Mike, 2026-11-17: the block "should just look for a
  * string in that Effects list"). A Condition's name has always been looked up in the character's
@@ -64,7 +76,7 @@
  */
 
 import { RuleSyntaxError, splitAlternatives } from "./syntax.mjs";
-import { conditionIdOf, conditionWords } from "../config.mjs";
+import { conditionIdOf, conditionWords, zoneStateOf, ZONES } from "../config.mjs";
 import { conditionTitle, readEffectName } from "./effect-list.mjs";
 
 /* -------------------------------------------- */
@@ -79,8 +91,33 @@ export const VISIBLE_WORDS = Object.freeze([
   "supine", "bind", "spell", "shield", "shield raised", "rigid", "free hand", "holding",
   "weapon", "melee weapon", "ranged weapon", "weapon <trait>", "weapon loaded", "weapon unloaded",
   "foe adjacent", "foe in reach", "foe in sight", "foe within <feet>", "ally ...", "creature ...", "encounter",
-  "bind, <state>", "effect <Name>", "creature adjacent with <Condition>"
+  "bind, <state>", "effect <Name>", "creature adjacent with <Condition>",
+  "exposed", "exposed <zone>", "critically hit", "critically hit <zone>"
 ]);
+
+/** The word a Zone's state is written by, for a message: "exposed", "critically hit". */
+const ZONE_STATE_WORDS = Object.freeze({ exposed: "exposed", criticallyHit: "critically hit" });
+
+/**
+ * A Zone's state as a block writes it, read: `{ test, zone? }`, or null for words that name
+ * neither. `exposed legs`, `exposed-legs`, `exposedLegs` and `Exposed: Legs` (as the status prints
+ * it) are one word; with no Zone named, any Zone. The config's `zoneStateOf` reads the WORDS (the
+ * review of 0.40.1: squeezed letters took `ex posed` for the word), so a slip stays an error. The
+ * word followed by something that is no Zone is refused here, since no bare word of a block
+ * begins with either.
+ * @param {string} words    Lower-cased.
+ * @param {string} written  As written, for the message.
+ * @returns {{test: "exposed"|"criticallyHit", zone?: string}|null}
+ */
+function readZoneState(words, written) {
+  const state = zoneStateOf(words);
+  if (!state) return null;
+  const test = state.family;
+  if (state.extra) {
+    throw new RuleSyntaxError(`"${written}": after \`${ZONE_STATE_WORDS[test]}\` name a Zone (${Object.keys(ZONES).join(", ")}), as in \`${ZONE_STATE_WORDS[test]} legs\`, or nothing for any Zone`);
+  }
+  return state.zone ? { test, zone: state.zone } : { test };
+}
 
 /** The states a Bind may be asked for by name (0.31.0): `bind, neutral`. */
 export const BIND_STATES = Object.freeze(["neutral", "controlling", "controlled"]);
@@ -126,17 +163,40 @@ function readTerm(written) {
  * What follows `with` on a nearness word (0.31.0): a Condition by its name, or `effect <Name>`.
  * @param {string} words    The words after `with`, lower-cased.
  * @param {string} written  The same words as they were written, for a named Effect's own casing.
- * @returns {{condition: string}|{slug: string, name: string}}
+ * @returns {{condition: string}|{slug: string, name: string}|{mirror: "exposed"|"criticallyHit", zone?: string}}
+ *   The third (0.40.1) is a Zone's own state: `foe in reach with exposed`.
  */
 function readWith(words, written) {
   const named = written.match(/^effects?\s+(.+)$/i);
   if (named) {
+    refuseZoneAsEffect(named[1], written);
     const read = readEffectName(named[1]);
     return read.condition ? { condition: read.condition } : { slug: read.slug, name: read.name };
   }
+  // `not` turns the whole condition round (the review of 0.40.1; older than the release): after
+  // `with` it was told only what may follow `with`.
+  if (/^not(\s|$)/.test(words)) {
+    throw new RuleSyntaxError(`"${written}": \`not\` goes in front of the whole condition, as in \`not foe in reach with exposed\` (no foe that near has one)`);
+  }
+  const state = readZoneState(words, written);
+  if (state) return state.zone ? { mirror: state.test, zone: state.zone } : { mirror: state.test };
   const id = conditionIdOf(words);
   if (id) return { condition: id };
-  throw new RuleSyntaxError(`"${written}": after \`with\` write a Condition (\`creature adjacent with dying\`) or a named Effect (\`foe in reach with effect Marked\`)`);
+  throw new RuleSyntaxError(`"${written}": after \`with\` write a Condition (\`creature adjacent with dying\`), a named Effect (\`foe in reach with effect Marked\`) or a Zone's state (\`foe in reach with exposed\`)`);
+}
+
+/**
+ * `effect exposed`: a Zone's state is no named Effect, and the word in front is one too many.
+ * Told what to write, before the name's own reader says only where it is read. Only the exact
+ * shape is a Zone's state (the word alone, or the word and a Zone): a name that merely begins
+ * with one, `effect Exposed Nerve`, is a named Effect (the review of 0.40.1: told to drop the
+ * word, it was then told to name a Zone).
+ */
+function refuseZoneAsEffect(name, written) {
+  const state = zoneStateOf(name);
+  if (!state || state.extra) return;
+  const said = state.zone ? `${ZONE_STATE_WORDS[state.family]} ${state.zone}` : ZONE_STATE_WORDS[state.family];
+  throw new RuleSyntaxError(`"${written}": ${state.family === "exposed" ? "an Exposed Zone" : "a Critically Hit Zone"} is no named Effect; drop the word \`effect\`, as in \`[VISIBLE ${said}]\``);
 }
 
 function readBareTerm(words, written) {
@@ -155,6 +215,7 @@ function readBareTerm(words, written) {
   const own = written.replace(/^not\s+/i, "");
   m = own.match(/^effects?\s+(.+)$/i);
   if (m) {
+    refuseZoneAsEffect(m[1], written);
     const read = readEffectName(m[1]);
     return read.condition ? { test: "condition", id: read.condition } : { test: "effect", slug: read.slug, name: read.name };
   }
@@ -190,6 +251,10 @@ function readBareTerm(words, written) {
   if (Object.hasOwn(NEAR_WHO, words.split(" ")[0])) {
     throw new RuleSyntaxError(`"${written}": say how near, as in \`foe adjacent\`, \`foe in reach\`, \`foe in sight\` or \`ally within 30\``);
   }
+
+  // A Zone's own state (0.40.1): `exposed`, `exposed legs`, `critically hit`, `critically hit arms`.
+  const state = readZoneState(words, written);
+  if (state) return state;
 
   const id = conditionIdOf(words);
   if (id) return { test: "condition", id };
@@ -245,6 +310,25 @@ function nearNoun(who) {
   return who === "enemy" ? "foe" : who === "ally" ? "ally" : "creature";
 }
 
+/** A Zone's state as it is printed: "Exposed", "Critically Hit". */
+const ZONE_STATE_NAMES = Object.freeze({ exposed: "Exposed", criticallyHit: "Critically Hit" });
+
+/** A Zone's key as it is printed: "Legs". */
+function zoneName(zone) {
+  const text = String(zone ?? "");
+  return text ? text[0].toUpperCase() + text.slice(1) : "";
+}
+
+/**
+ * A Zone's state in words (0.40.1): "an Exposed Zone", "no Critically Hit Zone", "the Legs
+ * Exposed", "the Legs not Exposed".
+ */
+function zoneStateWords(state, zone, not = false) {
+  const name = ZONE_STATE_NAMES[state] ?? "";
+  if (zone) return `the ${zoneName(zone)} ${not ? "not " : ""}${name}`;
+  return not ? `no ${name} Zone` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name} Zone`;
+}
+
 /**
  * One alternative in words, as the tab's tooltip and the sheet's As read list say it: "Prone",
  * "not Prone", "a free hand", "no foe in reach".
@@ -269,6 +353,8 @@ export function termWords(term) {
     case "freeHand": return noun("free hand");
     case "holding": return not ? "nothing in hand" : "something in hand";
     case "encounter": return noun("encounter");
+    case "exposed":
+    case "criticallyHit": return zoneStateWords(term.test, term.zone, not);
     case "weapon": {
       const kind = term.reach ? `${term.reach} weapon` : "weapon";
       if (term.state === "loaded") return noun(`loaded ${kind} in hand`);
@@ -280,7 +366,11 @@ export function termWords(term) {
       const who = nearNoun(term.who);
       // What that creature has (0.31.0): "an adjacent creature that is Dying", "a foe in reach
       // with Marked".
-      const having = !term.with ? "" : term.with.condition ? ` that is ${conditionName(term.with.condition)}` : ` with ${term.with.name ?? term.with.slug ?? ""}`;
+      // Or what a Zone of its is (0.40.1): "a foe in reach with an Exposed Zone".
+      const having = !term.with ? ""
+        : term.with.mirror ? ` with ${zoneStateWords(term.with.mirror, term.with.zone)}`
+        : term.with.condition ? ` that is ${conditionName(term.with.condition)}`
+        : ` with ${term.with.name ?? term.with.slug ?? ""}`;
       if (term.range === 0) return noun(`adjacent ${who}${having}`);
       if (term.range === "reach") return noun(`${who} in reach${having}`);
       if (term.range === "sight") return noun(`${who} in sight${having}`);
@@ -313,11 +403,15 @@ export function visibleWords(rule) {
  * @property {Array<{reach: "melee"|"ranged", traits: string[], natural?: boolean, takesAmmunition?: boolean, loaded?: boolean, full?: boolean}>} [weapons]
  *   The weapons in hand: `natural` for the bare fist, which takes no hand and is no "weapon in
  *   hand"; `takesAmmunition`, `loaded` (a shot is in it, or it needs none) and `full` since 0.29.0.
- * @property {Array<{relation: string, gap: number, inReach: boolean, conditions?: string[], effects?: string[]}>|null} [near]  The other
+ * @property {string[]|Set<string>} [exposed]   The keys of the character's Zones that are Exposed
+ *   (0.40.1), read off the Zones themselves and never off the statuses that mirror them.
+ * @property {string[]|Set<string>} [critical]  The keys of the Zones that carry a Critical Hit
+ *   effect (0.40.1), read the same way.
+ * @property {Array<{relation: string, gap: number, inReach: boolean, conditions?: string[], effects?: string[], exposed?: string[], critical?: string[]}>|null} [near]  The other
  *   tokens the character can see, each with its relation to the character's (ally, enemy, neutral),
  *   the gap in feet, edge to edge, whether that is within the character's reach, and (0.31.0) the
- *   Condition ids and named-Effect slugs on that creature, for `with`; null when the character
- *   has no token on the viewed scene.
+ *   Condition ids and named-Effect slugs on that creature, for `with`, and (0.40.1) its Exposed
+ *   and Critically Hit Zones; null when the character has no token on the viewed scene.
  * @property {boolean} [encounter]      A fighter in a running encounter.
  * @property {boolean} [tracking]       The `trackActions` setting.
  * @property {number} [actionsLeft]     Free actions this round.
@@ -326,6 +420,18 @@ export function visibleWords(rule) {
  */
 
 const has = (list, value) => (list instanceof Set ? list.has(value) : Array.isArray(list) ? list.includes(value) : null);
+
+/**
+ * Is a Zone in a list of Zone keys, or any Zone when none is named? Null when no list was given:
+ * a caller that does not say which Zones are open is "cannot tell", never "none".
+ */
+function zonesHave(list, zone) {
+  if (!(list instanceof Set) && !Array.isArray(list)) return null;
+  return zone ? has(list, zone) : ([...list].length > 0);
+}
+
+/** The list a Zone's state is read from, on the character's situation or a nearby creature's entry. */
+const zoneList = (holder, state) => (state === "exposed" ? holder?.exposed : holder?.critical);
 
 /** One alternative before its `not`: true, false, or null for "cannot tell". */
 function bare(term, s) {
@@ -364,6 +470,9 @@ function bare(term, s) {
     case "freeHand": return (typeof s?.hands?.free === "boolean") ? s.hands.free : null;
     case "holding": return (typeof s?.hands?.holding === "boolean") ? s.hands.holding : null;
     case "encounter": return (typeof s?.encounter === "boolean") ? s.encounter : null;
+    // A Zone's own state (0.40.1), read off the Zones the situation lists.
+    case "exposed":
+    case "criticallyHit": return zonesHave(zoneList(s, term.test), term.zone);
     case "weapon": {
       if (!Array.isArray(s?.weapons)) return null;
       return s.weapons.some(w => {
@@ -392,6 +501,13 @@ function bare(term, s) {
         const placed = (term.range === "reach") ? !!t?.inReach : (term.range === "sight") ? true : (Number(t?.gap) <= term.range);
         if (!placed) continue;
         if (!term.with) return true;
+        // A Zone's state on that creature (0.40.1): its Zones as the caller listed them.
+        if (term.with.mirror) {
+          const open = zonesHave(zoneList(t, term.with.mirror), term.with.zone);
+          if (open === true) return true;
+          if (open === null) unsure = true;
+          continue;
+        }
         // (A name stored before a row made it a Condition reads as the Condition, 0.33.0.)
         const named = term.with.condition ?? conditionIdOf(term.with.name ?? "") ?? conditionIdOf(term.with.slug ?? "");
         const asCondition = named ? has(t?.conditions, named) : null;

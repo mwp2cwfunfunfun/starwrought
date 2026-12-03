@@ -359,13 +359,18 @@ def enabled_flag(cell, has_column):
 #   "15 ft allies"            concerning allies only; "15 ft enemies" likewise
 #   "15 ft allies visible"    Visible by default: Pinned for every combatant once an encounter
 #                             starts (Mike's rule); without the word it shows only as a preview
-#   "none"                    the Effect says "within N feet" but the circle is centred somewhere
-#                             else (Rebounding Toss rebounds from the target), so stay quiet
+#   "none"                    no aura, said out loud (still read: it was how a row told the
+#                             converter that its "within N feet" is centred somewhere else)
 #   blank                     no aura
 # Anything else is an error. The row carries {"range": 15, "affects": "allies", "visible": true}
 # only when the cell is set. "Within reach" and "adjacent" get no cell: the reach bands draw those.
-# The converter warns when a tag-stripped Effect says "within N feet" and the cell is blank or
-# names a different N, so a new tier surfaces on its sync instead of shipping without its ring.
+# The converter warns when the cell is SET and a tag-stripped Effect says "within N feet" with a
+# different N: two things Mike wrote that disagree.
+# IT NO LONGER LOOKS FOR A RING NOBODY WROTE (Mike, 2026-12-02: "No need for you to look for
+# places where an effect CAN be automated... it just clutters up the build report"). Through
+# 0.40.0 a blank cell beside an Effect that said "within N feet" was a warning on every build (17
+# rows of his report that day). The rule for the whole pipeline: a build says what is wrong with
+# what is written, never what could be written.
 AURA_VALUE = re.compile(r"^(\d+)\s*(?:ft\.?|feet|foot)(?:\s+(all|allies|enemies))?(?:\s+(visible))?$", re.I)
 AURA_IN_EFFECT = re.compile(r"\bwithin\s+(\d+)\s*(?:feet|ft)\b", re.I)
 
@@ -394,8 +399,9 @@ def automation_has(auto, kind):
 
 def aura_for(cell, has_column, effect, where, warnings, errors, in_automation=False):
     """A row's Aura cell, read against its Effect. Returns the aura to store or None, appending the
-    error for a value that does not parse and the drift warnings described above. `in_automation`
-    says the Automation cell carries an "aura:" line, which then owns the ring."""
+    error for a value that does not parse and the warning for a cell whose range disagrees with
+    the Effect's. A blank cell says nothing, whatever the Effect says. `in_automation` says the
+    Automation cell carries an [AURA ...] block, which then owns the ring."""
     aura = parse_aura(plain(cell)) if has_column else None
     said = AURA_IN_EFFECT.search(re.sub(r"<[^>]+>", " ", effect or ""))
     if aura is False:
@@ -408,12 +414,7 @@ def aura_for(cell, has_column, effect, where, warnings, errors, in_automation=Fa
                           f"keep the Automation block and clear the cell (AUTOMATION_GRAMMAR.md)")
         return None
     if aura == "none": return None
-    if said and aura is None:
-        warnings.append(f"{where}: Effect says 'within {said.group(1)} feet' but no ring is set: write "
-                        f"'[AURA {said.group(1)} all]' (or allies, enemies) in Automation"
-                        + (", or fill the Aura cell" if has_column else "")
-                        + ", or 'none' in the Aura cell if the circle is centred somewhere other than the carrier")
-    elif said and aura and int(said.group(1)) != aura["range"]:
+    if said and aura and int(said.group(1)) != aura["range"]:
         warnings.append(f"{where}: Effect says 'within {said.group(1)} feet' but the Aura cell says {aura['range']} ft")
     return aura or None
 

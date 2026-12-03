@@ -7,6 +7,296 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.40.1 (2026-12-02): `exposed` and `critically hit` after `VISIBLE`, and Critically Hit as a Condition
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike wrote `[VISIBLE bind or exposed]` on Recenter and the build refused it. His words:
+
+- **"Exposed *is* a condition."** It is: four statuses on the token, one for each Zone. The
+  grammar had left them out of what a cell may name.
+- **"yes to exposed, but change 'critical hit' to 'critically hit'; I have just made a condition
+  called "critically hit"."** Recenter also ends Critical Hit effects, so the cell needs a second
+  word, and he named it.
+- **"I just set the "takes" to Zone in the conditions.xlsx file."** So Critically Hit works the
+  way Exposed does: one status for each Zone.
+
+**No kind, tag or hook point is new.** Two words are read after `VISIBLE`, and the system has four
+new statuses. His workbooks in progress (the three actions workbooks, the Ancestries, Callings and
+Skills workbooks, the Conditions sheet) were not converted, built, staged or written.
+
+### What to type
+
+**1. Recenter's cell, in `data/actions_basic.xlsx`:**
+
+```
+  Recenter         [VISIBLE bind or exposed or critically hit]
+                   [RESOLVE recenter]
+```
+
+The first half is what you already wrote, with the second word added. This replaces the 0.40.0
+entry's advice to take the block off Recenter.
+
+**2. Nothing for your Critically Hit row.** It reads as you wrote it: `Critically Hit`, Takes
+`Zone`, System `Yes`, Automation `N/A`. Through 0.40.0 that row would have stopped the Conditions
+build ("marked System, and the system knows no Condition of that name").
+
+### The two words
+
+| You write | True when |
+|---|---|
+| `exposed` | any of your Zones is Exposed |
+| `exposed legs` (head, torso, arms, legs) | that Zone is Exposed |
+| `critically hit` | any of your Zones carries a Critical Hit effect |
+| `critically hit arms` | that Zone does |
+| `foe in reach with exposed` | a foe that near has an Exposed Zone (any nearness word; a Zone may follow) |
+
+- Both read after `not`. `not exposed` is "no Zone is Exposed"; `not exposed legs` is "the Legs
+  are not".
+- `exposed-legs`, `exposedLegs` and `Exposed: Legs`, as the token's status prints it, read as
+  `exposed legs`. The word is read by its words, so a slip is still an error: `ex posed` and
+  `critic ally hit` are refused, and `exposed flank` is told to name a Zone.
+- **They read the Zone itself, never the status.** The status follows the Zone from every door,
+  so the two do not part; if one ever strays, the Zone is what counts.
+- **Only `VISIBLE` reads them.** `EFFECT(exposed)`, `EFFECT(critically hit)`, `[EFFECT APPLY:
+  critically hit]`, `REMOVE`, `[EFFECT IMMUNE: critically hit]` and `[VISIBLE effect exposed]` are
+  refused, each told what to write. Through 0.40.0 `critically hit` after `APPLY` or inside
+  `EFFECT(...)` quietly made a named Effect that nothing would ever put on. (`IMMUNE: exposed`
+  alone still reads: it is the older word for an Expose that does not land.)
+- A name that only begins with one of the words is still a named Effect: `effect Exposed Nerve`,
+  `effect Critically Hit Hard`.
+- The Item window says `listed while: in a Bind or an Exposed Zone or a Critically Hit Zone`, and
+  the Maneuvers tab, with every Maneuver shown, dims the row with `Needs:` and the same words.
+
+### Critically Hit, the Condition
+
+- **Four statuses**: Critically Hit: Head, Torso, Arms, Legs. Each mirrors the mark the system has
+  kept on that Zone since 0.26.0.
+- **A Critical Hit that deals damage puts it on**, on the Zone struck. The applied card's line
+  begins "Critically Hit:" and gives the Zone's effect. The effects are unchanged: Arms -2 to
+  attack rolls, Legs half Speed, Head no Reactions, Torso Off-Guard.
+- **Recenter takes it off**, and its card says "No longer Critically Hit:" and the Zones. So does
+  the burst beside the Zone on either sheet.
+- **By hand on the token it works like Exposed**: switching "Critically Hit: Arms" on sets the
+  Arms' effect, and switching it off ends it. A player's change, by the token or by the burst, is
+  an Adjusted line in chat.
+- **The switch on a sheet's Effects tab is one more door, for both families.** Switching
+  "Critically Hit: Arms" or "Exposed: Legs" off there ends the Zone's state and takes the status
+  away. Through 0.40.0 that switch left a switched-off row on the sheet and the Zone open, for
+  Exposed since 0.5.1: no icon on the token, and the Zone still Exposed.
+- **It shows where a Condition shows**: on the token, in the token's status palette, on the
+  Effects tab and on the hover card. Its tooltip is your row's text and then that Zone's own
+  effect.
+- **A world that already had a marked Zone** gets the status once, at its first load on 0.40.1.
+
+### Your Conditions sheet
+
+- **One row describes all four statuses**, as the one Exposed row does. It holds their text and
+  their icon.
+- **A sheet without the row still builds**, with one warning. The copy in the repository has no
+  such row yet.
+- **The row carries no automation lines.** Its Automation cell is not read at all: anything but
+  `N/A` or a blank stops the build, since what a Critical Hit does to each Zone is the system's
+  own. An Includes on it, or a Takes other than Zone (a blank among them), is a warning, and the
+  tables print the row as taking a Zone whatever the cell says.
+- **A new Condition may not be named** Exposed or Critically Hit, or begin with either.
+
+### Rulings
+
+Mike's:
+
+- **420. `exposed` reads after `VISIBLE`.**
+- **421. Critically Hit is a Condition, and it takes a Zone.**
+- **422. Its word is `critically hit`.**
+
+Claude's readings, his to overrule:
+
+- **423. The four statuses mirror the Zone's mark, and the Zone is the truth.** The words read
+  the Zone.
+- **424. One row describes all four.** A sheet without it builds with a warning.
+- **425. By hand, a status on the token sets or ends that Zone's effect**, as Exposed does. So
+  does its switch on a sheet's Effects tab, for Exposed too (added by the review, below).
+- **426. A Torso Critical Hit whose Off-Guard is prevented leaves no mark and no status.** Kept
+  from 0.26.0; the applied card no longer prints the effect that was prevented.
+- **427. `exposed` counts a Zone Exposed by a Posture.** A Recenter does not close that one, so
+  Recenter can be listed with nothing to do for it. `VISIBLE` errs toward listing.
+- **428. The two names are read after `VISIBLE` alone.**
+
+### Worth knowing
+
+- **Nothing new ends a Critical Hit effect.** As before, only a Recenter or the burst does. It
+  outlasts the encounter and a night's rest. The status now shows that on the token.
+- **Your row's text reaches Foundry when your whole Conditions sheet builds.** It does not build
+  yet, for the other words in it. Until then the status has the system's own name, and the Zone's
+  effect line as its tooltip.
+- **All four statuses use one icon**, a lightning bolt. The four body icons are Exposed's.
+- **A GM's toggle by hand is not said in chat**, as for any Condition the GM toggles. A player's
+  is.
+- **The built files in the repository were not rebuilt.** They are from your own content runs of
+  that evening. The build was proven in a scratch copy of the committed data, and only the Grammar
+  journal's source was brought across.
+- **One older message is reworded.** `[MANEUVER ...]` naming no Maneuver said it "names a row of
+  data/actions_maneuvers.xlsx", a workbook that no longer exists. It now says "a sheet of actions
+  (a data/actions_*.xlsx workbook)".
+- **A hand-made effect named exactly "Critically Hit", or that and a Zone, is no named Effect
+  now.** It is the Zone's state, which only `VISIBLE` reads. Any other name is as it was.
+- **A block of the grammar document was missing from the working copy and was put back.** Section
+  5's "What each Maneuver needs, and which the system runs" (the fourteen Maneuver rows' cells)
+  is in the 0.40.0 commit and was gone from the file on disk, removed by no tool of this session.
+  It is restored from the commit, with Recenter's cell as above. If you took it out on purpose,
+  say so and it goes again.
+- **The test world keeps one fixture**, a world Maneuver named Recenter carrying the cell above
+  (flagged `testFixture: "0.40.1"`). It stands over the pack's Recenter in that world until it is
+  deleted, and should be deleted once the shipped row carries the cell.
+
+### Also in this release: the build no longer suggests automation
+
+Mike, the same day, of 17 rows of his build report ("Effect says 'within 10 feet' but no ring is
+set: write '[AURA 10 all]' ..."): **"No need for you to look for places where an effect CAN be
+automated... it just clutters up the build report."** It is a standing rule now: the build says
+what is wrong with what is written, never what could be written.
+
+- The converter no longer reads an Effect's prose for a distance and asks for a ring (`aura_for`
+  in `assets/xlsx_to_trees.py`). A filled Aura cell that disagrees with the Effect still warns:
+  those are two things he wrote that differ.
+- The report's row for that message is gone from `RULES` in `assets/build_report.py`.
+- No step may scan Effect, Description or Requirements prose for something a cell could automate
+  and report it. An empty Automation cell is not a finding.
+
+### How it is built
+
+- **The registry** (`module/config/conditions.mjs`): four built-ins, `criticallyHitHead` to
+  `criticallyHitLegs`, each with a new field `criticalZone`. `zone` keeps meaning Exposed alone,
+  since `setExposed` and a dozen readers use it that way. A derived `mirror` flag means either
+  family, for the places that mean that (the word index, the prevent rules, the Conditions set,
+  the list of built-ins that need a row). `CRITICAL_CONDITIONS` (Zone to status id) sits beside
+  `ZONE_CONDITIONS`, and `mirrorFamilyOf(name)` says which family a name begins with. One
+  "Critically Hit" row fills the four, as the Exposed row does; with no row the answer of
+  `registerConditions` lists the family under `optional`, apart from `missing`.
+- **The words** (`module/rules/visible.mjs`): `readZoneState` reads `{ test: "exposed", zone? }`
+  and `{ test: "criticallyHit", zone? }`; `readWith` reads them after `with` as `{ mirror, zone?
+  }`; `refuseZoneAsEffect` tells `effect exposed` to drop the word; `termWords` has their English;
+  `bare` answers from the Zones handed over, and null when none were.
+- **The situation** (`module/helpers/situation.mjs`): `zonesMarked(actor, mark)` reads
+  `system.zones`; `situationOf` hands the tab `exposed` and `critical` for the character and for
+  each creature near it.
+- **The names** (`module/rules/effect-list.mjs`): `readEffectName` refuses a Critically Hit Zone
+  as it refuses an Exposed one, so `APPLY`, `REMOVE`, `IMMUNE` and `EFFECT(...)` all refuse both.
+- **The mirror** (`module/documents/actor/position.mjs`, `starwrought.mjs`), copied from Exposed:
+  `setCriticalEffect` writes the Zone and then the status; the hook that carried a token toggle
+  of an Exposed status to its Zone now carries either family; the hook that carried a direct
+  write of a Zone to its status does the same; `recenter()` takes the statuses off itself. Each
+  side checks before it writes, so nothing loops.
+- **The Torso**: when the Off-Guard is prevented the Zone is not marked, the status is put back
+  to what the Zone says, and `SwDamage.apply` prints the effect only when the Zone took it. A
+  Torso that is already marked asks for no second Off-Guard.
+- **One reading of the words as written**: `zoneStateOf(written)` in
+  `module/config/conditions.mjs` answers `{ family, zone, extra }` by the WORDS typed. The
+  `VISIBLE` reader, the name reader and `IMMUNE` all ask it, so the three cannot disagree about
+  what is a Zone's state and what is only a name that begins like one.
+- **The one-time step** (`migrateWorld`): an actor or an unlinked token with a marked Zone gets
+  the status. The step's gate names the new version.
+- **Showing it** (`module/helpers/effects.mjs`, `module/canvas/glance.mjs`): `conditionZoneLine`
+  is that Zone's own effect, added to the tooltip and the hover card.
+- **The build** (`assets/lib/conditions_build.mjs`): `FAMILY_ROWS` and `familyRowOf` handle both
+  rows that describe four statuses; the missing-row warning; lines on such a row an error. Each
+  new message has its row in `RULES` in `assets/build_report.py`.
+- **The grammar document** has the two words in the `visible` table, the refusals in the
+  messages table, and section 11's account of the two rows.
+
+### Not built
+
+- `exposed` or `critically hit` after `EFFECT(...)`, so a bonus line cannot yet ask whether a foe
+  has an Exposed Zone.
+- A Maneuver that applies Critically Hit, or a "special effect ... depending on what hit you"
+  beyond the four Zone effects.
+- Anything else in the Conditions sheet as saved: the `Enabled?` column, the Grabbing row, and
+  the words the grammar does not read yet.
+- A word for a Zone's Wounds, or for which Zone a Posture or a Control opened.
+- The handbook sync.
+
+### Checked
+
+- `node assets/test_rules.mjs`: 290 checks pass. The check for the two words covers each Zone,
+  `not`, `with`, the three answers, the slips that are refused, the names that are still names,
+  and `IMMUNE`; the Conditions checks cover the row with and without, its Takes, its cell, and
+  the names a new Condition may not take.
+- `node --check` on every module, and `node assets/build_all.mjs --check`: handbook drift alone.
+- The style check: one failure, the em-dash in Dwarf Lore B13 of `data/talents_ancestries.xlsx`,
+  a workbook in progress (it is echoed in the built files his own content runs left).
+- **In scratch, never on his workbooks.** The committed data through `build_foundry.mjs
+  --no-compile`, 538 pack source files compared with the repository's: the Grammar journal and
+  the index alone differ. The committed Conditions sheet through the Conditions build: one
+  warning, 26 records, `assets/conditions.json` and the roster unmoved. That sheet with his row
+  added: no warning, 27 records, the row's text, "Critically Hit [Zone]" in the tables. A copy
+  of his sheet as saved: it stops for its other words, and no line of the output names
+  Critically Hit.
+- **Live in the test world, a GM tab and a player tab, Foundry restarted for the 0.40.1
+  manifest.** The one-time step gave a status to a linked actor and to an unlinked token whose
+  Zones were already marked. A real Critical Hit's damage put "Critically Hit: Arms" on the
+  token, and the applied card said "Critically Hit:" and the effect; the hover card and the
+  Effects tab's tooltip gave the Zone's line; Recenter took the statuses off and its card said
+  "No longer Critically Hit: Arms, Legs." The sheet's burst and the token's status each moved the
+  other, for a character and an adversary, as the GM and as the player, with one Adjusted card
+  for each change of the player's. The Torso: Off-Guard went on and off with it; with a Talent
+  that prevents Off-Guard, a token toggle was put back off and a Critical Hit's damage left no
+  mark, no status and no line on the card, with one "Prevented" card each. A world Recenter with
+  the cell was listed with a Bind, with an Exposed Zone, with a Critical Hit effect, and not
+  otherwise; with every Maneuver shown it was dimmed with "Needs: in a Bind or an Exposed Zone or
+  a Critically Hit Zone". `foe in reach with exposed` and `with critically hit arms` listed a row
+  only beside a foe in that state. `[EFFECT APPLY: critically hit]` in an Automation box showed
+  red with its message, as did `REMOVE`, `EFFECT(critically hit)`, `effect critically hit` and
+  `critically hit flank`.
+- **An independent review by two readers**, one of the system's code and one of the grammar, the
+  registry and the build. No high-severity finding; no wrong stored rule, no wrong answer of the
+  three, no loop and no double write between a status and its Zone. What they found, and what was
+  done:
+  - `IMMUNE: exposed` reads, as Expose, where the document said it was refused; and `IMMUNE:
+    critically hit` was told only "is not a Condition or Expose". The document is corrected and
+    the message says what reads the word.
+  - The error for a line on the Critically Hit row was filed where the report drops it, so in the
+    Conditions build and the content loop the message that stopped the build was on no sheet.
+    The same held for the Exposed row since 0.33.0. Both are filed as errors of the data now.
+  - The grammar document's block of Maneuver cells was missing (Worth knowing, above). Restored.
+  - The Effects tab's switch did not move the Zone. It does now, for both families.
+  - A second Torso Critical Hit on a Torso already marked, its Off-Guard taken off by hand and a
+    preventer present, spent the preventer and said "Prevented" while the Zone stayed marked. It
+    asks for no Off-Guard now.
+  - Recenter took off only the statuses of Zones that were marked. It takes off any that is on.
+  - Letters squeezed together took `ex posed` and `critic ally hit` for the words. They are read
+    by their words now.
+  - `effect Exposed Nerve` was told to drop the word `effect`, and then to name a Zone. A name
+    that only begins with one of the words is a name.
+  - The row's Takes cell was printed in the tables though the warning said it changed nothing;
+    a `-N` line on the row was told to put N in Takes; "Critically Hit Arms" marked System and a
+    row named "Critical Hit" taking a Zone were told nothing useful; `with not exposed` was not
+    told where `not` goes. All mended, and the two rows of the document's messages table that
+    printed only the Exposed wording have both.
+  - One assertion of the self-test could not fail, and nothing tested `IMMUNE` with either name
+    or the row's printed name. Mended and added.
+  The three system-side mends were then driven live (the switch as the player, for both
+  families, one Adjusted card each; a strayed status taken off by Recenter; the second Torso
+  Critical Hit with no "Prevented" card), and the gates and the scratch builds were run again.
+- **Not driven live**: a table with no GM; a Critical Hit through the whole attack flow (the
+  damage card's Apply was pressed on a card made for the purpose); the row's own text, which
+  reaches Foundry only when the Conditions sheet builds.
+- **The test world** was left as found: 450 messages, the one more being a "Content synced" card
+  (the Grammar journal), his Combat with testpc8 the active one at round 4, the tokens where they
+  were, the Bandit Prone as found, and the one fixture above.
+
+### Stated by the review and not changed
+
+- An actor imported from a compendium with a Zone already marked gets no status until its burst
+  is pressed or it Recenters: the one-time step walks the world's actors and the scenes' tokens.
+- An Off-Guard of the GM's own that is switched off is switched on and taken for the Critical
+  Hit's by a Torso Critical Hit, so a Recenter then removes it. Older than this release.
+- A row named "Critic Ally Hit" is taken for the Critically Hit row: the registry reads a
+  Condition's name with its spaces out, as it reads every name.
+- A token toggle of "Critically Hit: Torso" that is prevented still uses the preventer up and
+  posts its "Prevented" card, as a prevented Off-Guard does.
+
 ## 0.40.0 (2026-12-02): no `_Tree Index`, the `RESOLVE` word, and `VISIBLE` in place of the old keyword
 
 Built from **Player's Handbook v4.25**, which is not synced by this release (see Worth knowing).

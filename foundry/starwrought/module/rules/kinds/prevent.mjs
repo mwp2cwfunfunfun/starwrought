@@ -61,7 +61,7 @@
 
 import { RuleSyntaxError, CONDITION_ROW } from "../syntax.mjs";
 import { rankMeets, whoMatches, compare, hasTrait, traitKey, againstHolds, markedHolds, refuseOutcome, refuseComponents, summarizeOperators } from "../operators.mjs";
-import { CONDITIONS, conditionIdOf } from "../../config.mjs";
+import { CONDITIONS, conditionIdOf, zoneStateOf } from "../../config.mjs";
 
 const SHAPE = "IMMUNE: <Condition or expose>; <component>; ...";
 const EXAMPLE = "IMMUNE: prone; LIMIT: encounter";
@@ -110,7 +110,18 @@ function readEffect(word) {
   if ((key === "expose") || (key === "exposed")) return EXPOSE;
   const id = conditionIdOf(key);
   if (id) return id;
-  throw new RuleSyntaxError(`"${String(word ?? "").trim()}" is not a Condition or Expose`);
+  // A Zone's own state (0.40.1; the review): `exposed` alone is the older word for Expose, above.
+  // With a Zone after it, and for a Critically Hit Zone, say what the line can and cannot name,
+  // where "is not a Condition" would be false of Mike's own Condition.
+  const written = String(word ?? "").trim();
+  const state = zoneStateOf(written);
+  if (state && !state.extra && (state.family === "exposed")) {
+    throw new RuleSyntaxError(`"${written}": IMMUNE reads \`expose\` with no Zone after it, as in \`IMMUNE: expose\`: an Expose that does not land, whichever Zone it names`);
+  }
+  if (state && !state.extra) {
+    throw new RuleSyntaxError(`"${written}": a Critically Hit Zone is read off the Zone and nothing prevents it by name; only \`[VISIBLE critically hit]\` reads it`);
+  }
+  throw new RuleSyntaxError(`"${written}" is not a Condition or Expose`);
 }
 
 /** A Condition's printed name, from its i18n key's last word, title-cased with the capital kept ("Off-Guard" prints "OffGuard"). */

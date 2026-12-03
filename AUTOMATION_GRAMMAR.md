@@ -49,6 +49,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[VISIBLE effect Taking Cover]` | ... you have a named Effect, anything on you that is no Condition (0.31.0) | 2 |
 | `[VISIBLE bind, neutral]` | ... you are in a Bind in that state: `neutral`, `controlling`, `controlled` (0.31.0) | 2 |
 | `[VISIBLE creature adjacent with dying]` | ... a creature that near has a Condition, or `with effect <Name>` a named Effect (0.31.0) | 2 |
+| `[VISIBLE bind or exposed or critically hit]` | ... one of your Zones is Exposed, or carries a Critical Hit effect; `exposed legs` and `critically hit arms` for one Zone (0.40.1). Recenter's cell | 2 |
 | `[RESOLVE strike]` | on a Maneuver's own row: the system's own code runs this row, whatever the row is called (0.40.0) | 2 |
 | `[RESOLVE parry]`, `[RESOLVE posture]` | on a Talent's own row: the Talent gives that Reaction, which the system's own code runs; `posture` is the general Posture rule (0.40.0) | 2 |
 | `[CHECK Athletics vs Guard]` | on a Maneuver's own row: the check the Maneuver rolls, and the Defense it is read against (0.34.0) | 2 |
@@ -387,7 +388,12 @@ either:
 
 A Condition's name is reserved: `EFFECT(prone)` is always the Condition, so an effect that is only
 CALLED "Prone" is read by nothing, and its tag says so. An Exposed Zone is the Zone's own and is
-not read as an Effect.
+not read as an Effect; nor, since 0.40.1, is a Critically Hit Zone. `[VISIBLE exposed]` and
+`[VISIBLE critically hit]` read both, off the Zone itself (section 4, `visible`), and no other
+line reads a Zone's state. (`IMMUNE: expose`, which may also be written `exposed`, is an older
+word about something else: an Expose that does not land.) Only the exact shape is the Zone's
+state, the word alone or the word and one Zone: a name that merely begins with one (`Exposed
+Nerve`, `Critically Hit Hard`) is a named Effect like any other.
 
 Three lines read the list: `[VISIBLE ...]` on a Maneuver's row (section 4), and `IF: EFFECT(...)`
 and `IFT: EFFECT(...)` on a bonus line (the table above). A rule reads a named Effect off any
@@ -905,8 +911,8 @@ another creature is a button on the card).
 Written on a Maneuver's own row and nowhere else, as `GIVE` is. Refused, each by its message:
 
 - **The Conditions the system itself runs**: `bound`, `controlling`, `controlled`, `wounded`,
-  `dying`, `dead`, `spent`, `preparing`, and an Exposed Zone. They follow what happens to the
-  creature.
+  `dying`, `dead`, `spent`, `preparing`, an Exposed Zone and (0.40.1) a Critically Hit Zone. They
+  follow what happens to the creature.
 - **`UNTIL:` beside a Condition with a value** (ruling 317): Frightened and the like move by
   their own rule. And `UNTIL:` after `REMOVE`.
 - **A `target` line with no `IF: RESULT(...)`** (ruling 321): a target's Effect lands from the
@@ -1057,6 +1063,29 @@ The words:
 | `foe in sight` (`ally`, `creature`) | the character can see such a token, at any distance (0.29.0). Sight is the reading every nearness word already uses: a clear line between the two tokens past the walls, and the other not Hidden or Undetected. For a Blinded character the system does not guess, and the row stays listed |
 | `... with <Condition>`, `... with effect <Name>` | after any of the four nearness words (0.31.0): such a token is that near AND has the Condition or the named Effect. `creature adjacent with dying` is Stabilize's; `foe in reach with effect Marked` |
 | `encounter` | the character is a fighter in a running encounter |
+| `exposed` | one of the character's Zones is Exposed, whichever (0.40.1). A Zone a Posture Exposed counts, though a Recenter does not close that one |
+| `exposed head`, `exposed torso`, `exposed arms`, `exposed legs` | that Zone is Exposed. `exposed-legs`, `exposedLegs` and `Exposed: Legs`, as the token's status prints it, read the same |
+| `critically hit` | one of the character's Zones carries a Critical Hit effect, the one that lasts until a Recenter (0.40.1) |
+| `critically hit head` (`torso`, `arms`, `legs`) | that Zone does |
+| `... with exposed`, `... with critically hit arms` | after any of the four nearness words: such a token is that near AND a Zone of its is Exposed, or Critically Hit. `foe in reach with exposed` |
+
+**A Zone's own state (0.40.1; rulings 420 to 428).** Exposed is a Condition, and so since 0.40.1
+is Critically Hit (section 11): each is four statuses on the token, one for each Zone, that MIRROR
+the Zone. No cell names one of the eight as a Condition, so the block has a word for each family.
+
+- **The Zone is the truth, not the status.** The two words read the Zone itself. The status
+  follows the Zone from every door (the token's palette, the sheet's own controls, and the switch
+  on a sheet's Effects tab), so the two do not part; if one ever strays, the Zone is what counts.
+- **Read by its words.** `exposed legs`, `exposed-legs`, `exposedLegs` and `Exposed: Legs` are the
+  word and a Zone; `ex posed` and `critic ally hit` are no word of the grammar, and `exposed
+  flank` is told to name a Zone.
+- **With no Zone named, any Zone.** `not exposed` is "no Zone is Exposed"; `not exposed legs` is
+  "the Legs are not".
+- **Only this block reads them.** `EFFECT(exposed)`, `[EFFECT APPLY: critically hit]`, `[EFFECT
+  IMMUNE: critically hit]` and `effect exposed` are refused, each told what to write. A bonus line
+  cannot yet ask whether a foe has an Exposed Zone.
+- **Recenter's cell** is `[VISIBLE bind or exposed or critically hit]` `[RESOLVE recenter]`: those
+  are the three things a Recenter ends.
 
 `foe` is a token of the opposite disposition, `ally` one of the same, `creature` any other token.
 `enemy`, `enemies`, `foes`, `allies` and `creatures` read the same.
@@ -1085,7 +1114,8 @@ tools and supplies, mounts and animals, "can hear you", "willing", what a Reacti
 and anything about the creature TARGETED rather than who is near. Since 0.31.0 a block may ask
 what a creature that is near HAS (`with`), which is as close as it comes: Stabilize's row is
 listed beside any Dying creature, whichever one is then targeted. A Condition's value is not
-compared (`frightened` is any value).
+compared (`frightened` is any value). Of a Zone only Exposed and Critically Hit are read: not its
+Wounds, and not which Zone a Posture or a Control opened.
 
 ### `check`
 
@@ -1582,8 +1612,9 @@ the row's other blocks. Until a row has a `VISIBLE` block the Maneuvers tab alwa
 until it has its `RESOLVE` block it is run by its name.
 
 The rows the system runs. The `VISIBLE` blocks are the ones in Mike's actions workbooks, with
-three cells reworded into words that read (Gain Control, Reload, Raise a Shield) and one block
-left out (Recenter: no word reads an Exposed Zone yet, so the row is always listed):
+three cells reworded into words that read (Gain Control, Reload, Raise a Shield). Recenter's
+block reads since 0.40.1, which gave the grammar a word for an Exposed Zone and one for a
+Critical Hit effect (through 0.40.0 the row carried no `VISIBLE` block and was always listed):
 
 ```
   Strike ❶ to ❸        [VISIBLE foe in reach or ranged weapon loaded or weapon thrown]
@@ -1611,7 +1642,8 @@ left out (Recenter: no word reads an Exposed Zone yet, so the row is always list
                        [VISIBLE not shield raised]
                        [RESOLVE raise a shield]
 
-  Recenter ❶           [RESOLVE recenter]
+  Recenter ❶           [VISIBLE bind or exposed or critically hit]
+                       [RESOLVE recenter]
 
   Pass ⓿               [RESOLVE pass]
 
@@ -2152,9 +2184,13 @@ written on the Maneuver's row.
 | `"<words>": one \`not\` is enough` / `an \`or\` has nothing beside it` | a doubled `not`; a dangling `or` |
 | `"<words>": a Bind's state is neutral, controlling, controlled, as in \`bind, neutral\`` | a word after `bind` that is no state (0.31.0) |
 | `"<words>": name the Effect, as in \`effect Taking Cover\`` | the word `effect` with nothing after it (0.31.0) |
-| `"<words>": after \`with\` write a Condition (\`creature adjacent with dying\`) or a named Effect (\`foe in reach with effect Marked\`)` | what follows `with` is neither (0.31.0); a bare name is not read as an Effect there either |
+| `"<words>": after \`with\` write a Condition (\`creature adjacent with dying\`), a named Effect (\`foe in reach with effect Marked\`) or a Zone's state (\`foe in reach with exposed\`)` | what follows `with` is none of the three (0.31.0; the Zone's state since 0.40.1); a bare name is not read as an Effect there either |
+| `"<words>": \`not\` goes in front of the whole condition, as in \`not foe in reach with exposed\` (no foe that near has one)` | `foe in reach with not exposed`, `creature adjacent with not dying`: a `not` after `with` (0.40.1; through 0.40.0 it was told only what may follow `with`) |
+| `"<words>": after \`exposed\` name a Zone (head, torso, arms, legs), as in \`exposed legs\`, or nothing for any Zone` / `... after \`critically hit\` name a Zone ..., as in \`critically hit legs\`, ...` | `exposed flank`, `critically hit hard`: the word after is no Zone (0.40.1) |
+| `"<words>": an Exposed Zone is no named Effect; drop the word \`effect\`, as in \`[VISIBLE exposed]\`` / `... a Critically Hit Zone is no named Effect; drop the word \`effect\`, as in \`[VISIBLE critically hit]\`` | `[VISIBLE effect exposed]`, `foe in reach with effect critically hit`: a Zone's state takes no `effect` in front (0.40.1). The advice names the Zone that was written (`[VISIBLE critically hit arms]`). A name that only begins with the word, `effect Exposed Nerve`, is a named Effect and is not told this |
 | `"<name>" cannot be an Effect's name: ...` | a name that is a word of the grammar (`or`, `not`, `self`, `target`, `none`, a dash), that holds `or` or `and` as a word, or that has a character other than letters, digits, spaces, hyphens and apostrophes (0.31.0) |
-| `"<words>": an Exposed Zone is read off the Zone, not as an Effect; no line reads it yet` | `effect exposed head`, `EFFECT(exposed)` (0.31.0) |
+| `"<words>": an Exposed Zone is read off the Zone, not as an Effect; only \`[VISIBLE exposed]\` reads it` | `EFFECT(exposed)`, `[EFFECT APPLY: exposed head]` (0.31.0; through 0.40.0 it ended "no line reads it yet") |
+| `"<words>": a Critically Hit Zone is read off the Zone, not as an Effect; only \`[VISIBLE critically hit]\` reads it` | `EFFECT(critically hit)`, `[EFFECT APPLY: critically hit]` (0.40.1). Through 0.40.0 the name read as a named Effect that nothing ever put on |
 | `"<words>": \`not\` goes in front of the whole condition, as in \`[VISIBLE not effect Blessed]\`; a bonus line has no \`not\` yet` | `effect not Blessed`, `EFFECT(not prone)`: `not` is never part of a name (0.31.0) |
 | `"<words>": a Condition's value is not compared yet; write \`fatigued\`, which is any value` | a Condition's name with a number after it, `EFFECT(Fatigued 2)` (0.31.0) |
 | `<TAG> has no other party, so IFT: EFFECT(<name>) could never hold; for an Effect of your own write \`IF: EFFECT(<name>)\`` | `IFT: EFFECT(...)` on an INIT or a SPEED line (0.31.0) |
@@ -2279,6 +2315,8 @@ written on the Maneuver's row.
 | `a who is written self, allies, enemies, all or self+allies` | the FOR subject |
 | `a range is written <N>ft, as in 15ft` | the feet |
 | `"<word>" is not a Condition or Expose` | the IMMUNE descriptor |
+| `"<words>": IMMUNE reads \`expose\` with no Zone after it, as in \`IMMUNE: expose\`: an Expose that does not land, whichever Zone it names` | `IMMUNE: exposed head` (0.40.1). `IMMUNE: exposed` alone still reads, as Expose |
+| `"<words>": a Critically Hit Zone is read off the Zone and nothing prevents it by name; only \`[VISIBLE critically hit]\` reads it` | `IMMUNE: critically hit`, `IMMUNE: Critically Hit: Arms` (0.40.1). A Talent that prevents Off-Guard prevents the Torso's Critical Hit effect with it |
 | `` `IMMUNE: TRAIT(...)` is read on a Condition's row for now (the Conditions sheet, as Blinded's `[EFFECT IMMUNE: TRAIT(Visual)]`); a Talent's immunity to a trait is not read yet `` | `IMMUNE: TRAIT(...)` on a Talent, a Maneuver or a custom effect (0.35.0) |
 | `IMMUNE names one trait to a line: write \`[EFFECT IMMUNE: TRAIT(Visual)]\` and a second line for a second trait` / `TRAIT(...) names a trait` / `"<name>" is not a trait's name: one word ...` | two traits in one `TRAIT(...)`, or two `TRAIT(...)` on one line; an empty one, or the bare word `trait`; a name of two words (`Reach 5`, `visual effects`) or with a mark in it |
 | `on a Condition's row IMMUNE names a trait, as \`[EFFECT IMMUNE: TRAIT(Visual)]\`; immunity to a Condition or an Expose is not read on a Condition's row yet` | `[EFFECT IMMUNE: prone]` or `expose` on a Condition's row |
@@ -2306,7 +2344,7 @@ written on the Maneuver's row.
 | `"<name>" is a Constellation: USE reads a Maneuver's check in this version, as in \`USE: Presence, Origin, aid\`; a Constellation's own checks are not read yet` | a Constellation as the third descriptor: not built, section 7 |
 | `USE does not take FOR` / `USE does not take IF: SEEN` / `USE does not take IF: ALLIES(...)` / `USE does not take IFT: <Threat>` / `USE does not take IFT: MARKED` / `USE does not take IF: CLAIM(...)` / `USE does not take IFT: TRAIT(...)` | a component `USE` has no use for: it takes `IF: RANK(...)` and `LIMIT:` alone. `IFT: CHECK(...)` is told `IFT: <Threat>`, and an `IF: RESULT(...)` gets the reroll message above |
 | `a substitution is the owner's own roll and cannot ride an [AURA ...] block; write it as its own \`[EFFECT USE: Presence, Origin, aid]\`` | a `USE` after the ring's semicolon in an `[AURA ...]` block |
-| `"<name>" is not a Maneuver: a [MANEUVER ...] names a row of data/actions_maneuvers.xlsx` | the Maneuver's row is missing, or (the build) not enabled |
+| `"<name>" is not a Maneuver: a [MANEUVER ...] names a row of a sheet of actions (a data/actions_*.xlsx workbook)` | the Maneuver's row is missing, or (the build) not enabled. Through 0.40.0 the message named one workbook, which no longer exists |
 | `"<name>" is not a Constellation` | `[<name> trained]` names no Constellation; the same words answer a `RANK(...)` or the second descriptor of a `USE` that names none |
 | `[<name> expert]: a Root is Trained; nothing grants Expert at creation` | only `trained` reads |
 | `POINT is written \`[POINT <N> <Scope> [different]]\`` / `"<word>" is not a grant scope: write Opening, Calling, Skill, Lore, Defense, Combat Style or Comet` | the point block |
@@ -2329,7 +2367,7 @@ written on the Maneuver's row.
 | `... / Conditions: no row for <names>. Every Condition the system has needs its row: the workbook is the only source for what a Condition says` | a row the system needs was deleted or renamed; put it back |
 | `... / Conditions / <Name>: Includes says "against X", and this Condition's Takes is not X: there is no creature for X to be` | set Takes to X, or drop `against X` |
 | `"<Name>" would be read as the Condition "<Other>" wherever a cell names it: the two names differ only by a mark; rename the row` | a row whose name is another Condition's but for an apostrophe or the like |
-| `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" is marked System, and the system knows no Condition of that name` | a row the registry cannot take; nothing is written |
+| `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses (Head, Torso, Arms, Legs)` (the same for Exposed; 0.40.1) / `"<Name>": only the system's own Conditions take a Zone (Exposed, Critically Hit)` / `"<Name>" is marked System, and the system knows no Condition of that name` | a row the registry cannot take; nothing is written |
 | `WARNING: ... / Conditions / <Name>: lines 1 and 2 both reach Defenses; lines 2 and 3 both reach attacks. A Condition counts once on a roll, so only the stronger of two such lines applies there; a bare CHECK reaches every roll and Threshold, so a line of the same size beside it can go` | not a failure: two lines of one row, of one sign, reach one roll. Since 0.36.0 only the stronger counts there (through 0.35.1 both did, and the warning said so). The last clause is printed only when one of the lines is a bare `CHECK`: two narrower lines each still count where the other does not reach (a `SKILL` line does not reach the default Initiative, so an `INIT` line beside it is not spare) |
 | `WARNING: CHECK with IF: RANK(roll ...) is not read on a Defense yet: ... For checks alone write SKILL` / `WARNING: DEF with IF: RANK(roll ...) is not read on a Defense yet: ...` | not a failure: a line that reaches Defenses asks about the roll's own rank, and a Defense's number is read with no roll in hand. The line counts on checks, attacks and an Initiative rolled with a Skill (a `DEF` line never counts). Write `SKILL` if the bonus is for checks (0.36.0) |
 | `CONDITION ERRORS (nothing written)` / `CONDITION ERRORS (a warning in content mode)` | the Conditions workbook did not read: `assets/conditions.json` and the roster's `conditions` block are left as they were |
@@ -2593,6 +2631,13 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   aura's old `VISIBLE` operator left the table of section 9 with it, so the word means one thing.
   **No workbook needs a `_Tree Index`, and none is read** (403): a tab is what its header row
   says it is, and the facts the index held are on the sheets.
+- **0.40.1** (2026-12-02): a Zone's own state after `VISIBLE` (rulings 420 to 428). Mike wrote
+  `[VISIBLE bind or exposed]` on Recenter and was refused: "Exposed *is* a condition". So
+  `exposed` reads, with a Zone after it or none; and `critically hit` reads the same way, the word
+  he chose ("change 'critical hit' to 'critically hit'") for the Condition he made that day, which
+  takes a Zone as Exposed does. Both read the Zone, never the status that mirrors it, and only
+  `VISIBLE` reads them. No kind, tag or hook point is new. Critically Hit is four statuses on the
+  token since this release, one row of the Conditions sheet for the four (section 11).
 
 ## 11. The Conditions workbook
 
@@ -2609,7 +2654,7 @@ follows. One sheet, `Conditions`, one row for each Condition:
 | Effect | the rules text players read: the tooltip on the Condition's row of a sheet and on the token's hover card, and the reference tables. Through 0.34.0 this column was headed Description; the build now requires it under this name. On a row whose Takes is `X`, write `[X]` where the creature's name should appear (0.35.1, below) |
 | Includes | other Conditions this one also counts as, comma separated |
 | Automation | lines in this grammar, one to a line; `N/A` for a row that needs none |
-| System | `Yes` for the Conditions the system itself puts on and takes off (Dying, Wounded, Spent, Preparing, the Bind's three, Exposed, Dead). Their rows hold the text; the system runs them |
+| System | `Yes` for the Conditions the system itself puts on and takes off (Dying, Wounded, Spent, Preparing, the Bind's three, Exposed, Critically Hit, Dead). Their rows hold the text; the system runs them |
 | Listed? | `Yes` prints the row in the reference tables; anything else keeps it in the system and out of the tables |
 | Icon | optional, a path to an image; blank keeps the system's icon |
 | Notes | yours: what the code still does for the row, or does not do yet. The system never reads it |
@@ -2719,9 +2764,36 @@ cell can write (`[EFFECT APPLY: Supine]`, `[VISIBLE supine]`, `IFT: EFFECT(supin
 and the Includes of its row. Supine is the first. The build prints `NEW CONDITION: "<Name>"` for
 each, every time, so a slip in a name is seen at once. A name may not be a word that already
 means something where a Condition is read (`shield`, `weapon ...`, `foe ...`, `effect ...`,
-`bind`, `not ...`, `exposed ...`, and since 0.35.0 `trait` and `expose`, the two words `IMMUNE:`
-reads that are no Condition). A row deleted from the sheet is gone from the system at the
-next build, except the Conditions the system itself has, which the build refuses to go without.
+`bind`, `not ...`, `exposed ...`, since 0.40.1 `critically hit ...`, and since 0.35.0 `trait` and
+`expose`, the two words `IMMUNE:` reads that are no Condition). A row deleted from the sheet is
+gone from the system at the next build, except the Conditions the system itself has, which the
+build refuses to go without.
+
+**Two rows describe four statuses each: Exposed, and Critically Hit** (0.40.1; rulings 421 to
+426). Each takes a Zone, and the system keeps one status for each Zone: Exposed: Head, Torso,
+Arms, Legs, and Critically Hit: Head, Torso, Arms, Legs. A status MIRRORS its Zone. The Zone is
+the record, the system puts the status on and takes it off with it, and a status toggled on the
+token writes the Zone.
+
+- **The row holds the text and the icon, for all four.** Its Takes is `Zone`, its System is `Yes`
+  and its Automation is `N/A`. Lines on such a row stop the build: an Exposed Zone is the Zone's
+  own, and what a Critical Hit does to each Zone is the system's (Arms, a -2 Situation penalty to
+  attack rolls; Legs, Speed halved; Head, no Reactions; Torso, Off-Guard). An Includes on it is
+  read by nothing, and the build says so.
+- **Critically Hit** goes on the Zone a Critical Hit strikes when it deals damage, and comes off
+  at a Recenter or by the burst beside the Zone on a sheet. Its tooltip is the row's text and
+  then that Zone's own effect. A Torso Critical Hit whose Off-Guard a Talent prevents leaves no
+  status (426).
+- **A sheet with no Critically Hit row still builds**, with one warning (424): the sheets that
+  ship were written before it was a Condition. The four then show the system's own text. A sheet
+  with no Exposed row is refused, as it always was.
+- **No cell names one of the eight.** `[VISIBLE exposed]` and `[VISIBLE critically hit]` read the
+  Zone (section 4, `visible`); `APPLY`, `REMOVE` and `EFFECT(...)` refuse both names. `IMMUNE`
+  refuses a Critically Hit Zone and an Exposed Zone that is named (`exposed legs`); `IMMUNE:
+  exposed` alone is its older word for an Expose that does not land.
+- **The row's cells are not all read.** Its Automation cell is not read at all: anything but
+  `N/A` or a blank stops the build with the one message. Its Takes is printed as Zone whatever
+  the cell says, with a warning when the cell says anything else, a blank among them.
 
 **The row is the word** (ruling 329). A row whose Automation cell is blank or `N/A` means the
 Condition changes no number, even Off-Guard, Frightened and Fatigued, whose numbers were in the

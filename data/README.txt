@@ -102,7 +102,8 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
   word of the header:
     Condition    its name ("Frightened"). The table's suffix reads too ("Frightened N", "Exposed
                  [Zone]", "Bound [X]") and is put back from Takes wherever a table is printed.
-    Takes        blank, N (a value: Frightened 2), Zone (the system's own only), or X (a creature).
+    Takes        blank, N (a value: Frightened 2), Zone (the system's own only: Exposed, and
+                 since 0.40.1 Critically Hit), or X (a creature).
     Description  one line of flavor, as on a talent sheet (0.35.0). Shown in italics above the
                  Effect in the Rules Reference journal and in the Condition's tooltip on a sheet.
                  May be blank.
@@ -161,7 +162,8 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  a running encounter is counted. A row with no such line (Slowed, Stunned)
                  cannot say its drop yet.
     System       Yes for the Conditions the system itself puts on and takes off (Dying, Wounded,
-                 Spent, Preparing, the Bind's three, Exposed, Dead): the row holds their text.
+                 Spent, Preparing, the Bind's three, Exposed, Critically Hit, Dead): the row holds
+                 their text.
     Listed?      Yes prints the row in the reference tables. A sheet without the column lists all.
     Icon, Notes  optional. Notes is yours (what the code still does for the row); never read.
   A NEW ROW MAKES A NEW CONDITION: its own status on the token palette, and a name every cell can
@@ -173,6 +175,20 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
   system had for those three come back only when this workbook cannot be read at all. The same
   holds for Grabbed and Evade since 0.38.0: with no CANNOT line on its row, Grabbed takes no
   Defense away, and the build says so.
+  TWO ROWS DESCRIBE FOUR STATUSES EACH (0.40.1; Mike, 2026-12-02: "I have just made a condition
+  called "critically hit"", Takes Zone): Exposed, and Critically Hit. The system keeps one status
+  for each Zone (Exposed: Head, Torso, Arms, Legs; Critically Hit: Head, Torso, Arms, Legs), and
+  each status MIRRORS its Zone: the system puts it on and takes it off with the Zone, and a
+  status toggled on the token writes the Zone. Critically Hit goes on the Zone a Critical Hit
+  strikes when it deals damage and comes off at a Recenter, or by the burst beside the Zone on a
+  sheet. The row is  Critically Hit | Takes Zone | System Yes | Automation N/A : it holds the text
+  and the icon for all four. Lines on it stop the build (what a Critical Hit does to each Zone is
+  the system's own: Arms -2 to attacks, Legs half Speed, Head no Reactions, Torso Off-Guard), and
+  an Includes on it is read by nothing. Its Takes is printed as Zone whatever the cell says, with
+  a warning when the cell says anything else. A SHEET WITH NO CRITICALLY HIT ROW STILL BUILDS, with one
+  warning, and the four statuses then show the system's own text; a sheet with no Exposed row is
+  refused, as it always was. A new Condition may not be named Exposed or Critically Hit, or
+  begin with either.
   BUILD IT ALONE: double-click sync_conditions.cmd, or run
     node assets/build_all.mjs --conditions
   It converts conditions.xlsx ALONE, reads its cells, and writes assets/conditions.json and the
@@ -601,6 +617,21 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     SPEED lines read EFFECT(<name>). A bare word in [VISIBLE ...] is still a Condition or a known
     word, so a named Effect there always has the word "effect" in front, and a typo is an error.
     A Condition's name is reserved: EFFECT(prone) is always the Condition.
+  A ZONE'S OWN STATE (0.40.1; Mike, 2026-12-02: "Exposed *is* a condition", and "change 'critical
+    hit' to 'critically hit'"). Two words after VISIBLE, each with a Zone after it or none:
+          [VISIBLE exposed]                          listed while any of your Zones is Exposed
+          [VISIBLE exposed legs]                     ... while that Zone is (head, torso, arms, legs)
+          [VISIBLE critically hit]                   ... while any Zone carries a Critical Hit effect
+          [VISIBLE critically hit arms]              ... while that Zone does
+          [VISIBLE foe in reach with exposed]        ... beside a foe one of whose Zones is Exposed
+          [VISIBLE bind or exposed or critically hit]     Recenter's cell: the three things it ends
+    Both read after "not" ("not exposed" is no Zone Exposed). They read the Zone itself, never the
+    status on the token. ONLY VISIBLE READS THEM: EFFECT(exposed), [EFFECT APPLY: critically hit],
+    [EFFECT IMMUNE: critically hit] and "effect exposed" are refused, each told what to write.
+    ([EFFECT IMMUNE: exposed] alone still reads: the older word for an Expose that does not land.)
+    The word is read by its words: "exposed legs", "exposed-legs", "exposedLegs" and "Exposed:
+    Legs" are one thing, "ex posed" is an error, and a name that only begins with one of the
+    words ("Exposed Nerve") is a named Effect like any other.
   PUTTING EFFECTS ON (0.32.0; Mike, 2026-11-17: the tags are APPLY and REMOVE). On an action's
     own row, what using it puts on a creature or takes off, one block to a line:
           [EFFECT APPLY: prone, target; IF: RESULT(success)]            Trip: the target is Prone
@@ -646,7 +677,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     Gain Control, Recenter, Reload, Pass, Raise a Shield).
   Aura (0.5.1): the range the action draws around its user, in the same grammar as on a talent
     sheet: "30 ft", "15 ft allies", "15 ft enemies", "visible" appended to show the ring by
-    default, "none" when the Effect's "within N feet" is centred elsewhere, blank for no aura.
+    default, blank (or "none") for no aura. A blank cell is never questioned, whatever the
+    Effect says: the build does not look for rings you have not written (2026-12-02).
   Writes assets/actions.json, every action stamped with the `sheet` and `workbook` it came from.
     THE SHEETS ARE THE ONLY SOURCE OF AN ACTION (0.40.0): the roster's hand-kept `actions` block,
     which printed the Maneuvers no sheet carried, is gone (every row of it had been named by a

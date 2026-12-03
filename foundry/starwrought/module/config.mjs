@@ -94,7 +94,9 @@ export {
   newConditionId, conditionRowName, readInclude, RESERVED_CONDITION_FIRST_WORDS, conditionNameFree,
   conditionNameKey, conditionEffect, conditionFlavor, conditionHasRow,
   // `[X]` in a Condition's text (0.35.1): the creature the Condition is about.
-  CONDITION_TEXT_X, conditionTakesCreature, hasConditionTextX, fillConditionText
+  CONDITION_TEXT_X, conditionTakesCreature, hasConditionTextX, fillConditionText,
+  // Critically Hit by Zone (0.40.1): the second family of statuses that mirror a Zone.
+  CRITICAL_CONDITIONS, mirrorFamilyOf, zoneStateOf
 } from "./config/conditions.mjs";
 
 export { BONUS_TYPES, LEGACY_BONUS_TYPES, bonusType, resolveModifiers } from "./config/modifiers.mjs";

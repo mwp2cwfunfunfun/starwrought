@@ -36,7 +36,7 @@
  */
 
 import { RuleSyntaxError } from "./syntax.mjs";
-import { CONDITIONS, SYSTEM_ID, conditionIdOf, conditionLabel, slugify, plainName } from "../config.mjs";
+import { CONDITIONS, SYSTEM_ID, conditionIdOf, conditionLabel, zoneStateOf, slugify, plainName } from "../config.mjs";
 // 0.33.0: a creature's Conditions closed over what each includes (Prone includes Off-Guard).
 import { closeConditions } from "./condition-set.mjs";
 
@@ -76,8 +76,20 @@ export function readEffectName(written) {
   // An Exposed Zone is the Zone's own state, mirrored to a status: never a Condition a rule names
   // (`conditionIdOf` leaves the four out), and as a name it would be an Effect nobody ever has.
   // Read with spaces and hyphens out, as a Condition's name is: `exposedHead`, `Exposed-Head`.
-  if (lower.replace(/[\s-]+/g, "").startsWith("exposed")) {
-    throw new RuleSyntaxError(`"${text}": an Exposed Zone is read off the Zone, not as an Effect; no line reads it yet`);
+  // Since 0.40.1 the same holds for a Critically Hit Zone (Mike's Condition, four statuses that
+  // mirror the Zones' Critical Hit effects): through 0.40.0 `critically hit` read here as a named
+  // Effect nobody ever has. `[VISIBLE exposed]` and `[VISIBLE critically hit]` read both, off the
+  // Zone (./visible.mjs, which asks before it comes here); no other line does (ruling 428).
+  // Only the exact shape is the Zone's state, the word alone or the word and a Zone (the review
+  // of 0.40.1): a name that merely begins with one ("Exposed Nerve", "Critically Hit Hard") is a
+  // name, as it was for Critically Hit through 0.40.0; through 0.40.0 any name beginning
+  // "exposed" was refused.
+  const state = zoneStateOf(text);
+  if (state && !state.extra) {
+    if (state.family === "exposed") {
+      throw new RuleSyntaxError(`"${text}": an Exposed Zone is read off the Zone, not as an Effect; only \`[VISIBLE exposed]\` reads it`);
+    }
+    throw new RuleSyntaxError(`"${text}": a Critically Hit Zone is read off the Zone, not as an Effect; only \`[VISIBLE critically hit]\` reads it`);
   }
   // `not` turns a whole condition round and is never part of a name (the review of 0.31.0): read
   // as one, `effect not Blessed` would be an Effect CALLED "not Blessed", which nobody has, said

@@ -268,7 +268,8 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
       if (rule.kind === "visible") {
         for (const term of Array.isArray(rule.any) ? rule.any : []) {
           if (term?.test === "effect") ask(term.slug, term.name, source);
-          if ((term?.test === "near") && term.with && !term.with.condition) ask(term.with.slug, term.with.name, source);
+          // (A Zone's state after `with`, `mirror`, is neither a Condition nor a named Effect: 0.40.1.)
+          if ((term?.test === "near") && term.with && !term.with.condition && !term.with.mirror) ask(term.with.slug, term.with.name, source);
         }
       }
     }

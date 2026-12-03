@@ -10,11 +10,12 @@ entry 269 to 280, the 0.28.0 entry 281 to 289, the 0.29.0 entry 290 to 296, the 
 297 to 304, the 0.31.0 entry 305 to 310, the 0.32.0 entry 311 to 321, the 0.33.0 entry 322
 to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 entry 361 to
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
-392, the 0.39.0 entry 393 to 402 and the 0.40.0 entry 403 to 419). Since
+392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419 and the 0.40.1 entry 420 to
+428). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.40.0**.
+too (section 5). System version **0.40.1**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -526,6 +527,9 @@ came before Resistance and the doubling before Protection.
   automatically gain these effects, and the system cannot yet tell an area Attack from another,
   so that switch is the GM's remedy. Through 0.25.0 only the Torso's Off-Guard was set,
   nothing ended it, and the other three were a line on the applied card for the table to hold.
+  **Since 0.40.1 the effect is also a Condition on the token**, Critically Hit, one status for
+  each Zone (Critically Hit on the token, below), and the applied card's line begins
+  "Critically Hit:".
 - **Wounds and Spent**, after the Vigor is spent: the blow that empties your Vigor makes you
   **Spent** (a token status), not Dying. Then, each trigger firing on its own: any Hit that lands
   while you were already Spent Wounds the Zone struck (two Wounds from a Critical Hit); a Critical
@@ -1479,8 +1483,9 @@ client setting mutes the pinned drawing locally.
 **Where the ranges come from.** A new **Aura** column on the talent and Maneuver sheets
 (`15 ft allies visible`, `30 ft allies`, `60 ft`, `15 ft enemies`, or `none` when the circle is
 centred somewhere other than the carrier, as a thrown weapon's rebound is). The converter errors on
-anything else and warns when an Effect says "within N feet" and the cell is blank or disagrees, so
-the unwritten tiers surface on their sync. "Within reach" and "adjacent" get no cell: the reach
+anything else and warns when an Effect says "within N feet" and a filled cell disagrees. A blank
+cell is never questioned (2026-12-02: the build does not look for rings nobody wrote; an
+`[AURA ...]` block in the Automation cell is how a ring is authored since 0.13.0). "Within reach" and "adjacent" get no cell: the reach
 bands are those. The Item carries the range, who it concerns and the default mark, editable by the
 GM on its Details tab. An owned Talent from before the column received its compendium copy's aura
 in the 0.5.1 migration. The same geometry that draws a ring answers who is inside it
@@ -1575,9 +1580,41 @@ token, press, and name both implements; the dialog suggests what each fighter ha
 
 Exposed is a token status per Zone: Exposed: Head, Torso, Arms, Legs, kept in step with the Zones
 by the sheet toggle, the card buttons, the Posture reveal, Recenter and the end of the round, and
-toggleable from the token's palette in the other direction. The Bind and Exposed chat cards, the
+toggleable from the token's palette in the other direction. Since 0.40.1 the switch on a sheet's
+Effects tab is one more door: switching "Exposed: Legs" off there closes the Zone and takes the
+status away (through 0.40.0 it left a switched-off row on the sheet and the Zone open). The Bind and Exposed chat cards, the
 sheet's Bind line and EXPOSED badge, and the Bound row on the Effects tab open the rules page for
 the Bind or for Exposed in the STARWROUGHT Reference journal.
+
+### Critically Hit on the token
+
+Critically Hit is a token status for each Zone since 0.40.1 (Mike: "I have just made a condition
+called "critically hit"", and it takes a Zone; rulings 421 to 426): Critically Hit: Head, Torso,
+Arms, Legs. Each is kept in step with that Zone's Critical Hit effect, as Exposed is with an
+Exposed Zone.
+
+- **A Critical Hit that deals damage puts it on**, on the Zone it struck, and the applied card
+  says "Critically Hit:" and that Zone's effect. What the effect does is unchanged: the Arms' -2
+  to attack rolls, the Legs' halved Speed, the Head's lost Reactions, the Torso's Off-Guard.
+- **Recenter takes it off**, and its card says which Zones are no longer Critically Hit. So does
+  the burst beside the Zone on either sheet. A Recenter clears every Critically Hit status that
+  is on, even one that had strayed from its Zone.
+- **By hand it works as Exposed does**: the status on the token's palette and the burst on the
+  sheet each move the other, for a character and an adversary, and so does the status's switch on
+  the sheet's Effects tab (off ends the Zone's effect and takes the status away). A player's
+  change by any of the three is an Adjusted line in chat.
+- **It shows wherever a Condition shows**: on the token, on the sheet's Effects tab and on the
+  hover card. Its tooltip is the text of the Critically Hit row of the Conditions sheet and then
+  that Zone's own effect.
+- **The Zone is the record, and the status mirrors it.** A rule or a `[VISIBLE ...]` block reads
+  the Zone, never the status.
+- **A Torso Critical Hit whose Off-Guard a Talent prevents leaves nothing**: no mark, no status,
+  and since 0.40.1 no line on the applied card (through 0.40.0 the card printed an effect that
+  had been prevented). A status toggled on by hand is put back off in that case. A Torso that is
+  already Critically Hit asks for no second Off-Guard when it is struck again.
+- **A world that already had a marked Zone gets its status once**, at the first load on 0.40.1.
+- **Nothing new ends it.** As before, only a Recenter or the burst does, so the effect outlasts
+  the encounter and a night's rest; the status now shows that it does.
 
 ### The glance
 
@@ -1710,7 +1747,11 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   a Shield with no shield in hand, Pass outside an encounter, and since 0.29.0 Reload with nothing
   in hand to load. Since 0.29.0 a block can also ask whether you can see somebody (`foe in sight`,
   `ally in sight`, `creature in sight`) and whether a weapon in hand is loaded (`ranged weapon
-  loaded`) or could be (`weapon unloaded`).
+  loaded`) or could be (`weapon unloaded`). Since 0.40.1 a block can ask about your own Zones:
+  `exposed` (any Zone is Exposed) and `critically hit` (any Zone carries a Critical Hit effect),
+  each with a Zone after it for that Zone alone (`exposed legs`, `critically hit arms`), and each
+  after `with` for a creature near you (`foe in reach with exposed`). Recenter's cell is
+  `[VISIBLE bind or exposed or critically hit]`, the three things a Recenter ends.
   **A row with no block is always listed**; the cells for the rows the system runs are in the
   0.40.0 changelog entry and in section 5 of the grammar document.
 - **Only when the system knows.** A condition is met, not met, or cannot be told (your token is
@@ -2388,11 +2429,15 @@ column of its own since 0.35.0), the Conditions it also counts as (Includes), an
 Automation, the lines that say what it does to whoever has it. The system reads the sheet at startup and after
 Sync content; the web app, the compendium and the Rules Reference journal print the same rows.
 
-29 are registered as toggleable token statuses: Off-Guard, Wrong-Footed, Frightened N, Prone,
+33 are registered as toggleable token statuses: Off-Guard, Wrong-Footed, Frightened N, Prone,
 **Supine** (the first Condition a row of the sheet made), Grabbed, Restrained, Heedless, Stunned
 N, Slowed N, Fatigued N, Blinded, Deafened, Concealed, Hidden, Undetected, Unconscious, Dying N,
-Wounded, Spent, Bound, Controlled, Controlling, Preparing, Dead, and Exposed: Head, Torso, Arms
-and Legs. A new row in the sheet is a new Condition on the palette at the next build.
+Wounded, Spent, Bound, Controlled, Controlling, Preparing, Dead, Exposed: Head, Torso, Arms and
+Legs, and since 0.40.1 Critically Hit: Head, Torso, Arms and Legs. A new row in the sheet is a
+new Condition on the palette at the next build. Two rows describe four statuses each: the one
+Exposed row and the one Critically Hit row (Takes Zone, System Yes, no automation lines). A sheet
+with no Critically Hit row still builds, with one warning, and the four statuses then show the
+system's own text.
 
 What the sheet's rows do today, for a character and for an adversary alike:
 
@@ -2557,7 +2602,12 @@ name, `supine`, `bind`, `spell`, `shield`, `shield raised`, `rigid`, `free hand`
 `weapon` (with `melee`, `ranged` or a trait), `foe`, `ally` or `creature` with `adjacent`, `in
 reach` or `within <feet>`, and `encounter`; and since 0.31.0 `effect <Name>` (a named Effect),
 `bind, neutral` (the Bind in one state) and `with` after a nearness word (`creature adjacent with
-dying`). It acts at no roll and refuses nothing: the character
+dying`); and since 0.40.1 a Zone's own state, `exposed` and `critically hit`, each with a Zone
+after it or none, read off the Zone itself and after `VISIBLE` alone (`EFFECT(exposed)`,
+`[EFFECT APPLY: critically hit]` and `[EFFECT IMMUNE: critically hit]` are refused and told what
+reads them; a name that only begins with one of the words, `Exposed Nerve`, is still a named
+Effect). The words are read as words, so `ex posed` is an error. It acts at no roll and
+refuses nothing: the character
 sheet's Maneuvers tab reads it and lists the row only while it holds (section 3), and the Item
 window's As read line says `listed while: Prone or Supine`. And `check` (0.34.0), a block on a
 Maneuver's own row that says what the Maneuver rolls and against what: `[CHECK Athletics vs
@@ -3883,7 +3933,9 @@ before; the sources and the index are.
   Size larger"), cover and concealment, tools and supplies, mounts and animals, "can hear you",
   "willing", whether a Reaction's Trigger has happened, anything about the creature targeted
   rather than who is near, a hand lost to an Arms Wound, and Supine, which the word accepts and
-  nothing sets. A free hand is an estimate. A row with a Trigger and no ↺ in its Cost cell is kept
+  nothing sets. Of a Zone, Exposed and Critically Hit are read (0.40.1) and nothing else: not its
+  Wounds, and not whether a Posture or a Control opened it, so `exposed` lists Recenter for a Zone
+  a Posture Exposed, which a Recenter does not close. A free hand is an estimate. A row with a Trigger and no ↺ in its Cost cell is kept
   on the list off-turn, though the engine still gates it as a plain Maneuver. A Move that Move
   Together permits is not known to the tab: the ally's Move row still says "Not your Opportunity",
   though the drag is allowed. The adversary sheet's abilities are not filtered, and the Reaction

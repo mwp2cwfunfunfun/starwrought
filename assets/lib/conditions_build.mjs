@@ -52,6 +52,24 @@ import { fadesOf, fadesDisagree } from "../../foundry/starwrought/module/rules/c
 const KIND_WORDS = Object.freeze({ check: "checks", initiative: "Initiative", attack: "attacks", defense: "Defenses" });
 
 /**
+ * THE TWO ROWS THAT DESCRIBE FOUR STATUSES EACH (0.40.1; rulings 421 and 424). "Exposed" has
+ * always been one row for the four statuses that mirror the Zones; "Critically Hit", which Mike
+ * made a Condition on 2026-12-02 with its Takes set to Zone, is the second, for the four that
+ * mirror the Zones' Critical Hit effects. Neither is a Condition a cell names, so neither passes
+ * the name checks below, and each is written to conditions.json under a pseudo-id of its own.
+ * Keyed by the row's name squeezed (lower-cased, spaces and hyphens out).
+ */
+const FAMILY_ROWS = Object.freeze({
+  exposed: { id: "exposed", name: "Exposed", own: "an Exposed Zone is the Zone's own" },
+  criticallyhit: { id: "criticallyHit", name: "Critically Hit", own: "what a Critical Hit does to a Zone is the system's own" }
+});
+
+/** The family a row's name stands for, or null: "Exposed", "Critically Hit", "critically-hit". */
+function familyRowOf(name) {
+  return FAMILY_ROWS[String(name ?? "").toLowerCase().replace(/[\s-]+/g, "")] ?? null;
+}
+
+/**
  * Where two of a row's lines reach one roll (0.36.0; ruling 367): `[{ a, b, what, covers }]`, the
  * two lines' numbers, the rolls they share in words, and whether one of them is a bare CHECK
  * (which covers the other wholly). ONE CONDITION COUNTS ONCE on a roll, the strongest bonus and
@@ -233,7 +251,13 @@ export function buildConditions({ staged, resolve = null } = {}) {
     const takes = String(row.takes ?? "").trim().toLowerCase();
     const text = String(row.automation ?? "");
     let parsed = { rules: [], errors: [], warnings: [] };
-    if (text.trim() && !isNotApplicableCell(text)) {
+    // A row that describes four statuses together (Exposed, Critically Hit) carries no lines, and
+    // its cell is not read at all (the review of 0.40.1: read, a `-N` line there was told to put
+    // N in the row's Takes cell, which the next build then refused).
+    const ownFamily = familyRowOf(name);
+    if (ownFamily && text.trim() && !isNotApplicableCell(text)) {
+      errors.push(`${where}: the ${ownFamily.name} row describes the four Zones' statuses together and carries no lines; ${ownFamily.own}`);
+    } else if (text.trim() && !isNotApplicableCell(text)) {
       parsed = parseAutomation(text, { resolve: resolver, itemName: name, constellation: "Conditions", itemType: CONDITION_ROW, takes });
       for (const e of parsed.errors) errors.push(`automation: ${where}, line ${e.line}: ${e.message} ("${e.text}")`);
       if (parsed.warnings.length) warnings.push(`${where}, line ${parsed.warnings[0].line}: ${parsed.warnings[0].message} ("${parsed.warnings[0].text}")`);
@@ -300,14 +324,28 @@ export function buildConditions({ staged, resolve = null } = {}) {
   // 3. What only the whole sheet can say.
   if (answer) {
     if (answer.missing.length) {
-      const names = answer.missing.map(id => (id === "exposed") ? "Exposed" : conditionLabel(id));
+      const names = answer.missing.map(id => FAMILY_ROWS[id]?.name ?? conditionLabel(id));
       errors.push(`${source.join(", ") || "data/conditions.xlsx"} / Conditions: no row for ${names.join(", ")}. `
         + `Every Condition the system has needs its row: the workbook is the only source for what a Condition says`);
     }
+    // A FAMILY A SHEET MAY LEAVE WITHOUT A ROW (0.40.1, ruling 424): Critically Hit became a
+    // Condition after the sheets that ship were written. Said, and it builds: the four statuses
+    // run on the system's own text until the row is there.
+    for (const id of answer.optional ?? []) {
+      const family = Object.values(FAMILY_ROWS).find(f => f.id === id);
+      if (!family) continue;
+      warnings.push(`${source.join(", ") || "data/conditions.xlsx"} / Conditions: no row for ${family.name}. `
+        + `The system puts its four statuses on by itself (${family.name}: Head, Torso, Arms, Legs) and they read the system's own text until the sheet has the row: `
+        + `add one named ${family.name}, with Takes Zone and System Yes, to say what players read`);
+    }
     for (const p of parsedRows) {
-      const key = p.name.toLowerCase().replace(/[\s-]+/g, "");
-      if (key === "exposed") {
-        if (p.rules.length) errors.push(`${p.where}: the Exposed row describes the four Zones' statuses together and carries no lines; an Exposed Zone is the Zone's own`);
+      const family = familyRowOf(p.name);
+      if (family) {
+        // (Lines on such a row were refused where the cells are read, above.)
+        // Two things the row says that nothing reads: said, never refused. A blank Takes is said
+        // too (the review of 0.40.1): the tables print the row as taking a Zone either way.
+        if (p.includes.length) warnings.push(`${p.where}: the ${family.name} row describes the four Zones' statuses together, and its Includes is read by nothing; ${family.own}`);
+        if (p.takes !== "zone") warnings.push(`${p.where}: Takes is ${p.takes ? `"${p.takes}"` : "blank"}, and ${family.name} takes a Zone: the system keeps one status for each Zone whatever the cell says`);
         continue;
       }
       // A name a cell cannot write would be a Condition nothing could ever ask for.
@@ -370,13 +408,17 @@ export function buildConditions({ staged, resolve = null } = {}) {
 
   // 4. The outputs.
   const conditions = parsedRows.map(p => {
-    const key = p.name.toLowerCase().replace(/[\s-]+/g, "");
-    const id = (key === "exposed") ? "exposed" : readEffectName(p.name).condition;
+    // A family's row is written under the family's own id (`exposed`, `criticallyHit`), which is
+    // no key of the registry: the row stands for four.
+    const family = familyRowOf(p.name);
+    const id = family ? family.id : readEffectName(p.name).condition;
     const record = REGISTRY[id] ?? null;
     return {
       id,
       name: p.name,
-      takes: p.takes,
+      // A family's row takes a Zone whatever its cell says (the warning above), so the tables
+      // print "Critically Hit [Zone]" and never the cell's slip.
+      takes: family ? "zone" : p.takes,
       // The flavor line, then the rules text, in the sheet's own order (0.35.0).
       description: textsOf(p.row).description,
       effect: textsOf(p.row).effect,
@@ -387,7 +429,7 @@ export function buildConditions({ staged, resolve = null } = {}) {
       listed: p.row.listed !== false,
       icon: String(p.row.icon ?? ""),
       notes: String(p.row.notes ?? ""),
-      builtIn: (id === "exposed") || (record?.builtIn === true),
+      builtIn: !!family || (record?.builtIn === true),
       // A new Condition's static status id is fixed here, so every client and every build agree.
       ...((record && !record.builtIn) ? { statusId: record.statusId } : {})
     };

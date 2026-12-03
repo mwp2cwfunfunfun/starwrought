@@ -141,7 +141,9 @@ export function conditionSetOf(actor, registry = CONDITIONS) {
   const direct = new Map();
   for (const id of statuses) {
     const record = registry[id];
-    if (!record || record.zone) continue;
+    // A Zone's mirror (Exposed; since 0.40.1 Critically Hit) is the Zone's state, never a
+    // Condition of the set: no rule names one, and what a Critical Hit does is read off the Zone.
+    if (!record || record.mirror || record.zone || record.criticalZone) continue;
     const value = record.numeric && (typeof actor.conditionValue === "function") ? actor.conditionValue(id) : 1;
     direct.set(id, { value: Number(value) || 1, by: null });
   }

@@ -56,7 +56,7 @@ export function effectReadAs(effect) {
   const statuses = [...(effect?.statuses ?? [])];
   if ((statuses.length === 1) && Object.hasOwn(SW.CONDITIONS, statuses[0])) {
     const condition = SW.CONDITIONS[statuses[0]];
-    if (condition.zone) return null;
+    if (condition.mirror) return null;
     const words = conditionTitle(condition.id).toLowerCase();
     return { words, tip: F("STARWROUGHT.Effects.readAsCondition", { name: words }), condition: true };
   }
@@ -276,6 +276,20 @@ export function conditionTexts(actor, id, effect = null) {
 }
 
 /**
+ * What a Critical Hit does to the Zone a Critically Hit status mirrors (0.40.1): "A −2 Situation
+ * penalty to attack rolls until it Recenters." for the Arms. The row of the Conditions workbook
+ * describes the four statuses together; this line is the one thing that differs between them, and
+ * it is the system's (PHB v4.25, the Critical Hit Effect table). "" for any other Condition.
+ * @param {string} id  A key of CONDITIONS.
+ * @returns {string}  Localized, raw: the caller escapes it.
+ */
+export function conditionZoneLine(id) {
+  const zone = SW.CONDITIONS[id]?.criticalZone;
+  const key = zone ? SW.ZONE_CRITICALS[zone]?.effect : "";
+  return key ? L(key) : "";
+}
+
+/**
  * What a sheet says of a Condition's own effect (0.33.0): the texts its row of the Conditions
  * workbook gives it (the flavor line, then the Effect; 0.35.0), as the row's tooltip, and under
  * the row, read-only, what the
@@ -292,7 +306,10 @@ export function conditionInfo(actor, effect) {
   if (statuses.length !== 1) return null;
   const record = SW.CONDITIONS[statuses[0]];
   if (!record) return null;
-  const hintKey = record.builtIn ? `${record.name}Hint` : "";
+  // The four statuses of a family that mirrors a Zone share one hint, as they share one row
+  // (0.40.1; through 0.40.0 an Exposed status looked for a hint of its own and found none).
+  const family = record.zone ? "exposed" : record.criticalZone ? "criticallyHit" : "";
+  const hintKey = !record.builtIn ? "" : family ? `STARWROUGHT.Condition.${family}Hint` : `${record.name}Hint`;
   const fallback = (hintKey && game.i18n.has?.(hintKey)) ? L(hintKey) : "";
   // The row's flavor line in italics, then its Effect (0.35.0; Mike: the flavor shows in the
   // journal and on the sheet). Each is escaped here, so the only markup is this function's own.
@@ -300,11 +317,13 @@ export function conditionInfo(actor, effect) {
   // escape, so the name is escaped with the text.
   const esc = text => foundry.utils.escapeHTML(String(text ?? "")).replace(/\n+/g, "<br>");
   const texts = conditionTexts(actor, record.id, effect);
-  const effectText = esc(texts.effect || fallback);
+  // A Critically Hit status says its row's text and then what the Critical Hit does to THAT
+  // Zone (0.40.1): the row is one for the four, and the Zone's effect is the system's own.
+  const effectText = [esc(texts.effect || fallback), esc(conditionZoneLine(record.id))].filter(Boolean).join("<br>");
   const flavor = esc(texts.flavor);
   const description = flavor ? `<em>${flavor}</em>${effectText ? `<br>${effectText}` : ""}` : effectText;
   const lines = [];
-  if (!effect.disabled && !effect.isSuppressed && !record.zone) {
+  if (!effect.disabled && !effect.isSuppressed && !record.mirror) {
     const value = record.numeric ? (Number(actor?.conditionValue?.(record.id)) || 1) : 1;
     const applied = appliedOf(effect);
     lines.push(...linesOf(record.id, value));

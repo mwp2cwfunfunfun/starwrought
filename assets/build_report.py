@@ -153,9 +153,11 @@ RULES = [
     (r'the cell says "no automation" \(N/A\) and also carries rules', "Fix", "Automation",
      "The cell is marked N/A and has automation as well; the automation is what the build uses. Delete the N/A line, "
      "or delete the rules if the row really needs none."),
-    (r"Effect says 'within (\d+) feet' but no ring is set", "Fix", "Automation cell",
-     "Write [AURA {1} all] (or allies, enemies) in the row's Automation cell so the ring draws on the map, or 'none' in an Aura "
-     "cell if the circle is centred somewhere other than the carrier."),
+    # No row for a ring nobody wrote: the converter stopped looking for one (Mike, 2026-12-02: "No
+    # need for you to look for places where an effect CAN be automated"). The report lists what is
+    # wrong with what is written, never what could be written.
+    (r"Effect says 'within (\d+) feet' but the Aura cell says (\d+) ft", "Fix", "Data",
+     "The Aura cell and the Effect name different distances: make the Aura cell {1} ft, or mend the Effect's text."),
     (r"no Range; the book names none, so the table decides", "Note", "Data",
      "A spell with no Range: fill the Range column when the book names one; until then the table decides at the Cast."),
     (r"the (.+?) column(?:s)? (?:is|are) retired \(0\.16\.0\)", "Fix", "Data",
@@ -242,6 +244,15 @@ RULES = [
     (r'NEW CONDITION: "([^"]+)" is made by its row', "Note", "Data",
      "Nothing is wrong if {1} is meant to be a new Condition: it gets its own status on the token palette. If it is a slip "
      "for another row's name, mend the Condition cell in data/conditions.xlsx and build again."),
+    # 0.40.1: Critically Hit is a Condition (four statuses that mirror the Zones' Critical Hit
+    # effects), and the one family a sheet may leave without a row. A warning: the sheet builds.
+    (r"no row for Critically Hit\. The system puts its four statuses on by itself", "Fix", "Data",
+     "Add a row named Critically Hit to data/conditions.xlsx, with Takes Zone, System Yes and N/A in Automation: one row "
+     "describes the four statuses (Critically Hit: Head, Torso, Arms, Legs). Until then they show the system's own text."),
+    (r"row describes the four Zones' statuses together, and its Includes is read by nothing", "Fix", "Data",
+     "Empty the row's Includes cell: the row describes four statuses that mirror the Zones, and nothing reads an Includes on it."),
+    (r"takes a Zone: the system keeps one status for each Zone whatever the cell says", "Fix", "Data",
+     "Set the row's Takes cell to Zone: the row describes one status for each Zone."),
     (r"no row for (.+?)\. Every Condition the system has needs its row", "Error", "Data",
      "Add a row to data/conditions.xlsx for {1}, or restore the one that was deleted: the system puts these on and takes "
      "them off itself, and the workbook is the only place their text is kept."),
@@ -319,11 +330,21 @@ RULES = [
      "is wanted and Claude will propose it."),
     (r"cannot name a Condition|the name reads as a named Effect|would read the name as something else|the name cannot be written in a cell|cannot read the name",
      "Error", "Data", "Rename the Condition: the name already means something else where a cell is read (a VISIBLE word, a weapon or a "
-     "creature phrase, Exposed), so nothing could ever ask for it."),
+     "creature phrase, Exposed, Critically Hit), so nothing could ever ask for it."),
     (r"is marked System, and the system knows no Condition of that name", "Error", "Data",
      "Clear the System cell: only the Conditions the system itself runs are System, and they are fixed in code."),
-    (r"the Exposed row describes the four Zones", "Fix", "Automation cell",
+    # ("Error", "Data"), not "Automation cell" (the review of 0.40.1): the report puts the Red
+    # cells analysis in the place of parse_rules' "Automation cell" findings that are no Error,
+    # and such a line parses on a Condition's row, so the cell is not red and the one message that
+    # stopped the build was on no sheet.
+    (r"the Exposed row describes the four Zones' statuses together and carries no lines", "Error", "Data",
      "Set the Exposed row's Automation cell to N/A: an Exposed Zone is read off the Zone, and the row only holds the text."),
+    (r"the Critically Hit row describes the four Zones' statuses together and carries no lines", "Error", "Data",
+     "Set the Critically Hit row's Automation cell to N/A: what a Critical Hit does to each Zone is the system's own, and the "
+     "row only holds the text."),
+    (r"only the system's own Conditions take a Zone", "Error", "Data",
+     "Only Exposed and Critically Hit take a Zone. If this row is meant to be one of them, name it exactly Exposed or "
+     "Critically Hit; otherwise set its Takes cell to blank, N or X."),
     # 0.36.0: one Condition counts once on a roll; a bare CHECK reaches every roll.
     # Both are warnings, so "Automation" (see the N/A row above for why).
     (r"A Condition counts once on a roll", "Fix", "Automation",

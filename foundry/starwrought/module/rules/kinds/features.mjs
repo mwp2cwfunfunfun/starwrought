@@ -155,7 +155,7 @@ export const maneuver = {
     const resolve = context?.resolve;
     if (typeof resolve === "function") {
       const found = resolve(name);
-      if (!found || (found.type !== "action") || !found.slug) throw new RuleSyntaxError(`"${name}" is not a Maneuver: a [MANEUVER ...] names a row of data/actions_maneuvers.xlsx`);
+      if (!found || (found.type !== "action") || !found.slug) throw new RuleSyntaxError(`"${name}" is not a Maneuver: a [MANEUVER ...] names a row of a sheet of actions (a data/actions_*.xlsx workbook)`);
       return { name: String(found.name ?? name), slug: String(found.slug), enabled: found.enabled !== false };
     }
     return { name, slug: slugify(plainName(name)), enabled: true };

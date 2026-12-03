@@ -459,7 +459,7 @@ async function migrateWorld() {
   const done = game.settings.get(SW.SYSTEM_ID, "systemVersion") || "0.0.0";
   // Each step runs once, for a world last opened under a version older than the one it names.
   const needs = version => foundry.utils.isNewerVersion(version, done);
-  if (!needs("0.4.0") && !needs("0.5.1") && !needs("0.6.0") && !needs("0.10.1") && !needs("0.11.0") && !needs("0.12.0") && !needs("0.18.1") && !needs("0.29.0") && !needs("0.33.0")) {
+  if (!needs("0.4.0") && !needs("0.5.1") && !needs("0.6.0") && !needs("0.10.1") && !needs("0.11.0") && !needs("0.12.0") && !needs("0.18.1") && !needs("0.29.0") && !needs("0.33.0") && !needs("0.40.1")) {
     // Nothing to change, but the stamp still names the release the world last ran under.
     if (done !== game.system.version) await game.settings.set(SW.SYSTEM_ID, "systemVersion", game.system.version);
     return;
@@ -761,6 +761,33 @@ async function migrateWorld() {
     }
   }
 
+  // 0.40.1 (rulings 421 and 423): Critically Hit became four token statuses (Critically Hit: Head,
+  // Torso, Arms, Legs), mirrors of the Zones' Critical Hit effects, so a Zone whose effect was
+  // running when the world last closed gets its status now, as the Exposed Zones got theirs in
+  // 0.5.1. A write that puts on what is already on is a no-op, so two GM clients loading together
+  // settle on one effect (a status is created under its static id). Unlinked tokens carry their
+  // own actors, so every scene is walked.
+  let criticals = 0;
+  if (needs("0.40.1")) {
+    const actors = [...game.actors];
+    for (const scene of game.scenes) {
+      for (const token of scene.tokens) if (!token.actorLink && token.actor) actors.push(token.actor);
+    }
+    for (const actor of actors) {
+      if (!actor.system?.zones) continue;
+      for (const [zone, conditionId] of Object.entries(SW.CRITICAL_CONDITIONS)) {
+        const on = !!actor.system.zones[zone]?.critical;
+        if (on === !!actor.statuses?.has(conditionId)) continue;
+        try {
+          await actor.setCondition(conditionId, on);
+          criticals++;
+        } catch (error) {
+          console.error(`STARWROUGHT | ${actor.name}: the Critically Hit status could not be set from the Zone`, error);
+        }
+      }
+    }
+  }
+
   // The stamp names the release the world last ran under. When the Unarmed Strike could not be
   // given (no compendium to read) the stamp stops at the release before it, so the next load runs
   // that one step again and none of the older ones; and so for the Conditions (0.33.0), whose
@@ -778,6 +805,11 @@ async function migrateWorld() {
     await game.settings.set(SW.SYSTEM_ID, "systemVersion", foundry.utils.isNewerVersion(done, before) ? done : before);
   } else {
     await game.settings.set(SW.SYSTEM_ID, "systemVersion", game.system.version);
+  }
+  if (criticals > 0) {
+    const message = game.i18n.format("STARWROUGHT.Migration.criticallyHit", { version: game.system.version, count: criticals });
+    console.log(`STARWROUGHT | ${message}`);
+    ui.notifications.info(message);
   }
   if (renamed > 0) {
     const message = game.i18n.format("STARWROUGHT.Migration.conditionsAdopted", { version: game.system.version, count: renamed });
@@ -919,12 +951,28 @@ Hooks.on("renderUserConfig", (app, element) => {
  * and a Zone written directly (Recenter clears them in one update) writes the status. Only the
  * client that made the change acts, so one toggle is one write, and each side checks the other
  * before writing, so the two never chase each other.
+ *
+ * CRITICALLY HIT (0.40.1; rulings 421, 423 and 425) is the second family that mirrors a Zone, of
+ * `system.zones.<zone>.critical`, and runs through the same hooks: `SwActor#setCriticalEffect`
+ * writes the Zone and then the status, a status toggled on the token writes the Zone through that
+ * method (so the Torso's Off-Guard goes on and off with it, as from the sheet's burst), and a
+ * Zone written directly writes the status. A Torso toggle whose Off-Guard is prevented is settled
+ * by the method itself: the Zone stays unmarked and the status comes off again.
+ *
+ * THE EFFECTS TAB'S SWITCH MOVES THE ZONE TOO (0.40.1; the review of the release). A mirror status
+ * switched off there used to stay on the sheet as a switched-off row while its Zone stayed open
+ * (for Exposed since 0.5.1): no icon on the token, and the Zone's effect still running. Now the
+ * switch is one more door to the same Zone: off closes the Zone, which takes the status away, and
+ * on opens it. A write of the system's own that switches a row back on finds the Zone already
+ * agreeing and does nothing more.
  */
 function registerExposedStatuses() {
-  const zoneOf = effect => {
+  // The Zone a mirror status stands for, and which of its two marks: `exposed` or `critical`.
+  const mirrorOf = effect => {
     for (const status of effect.statuses ?? []) {
-      const zone = SW.CONDITIONS[status]?.zone;
-      if (zone) return zone;
+      const record = SW.CONDITIONS[status];
+      if (record?.zone) return { zone: record.zone, mark: "exposed" };
+      if (record?.criticalZone) return { zone: record.criticalZone, mark: "critical" };
     }
     return null;
   };
@@ -932,13 +980,22 @@ function registerExposedStatuses() {
     if (userId !== game.user.id) return;
     const actor = effect.parent;
     if (!(actor instanceof Actor)) return;
-    const zone = zoneOf(effect);
-    if (!zone || (!!actor.system?.zones?.[zone]?.exposed === on)) return;
-    actor.setExposed(zone, on)
-      .catch(err => console.error(`STARWROUGHT | ${actor.name}: the Exposed status could not be carried to the Zone`, err));
+    const mirror = mirrorOf(effect);
+    if (!mirror || (!!actor.system?.zones?.[mirror.zone]?.[mirror.mark] === on)) return;
+    if (mirror.mark === "exposed") {
+      actor.setExposed(mirror.zone, on)
+        .catch(err => console.error(`STARWROUGHT | ${actor.name}: the Exposed status could not be carried to the Zone`, err));
+      return;
+    }
+    actor.setCriticalEffect(mirror.zone, on)
+      .catch(err => console.error(`STARWROUGHT | ${actor.name}: the Critically Hit status could not be carried to the Zone`, err));
   };
   Hooks.on("createActiveEffect", (effect, options, userId) => carryToZone(effect, true, userId));
   Hooks.on("deleteActiveEffect", (effect, options, userId) => carryToZone(effect, false, userId));
+  Hooks.on("updateActiveEffect", (effect, changes, options, userId) => {
+    if (!Object.hasOwn(changes ?? {}, "disabled")) return;
+    carryToZone(effect, !changes.disabled, userId);
+  });
 
   // The `prevent` rules on the token palette's path (0.13.0): a status toggled from the token or
   // the Effects tab is an ActiveEffect created without SwActor#setCondition, so the same question
@@ -955,7 +1012,9 @@ function registerExposedStatuses() {
     if (statuses.length !== 1) return;
     const id = statuses[0];
     const config = SW.CONDITIONS[id];
-    if (!config || config.zone || actor.statuses?.has(id)) return;
+    // (A status that mirrors a Zone, Exposed or Critically Hit, is never prevented here: what
+    // may be prevented is asked where the Zone is written, 0.40.1.)
+    if (!config || config.mirror || actor.statuses?.has(id)) return;
     const { automatic, marks } = preventersFor(actor, id);
     const preventer = automatic[0];
     if (!preventer) {
@@ -998,6 +1057,14 @@ function registerExposedStatuses() {
       if (!!actor.statuses?.has(conditionId) === on) continue;
       actor.setCondition(conditionId, on)
         .catch(err => console.error(`STARWROUGHT | ${actor.name}: the Exposed status could not follow the Zone`, err));
+    }
+    // And the Critically Hit statuses, off the Zones' `critical` marks (0.40.1).
+    for (const [zone, conditionId] of Object.entries(SW.CRITICAL_CONDITIONS)) {
+      if (!("critical" in (zones[zone] ?? {}))) continue;
+      const on = !!actor.system.zones?.[zone]?.critical;
+      if (!!actor.statuses?.has(conditionId) === on) continue;
+      actor.setCondition(conditionId, on)
+        .catch(err => console.error(`STARWROUGHT | ${actor.name}: the Critically Hit status could not follow the Zone`, err));
     }
   });
 }

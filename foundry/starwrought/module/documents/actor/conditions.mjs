@@ -133,7 +133,9 @@ export const ConditionsMixin = Base => class extends Base {
     const config = SW.CONDITIONS[id];
     if (!config) return null;
     const turningOn = !drop && !((value === false) || (config.numeric && Number(value) <= 0));
-    if (turningOn && !force && !config.zone && !this.statuses?.has(id)) {
+    // A status that mirrors a Zone (Exposed, Critically Hit; `mirror`) is never prevented: the
+    // Zone is the record, and what may be prevented is asked where the Zone is written.
+    if (turningOn && !force && !config.mirror && !this.statuses?.has(id)) {
       const prevented = await conditionPrevented(this, id).catch(err => {
         console.error(`STARWROUGHT | ${this.name}: the prevent rules could not be read for ${id}`, err);
         return null;

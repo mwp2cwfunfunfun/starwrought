@@ -76,7 +76,7 @@ export async function spendSkips(actor, marks) {
  */
 export async function conditionPrevented(actor, conditionId) {
   const config = SW.CONDITIONS[conditionId];
-  if (!config || config.zone) return null;
+  if (!config || config.mirror) return null;
   const { automatic, marks } = preventersFor(actor, conditionId);
   const preventer = automatic[0] ?? null;
   if (!preventer) {

@@ -1,12 +1,52 @@
 [
   {
+    "id": "0.40.1-recenter-cell",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, the Recenter row; foundry/starwrought/CHANGELOG.md (0.40.1), What to type",
+    "question": "The cell you wrote on Recenter, [VISIBLE bind or exposed], reads since 0.40.1, and the second word you named reads too. Recenter ends three things: a Bind, Exposed Zones and Critical Hit effects.",
+    "recommendation": "Write [VISIBLE bind or exposed or critically hit] and, on a line of its own, [RESOLVE recenter] in the Recenter row's Automation cell.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.40.1-claudes-readings",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.40.1), rulings 423 to 428",
+    "question": "Six readings 0.40.1 makes that Mike did not rule on. 423: the four Critically Hit statuses mirror the Zone's mark, and the Zone is the truth (the words read the Zone). 424: one row describes all four, and a sheet without it builds with a warning. 425: by hand, a status on the token sets or ends that Zone's effect, as Exposed does; so does its switch on a sheet's Effects tab, for Exposed too. 426: a Torso Critical Hit whose Off-Guard is prevented leaves no mark and no status. 427: `exposed` counts a Zone a Posture Exposed, which a Recenter does not close. 428: the two names are read after VISIBLE alone.",
+    "recommendation": "Say if any should be otherwise. The two most visible: 425 (switching an Exposed or a Critically Hit status off on the Effects tab now closes the Zone, where it used to leave the Zone open with no icon on the token) and 427 (Recenter can be listed with nothing to do for a Zone a Posture opened).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.40.1-grammar-block-restored",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Decision",
+    "where": "AUTOMATION_GRAMMAR.md, section 5, 'What each Maneuver needs, and which the system runs (0.40.0)'",
+    "question": "That block (the fourteen Maneuver rows' VISIBLE and RESOLVE cells, 61 lines) is in the 0.40.0 commit and was missing from the file on disk when 0.40.1 was reviewed. No tool of that session removed it. It was put back from the commit, with Recenter's cell as 0.40.1 has it.",
+    "recommendation": "Nothing to do if the removal was an accident (a cut in place of a copy, say). If you took the block out on purpose, say so and it is removed again, with the build report's pointer to it.",
+    "decidedBy": ""
+  },
+  {
+    "id": "critically-hit-ends-only-at-recenter",
+    "since": "2026-12-02",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/module/documents/actor/position.mjs (setCriticalEffect, recenter); data/conditions.xlsx, the Critically Hit row",
+    "question": "A Critical Hit effect ends at a Recenter, or by the burst beside the Zone, and at nothing else: it outlasts the encounter and a night's rest. That has been so since 0.26.0; since 0.40.1 the status on the token shows it. Your Critically Hit row says 'A special effect may be applied to you, depending on what hit you', and the system has the four Zone effects and no other.",
+    "recommendation": "Leave it unless the table finds a stale status after a fight a nuisance; then say whether a night's rest, or the encounter's end, should end the effect too. A special effect that depends on what hit is a later word, with you.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.40.0-visible-find-replace",
     "since": "2026-12-02",
     "status": "open",
     "category": "Data",
     "where": "data/actions_basic.xlsx (34 blocks), data/actions_origin.xlsx (3), data/actions_skill.xlsx (25); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
-    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). Your three actions workbooks hold 62 blocks on 42 rows in the old keyword, and each shows red until it is replaced. Three cells also use words that did not read before either: Gain Control's 'bind, not controlling', Reload's 'ranged weapon not loaded' and Raise a Shield's 'shield not raised'; and Recenter's 'bind or exposed' has no word for an Exposed Zone.",
-    "recommendation": "In Excel, in each of the three workbooks: Find [REQUIRES and Replace All with [VISIBLE. Then reword the three cells as the changelog prints them: Gain Control [VISIBLE bind][VISIBLE not controlling]; Reload [VISIBLE weapon unloaded]; Raise a Shield [VISIBLE shield][VISIBLE not shield raised]. Take the block off Recenter, so it is always listed, until a word for an Exposed Zone is built.",
+    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). Your three actions workbooks hold 62 blocks on 42 rows in the old keyword, and each shows red until it is replaced. Three cells also use words that did not read before either: Gain Control's 'bind, not controlling', Reload's 'ranged weapon not loaded' and Raise a Shield's 'shield not raised'. Recenter's 'bind or exposed' reads since 0.40.1.",
+    "recommendation": "In Excel, in each of the three workbooks: Find [REQUIRES and Replace All with [VISIBLE. Then reword the three cells as the 0.40.0 changelog prints them: Gain Control [VISIBLE bind][VISIBLE not controlling]; Reload [VISIBLE weapon unloaded]; Raise a Shield [VISIBLE shield][VISIBLE not shield raised]. Recenter's cell is [VISIBLE bind or exposed or critically hit] (the 0.40.1 changelog).",
     "decidedBy": ""
   },
   {
@@ -42,12 +82,12 @@
   {
     "id": "handbook-v4.25-changed-again",
     "since": "2026-12-02",
-    "status": "open",
+    "status": "decided",
     "category": "Handbook",
     "where": "Starwrought_Players_Handbook_v4.25.docx against the recorded copy (data/SYNC.json)",
-    "question": "The saved v4.25 differs from the recorded one in about 97 lines outside the contents page: Deliberate Strike is Focused Strike throughout, the Recovery results no longer say 'with 1 Vigor' or that Dying means unconscious, an Exposed Zone's Protection counts as 0 'against all attacks', and the Conditions table is replaced by a placeholder. 0.40.0 does not sync it, so build_all.mjs --check reports handbook drift.",
-    "recommendation": "A handbook sync of its own, planned next: each change is followed through the sheets, the app and the system, then the file is recorded again.",
-    "decidedBy": ""
+    "question": "The saved v4.25 differs from the recorded one in about 97 lines outside the contents page: Deliberate Strike is Focused Strike throughout, the Recovery results no longer say 'with 1 Vigor' or that Dying means unconscious, an Exposed Zone's Protection counts as 0 'against all attacks', and the Conditions table is replaced by a placeholder. No release syncs it, so build_all.mjs --check reports handbook drift, and that is expected.",
+    "recommendation": "Nothing to do now. Mike, 2026-12-02: one big handbook sync after the module is finalized. Until then the drift line in --check is expected, and no sync is proposed.",
+    "decidedBy": "Mike, 2026-12-02: 'we will do a big handbook sync after the module is finalized'"
   },
   {
     "id": "conditions-sheet-new-words",

@@ -135,6 +135,19 @@ a sync or a build leaves one, mark it decided with the ruling number for one bui
 it. A new warning the pipeline learns to print gets its row in `RULES` in `build_report.py`, with
 the recommendation, in the same commit. The report's exit code never fails a build.
 
+**THE BUILD SAYS WHAT IS WRONG WITH WHAT IS WRITTEN, NEVER WHAT COULD BE WRITTEN (Mike, 2026-12-02,
+standing): "No need for you to look for places where an effect CAN be automated... it just clutters
+up the build report."** His example was the converter's "Effect says 'within 10 feet' but no ring
+is set: write '[AURA 10 all]' ..." (17 rows of his report that day), which read every Effect's
+prose for a distance and asked for a ring. That check is gone from `aura_for` in
+`assets/xlsx_to_trees.py` (a filled Aura cell that disagrees with the Effect still warns: two
+things he wrote that differ). No step may scan Effect, Description or Requirements prose for
+something a cell could automate and report it, as a warning, a note or a red cell. A cell he
+wrote that does not read, two things he wrote that disagree, and a thing he wrote that nothing
+ships are findings; an empty Automation cell is not. Left as they were, one line each and his
+by earlier plans: the build's `checks: ... still read from the Effect's prose` and `resolve: ...
+still run by their name` census lines.
+
 **No workbook has a `_Tree Index` since 0.40.0** (Mike, 2026-12-02: "Maintaining _Tree Index is
 an unnecessary recordkeeping task"; ruling 403), so `assets/index_sheets.py`, which kept the tabs
 current from 0.20.0, is deleted. A tab is what its header row says; Where the source of truth
@@ -944,6 +957,98 @@ is named when it is Trained** (ruling 198): `SwActor#nameLore(field)` (`document
 spending into the template and holding Next until named, `onCreateItem` prompting for a Lore
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
+
+**0.40.1 (Mike, 2026-12-02; rulings 420 to 428): `exposed` and `critically hit` after `VISIBLE`,
+and Critically Hit as a Condition.** Mike wrote `[VISIBLE bind or exposed]` on Recenter and was
+refused: "Exposed *is* a condition"; then "yes to exposed, but change 'critical hit' to 'critically
+hit'; I have just made a condition called "critically hit"", and "I just set the "takes" to Zone
+in the conditions.xlsx file". Planned first (`dazzling-floating-simon.md`). **No kind, tag or hook
+point is new.** **THE MIRROR PATTERN, now two families**: a status that MIRRORS a Zone. Exposed
+uses the record's `zone` (`ZONE_CONDITIONS`, `setExposed`, `system.zones.<zone>.exposed`);
+Critically Hit uses **`criticalZone`** (`CRITICAL_CONDITIONS`, `setCriticalEffect`,
+`system.zones.<zone>.critical`); the derived **`mirror`** flag means either. **`zone` still means
+Exposed ALONE: a reader that means "any status that mirrors a Zone" asks `mirror`, and a new
+family gets its own field, never `zone`** (reusing it would make `setExposed` light the wrong
+status). **THE ZONE IS THE TRUTH (ruling 423)**: every rule and every `VISIBLE` word reads the
+Zone, never the status. **The registry** (`module/config/conditions.mjs`): four built-ins
+`criticallyHitHead|Torso|Arms|Legs` (`statusId` `starwroughtcHead|cTors|cArms|cLegs`, one icon,
+`system: true`), `MIRROR_FAMILIES`, `mirrorFamilyOf(name)` (which family a name begins with, once
+squeezed), `FAMILY_IDS` (the ONE row of each family fills its four), `OPTIONAL_FAMILIES`
+(`registerConditions` answers `optional: ["criticallyHit"]` for a sheet with no such row, apart
+from `missing`, which still refuses a sheet with no Exposed row); `conditionWords()` and the word
+index leave mirror statuses out, so NO CELL NAMES ONE OF THE EIGHT; `conditionNameFree` and
+`RESERVED_CONDITION_NAMES` refuse a new Condition named, or beginning with, either family.
+**ONE READING OF THE WORDS AS WRITTEN: `zoneStateOf(written)`** (`module/config/conditions.mjs`,
+in the barrel) answers `{ family, zone, extra }` or null, by the WORDS typed and never by letters
+squeezed together (the review: squeezed, `ex posed` and `critic ally hit` read as the word);
+`exposed-legs`, `exposedLegs` and `Exposed: Legs` are the word and a Zone, and `extra` is what
+follows the word that is no Zone. **The words** (`module/rules/visible.mjs`, pure):
+`readZoneState(words, written)` reads `exposed` and `critically hit`, each with a Zone after it
+or none, as `{ test: "exposed" | "criticallyHit", zone? }`, and refuses an `extra` ("name a
+Zone"); `readWith` reads them after `with` as `{ mirror, zone? }` and tells a `not` there where
+it goes; `refuseZoneAsEffect` answers `effect exposed`, for the exact shape alone; `termWords` has the English ("an Exposed Zone", "the Legs not
+Critically Hit"); `bare` answers from `s.exposed` / `s.critical` (`zonesHave`: null with no
+list, so "cannot tell" stays listed). `module/helpers/situation.mjs`: `zonesMarked(actor, mark)`,
+and `situationOf` hands `exposed` and `critical` for the character and for each `near` entry.
+**ONLY `VISIBLE` READS THEM (ruling 428)**: `readEffectName` (`module/rules/effect-list.mjs`)
+refuses both names in their EXACT shape (the word alone, or the word and a Zone), so
+`EFFECT(...)`, `APPLY` and `REMOVE` refuse them, each told `[VISIBLE exposed]` / `[VISIBLE
+critically hit]` reads it; **a name that merely begins with one (`Exposed Nerve`, `Critically
+Hit Hard`) is a named Effect**, where through 0.40.0 any name beginning "exposed" was refused.
+`IMMUNE` (`kinds/prevent.mjs`) refuses a Critically Hit Zone and an Exposed Zone that is named,
+each in words of its own; **`IMMUNE: exposed` alone is still its older word for Expose**. **The mirror** is Exposed's, copied:
+`setCriticalEffect(zone, on, { announced })` (`module/documents/actor/position.mjs`) writes the
+Zone and then `setCondition(SW.CRITICAL_CONDITIONS[zone], want)`; `registerExposedStatuses`
+(`starwrought.mjs`) carries a token toggle of EITHER family to its Zone (`mirrorOf(effect)`,
+`carryToZone`), the `updateActor` hook carries a direct write of `critical` to the status,
+`preCreateActiveEffect` asks no `prevent` for a mirror status, and `recenter()` takes the
+statuses off itself, EVERY Zone's and not only the marked ones (the review), so a status that
+strayed from its Zone does not outlive it. **THE EFFECTS TAB'S SWITCH IS A THIRD DOOR, FOR BOTH
+FAMILIES (the review; ruling 425)**: an `updateActiveEffect` hook carries a change of `disabled`
+on a mirror status to its Zone, so switching "Exposed: Legs" or "Critically Hit: Arms" off there
+closes the Zone, which takes the status away (through 0.40.0, for Exposed since 0.5.1, it left a
+switched-off row and the Zone open); a write of the system's own that switches a row back on
+finds the Zone agreeing and does nothing more. Each side checks before it writes. **A new door
+to a mirror status goes through `setExposed` or `setCriticalEffect`, never a bare effect
+write.** **The Torso (ruling 426)**: with the
+Off-Guard prevented the Zone is not marked, the status is set back to what the Zone says, and
+`SwDamage.apply` sets `critEffect` only when `setCriticalEffect` answers a marked Zone (through
+0.40.0 the card printed a prevented effect); a Torso ALREADY marked asks for no second Off-Guard
+(the review: it spent a preventer and said "Prevented" while the Zone stayed marked). **`migrateWorld`'s 0.40.1 step** gives the status to
+world actors and unlinked tokens whose Zone was already marked; its gate names the version. **A
+new release that adds a `migrateWorld` step adds `&& !needs("<version>")` to the gate, or the
+step never runs.** **Screens**: `conditionZoneLine(id)` (`module/helpers/effects.mjs`) is the
+Zone's own effect line, on the Effects tab's tooltip and the hover card
+(`module/canvas/glance.mjs`, which lists Critically Hit statuses and still leaves Exposed's
+out); `effectReadAs` tags a mirror status with nothing. Lang: `Condition.criticallyHit`,
+`.criticallyHitHint`, the four `Condition.criticallyHit<Zone>`, `Action.recenterCritical` ("No
+longer Critically Hit: {zones}."), `Damage.critEffect` ("Critically Hit:"),
+`Audit.criticalOn|Off`, `Migration.criticallyHit`. **The build**
+(`assets/lib/conditions_build.mjs`): `FAMILY_ROWS`, `familyRowOf(name)`; the record's `id` is the
+family's (`exposed`, `criticallyHit`), `builtIn: true`, and its `takes` is `zone` whatever the
+cell says, so the tables print "Critically Hit [Zone]"; a sheet with no Critically Hit row is ONE
+WARNING (ruling 424; the committed sheet has none); a family row's Automation cell is NOT READ:
+anything but `N/A` or a blank is the one ERROR; an Includes or a Takes other than Zone (a blank
+among them) is a warning; each message has its row in `RULES` (`assets/build_report.py`), **the
+two "carries no lines" errors filed ("Error", "Data") and never "Automation cell"** (the review:
+the report drops parse_rules' "Automation cell" findings that are no Error, so in the Conditions
+build and the content loop the message that stopped the build was on no sheet; the Exposed
+row's had that fault since 0.33.0). The registry says a name that begins with a family's by what
+it is, before it looks at the System cell. **The grammar document** has the two words in the `visible` table,
+"A Zone's own state", the message rows and section 11's "Two rows describe four statuses
+each". **Its section 5 block "What each Maneuver needs, and which the system runs (0.40.0)" was
+found MISSING from the working copy at the review (in the 0.40.0 commit, removed by no tool of
+the session) and was restored from the commit**, with Recenter's cell as this release has it; if
+Mike took it out on purpose it goes again (`assets/open_decisions.json`). **Before a release's
+grammar patch, diff `AUTOMATION_GRAMMAR.md` against HEAD and account for every hunk.** **Recenter's cell is `[VISIBLE bind or exposed or critically hit]` `[RESOLVE recenter]`**,
+which replaces the 0.40.0 advice to take the block off. **Also in this commit**: the converter's
+ring suggestion taken out (THE BUILD SAYS WHAT IS WRONG WITH WHAT IS WRITTEN, above), and the
+`[MANEUVER ...]` message naming "a sheet of actions (a data/actions_*.xlsx workbook)". **The
+repository's built files were not rebuilt** (they are from Mike's own content runs of the
+evening): the build was proven in scratch (`git archive HEAD` plus the working tree's code), and
+only the Grammar journal's source and the gitignored `packs/_source/index.json` were brought
+across. His workbooks in progress, the Conditions sheet and the handbook among them, were not
+converted, built, staged or written.
 
 **0.40.0 (Mike, 2026-12-02; rulings 403 to 419): no `_Tree Index`, the `RESOLVE` word, and
 `VISIBLE` in place of the old keyword.** Mike, of Strike's cell: "for native functions like Strike
@@ -2827,7 +2932,9 @@ content build writes them again.
   the column headed Description through 0.34.0) | Includes | Automation | System | Listed? |
   Icon | Notes, one row for each
   Condition; the suffix the handbook's table prints ("Frightened N", "Bound [X]") reads off the
-  name and is put back from Takes wherever a table is printed. The converter STAGES the rows
+  name and is put back from Takes wherever a table is printed. Two rows describe four statuses
+  each, one for each Zone, and carry no lines: Exposed, and since 0.40.1 Critically Hit (Takes
+  Zone, System Yes, `N/A`); a sheet with no Critically Hit row still builds, with one warning. The converter STAGES the rows
   (`build/conditions.staged.json`) and `assets/parse_rules.mjs` writes `assets/conditions.json`
   (every row, with its parsed `rules`, and a new Condition's static status id) and the roster's
   `conditions` block (the Listed rows, `[name, effect]`) together, only when the whole sheet
@@ -3177,26 +3284,60 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.40.1 leaves to the table or to Mike** (`exposed`, `critically hit`, Critically Hit the
+  Condition): **one cell waits for him**, Recenter's, in `data/actions_basic.xlsx`: `[VISIBLE bind
+  or exposed or critically hit]` and `[RESOLVE recenter]` (the 0.40.1 changelog entry). His
+  Critically Hit row reads as he wrote it (Takes Zone, System Yes, `N/A`), and **its text reaches
+  Foundry only when the whole Conditions sheet builds**, which it does not yet for its other
+  words; until then the four statuses show the system's own name and the Zone's effect line.
+  Rulings 423 to 428 are Claude's readings and his to overrule (`assets/open_decisions.json`);
+  the two to know are 425 (the Effects tab's switch on an Exposed or a Critically Hit status now
+  closes the Zone) and 427 (`exposed` counts a Zone a Posture opened, which a Recenter does not
+  close). **Nothing new ends a Critical Hit effect**: a Recenter or the burst, as since 0.26.0,
+  so it outlasts the encounter and a night's rest, and the status now shows that (an open
+  decision). **The grammar document's block of Maneuver cells was restored** (above): his to say
+  if the removal was meant. Not built: `exposed` or `critically hit` after `EFFECT(...)` (a bonus
+  cannot ask whether a foe has an Exposed Zone); a Maneuver that applies Critically Hit; "a
+  special effect ... depending on what hit you" beyond the four Zone effects; a word for a
+  Zone's Wounds or for which Zone a Posture or a Control opened. Stated by the review and not
+  changed: an actor imported from a compendium with a Zone already marked gets no status until
+  its burst is pressed or it Recenters; an Off-Guard of the GM's own that is switched off is
+  switched on and taken for the Critical Hit's by a Torso Critical Hit (older); a row named
+  "Critic Ally Hit" is the Critically Hit row to the registry, which reads every name with its
+  spaces out; a prevented token toggle of "Critically Hit: Torso" still uses the preventer up. A
+  GM's toggle by hand is not said in chat, as for any Condition (hand toggles are the release
+  that follows the timed changes, by his choice). Not driven live: a table with no GM, a Critical
+  Hit through the whole attack flow, the row's own text. **One user signed in twice doubles the
+  mirror's writes and the Adjusted cards** (both sessions pass the `userId === game.user.id`
+  test): a test artifact, seen when both pane tabs had become the player; rejoin one as the GM.
+  The test world was driven on 0.40.1 with a GM tab and a player tab and left as found but for
+  its "Content synced" cards: his Combat with testpc8 active at round 4, the Bandit Prone, and
+  one fixture on purpose, a WORLD Maneuver named Recenter with the cell above (flagged
+  `testFixture: "0.40.1"`), which stands over the pack's Recenter there until deleted. To try
+  0.40.1 there: press the burst beside a Zone on Wren's sheet and watch "Critically Hit" appear
+  on her token and Recenter appear on her Maneuvers tab; switch the status off on her Effects
+  tab; target the Bandit, Strike with Tess and press Apply on a Critical Hit's damage card.
 - **0.40.0 leaves to the table or to Mike** (no index, RESOLVE, VISIBLE): **two things wait
   for him in his three actions workbooks** (the 0.40.0 changelog entry, What to type): Find
   `[REQUIRES` and Replace with `[VISIBLE` (62 blocks on 42 rows; Gain Control's, Reload's and Raise a
-  Shield's cells reworded into words that read, Recenter's block taken off), and the fourteen
+  Shield's cells reworded into words that read; Recenter's cell reads since 0.40.1), and the fourteen
   `[RESOLVE ...]` cells of the Maneuver rows (Strike, Cast, Close, Gain Control, Reload, Raise a
   Shield, Recenter, Pass, Move, Step, Rush, Crawl, Squeeze, Leap). The eleven Reaction cells are
   written, in `data/talents_defenses.xlsx` and `data/talents_martial.xlsx`. Until the cells ship,
   every row the system runs is run by its name (the build lists them: 20 on the shipped content).
   Rulings 410 to 419 are Claude's readings and his to overrule (`assets/open_decisions.json`); the
   two to know are 410 (Cultures and Skills follow the order of their tabs at the next content
-  build) and 416 (the block wins, over the name and over being the Root). **Owed next, each its
-  own plan**: the handbook sync (the saved v4.25 changed since it was stamped: Deliberate Strike
-  is Focused Strike, the Recovery results, an Exposed Zone's Protection, the Conditions table a
-  placeholder; `build_all.mjs --check` reports that drift alone); the Conditions sheet's new words
+  build) and 416 (the block wins, over the name and over being the Root). **THE HANDBOOK SYNC IS
+  DEFERRED (Mike, 2026-12-02: "we will do a big handbook sync after the module is finalized")**:
+  the saved v4.25 changed since it was stamped (Deliberate Strike is Focused Strike, the Recovery
+  results, an Exposed Zone's Protection, the Conditions table a placeholder), `build_all.mjs
+  --check` reports that drift alone, which is expected, and no sync is proposed or stamped
+  meanwhile. **Owed next, each its own plan**: the Conditions sheet's new words
   (`CANNOT: move`, `ACTIONS: lose N`, `DROP: held`, `MUST: escape`, `SPEED -N`, `IFT: X`, an
   `Enabled?` column, a Grabbing row: the sheet does not build as saved, so Frightened's pasted
   line is not live); RESOLVE for the Activities and Endeavors the system runs, with his `[TRAVEL
-  SPEED half]` and `[INIT OPTION Stealth]` words; and the end of the name fallback. Not built: a
-  word for an Exposed Zone after VISIBLE (so Recenter is always listed), Cover the Angle, a Cast
-  chooser. Stated by the reviews and not changed: for a row that is not Basic, `findNative` reads
+  SPEED half]` and `[INIT OPTION Stealth]` words; and the end of the name fallback. Not built:
+  Cover the Angle, a Cast chooser (the word for an Exposed Zone after VISIBLE is built, 0.40.1). Stated by the reviews and not changed: for a row that is not Basic, `findNative` reads
   the whole Actions pack once; a tab with a Talent column, an action's name column and no Tier is
   a sheet of actions wherever it sits; an Ancestry new to the roster holds no Vigor until its
   first parse succeeds. **Found beside it and left for the handbook sync**: the web app's two
@@ -3746,6 +3887,44 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-02 (`exposed` and `critically hit` after `VISIBLE`, and Critically Hit as a
+Condition, system 0.40.1; rulings 420 to 428 in the 0.40.1 changelog entry; planned in
+`dazzling-floating-simon.md`, Mike's words: "Exposed *is* a condition", "change 'critical hit' to
+'critically hit'; I have just made a condition called "critically hit"", and Takes Zone): Mike's
+`[VISIBLE bind or exposed]` on Recenter refused because no word read an Exposed Zone, now read,
+with a Zone after the word or none; Recenter's other reason to be listed, a Critical Hit effect,
+now the word `critically hit`; a Critical Hit effect that was a mark on the Zone and nothing on
+the token, now a Condition, four statuses that mirror the Zones as Exposed's do, put on by a
+Critical Hit's damage, taken off by a Recenter, moved by the sheet's burst, the token's palette
+and the Effects tab's switch, shown wherever a Condition shows; his Critically Hit row, which
+would have stopped the Conditions build, now the one row for the four; `critically hit` after
+`APPLY` or inside `EFFECT(...)` quietly making a named Effect nobody could have, now refused and
+told what reads it; the applied card printing a Torso effect that had been prevented, now
+printing nothing. Also in the commit: the converter's ring suggestion taken out, at his word
+("No need for you to look for places where an effect CAN be automated"), and the `[MANEUVER ...]`
+message that named a workbook which no longer exists. Checked by 290 self-test checks, `node
+--check` on every module, `build_all.mjs --check` (handbook drift alone), the style check (one
+failure, the em-dash in Dwarf Lore B13), the builds proven in scratch copies of the committed
+data (the Grammar journal and the index alone move; the committed Conditions sheet one warning
+and unmoved; with his row no warning and 27 records), an independent review by two readers (no
+high-severity finding; two medium on the grammar and build side, `IMMUNE` misdescribed and an
+error the report dropped; the Effects tab's switch, a second Torso Critical Hit and a strayed
+status on the system side; the words read by letters and not by words; all mended, four stated)
+and live in the test world with a GM tab and a player tab, before the review and again for its
+mends (the 0.40.1 changelog entry lists what, and what was not driven). Found at the review and
+restored: section 5's block of Maneuver cells, missing from the working copy of the grammar
+document. Not built, and said so: the two words after `EFFECT(...)`, a Maneuver that applies
+Critically Hit, the rest of the Conditions sheet's new words, the handbook sync (deferred by Mike
+until the module is finalized). The release carries the code and the records: Recenter's cell is
+his to type, and his workbooks in progress, the Conditions sheet and the handbook among them,
+were not converted, built, staged or written. `data/SYNC.json` is untouched. Committed on
+2026-12-02 at his word and tagged `v0.40.1`. Left out of the commit: his workbooks in progress
+(the three new actions workbooks, `talents_ancestries`, `talents_callings`, `talents_skills`), the
+Conditions sheet, the deletion of the three old actions workbooks, the handbook and his deletion
+of the older editions, and the built files his own content runs of that evening left (the web
+app, the viewer, `trees.json`, `roster.json`, `actions.json`, the plates, the build report and
+`build/report-seen.json`). Not pushed until he says.
 
 Cleared 2026-12-02 (no `_Tree Index`, the `RESOLVE` word, and `VISIBLE` in place of the old
 keyword, system 0.40.0; rulings 403 to 419 in the 0.40.0 changelog entry; planned in

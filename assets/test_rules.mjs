@@ -96,7 +96,8 @@ import { parseWeaponTraits, splitTraits, ammunitionOf, shotPlan, nextLoaded, lon
 import {
   CONDITIONS as CONDITION_REGISTRY, registerConditions, conditionsRegistered, builtInConditionIds, conditionIdOf, conditionLabel,
   conditionWords, conditionHasRules, statusEffectId, newStatusId, newConditionId, conditionRowName, readInclude,
-  RESERVED_CONDITION_NAMES, CONDITION_TAKES, DEFAULT_CONDITION_ICON, ZONE_CONDITIONS
+  RESERVED_CONDITION_NAMES, CONDITION_TAKES, DEFAULT_CONDITION_ICON, ZONE_CONDITIONS,
+  CRITICAL_CONDITIONS, mirrorFamilyOf, zoneStateOf
 } from "../foundry/starwrought/module/config.mjs";
 import { CONDITION_ROW, CONDITION_ROW_TAGS, splitAlternatives } from "../foundry/starwrought/module/rules/syntax.mjs";
 // 0.34.0: the check a Maneuver rolls, declared (the `check` kind and its plan).
@@ -1222,7 +1223,15 @@ check("prevent: the refusals", () => {
   must(/"Sleepy" is not a Condition or Expose/.test(bonusError("[EFFECT IMMUNE: Sleepy]")), "a word that is no Condition");
   must(/IMMUNE is written `IMMUNE: <Condition or expose>`, as in `IMMUNE: prone` \(2 descriptors given, 1 wanted\)/.test(bonusError("[EFFECT IMMUNE: prone, grabbed]")), "two descriptors");
   must(/0 descriptors given, 1 wanted/.test(bonusError("[EFFECT IMMUNE:]")), "nothing");
-  must(/"Exposed Head" is not a Condition or Expose/.test(bonusError("[EFFECT IMMUNE: Exposed Head]")), "a Zone's mirror status is not an effect");
+  // A Zone's own state after IMMUNE (0.40.1; the review). `exposed` alone is the older word for
+  // Expose and still reads; with a Zone after it, and for a Critically Hit Zone, the line is told
+  // what it can and cannot name, where "is not a Condition" would be false of Mike's Condition.
+  must(/"Exposed Head": IMMUNE reads `expose` with no Zone after it, as in `IMMUNE: expose`/.test(bonusError("[EFFECT IMMUNE: Exposed Head]")), "a Zone's mirror status is not an effect");
+  same([bonusRule("[EFFECT IMMUNE: exposed]", { resolve, itemType: "talent" }).effect, bonusRule("[EFFECT IMMUNE: Expose]", { resolve, itemType: "talent" }).effect], ["expose", "expose"], "`exposed` alone is still Expose");
+  for (const written of ["critically hit", "Critically Hit: Arms", "criticallyHitLegs"]) {
+    must(/a Critically Hit Zone is read off the Zone and nothing prevents it by name; only `\[VISIBLE critically hit\]` reads it/.test(bonusError(`[EFFECT IMMUNE: ${written}]`, { resolve, itemType: "talent" })), `IMMUNE: ${written}`);
+  }
+  must(/"Critically Hit Hard" is not a Condition or Expose/.test(bonusError("[EFFECT IMMUNE: Critically Hit Hard]")), "a word that only begins like one is told what any unknown word is");
   must(bonusError("[EFFECT IMMUNE: prone; IF: CLAIM(when wet)]") === "IMMUNE does not take IF: CLAIM(...)", "a component it lacks");
   // The 0.13.0 "prevent does not take VISIBLE" has no twin: VISIBLE is no component; the whole line is the retired form.
   must(bonusError("prevent: Prone, VISIBLE") === LEGACY_REFUSAL, "the retired line is refused whole");
@@ -4032,8 +4041,9 @@ check("visible: every word reads, and a word nobody knows is told the list", () 
   must(/VISIBLE is written/.test(visibleError("[VISIBLE]")), "an empty block");
   same(bonusError("[EFFECT VISIBLE: prone]", onRowOf), "VISIBLE is a block of its own, not an effect: write `[VISIBLE prone]`", "wrapped in EFFECT it is told its own block");
   same(bonusError("[EFFECT TRAIT Human]", onRowOf), "TRAIT is a block of its own, not an effect: write `[TRAIT Human]`", "and so is every other feature keyword");
-  // Exposed-by-Zone statuses are mirrors of a Zone and never a Condition a cell names.
-  must(/is not something VISIBLE can check/.test(visibleError("[VISIBLE exposedHead]")), "a Zone's mirror status is no Condition here");
+  // Exposed-by-Zone statuses are mirrors of a Zone and never a Condition a cell names; since
+  // 0.40.1 the block reads the Zone's own state by a word of its own (the checks below).
+  same(anyOf("[VISIBLE exposedHead]"), [{ test: "exposed", zone: "head" }], "a Zone's mirror status is no Condition here: it reads as the Zone's state");
 });
 
 check("visible: the words in English, for the tab's tooltip and the sheet's As read list", () => {
@@ -4380,6 +4390,80 @@ check("visible: a block fails only when every alternative is known false (ruling
   same(availability(grapple, situation({ hands: { free: null, holding: true }, weapons: [], near: [{ relation: "enemy", gap: 0, inReach: true }] })), { ok: true, failed: [], unknown: true }, "a hand the system is unsure of does not hide the row");
   same(availability(grapple, situation({ near: null })).ok, true, "no token on the map: nothing about the map hides a row");
   same([availability([], situation()).ok, availability(null, situation()).ok, availability([{ kind: "visible", any: [] }], situation()).ok], [true, true, true], "no block, or an empty one, always holds");
+});
+
+check("visible: a Zone's own state, `exposed` and `critically hit` (0.40.1; rulings 420 to 428)", () => {
+  // Mike's cell, the one that was refused, and the one Recenter's row carries now.
+  same(anyOf("[VISIBLE bind or exposed]"), [{ test: "bind" }, { test: "exposed" }], "`[VISIBLE bind or exposed]` reads (ruling 420)");
+  same(anyOf("[VISIBLE bind or exposed or critically hit]"), [{ test: "bind" }, { test: "exposed" }, { test: "criticallyHit" }], "Recenter's cell (ruling 422)");
+  // Any Zone, or one named; the status's own spellings read as the word does.
+  same([anyOf("[VISIBLE exposed legs]"), anyOf("[VISIBLE exposed-legs]"), anyOf("[VISIBLE exposedLegs]"), anyOf("[VISIBLE Exposed: Legs]")].map(a => a[0]), Array(4).fill({ test: "exposed", zone: "legs" }), "a Zone named, however it is spaced");
+  same([anyOf("[VISIBLE critically hit]"), anyOf("[VISIBLE Critically Hit]"), anyOf("[VISIBLE critically-hit]"), anyOf("[VISIBLE criticallyHit]")].map(a => a[0]), Array(4).fill({ test: "criticallyHit" }), "critically hit, however it is spaced");
+  same(["head", "torso", "arms", "legs"].map(z => anyOf(`[VISIBLE critically hit ${z}]`)[0]), ["head", "torso", "arms", "legs"].map(zone => ({ test: "criticallyHit", zone })), "each Zone by name");
+  same([anyOf("[VISIBLE not exposed]"), anyOf("[VISIBLE not critically hit arms]")], [[{ test: "exposed", not: true }], [{ test: "criticallyHit", zone: "arms", not: true }]], "not");
+  must(/after `exposed` name a Zone \(head, torso, arms, legs\), as in `exposed legs`, or nothing for any Zone/.test(visibleError("[VISIBLE exposed flank]")), "a word after `exposed` that is no Zone");
+  must(/after `critically hit` name a Zone/.test(visibleError("[VISIBLE critically hit hard]")), "and after `critically hit`");
+  // Read by its WORDS (the review of 0.40.1): letters squeezed together took these for the word.
+  for (const slip of ["ex posed", "expo-sed legs", "critic ally hit", "criticallyhi t", "-exposed", "exposed:", "exposedly"]) {
+    must(/is not something VISIBLE can check/.test(visibleError(`[VISIBLE ${slip}]`)), `\`${slip}\` is no word of the grammar`);
+  }
+  must(/after `critically hit` name a Zone/.test(visibleError("[VISIBLE critically hit to rso]")), "a Zone broken in two is no Zone");
+  same([zoneStateOf("exposed"), zoneStateOf("Exposed: Legs"), zoneStateOf("exposedLegs"), zoneStateOf("critically-hit arms"), zoneStateOf("criticallyHitArms"), zoneStateOf("exposed nerve"), zoneStateOf("critically hit head on"), zoneStateOf("ex posed"), zoneStateOf("prone"), zoneStateOf("")],
+    [{ family: "exposed", zone: null, extra: "" }, { family: "exposed", zone: "legs", extra: "" }, { family: "exposed", zone: "legs", extra: "" }, { family: "criticallyHit", zone: "arms", extra: "" }, { family: "criticallyHit", zone: "arms", extra: "" },
+      { family: "exposed", zone: null, extra: "nerve" }, { family: "criticallyHit", zone: null, extra: "head on" }, null, null, null], "the config's one reading of a Zone's state as written");
+  must(/is not something VISIBLE can check/.test(visibleError("[VISIBLE critical hit]")), "`critical hit` is not the word (Mike: \"change 'critical hit' to 'critically hit'\")");
+  // `effect exposed` is told to drop the word in front.
+  must(/an Exposed Zone is no named Effect; drop the word `effect`, as in `\[VISIBLE exposed\]`/.test(visibleError("[VISIBLE effect exposed]")), "`effect exposed`");
+  must(/a Critically Hit Zone is no named Effect; drop the word `effect`, as in `\[VISIBLE critically hit\]`/.test(visibleError("[VISIBLE effect Critically Hit]")), "`effect critically hit`");
+  // After `with`: the creature that is near.
+  same([anyOf("[VISIBLE foe in reach with exposed]"), anyOf("[VISIBLE creature adjacent with critically hit legs]"), anyOf("[VISIBLE not foe in reach with exposed head]")],
+    [[{ test: "near", who: "enemy", range: "reach", with: { mirror: "exposed" } }], [{ test: "near", who: "any", range: 0, with: { mirror: "criticallyHit", zone: "legs" } }], [{ test: "near", who: "enemy", range: "reach", with: { mirror: "exposed", zone: "head" }, not: true }]], "what a nearby creature's Zones are");
+  must(/drop the word `effect`/.test(visibleError("[VISIBLE foe in reach with effect exposed]")), "`with effect exposed`");
+  must(/drop the word `effect`, as in `\[VISIBLE critically hit arms\]`/.test(visibleError("[VISIBLE effect Critically Hit: Arms]")), "and the advice names the Zone that was written");
+  // A name that only BEGINS with one is a named Effect (the review: told to drop the word, the
+  // block was then told to name a Zone, and round again).
+  same([anyOf("[VISIBLE effect Exposed Nerve]"), anyOf("[VISIBLE foe in reach with effect Critically Hit Hard]")],
+    [[{ test: "effect", slug: "exposed-nerve", name: "Exposed Nerve" }], [{ test: "near", who: "enemy", range: "reach", with: { slug: "critically-hit-hard", name: "Critically Hit Hard" } }]], "a name that begins with the word is a name");
+  must(/`not` goes in front of the whole condition, as in `not foe in reach with exposed`/.test(visibleError("[VISIBLE foe in reach with not exposed]")) && /`not` goes in front/.test(visibleError("[VISIBLE creature adjacent with not dying]")), "`with not ...` is told where `not` goes");
+  must(/a Zone's state \(`foe in reach with exposed`\)/.test(visibleError("[VISIBLE foe in reach with flying]")), "the `with` message names the new form");
+
+  // In English.
+  const words = cell => visibleWords(visibleRule(cell));
+  same([words("[VISIBLE exposed]"), words("[VISIBLE not exposed]"), words("[VISIBLE exposed legs]"), words("[VISIBLE not exposed legs]")], ["an Exposed Zone", "no Exposed Zone", "the Legs Exposed", "the Legs not Exposed"], "Exposed in words");
+  same([words("[VISIBLE critically hit]"), words("[VISIBLE not critically hit]"), words("[VISIBLE critically hit arms]")], ["a Critically Hit Zone", "no Critically Hit Zone", "the Arms Critically Hit"], "Critically Hit in words");
+  same([words("[VISIBLE foe in reach with exposed]"), words("[VISIBLE creature adjacent with critically hit legs]")], ["a foe in reach with an Exposed Zone", "an adjacent creature with the Legs Critically Hit"], "and after `with`");
+  same(summarize(visibleRule("[VISIBLE bind or exposed or critically hit]")), "listed while: in a Bind or an Exposed Zone or a Critically Hit Zone", "As read");
+
+  // Three answers. The Zones are the caller's list (the Zone is the truth, ruling 423): a list
+  // left out is "cannot tell", an empty one is a known "no".
+  same([holds("[VISIBLE exposed]", situation({ exposed: ["legs"] })), holds("[VISIBLE exposed]", situation({ exposed: [] })), holds("[VISIBLE exposed]", situation()), holds("[VISIBLE not exposed]", situation())], [true, false, null, null], "any Zone Exposed: yes, no, cannot tell");
+  same([holds("[VISIBLE exposed legs]", situation({ exposed: ["legs"] })), holds("[VISIBLE exposed head]", situation({ exposed: ["legs"] })), holds("[VISIBLE not exposed head]", situation({ exposed: ["legs"] })), holds("[VISIBLE exposed legs]", situation({ exposed: new Set(["legs"]) }))], [true, false, true, true], "one Zone, and the list as a Set");
+  same([holds("[VISIBLE critically hit]", situation({ critical: ["arms"] })), holds("[VISIBLE critically hit]", situation({ critical: [] })), holds("[VISIBLE critically hit]", situation({ exposed: ["arms"] })), holds("[VISIBLE critically hit torso]", situation({ critical: ["arms"] }))], [true, false, null, false], "Critically Hit reads its own list, never Exposed's");
+  // THE STATUS IS NOT ASKED: a creature whose status says Exposed and whose Zones do not is not.
+  same([holds("[VISIBLE exposed]", situation({ conditions: ["exposedHead"], exposed: [] })), holds("[VISIBLE critically hit]", situation({ conditions: ["criticallyHitArms"], critical: [] }))], [false, false], "the Zone is the truth, not the status that mirrors it");
+  // Recenter's cell on the four situations it was written for.
+  const recenter = parseAutomation("[VISIBLE bind or exposed or critically hit]", onRowOf).rules;
+  const body = extra => situation({ exposed: [], critical: [], ...extra });
+  same([availability(recenter, body()).ok, availability(recenter, body({ bind: "neutral" })).ok, availability(recenter, body({ exposed: ["torso"] })).ok, availability(recenter, body({ critical: ["head"] })).ok],
+    [false, true, true, true], "Recenter: listed in a Bind, with an Exposed Zone, with a Critical Hit effect, and not otherwise");
+  same(availability(recenter, situation()), { ok: true, failed: [], unknown: true }, "a body whose Zones were not given: shown");
+  // A nearby creature's Zones.
+  const foe = extra => ({ relation: "enemy", gap: 0, inReach: true, conditions: [], effects: [], ...extra });
+  same([holds("[VISIBLE foe in reach with exposed]", situation({ near: [foe({ exposed: ["arms"], critical: [] })] })), holds("[VISIBLE foe in reach with exposed]", situation({ near: [foe({ exposed: [], critical: [] })] })), holds("[VISIBLE foe in reach with exposed]", situation({ near: [foe()] })), holds("[VISIBLE foe in reach with exposed head]", situation({ near: [foe({ exposed: ["arms"] })] })), holds("[VISIBLE foe in reach with critically hit]", situation({ near: [foe({ exposed: ["arms"], critical: ["legs"] })] }))],
+    [true, false, null, false, true], "the foe's Zones: open, closed, not given, another Zone, and Critically Hit");
+  same(holds("[VISIBLE foe in reach with exposed]", situation({ near: [foe({ exposed: [] }), { ...foe({ exposed: ["head"] }), relation: "ally" }] })), false, "an ally's open Zone is no foe's");
+
+  // Only VISIBLE reads the two names (ruling 428): every other place a name is read refuses them.
+  const nameError = written => { try { readEffectName(written); return ""; } catch (e) { return e.message; } };
+  must(/a Critically Hit Zone is read off the Zone, not as an Effect; only `\[VISIBLE critically hit\]` reads it/.test(nameError("critically hit")) && /Critically Hit Zone/.test(nameError("Critically-Hit Arms")) && /Critically Hit Zone/.test(nameError("criticallyHitLegs")), "a Critically Hit Zone is no name, however it is spaced");
+  must(/only `\[VISIBLE exposed\]` reads it/.test(nameError("exposed")), "nor an Exposed one, and the message says what does read it");
+  must(/Critically Hit Zone/.test(bonusError("[EFFECT APPLY: critically hit]", onRowOf)) && /Critically Hit Zone/.test(bonusError("[EFFECT REMOVE: critically hit arms]", onRowOf)), "APPLY and REMOVE refuse it");
+  must(/Critically Hit Zone/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(critically hit)]", { resolve, itemType: "talent" })) && /Exposed Zone/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(exposed)]", { resolve, itemType: "talent" })), "and so does EFFECT(...) on a bonus line");
+  same([conditionIdOf("critically hit"), conditionIdOf("criticallyHitArms"), conditionIdOf("critically hit arms")], [null, null, null], "no cell names one as a Condition");
+  same([namedEffectOf("Critically Hit: Arms"), namedEffectOf("Critically Hit")], [null, null], "and the status's own effect is no named Effect");
+  // Only the exact shape is the Zone's state: the word alone, or the word and a Zone.
+  same([nameError("Exposed Nerve"), nameError("Critically Hit Hard"), readEffectName("Critically Hit Hard").slug], ["", "", "critically-hit-hard"], "a name that merely begins with one is a name");
+  must(/Exposed Zone/.test(nameError("exposed-head")) && /Exposed Zone/.test(nameError("exposedHead")) && /Exposed Zone/.test(nameError("Exposed: Head")), "an Exposed Zone however it is spaced is still none");
 });
 
 check("visible: the Maneuvers the system runs carry their conditions in code, and a cell replaces them", () => {
@@ -4819,7 +4903,7 @@ const defenseLines = (actor, slug, extra = {}) => lines(ruleModifiers(actor, { k
 
 check("conditions: the registry holds the built-ins alone until a workbook's rows are registered", () => {
   must(!conditionsRegistered(), "nothing registered");
-  same([builtInConditionIds().length, Object.keys(CONDITION_REGISTRY).length], [28, 28], "the twenty-four the code knows and the four Exposed");
+  same([builtInConditionIds().length, Object.keys(CONDITION_REGISTRY).length], [32, 32], "the twenty-four the code knows, the four Exposed and the four Critically Hit (0.40.1)");
   same([conditionIdOf("Off-Guard"), conditionIdOf("off guard"), conditionIdOf("offGuard"), conditionIdOf("Blind"), conditionIdOf("blinded"), conditionIdOf("deaf"), conditionIdOf("supine"), conditionIdOf("exposed head"), conditionIdOf("")],
     ["offGuard", "offGuard", "offGuard", "blinded", "blinded", "deafened", null, null, null], "a name is read by its id, its word, or an alias; a Zone's Exposed is never a name; Supine is not one yet");
   same([conditionLabel("offGuard"), conditionLabel("blinded"), conditionLabel("wrongFooted"), conditionLabel("nothing")], ["Off-Guard", "Blinded", "Wrong-Footed", "Nothing"], "a built-in's own printed name");
@@ -4830,6 +4914,22 @@ check("conditions: the registry holds the built-ins alone until a workbook's row
   must(Object.isFrozen(CONDITION_REGISTRY.prone) && (CONDITION_REGISTRY.prone.builtIn === true) && (CONDITION_REGISTRY.dying.system === true) && (CONDITION_REGISTRY.prone.system === false), "a record is frozen and says what it is");
   same([CONDITION_REGISTRY.frightened.numeric, CONDITION_REGISTRY.frightened.takes, CONDITION_REGISTRY.prone.takes, CONDITION_REGISTRY.exposedArms.takes], [true, "n", "", "zone"], "what each takes");
   must(!conditionWords().includes("supine") && conditionWords().includes("prone") && !conditionWords().some(w => w.startsWith("exposed")), "the words a message lists");
+  // CRITICALLY HIT (0.40.1; rulings 421 and 423): four more statuses that mirror a Zone, of its
+  // Critical Hit effect, under `criticalZone` and never `zone`, which stays Exposed's alone.
+  same(CRITICAL_CONDITIONS, { head: "criticallyHitHead", torso: "criticallyHitTorso", arms: "criticallyHitArms", legs: "criticallyHitLegs" }, "the Zones' second mirrors");
+  same(Object.values(CRITICAL_CONDITIONS).map(id => [CONDITION_REGISTRY[id].zone, CONDITION_REGISTRY[id].criticalZone, CONDITION_REGISTRY[id].mirror, CONDITION_REGISTRY[id].system, CONDITION_REGISTRY[id].takes, CONDITION_REGISTRY[id].numeric]),
+    ["head", "torso", "arms", "legs"].map(zone => [null, zone, true, true, "zone", false]), "what each of the four is");
+  same([CONDITION_REGISTRY.exposedArms.mirror, CONDITION_REGISTRY.exposedArms.criticalZone, CONDITION_REGISTRY.prone.mirror, CONDITION_REGISTRY.wounded.mirror], [true, null, false, false], "`mirror` is either family, and no other Condition");
+  same(Object.values(CRITICAL_CONDITIONS).map(statusEffectId), ["starwroughtcHead", "starwroughtcTors", "starwroughtcArms", "starwroughtcLegs"], "their static ids");
+  must(new Set(Object.keys(CONDITION_REGISTRY).map(statusEffectId)).size === Object.keys(CONDITION_REGISTRY).length, "and no two Conditions share a static id");
+  same([conditionIdOf("critically hit"), conditionIdOf("criticallyHitHead"), conditionIdOf("Critically-Hit: Head")], [null, null, null], "a Zone's Critically Hit is never a name a cell writes");
+  must(!conditionWords().some(w => w.startsWith("critically")), "nor a word a message lists");
+  same([conditionNameKey("criticallyHitLegs"), conditionHasRow("criticallyHitLegs")], ["STARWROUGHT.Condition.criticallyHitLegs", false], "each prints by its own key, and has no row until a sheet gives one");
+  same([mirrorFamilyOf("Exposed"), mirrorFamilyOf("exposed head"), mirrorFamilyOf("Critically Hit"), mirrorFamilyOf("critically-hit arms"), mirrorFamilyOf("critical hit"), mirrorFamilyOf("prone"), mirrorFamilyOf("")], ["exposed", "exposed", "criticallyhit", "criticallyhit", null, null, null], "the family a name begins");
+  // With no rows: Exposed's row is MISSING (a sheet without it is refused); Critically Hit's is
+  // only optional (ruling 424).
+  const bare = registerConditions([]);
+  same([bare.missing.includes("exposed"), bare.missing.includes("criticallyHit"), bare.missing.some(id => id.startsWith("criticallyHit")), bare.optional], [true, false, false, ["criticallyHit"]], "which rows a sheet must have, and which it may leave out");
 });
 
 check("conditions: a row lays over the built-in it names, and a row that names none makes a Condition (rulings 322 and 323)", () => {
@@ -4863,7 +4963,7 @@ check("conditions: a row lays over the built-in it names, and a row that names n
     same(readEffectName("supine"), { name: "Supine", slug: "supine", condition: "supine" }, "and a cell that names it means the Condition");
   });
   // Put back: the system as it shipped.
-  same([conditionsRegistered(), conditionIdOf("supine"), CONDITION_REGISTRY.supine, conditionLabel("blinded"), Object.keys(CONDITION_REGISTRY).length], [false, null, undefined, "Blinded", 28], "a registration REBUILDS: with no rows, the built-ins alone");
+  same([conditionsRegistered(), conditionIdOf("supine"), CONDITION_REGISTRY.supine, conditionLabel("blinded"), Object.keys(CONDITION_REGISTRY).length], [false, null, undefined, "Blinded", 32], "a registration REBUILDS: with no rows, the built-ins alone");
   seeded(() => same([conditionLabel("blinded"), conditionNameKey("blinded")], ["Blind", "Blind"], "a row named by the alias prints as it is named"), [{ name: "Blind" }]);
   // A row deleted from the sheet is gone at the next registration.
   seeded(() => must(!("supine" in CONDITION_REGISTRY) && (conditionIdOf("supine") === null) && conditionHasRules("prone"), "Supine's row deleted, Supine gone"), seedRows().filter(r => r.name !== "Supine"));
@@ -4875,7 +4975,10 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
   refused([{ name: "Shield" }], /already means something else/, "a VISIBLE word");
   refused([{ name: "Weapon Bound" }], /already means something else/, "a phrase VISIBLE reads as a weapon");
   refused([{ name: "Foe Sworn" }], /already means something else/, "a phrase VISIBLE reads as who is near");
-  refused([{ name: "Exposed Flank" }], /already means something else/, "Exposed is a Zone's own");
+  refused([{ name: "Exposed Flank" }], /cannot name a Condition: Exposed is the system's own, and ONE row named Exposed describes its four statuses/, "Exposed is a Zone's own");
+  // Said by what it is, before the System cell is looked at (the review of 0.40.1).
+  refused([{ name: "Critically Hit Arms", system: true }], /cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses \(Head, Torso, Arms, Legs\)/, "a row for one of the four");
+  refused([{ name: "Critical Hit", takes: "Zone" }], /only the system's own Conditions take a Zone \(Exposed, Critically Hit\)/, "the name everything used through 0.40.0, taking a Zone");
   // The two words IMMUNE reads that are no Condition (0.35.0): a row of either name would take
   // the id the prevent kind keeps for it.
   refused([{ name: "Expose" }], /already means something else/, "Expose is IMMUNE's word for an Exposed Zone");
@@ -4901,7 +5004,7 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
   refused([{ name: "2nd Wind" }], /begins with a letter/, "a name that makes no id");
   refused([{ name: "Dazed", statusId: "short" }], /is not 16 letters and digits/, "a status id of the wrong shape");
   refused([{ name: "Dazed", statusId: "starwroughtprone" }], /share the status id/, "a status id another Condition holds");
-  same([conditionsRegistered(), Object.keys(CONDITION_REGISTRY).length, conditionIdOf("dazed")], [false, 28, null], "a refusal leaves the registry as it was");
+  same([conditionsRegistered(), Object.keys(CONDITION_REGISTRY).length, conditionIdOf("dazed")], [false, 32, null], "a refusal leaves the registry as it was");
   // A row may name an Includes that comes after it, and one that is a new Condition.
   seeded(() => same(CONDITION_REGISTRY.dazed.includes, [{ id: "reeling", against: false }], "a later row, a new Condition"), [{ name: "Dazed", includes: ["Reeling"] }, { name: "Reeling" }]);
   // The helpers.
@@ -4918,6 +5021,21 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
     refused([{ name: word }], /already means something else/, `so no Condition may be named "${word}"`);
   }
   must(RESERVED_CONDITION_NAMES.includes("exposed"), "and Exposed");
+  // 0.40.1: the two words that read a Zone's own state, and any name that begins with either.
+  for (const word of ["exposed", "exposed legs", "critically hit", "critically hit arms"]) {
+    const read = readVisible(word).any[0];
+    must(["exposed", "criticallyHit"].includes(read.test), `"${word}" is read by VISIBLE as a Zone's state`);
+  }
+  must(RESERVED_CONDITION_NAMES.includes("criticallyhit"), "and Critically Hit");
+  refused([{ name: "Critically Hit Twice" }], /cannot name a Condition: Critically Hit is the system's own/, "a name that begins with Critically Hit");
+  refused([{ name: "Exposed Flank" }], /cannot name a Condition: Exposed is the system's own/, "or with Exposed");
+  // The one Critically Hit row lays over the four, as the Exposed row does; it may be System.
+  seeded(answer => {
+    must(Object.values(CRITICAL_CONDITIONS).every(id => answer.matched.includes(id)) && !answer.optional.length, "the Critically Hit row describes the four");
+    same([conditionEffect("criticallyHitHead"), conditionFlavor("criticallyHitLegs"), CONDITION_REGISTRY.criticallyHitArms.label, CONDITION_REGISTRY.criticallyHitArms.img, CONDITION_REGISTRY.criticallyHitTorso.includes, CONDITION_REGISTRY.criticallyHitTorso.rules],
+      ["Struck hard.", "A telling blow.", null, "icons/svg/sword.svg", [], []], "its texts and its icon on each; no label, no Includes and no lines");
+  }, [{ name: "Critically Hit [Zone]", takes: "Zone", system: true, effect: "Struck hard.", description: "A telling blow.", icon: "icons/svg/sword.svg", includes: ["Prone"], rules: [{ kind: "bonus" }] }, { name: "Prone" }]);
+  refused([{ name: "Critically Hit" }, { name: "critically-hit" }], /two rows describe the Condition/, "two Critically Hit rows");
 });
 
 check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` for its own value (ruling 326)", () => {
@@ -5134,21 +5252,47 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     Dead: { system: true, listed: false }, Concealed: { listed: false }
   };
   const sheet = (change = rows => rows) => {
-    const names = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].zone).map(id => conditionLabel(id));
-    const rows = [...names.map(n => row(n, cells[n] ?? {})), row("Exposed", { takes: "Zone", system: true }), row("Supine", { includes: ["Off-Guard"], automation: PRONE_CELL, icon: "icons/svg/sleep.svg" })];
+    const names = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror).map(id => conditionLabel(id));
+    // 0.40.1: the Critically Hit row, as Mike wrote it (Takes Zone, System Yes, N/A), one row
+    // for the four statuses that mirror the Zones' Critical Hit effects, as Exposed's is.
+    const rows = [...names.map(n => row(n, cells[n] ?? {})), row("Exposed", { takes: "Zone", system: true }),
+      row("Critically Hit", { takes: "Zone", system: true, description: "You have been critically hit.", effect: "A special effect may be applied to you." }),
+      row("Supine", { includes: ["Off-Guard"], automation: PRONE_CELL, icon: "icons/svg/sleep.svg" })];
     return { source: ["conditions.xlsx"], conditions: change(rows) };
   };
   try {
     const built = buildConditions({ staged: sheet() });
     same([built.errors, built.warnings, built.created, built.rules, built.cells], [[], [], ["Supine"], 10, 6], `the seed sheet reads: ${built.errors.join(" | ")}`);
-    same(built.json.conditions.length, 26, "every row is written");
+    same(built.json.conditions.length, 27, "every row is written");
     const byName = Object.fromEntries(built.json.conditions.map(c => [c.name, c]));
+    // The Critically Hit row (0.40.1): written under the family's own id, a built-in, and its
+    // texts on all four statuses, each keeping its own name and its own Zone.
+    same([byName["Critically Hit"].id, byName["Critically Hit"].builtIn, "statusId" in byName["Critically Hit"], byName["Critically Hit"].takes, byName["Critically Hit"].rules],
+      ["criticallyHit", true, false, "zone", []], "the Critically Hit row's record");
+    same(["Head", "Torso", "Arms", "Legs"].map(z => [conditionEffect(`criticallyHit${z}`), conditionFlavor(`criticallyHit${z}`), conditionNameKey(`criticallyHit${z}`), CONDITION_REGISTRY[`criticallyHit${z}`].criticalZone, CONDITION_REGISTRY[`criticallyHit${z}`].zone]),
+      ["head", "torso", "arms", "legs"].map((zone, i) => ["A special effect may be applied to you.", "You have been critically hit.", `STARWROUGHT.Condition.criticallyHit${["Head", "Torso", "Arms", "Legs"][i]}`, zone, null]), "one row describes the four (ruling 424), and none is an Exposed status");
+    // A sheet WITHOUT the row still builds, with one warning: the sheets that ship were written
+    // before Critically Hit was a Condition.
+    const without = buildConditions({ staged: sheet(rows => rows.filter(r => r.name !== "Critically Hit")) });
+    same([without.errors, without.warnings.length, without.json?.conditions.length, without.created], [[], 1, 26, ["Supine"]], "a sheet with no Critically Hit row builds");
+    must(/Conditions: no row for Critically Hit\. The system puts its four statuses on by itself \(Critically Hit: Head, Torso, Arms, Legs\).*add one named Critically Hit, with Takes Zone and System Yes/.test(without.warnings[0]), `and says so once: ${without.warnings[0]}`);
+    same([conditionEffect("criticallyHitArms"), conditionFlavor("criticallyHitArms"), CONDITION_REGISTRY.criticallyHitArms.takes], ["", "", "zone"], "the four then run on the system's own text");
+    // Two things such a row may say that nothing reads, and one that is refused.
+    const unread = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Critically Hit") ? { ...r, includes: ["Off-Guard"], takes: "N" } : r)) });
+    same([unread.errors, unread.warnings.length], [[], 2], "Includes and a Takes that is not Zone on the row: said, and it builds");
+    must(/its Includes is read by nothing/.test(unread.warnings.join(" | ")) && /Takes is "n", and Critically Hit takes a Zone/.test(unread.warnings.join(" | ")), `each in its own words: ${unread.warnings.join(" | ")}`);
+    // The cell's slip is never printed (the review of 0.40.1: the tables read "Critically Hit N").
+    const slipped = unread.json.conditions.find(c => c.id === "criticallyHit");
+    same([slipped.takes, unread.block.some(([name]) => name === "Critically Hit [Zone]"), unread.block.some(([name]) => /^Critically Hit N/.test(name))], ["zone", true, false], "the record and the tables say Zone whatever the cell says");
+    const blank = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Critically Hit") ? { ...r, takes: "" } : r)) });
+    same([blank.errors, blank.warnings.length, /Takes is blank, and Critically Hit takes a Zone/.test(blank.warnings[0] ?? ""), blank.block.some(([name]) => name === "Critically Hit [Zone]")], [[], 1, true, true], "a blank Takes on the row is said, and printed as Zone");
+    must(buildConditions({ staged: sheet() }).errors.length === 0, "the good sheet registered again");
     same([byName.Supine.id, byName.Supine.builtIn, byName.Supine.statusId, byName.Blinded.id, byName.Blinded.builtIn, "statusId" in byName.Blinded, byName.Exposed.id, byName.Frightened.rules.length, byName.Grabbed.rules.map(r => r.kind), byName.Prone.includes],
       ["supine", false, newStatusId("supine"), "blinded", true, false, "exposed", 1, ["cannot"], [{ name: "Off-Guard", against: false }]], "what each record carries: a new Condition's status id is fixed by the build");
     // The roster's block: the Listed rows alone, named as the tables print them, paragraphs kept apart.
     const block = Object.fromEntries(built.block);
-    same([built.block.length, "Frightened N" in block, "Exposed [Zone]" in block, "Wrong-Footed [X]" in block, "Wounded [Zone]" in block, "Dead" in block, "Concealed" in block, block.Prone, block.Supine],
-      [24, true, true, true, true, false, false, "Off-Guard.\n\nStand to clear.", "Supine."], "the reference tables' rows");
+    same([built.block.length, "Frightened N" in block, "Exposed [Zone]" in block, "Wrong-Footed [X]" in block, "Wounded [Zone]" in block, "Dead" in block, "Concealed" in block, block.Prone, block.Supine, block["Critically Hit [Zone]"]],
+      [25, true, true, true, true, false, false, "Off-Guard.\n\nStand to clear.", "Supine.", "A special effect may be applied to you."], "the reference tables' rows");
     same([listedName("Bound", "x"), listedName("Prone", ""), listedName("Slowed", "N")], ["Bound [X]", "Prone", "Slowed N"], "the suffix a table prints");
     // Two texts (0.35.0): a record carries the flavor line and the rules text, and the block's
     // second slot is the rules text, as it always was (four readers take it by position).
@@ -5157,7 +5301,7 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     must(built.block.every(r => r.length === 2), "two slots, never three");
     // The journal's Conditions page (0.35.0): the block's rows, with the flavor in italics above.
     const page = Object.fromEntries(pageRows(built.json.conditions));
-    same([pageRows(built.json.conditions).length, page.Prone, page.Supine], [24, "<em>Face in the dirt.</em><br>Off-Guard.\n\nStand to clear.", "Supine."], "a row with flavor carries it in italics above its Effect; a row with none is exactly its block row");
+    same([pageRows(built.json.conditions).length, page.Prone, page.Supine], [25, "<em>Face in the dirt.</em><br>Off-Guard.\n\nStand to clear.", "Supine."], "a row with flavor carries it in italics above its Effect; a row with none is exactly its block row");
     same(pageRows([{ name: "Dazed", takes: "", effect: "You see <stars> & more.", description: "A <b>blow</b> & a ringing." }, { name: "Gone", listed: false, effect: "x", description: "y" }]),
       [["Dazed", "<em>A &lt;b&gt;blow&lt;/b&gt; &amp; a ringing.</em><br>You see <stars> & more."]], "the flavor is escaped once, the Effect printed as the tables always printed it, and an unlisted row left out");
     // A file built before 0.35.0 (one text, `description`, the rules) reads as an Effect with no flavor.
@@ -5190,6 +5334,13 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     bad(rows => rows.map(r => (r.name === "Grabbed") ? { ...r, automation: "[EFFECT DEF: -N condition]" } : r), /automation: data\/conditions\.xlsx \/ Conditions \/ Grabbed, line 1: .*takes none/, "-N on a row that takes no value");
     bad(rows => rows.map(r => (r.name === "Grabbed") ? { ...r, takes: "N" } : r), /Takes is N, and the system keeps no value for Grabbed/, "Takes N on a Condition the system counts no value for");
     bad(rows => rows.map(r => (r.name === "Exposed") ? { ...r, automation: "[EFFECT DEF: -2 situation]" } : r), /the Exposed row describes the four Zones' statuses together and carries no lines/, "lines on the Exposed row");
+    bad(rows => rows.map(r => (r.name === "Critically Hit") ? { ...r, automation: "[EFFECT ATK: -2 situation]" } : r), /the Critically Hit row describes the four Zones' statuses together and carries no lines; what a Critical Hit does to a Zone is the system's own/, "lines on the Critically Hit row");
+    // The row's cell is not read at all, so a line that would not parse there is told the one
+    // thing that matters (the review: `-N` was told to put N in Takes, which is then refused).
+    const lined = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Critically Hit") ? { ...r, automation: "[EFFECT ATK: -N situation]\n[EFFECT NONSENSE]" } : r)) });
+    same([lined.errors.length, /carries no lines/.test(lined.errors[0] ?? "")], [1, true], `one error, the row's own: ${lined.errors.join(" | ")}`);
+    bad(rows => [...rows, row("Critically Hit")], /two rows describe the Condition "Critically Hit"/, "two Critically Hit rows");
+    bad(rows => [...rows, row("Critically Hit Hard")], /cannot name a Condition/, "a name that begins with Critically Hit");
     bad(rows => rows.map(r => (r.name === "Heedless") ? { ...r, includes: ["Reeling"] } : r), /includes "Reeling", which is no Condition/, "an Includes that names none");
     bad(rows => [...rows, row("Weapon Bound")], /cannot name a Condition/, "a name VISIBLE reads as something else");
     bad(rows => rows.map(r => (r.name === "Prone") ? { ...r, automation: "[EFFECT IMMUNE: frightened]" } : r), /immunity to a Condition or an Expose is not read on a Condition's row yet/, "immunity to a Condition on a row");

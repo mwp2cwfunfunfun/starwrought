@@ -19,7 +19,7 @@
 import * as SW from "../config.mjs";
 import { effectsOn, namedEffects } from "../rules/effect-list.mjs";
 // A Condition's text as it reads on this creature (0.35.1): `[X]` filled in with who it is about.
-import { conditionTexts } from "../helpers/effects.mjs";
+import { conditionTexts, conditionZoneLine } from "../helpers/effects.mjs";
 
 const ELEMENT_ID = "sw-glance";
 const TEMPLATE = "systems/starwrought/templates/actor/glance.hbs";
@@ -106,7 +106,8 @@ export function glanceData(actor, { full = false } = {}) {
   });
 
   // The conditions the token shows, by the registry's names, the four Exposed ones left out
-  // (they are the Zones' marks above). A numeric one carries its value.
+  // (they are the Zones' marks above). A numeric one carries its value. The four Critically Hit
+  // ones (0.40.1) ARE listed: the Zone rows above carry no mark for a Critical Hit effect.
   const byStatus = new Map();
   for (const c of Object.values(SW.CONDITIONS)) {
     byStatus.set(c.id, c);
@@ -122,7 +123,10 @@ export function glanceData(actor, { full = false } = {}) {
         // The text its row of the Conditions workbook gives it (0.33.0), for the tag's tooltip.
         // The rules text alone (0.35.0: a row's flavor line is the journal's and the sheet's).
         // `[X]` is the creature the Condition is about (0.35.1), filled in before the escape.
-        description: condition ? foundry.utils.escapeHTML(conditionTexts(actor, condition.id).effect).replace(/\n+/g, "<br>") : ""
+        // A Critically Hit status adds what the Critical Hit does to its own Zone (0.40.1).
+        description: condition
+          ? foundry.utils.escapeHTML([conditionTexts(actor, condition.id).effect, conditionZoneLine(condition.id)].filter(Boolean).join("\n")).replace(/\n+/g, "<br>")
+          : ""
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label));

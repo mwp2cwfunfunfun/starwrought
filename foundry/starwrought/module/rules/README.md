@@ -1,5 +1,40 @@
 # The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0)
 
+**0.40.1 (2026-12-02).** NO NEW KIND, TAG OR HOOK POINT: two words after `VISIBLE` (rulings 420
+to 428). Mike wrote `[VISIBLE bind or exposed]` on Recenter and was refused ("Exposed *is* a
+condition"), then named the second word and made its Condition ("change 'critical hit' to
+'critically hit'; I have just made a condition called "critically hit"", Takes Zone).
+
+- **`visible.mjs`**: `readZoneState(words, written)` reads `exposed` and `critically hit`, each
+  with a Zone after it or none, as `{ test: "exposed" | "criticallyHit", zone? }`; `readWith`
+  reads them after `with` as `{ mirror, zone? }` and tells a `not` there where it goes;
+  `refuseZoneAsEffect` answers `effect exposed`; `termWords` has the English; `bare` answers
+  from `s.exposed` and `s.critical`, the lists of Zones the caller hands over (`zonesHave`: null
+  with no list, so "cannot tell" stays listed). `VISIBLE_WORDS` has the four forms, which the
+  grammar document's gate holds to its table.
+- **THE ZONE IS THE TRUTH.** The words read `system.zones.<zone>.exposed` and `.critical`
+  (`helpers/situation.mjs`: `zonesMarked`, `situationOf`'s `exposed` and `critical`, and the same
+  two on each `near` entry), never the eight statuses that mirror them. `effectList` still
+  carries those ids among a creature's Conditions, as it always did for Exposed; nothing can name
+  them.
+- **ONE READING OF THE WORDS AS WRITTEN: `zoneStateOf(written)`** in `config/conditions.mjs`
+  (`{ family, zone, extra }`, or null), by the WORDS typed and never by letters squeezed together
+  (the review: squeezed, `ex posed` read as the word). `extra` is what follows the word that is
+  no Zone. The `VISIBLE` reader refuses an `extra` ("name a Zone"); the name reader
+  (`readEffectName`, `effect-list.mjs`) and `refuseZoneAsEffect` refuse only the exact shape, so
+  a name that merely begins with one (`Exposed Nerve`) is a named Effect; `kinds/prevent.mjs`
+  asks it to say what `IMMUNE` can name (`exposed` alone is still its older word for Expose).
+  `mirrorFamilyOf(name)` is a different question, the registry's: a NEW Condition may not be
+  named, or begin with, either family.
+- **ONLY `VISIBLE` READS THEM (ruling 428).** A kind that reads a name through `readEffectName`
+  refuses both with what does read them. A new kind that should read a Zone's state reads the
+  Zone (the `near` entry or the actor's `system.zones`), never a status.
+- **The registry and the mirror** are the config's and the documents' (`config/conditions.mjs`:
+  `criticalZone`, `mirror`, `CRITICAL_CONDITIONS`; `documents/actor/position.mjs`:
+  `setCriticalEffect`; `starwrought.mjs`: `registerExposedStatuses`). `prevent.mjs`,
+  `condition-set.mjs` and `applied.mjs` ask `mirror` where they mean "a status that mirrors a
+  Zone", and `zone` still means Exposed alone.
+
 **0.40.0 (2026-12-02).** ONE NEW KIND, `resolve`, WITH NO HOOK POINT, AND ONE KIND RENAMED, to
 `visible` (rulings 403 to 419). Mike: "for native functions like Strike and Cast, I think I should
 have a RESOLVE grammar ... That way it is explicit when an action uses a built-in/native

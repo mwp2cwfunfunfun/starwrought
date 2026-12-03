@@ -437,10 +437,19 @@ export class SwDamage {
     // -2 to Attack rolls, the Legs' halved Speed and the Head's lost Reactions are computed from
     // it, the Torso's Off-Guard is the condition it always was, and a Recenter ends all four.
     // Through 0.25.0 the Arms, Legs and Head effects were a line on the card for the table to hold.
+    // Since 0.40.1 the Zone's mark is mirrored by a status on the token (Critically Hit: Arms), put
+    // on by `setCriticalEffect`, and the card names the effect ONLY WHEN THE ZONE IS MARKED: a
+    // Torso Critical Hit whose Off-Guard a Talent prevented leaves no mark (ruling 426), and
+    // through 0.40.0 the card printed "Off-Guard until it Recenters" for it all the same.
     if (critical && !graze && total > 0) {
-      result.critEffect = SW.ZONE_CRITICALS[zone]?.effect ?? "";
-      if (typeof actor.setCriticalEffect === "function") await actor.setCriticalEffect(zone, true, { announced: true });
-      else if (zone === "torso") await actor.setCondition("offGuard", true);
+      const effect = SW.ZONE_CRITICALS[zone]?.effect ?? "";
+      if (typeof actor.setCriticalEffect === "function") {
+        const marked = await actor.setCriticalEffect(zone, true, { announced: true });
+        if (marked?.critical) result.critEffect = effect;
+      } else {
+        result.critEffect = effect;
+        if (zone === "torso") await actor.setCondition("offGuard", true);
+      }
     }
 
     // Damage while Dying raises the value by 1, or by 2 from a Critical Hit. A Dying body is past

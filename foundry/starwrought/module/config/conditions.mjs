@@ -39,6 +39,8 @@ export const DEFAULT_CONDITION_ICON = "icons/svg/aura.svg";
  * `numeric` conditions carry a value (Frightened 2, Fatigued 1, Stunned 1, Wounded 3).
  * `zone` conditions are Exposed, one per Zone (0.5.1): the token status mirrors
  * `system.zones.<zone>.exposed`, and toggling the status from the palette writes the Zone.
+ * `criticalZone` conditions are Critically Hit, one per Zone (0.40.1): the same mirror, of
+ * `system.zones.<zone>.critical`. A record's derived `mirror` is true for either family.
  * `rulesPage` names the Rules Reference journal page the condition's row and card title open.
  * `statusId` is the static ActiveEffect id when the default (see statusEffectId) would collide.
  * `system` (0.33.0) marks the ones the system itself puts on and takes off from other data: the
@@ -94,20 +96,96 @@ const BUILT_INS = Object.freeze({
   exposedHead: { id: "exposedHead", name: "STARWROUGHT.Condition.exposedHead", img: "icons/svg/eye.svg", zone: "head", rulesPage: "Exposed", statusId: "starwroughtxHead", system: true },
   exposedTorso: { id: "exposedTorso", name: "STARWROUGHT.Condition.exposedTorso", img: "icons/svg/bones.svg", zone: "torso", rulesPage: "Exposed", statusId: "starwroughtxTors", system: true },
   exposedArms: { id: "exposedArms", name: "STARWROUGHT.Condition.exposedArms", img: "icons/svg/thrust.svg", zone: "arms", rulesPage: "Exposed", statusId: "starwroughtxArms", system: true },
-  exposedLegs: { id: "exposedLegs", name: "STARWROUGHT.Condition.exposedLegs", img: "icons/svg/leg.svg", zone: "legs", rulesPage: "Exposed", statusId: "starwroughtxLegs", system: true }
+  exposedLegs: { id: "exposedLegs", name: "STARWROUGHT.Condition.exposedLegs", img: "icons/svg/leg.svg", zone: "legs", rulesPage: "Exposed", statusId: "starwroughtxLegs", system: true },
+  /**
+   * Critically Hit, one status per Zone (0.40.1; rulings 420 to 428). Mike, 2026-12-02: "I have
+   * just made a condition called "critically hit"", with its row's Takes set to Zone. Mirrors of
+   * `system.zones.<zone>.critical`, the Zone's Critical Hit effect that runs until a Recenter
+   * (0.26.0), exactly as the four above mirror `exposed`: the Zone is the truth,
+   * `SwActor#setCriticalEffect` keeps the status in step, and the hooks in starwrought.mjs carry a
+   * toggle on the token back to the Zone. `criticalZone`, never `zone`: `zone` means "an Exposed
+   * Zone's status" wherever it is read, and a second meaning there would light the wrong status.
+   * One icon for the four (the four body icons are Exposed's); the row's Icon cell replaces it.
+   */
+  criticallyHitHead: { id: "criticallyHitHead", name: "STARWROUGHT.Condition.criticallyHitHead", img: "icons/svg/lightning.svg", criticalZone: "head", statusId: "starwroughtcHead", system: true },
+  criticallyHitTorso: { id: "criticallyHitTorso", name: "STARWROUGHT.Condition.criticallyHitTorso", img: "icons/svg/lightning.svg", criticalZone: "torso", statusId: "starwroughtcTors", system: true },
+  criticallyHitArms: { id: "criticallyHitArms", name: "STARWROUGHT.Condition.criticallyHitArms", img: "icons/svg/lightning.svg", criticalZone: "arms", statusId: "starwroughtcArms", system: true },
+  criticallyHitLegs: { id: "criticallyHitLegs", name: "STARWROUGHT.Condition.criticallyHitLegs", img: "icons/svg/lightning.svg", criticalZone: "legs", statusId: "starwroughtcLegs", system: true }
 });
+
+/**
+ * The two FAMILIES of built-ins that mirror a Zone, four statuses each, which ONE row of the
+ * workbook describes together (0.40.1): the squeezed name of that row, to the field that names
+ * the Zone on each of its four. A cell never names one of the eight as a Condition (the word
+ * index leaves them out); `[VISIBLE exposed]` and `[VISIBLE critically hit]` read the Zone itself
+ * (module/rules/visible.mjs).
+ */
+const MIRROR_FAMILIES = Object.freeze({ exposed: "zone", criticallyhit: "criticalZone" });
+
+/** Is this built-in a mirror of a Zone (an Exposed status, or a Critically Hit one)? */
+const mirrors = record => !!(record?.zone || record?.criticalZone);
+
+/**
+ * Does a squeezed name begin a mirror family's? "exposed", "exposedhead", "criticallyhitarms".
+ * @param {string} key  Lower-cased, spaces and hyphens out.
+ * @returns {"exposed"|"criticallyhit"|null}
+ */
+export function mirrorFamilyOf(key) {
+  const text = String(key ?? "").trim().toLowerCase().replace(/[\s-]+/g, "");
+  return Object.keys(MIRROR_FAMILIES).find(family => text.startsWith(family)) ?? null;
+}
+
+/** The four Zones, in the order the Exposed built-ins list them. */
+const MIRROR_ZONES = Object.freeze(["head", "torso", "arms", "legs"]);
+
+/**
+ * A Zone's own state as a cell or a name WRITES it (0.40.1): `exposed`, `exposed legs`,
+ * `exposed-legs`, `exposedLegs`, `Exposed: Legs` (as the status prints it), `critically hit`,
+ * `critically-hit arms`, `criticallyHitArms`. Read by its WORDS, never by letters squeezed
+ * together (the review of 0.40.1: squeezed, `ex posed` and `critic ally hit` read as the word), so
+ * a slip is still an error. Unlike `mirrorFamilyOf`, which is the registry's test for a NAME a
+ * Condition may not take, this is the grammar's reading of what was typed.
+ * @param {string} written
+ * @returns {{family: "exposed"|"criticallyHit", zone: string|null, extra: string}|null}
+ *   null when the text does not begin with a family's word. `extra` is what follows it that is no
+ *   Zone ("nerve" of `exposed nerve`), "" when the shape is exact: the word alone, or the word and
+ *   one Zone.
+ */
+export function zoneStateOf(written) {
+  const text = String(written ?? "").trim().toLowerCase();
+  if (!text || /^[:-]|[:-]$/.test(text)) return null;
+  const tokens = text.split(/[\s:-]+/).filter(Boolean);
+  const first = tokens[0] ?? "";
+  let family = null;
+  let rest = [];
+  if (first === "exposed") { family = "exposed"; rest = tokens.slice(1); }
+  else if (first === "criticallyhit") { family = "criticallyHit"; rest = tokens.slice(1); }
+  else if ((first === "critically") && (tokens[1] === "hit")) { family = "criticallyHit"; rest = tokens.slice(2); }
+  else {
+    // One word with the Zone run on, as a status's own id is written: `exposedLegs`.
+    for (const [word, name] of [["exposed", "exposed"], ["criticallyhit", "criticallyHit"]]) {
+      const zone = first.startsWith(word) ? first.slice(word.length) : "";
+      if (MIRROR_ZONES.includes(zone)) { family = name; rest = [zone, ...tokens.slice(1)]; break; }
+    }
+  }
+  if (!family) return null;
+  if (!rest.length) return { family, zone: null, extra: "" };
+  if ((rest.length === 1) && MIRROR_ZONES.includes(rest[0])) return { family, zone: rest[0], extra: "" };
+  return { family, zone: null, extra: rest.join(" ") };
+}
 
 /**
  * The words a NEW Condition may not be named, each because it already means something where a
  * Condition's name is read: the words a `[VISIBLE ...]` block reads before it asks for a
  * Condition (module/rules/visible.mjs), the words of a name (module/rules/effect-list.mjs), and
- * "exposed", which is a Zone's own. Compared squeezed (lower-cased, spaces and hyphens out). The
- * self-test holds this list against the VISIBLE words, so the two cannot drift.
+ * "exposed" and "criticallyhit", which are a Zone's own (0.40.1 for the second). Compared squeezed
+ * (lower-cased, spaces and hyphens out). The self-test holds this list against the VISIBLE words,
+ * so the two cannot drift.
  */
 export const RESERVED_CONDITION_NAMES = Object.freeze([
   "bind", "spell", "spells", "shield", "shieldraised", "raisedshield", "rigid", "freehand", "handfree", "holding",
   "weapon", "meleeweapon", "rangedweapon", "foe", "ally", "creature", "encounter", "effect", "effects",
-  "and", "or", "not", "self", "target", "mine", "used", "with", "na", "n/a", "none", "exposed",
+  "and", "or", "not", "self", "target", "mine", "used", "with", "na", "n/a", "none", "exposed", "criticallyhit",
   // 0.35.0: the two words `IMMUNE:` reads that are no Condition. A row named "Expose" would take
   // the id the `prevent` kind keeps for an Exposed Zone (an open hole through 0.34.0), and one
   // named "Trait" the id it keeps for immunity to a trait.
@@ -125,13 +203,14 @@ export const RESERVED_CONDITION_FIRST_WORDS = Object.freeze([
 
 /**
  * May a NEW Condition carry this name? False when the name, or the word it begins with, already
- * means something else where a Condition is read (the two lists above; "exposed" is a Zone's own).
+ * means something else where a Condition is read (the two lists above; "exposed" and "critically
+ * hit" are a Zone's own, and so is any name that begins with either: "Exposed Flank").
  * @param {string} label  The row's name, its suffix already off.
  * @returns {boolean}
  */
 export function conditionNameFree(label) {
   const key = squeeze(label);
-  if (!key || RESERVED_CONDITION_NAMES.includes(key) || key.startsWith("exposed")) return false;
+  if (!key || RESERVED_CONDITION_NAMES.includes(key) || mirrorFamilyOf(key)) return false;
   const words = String(label ?? "").trim().toLowerCase().split(/[\s-]+/);
   if (RESERVED_CONDITION_FIRST_WORDS.includes(words[0])) return false;
   if (((words[0] === "melee") || (words[0] === "ranged")) && (words[1] === "weapon")) return false;
@@ -143,8 +222,10 @@ export const CONDITION_TAKES = Object.freeze(["", "n", "zone", "x"]);
 
 /**
  * The Conditions, keyed by id: the live registry (the header, THE REGISTRY). Each record is frozen:
- * `{ id, name, label, img, numeric, zone, rulesPage, statusId, system, aliases, builtIn, takes,
- * effect, flavor, includes: [{ id, against }], rules, listed }`. `effect` is the rules text players
+ * `{ id, name, label, img, numeric, zone, criticalZone, mirror, rulesPage, statusId, system,
+ * aliases, builtIn, takes, effect, flavor, includes: [{ id, against }], rules, listed }`. `mirror`
+ * (0.40.1) is true for a status that mirrors a Zone, an Exposed one (`zone`) or a Critically Hit
+ * one (`criticalZone`): no cell names it and no rule reads it. `effect` is the rules text players
  * read and `flavor` the row's one line of flavor (0.35.0; the sheet's Effect and Description
  * columns). There is no `description` on a record: through 0.34.0 that word meant the rules text,
  * and a reader left on it should find nothing rather than the flavor line.
@@ -172,7 +253,7 @@ function titled(word) {
 const BUILT_IN_WORDS = (() => {
   const out = new Map();
   for (const [id, record] of Object.entries(BUILT_INS)) {
-    if (record.zone) continue;
+    if (mirrors(record)) continue;
     for (const word of [id, keyWord(record), ...(record.aliases ?? [])]) {
       const key = squeeze(word);
       if (key) out.set(key, id);
@@ -181,8 +262,21 @@ const BUILT_IN_WORDS = (() => {
   return out;
 })();
 
-/** The four Exposed statuses, which one "Exposed" row of the workbook describes together. */
-const EXPOSED_IDS = Object.freeze(Object.values(BUILT_INS).filter(c => c.zone).map(c => c.id));
+/**
+ * The four statuses of each mirror family, by the family's squeezed row name: the one "Exposed"
+ * row of the workbook describes the first four together, the one "Critically Hit" row the others.
+ */
+const FAMILY_IDS = Object.freeze(Object.fromEntries(Object.entries(MIRROR_FAMILIES).map(
+  ([family, field]) => [family, Object.freeze(Object.values(BUILT_INS).filter(c => c[field]).map(c => c.id))]
+)));
+
+/**
+ * The family a sheet MAY leave without a row (0.40.1, ruling 424), to the id it is reported under:
+ * Critically Hit became a Condition after the sheets that ship were written, so a sheet with no
+ * such row still builds, the four running on the system's own text. Exposed is no such family: a
+ * sheet without its row is refused, as it always was.
+ */
+const OPTIONAL_FAMILIES = Object.freeze({ criticallyhit: "criticallyHit" });
 
 /** The live word index: squeezed word to id, for every Condition a cell may name (never a Zone's). */
 let WORDS = new Map();
@@ -191,10 +285,11 @@ let WORDS = new Map();
 function builtInRecord(record) {
   return {
     id: record.id, name: record.name, label: null, img: record.img,
-    numeric: record.numeric === true, zone: record.zone ?? null, rulesPage: record.rulesPage ?? null,
+    numeric: record.numeric === true, zone: record.zone ?? null, criticalZone: record.criticalZone ?? null,
+    mirror: mirrors(record), rulesPage: record.rulesPage ?? null,
     statusId: record.statusId ?? null, system: record.system === true,
     aliases: [...(record.aliases ?? [])], builtIn: true,
-    takes: record.numeric ? "n" : (record.zone ? "zone" : ""), effect: "", flavor: "", includes: [], rules: [], listed: true
+    takes: record.numeric ? "n" : (mirrors(record) ? "zone" : ""), effect: "", flavor: "", includes: [], rules: [], listed: true
   };
 }
 
@@ -262,9 +357,11 @@ export function readInclude(entry) {
  * `includes` is a list of names (or `{ name, against }`), `rules` the parsed Automation lines.
  *
  * @param {Array<object>} rows
- * @returns {{created: string[], matched: string[], missing: string[]}}  The ids of the Conditions
- *          rows made, of the built-ins rows described, and of the built-ins no row describes (a
- *          Zone's Exposed status counts as described by the one "Exposed" row).
+ * @returns {{created: string[], matched: string[], missing: string[], optional: string[]}}  The
+ *          ids of the Conditions rows made, of the built-ins rows described, and of the built-ins
+ *          no row describes (a Zone's Exposed status counts as described by the one "Exposed" row,
+ *          reported as `exposed`). `optional` (0.40.1) is the families a sheet may leave without a
+ *          row and did (`criticallyHit`): said by the build as a warning, never a refusal.
  */
 export function registerConditions(rows) {
   const next = {};
@@ -291,11 +388,14 @@ export function registerConditions(rows) {
     const listed = row.listed !== false;
     const includes = (Array.isArray(row.includes) ? row.includes : []).map(readInclude).filter(Boolean);
 
-    // The one "Exposed" row describes the four statuses that mirror the Zones.
-    if (key === "exposed") {
-      if (seen.has("exposed")) throw new Error(`two rows describe the Condition "${label}"`);
-      seen.add("exposed");
-      for (const id of EXPOSED_IDS) {
+    // The one "Exposed" row describes the four statuses that mirror the Zones, and the one
+    // "Critically Hit" row the four that mirror their Critical Hit effects (0.40.1). The row gives
+    // them its texts and its icon and nothing else: no label (each keeps its own name, "Exposed:
+    // Head"), no lines and no Includes, which the build refuses on such a row.
+    if (Object.hasOwn(FAMILY_IDS, key)) {
+      if (seen.has(key)) throw new Error(`two rows describe the Condition "${label}"`);
+      seen.add(key);
+      for (const id of FAMILY_IDS[key]) {
         next[id] = { ...next[id], effect, flavor, listed, ...(icon ? { img: icon } : {}) };
         matched.push(id);
       }
@@ -313,7 +413,14 @@ export function registerConditions(rows) {
       continue;
     }
 
-    // A new Condition (ruling 323).
+    // A new Condition (ruling 323). A name that begins with a family's is said first, by what it
+    // is (the review of 0.40.1: "Critically Hit Arms", marked System, was told only that the
+    // system knows no Condition of that name).
+    const begun = mirrorFamilyOf(key);
+    if (begun) {
+      const own = (begun === "exposed") ? "Exposed" : "Critically Hit";
+      throw new Error(`"${label}" cannot name a Condition: ${own} is the system's own, and ONE row named ${own} describes its four statuses (Head, Torso, Arms, Legs)`);
+    }
     if (row.system === true) {
       throw new Error(`"${label}" is marked System, and the system knows no Condition of that name: the ones it runs itself are fixed in code`);
     }
@@ -324,7 +431,7 @@ export function registerConditions(rows) {
     if (!conditionNameFree(label) || !conditionNameFree(id)) {
       throw new Error(`"${label}" cannot name a Condition: the word already means something else where a Condition is read`);
     }
-    if (takes === "zone") throw new Error(`"${label}": only the system's own Conditions take a Zone`);
+    if (takes === "zone") throw new Error(`"${label}": only the system's own Conditions take a Zone (Exposed, Critically Hit)`);
     if (next[id] || seen.has(id)) throw new Error(`two rows describe the Condition "${label}"`);
     // The id is the name's letters and digits, and a cell reads a Condition by that same squeezed
     // word. A name that differs from another Condition's only by a mark the id drops (an
@@ -337,7 +444,7 @@ export function registerConditions(rows) {
     seen.add(id);
     next[id] = {
       id, name: label, label, img: icon || DEFAULT_CONDITION_ICON,
-      numeric: takes === "n", zone: null, rulesPage: null,
+      numeric: takes === "n", zone: null, criticalZone: null, mirror: false, rulesPage: null,
       statusId: String(row.statusId ?? "").trim() || newStatusId(id), system: false,
       aliases: [], builtIn: false, takes, effect, flavor, includes: [], rules, listed
     };
@@ -372,9 +479,14 @@ export function registerConditions(rows) {
     CONDITIONS[id] = Object.freeze({ ...record, includes: Object.freeze(record.includes.map(e => Object.freeze({ ...e }))) });
   }
   WORDS = words;
-  const missing = Object.values(BUILT_INS).filter(c => !c.zone && !seen.has(c.id)).map(c => c.id);
-  if (!seen.has("exposed")) missing.push("exposed");
-  return { created, matched, missing };
+  const missing = Object.values(BUILT_INS).filter(c => !mirrors(c) && !seen.has(c.id)).map(c => c.id);
+  const optional = [];
+  for (const family of Object.keys(FAMILY_IDS)) {
+    if (seen.has(family)) continue;
+    if (Object.hasOwn(OPTIONAL_FAMILIES, family)) optional.push(OPTIONAL_FAMILIES[family]);
+    else missing.push(family);
+  }
+  return { created, matched, missing, optional };
 }
 
 // The registry as the system ships with no workbook read: the built-ins alone.
@@ -394,8 +506,9 @@ export function builtInConditionIds() {
  * A Condition by the name a cell writes (0.28.0; the `prevent` kind's own reading since 0.13.0,
  * shared with `visible`): the id, the name the workbook gives it, the English name that ends a
  * built-in's i18n key, or an alias, with case, spaces and hyphens ignored, so `prone`,
- * `Off-Guard`, `off guard`, `offGuard` and `Blind` all read. The Exposed-by-Zone statuses are
- * mirrors of a Zone and never a Condition a rule names. Null for a word that is none.
+ * `Off-Guard`, `off guard`, `offGuard` and `Blind` all read. The Exposed-by-Zone statuses, and
+ * since 0.40.1 the Critically Hit ones, are mirrors of a Zone and never a Condition a rule names.
+ * Null for a word that is none.
  * @param {string} word
  * @returns {string|null}  A key of CONDITIONS.
  */
@@ -486,7 +599,7 @@ export function fillConditionText(text, { x = "", fallback = "" } = {}) {
 
 /** The names a cell may write a Condition by, in order, for a message: "prone, grabbed, ...". */
 export function conditionWords() {
-  return Object.values(CONDITIONS).filter(c => !c.zone).map(c => (c.builtIn ? keyWord(c) : c.id).toLowerCase());
+  return Object.values(CONDITIONS).filter(c => !c.mirror).map(c => (c.builtIn ? keyWord(c) : c.id).toLowerCase());
 }
 
 /** Does the registry hold rule lines for this Condition? */
@@ -510,6 +623,11 @@ export function conditionHasRow(id) {
 /** Zone key -> the Exposed condition that mirrors it. */
 export const ZONE_CONDITIONS = Object.freeze(Object.fromEntries(
   Object.values(BUILT_INS).filter(c => c.zone).map(c => [c.zone, c.id])
+));
+
+/** Zone key -> the Critically Hit condition that mirrors its Critical Hit effect (0.40.1). */
+export const CRITICAL_CONDITIONS = Object.freeze(Object.fromEntries(
+  Object.values(BUILT_INS).filter(c => c.criticalZone).map(c => [c.criticalZone, c.id])
 ));
 
 /**

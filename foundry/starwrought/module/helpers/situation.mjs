@@ -53,6 +53,21 @@ function traitWords(item) {
 }
 
 /**
+ * The keys of a creature's Zones that carry a mark (0.40.1): `exposed` for the Exposed Zones,
+ * `critical` for the ones under a Critical Hit effect. Read off the Zones themselves, which are
+ * the record; the statuses on the token only mirror them, and one switched off on a sheet's
+ * Effects tab leaves the Zone as it is. Null (cannot tell) for a body that keeps no Zones.
+ * @param {Actor} actor
+ * @param {"exposed"|"critical"} mark
+ * @returns {string[]|null}
+ */
+function zonesMarked(actor, mark) {
+  const zones = actor?.system?.zones;
+  if (!zones || (typeof zones !== "object")) return null;
+  return Object.keys(SW.ZONES).filter(zone => !!zones[zone]?.[mark]);
+}
+
+/**
  * Who is near the character, as it can see them; null when that cannot be told.
  * @param {Actor} actor
  * @returns {Array<{relation: string, gap: number, inReach: boolean}>|null}
@@ -89,7 +104,10 @@ function nearOf(actor) {
     near.push({
       relation: relation(own, doc), gap, inReach: gap <= reach,
       conditions: conditionIdsFor(list, actor.uuid),
-      effects: [...(list?.names.keys() ?? [])]
+      effects: [...(list?.names.keys() ?? [])],
+      // Its Zones' own states (0.40.1), for `foe in reach with exposed`: as public as the
+      // statuses that mirror them on its token. Left out when the body keeps no Zones.
+      ...(zonesMarked(other, "exposed") ? { exposed: zonesMarked(other, "exposed"), critical: zonesMarked(other, "critical") } : {})
     });
   }
   return near;
@@ -127,6 +145,11 @@ export function situationOf(actor) {
     conditions: list ? [...list.conditions.keys()] : [...(actor.statuses ?? [])],
     // The character's named Effects (0.31.0): what is on it that is no Condition, by slug.
     effects: [...(list?.names.keys() ?? [])],
+    // Its Zones' own states (0.40.1): which are Exposed, and which carry a Critical Hit effect,
+    // for `[VISIBLE exposed]` and `[VISIBLE critically hit]` (Recenter's). Undefined, which the
+    // block reads as "cannot tell", for a body that keeps no Zones.
+    exposed: zonesMarked(actor, "exposed") ?? undefined,
+    critical: zonesMarked(actor, "critical") ?? undefined,
     bind: BIND_STATES.includes(state) ? state : null,
     spells: items.filter(i => (i.type === "talent") && i.system.isSpell).length,
     shield: { held: shields.length > 0, raised: shields.some(s => !!s.system.raised) },
