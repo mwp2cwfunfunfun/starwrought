@@ -639,7 +639,7 @@ export function visibleFor(rules, engine = []) {
 /* -------------------------------------------- */
 
 /** The reasons a row is left out of the tab, in the order they are said. */
-export const STATUS_REASONS = Object.freeze(["visible", "mode", "opportunity", "cost", "limit"]);
+export const STATUS_REASONS = Object.freeze(["forbidden", "visible", "mode", "opportunity", "cost", "limit"]);
 
 /**
  * Does this Maneuver apply now, and if not, why not?
@@ -653,18 +653,32 @@ export const STATUS_REASONS = Object.freeze(["visible", "mode", "opportunity", "
  *    left. A Reaction half with a cost of its own counts as a way to pay.
  * Outside an encounter only the first applies.
  *
+ * And two more since: `limit` (0.44.0), a row used up; and `forbidden` (0.45.0; rulings 488 to
+ * 494), said FIRST and in or out of an encounter: a Condition the character has forbids this
+ * row, a kind of movement its `CANNOT` names ("Grabbed: cannot Move") or any row its `MUST` does
+ * not ("Restrained: only Escape"). The caller reads it (module/rules/cannot.mjs, `rowForbidden`).
+ *
  * @param {object} row
  * @param {object[]} [row.visible]      The row's `visible` rules.
  * @param {"encounter"|"exploration"|"downtime"} [row.mode]
  * @param {boolean} [row.reaction]       Performed outside the Opportunity.
  * @param {number[]} [row.costs]         Every number of actions the row may cost.
  * @param {number|null} [row.reactionCost]  The Reaction half's own cost, when it has one.
+ * @param {{by: string, kind?: string, only?: string[]}|null} [row.forbidden]  What forbids the row (0.45.0).
  * @param {Situation} situation
  * @returns {{applicable: boolean, reasons: Array<{code: string, needs?: string, mode?: string, cost?: number, left?: number}>}}
  */
 export function maneuverStatus(row, situation) {
   const reasons = [];
   const s = situation ?? {};
+  // FORBIDDEN (0.45.0): what a Condition the character has takes away. First, since nothing else
+  // about the row matters while it stands.
+  const forbidden = row?.forbidden ?? null;
+  if (forbidden && forbidden.by) {
+    reasons.push(forbidden.kind
+      ? { code: "forbidden", by: forbidden.by, kind: forbidden.kind }
+      : { code: "forbidden", by: forbidden.by, only: Array.isArray(forbidden.only) ? [...forbidden.only] : [] });
+  }
   for (const rule of availability(row?.visible, s).failed) reasons.push({ code: "visible", needs: visibleWords(rule) });
 
   if (s.encounter === true) {

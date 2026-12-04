@@ -222,6 +222,13 @@ registerKind(cost);
 import cannot from "./cannot.mjs";
 registerKind(cannot);
 
+// 0.45.0: Restrained's `MUST: escape` on a Condition's row: a creature that has the Condition may
+// use only the Maneuvers the line names, and Pass. `must` has no hook point either: the drag, the
+// Maneuvers tab, the say and the Reactions pass ask `onlyManeuvers` and `forbiddenMoves` in
+// ../cannot.mjs. The kind's own file imports nothing that reaches this registry.
+import must from "./must.mjs";
+registerKind(must);
+
 // 0.40.0: `[RESOLVE strike]` on a Maneuver's own row, `[RESOLVE parry]` on a Talent's: the row is
 // run by the system's own code, said in the cell where through 0.39.0 the row's NAME said it.
 // `resolve` has no hook, as `check` has none: the use reads the word off the Item (../native.mjs,

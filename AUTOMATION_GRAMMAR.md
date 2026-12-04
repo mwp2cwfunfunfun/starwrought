@@ -80,9 +80,11 @@ Every block the cell reads, one example each. Case never matters.
 | `[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]` | ... or on yourself, at once, for a time | 3 |
 | `[EFFECT APPLY: Taking Cover]` | ... or whenever the Maneuver is used, when no result is named | 3 |
 | `[EFFECT REMOVE: prone]` | on a Maneuver's own row: using it takes the Condition or the named Effect off (0.32.0) | 3 |
-| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0) and `CANNOT` (0.38.0) | 11 |
+| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0), `CANNOT` (0.38.0) and `MUST` (0.45.0) | 11 |
 | `[EFFECT COST: 1; IF: TRAIT(Concentrate)]` | on a **Condition's own row**: while a creature has the Condition, what it uses that carries the trait costs that many more actions (Heedless; 0.37.0) | 3 |
 | `[EFFECT CANNOT: evade]` | on a **Condition's own row**: while a creature has the Condition it cannot answer an attack, or a Maneuver's check, with that Defense (Grabbed; 0.38.0) | 3 |
+| `[EFFECT CANNOT: move, step]` | ... or it cannot make those kinds of movement: `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or `movement` for all six. A drag of a forbidden kind is refused (Grabbed, Prone, Supine; 0.45.0) | 3 |
+| `[EFFECT MUST: escape]` | on a **Condition's own row**: while a creature has the Condition it may use only the Maneuvers named, and Pass. Anything else leaves its Maneuvers tab and is said when used anyway (Restrained; 0.45.0) | 3 |
 | `; UNTIL: recipient opportunity 2` | ... a GIVE's window: `giver opportunity` (the default), `recipient opportunity <N>`, `<N> rounds`, `encounter`. After APPLY, how long the Effect lasts, with `end` or `start` for the edge | 3 |
 | `; UNTIL: 2 rounds` | ... a duration in ROUNDS, counted from when the thing goes on (0.39.0) | 3 |
 | `[EFFECT CHECK: -N condition; UNTIL: each round -1]` | on a **Condition's own row**: the Condition's value drops by 1 for each round that passes since it went on (Frightened; 0.39.0) | 11 |
@@ -216,9 +218,9 @@ The **tag** names what is modified. A **modifier tag** (`CHECK`, `SKILL`, `ATK`,
 `SPEED`, `GIVE`) takes a signed whole number and a bonus type (`situation`, `condition` or `gear`, the
 book's three; FG's `[bonus]`), then at most one descriptor after a comma (`GIVE` exactly one). The
 other tags (`IMMUNE`, `MARK`, `REROLL`, `IGNORE`, `USE`, `ALTER`, `PERMIT`, `SUBORDINATE`, `APPLY`,
-`REMOVE`, `COST`, `CANNOT`) take descriptors alone; `USE` takes exactly three, `ALTER`, `PERMIT`,
-`SUBORDINATE`, `COST` and `CANNOT` exactly one (`COST`'s is its number of extra actions, `CANNOT`'s a
-Defense), `APPLY` and `REMOVE` one or two,
+`REMOVE`, `COST`, `CANNOT`, `MUST`) take descriptors alone; `USE` takes exactly three, `ALTER`, `PERMIT`,
+`SUBORDINATE` and `COST` exactly one (`COST`'s is its number of extra actions), `CANNOT` one
+Defense or a list of kinds of movement, `MUST` a list of Maneuvers, `APPLY` and `REMOVE` one or two,
 and never a value or a type. No bonus is untyped.
 
 | tag | modifies | descriptor | stored kind |
@@ -241,7 +243,8 @@ and never a value or a type. No bonus is untyped.
 | `APPLY: prone, target` | using this Maneuver puts a Condition or a named Effect on a creature: `APPLY: <Effect>[, self \| target]`. With `IF: RESULT(<degree>)` on that result of its check, with none whenever it is used; `UNTIL:` says how long. On yourself it lands at once; on a target by a button on the card. Written on the Maneuver's own row (0.32.0) | the Effect (a Condition, `frightened 2` for one with a value, or a name of your own), then `self` (the default) or `target` | `apply` |
 | `REMOVE: prone` | using this Maneuver takes a Condition or a named Effect off a creature: `REMOVE: <Effect>[, self \| target]`, with the same `IF:` components and no `UNTIL:`. Written on the Maneuver's own row (0.32.0) | the Effect, then `self` (the default) or `target` | `apply` |
 | `COST: 1` | while a creature has this Condition, what it uses costs that many MORE actions: `COST: <n>; IF: TRAIT(<Trait>)`. A whole number from 1 to 6, and the one condition it takes, the trait of the thing being used. Written on a Condition's own row and nowhere else yet (0.37.0; Heedless). Not the condition `COST(<n>)` below, which asks which version of a Maneuver was used | the number of extra actions | `cost` |
-| `CANNOT: evade` | while a creature has this Condition it cannot use that Defense to answer an attack, or a Maneuver's check read against it: `CANNOT: <Defense>`, one of Evade, Guard, Endure, Awareness. No component follows it. Written on a Condition's own row and nowhere else yet (0.38.0; Grabbed) | the Defense | `cannot` |
+| `CANNOT: evade` | while a creature has this Condition it cannot use that Defense to answer an attack, or a Maneuver's check read against it: `CANNOT: <Defense>`, one of Evade, Guard, Endure, Awareness (0.38.0; Grabbed). Or it cannot make those kinds of movement: `CANNOT: move, step`, any of `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or `movement` for all six (0.45.0; Grabbed, Prone, Supine). A Defense and a kind of movement are separate lines. No component follows it. Written on a Condition's own row and nowhere else yet | one Defense, or kinds of movement | `cannot` |
+| `MUST: escape` | while a creature has this Condition it may use only the Maneuvers named, and Pass: `MUST: <Maneuver>[, <Maneuver> ...]`. Every other row leaves its Maneuvers tab and is said when used anyway, every kind of movement the line does not name is refused, and its Reactions and Postures are taken away. No component follows it. Written on a Condition's own row and nowhere else yet (0.45.0; Restrained) | the Maneuvers, by name | `must` |
 
 **The Subordinate Maneuver rule** (Mike, 2026-11-15; ruling 245). When a Maneuver says to perform
 another Maneuver as part of it, the other is done at the first Maneuver's listed cost: it costs no
@@ -1331,8 +1334,11 @@ use of a Defense." The word is his choice.
 
 ```
 [EFFECT CANNOT: <Defense>]
+[EFFECT CANNOT: <kind of movement>[, <kind> ...]]
 
 [EFFECT CANNOT: evade]                                                          Grabbed
+[EFFECT CANNOT: movement]                                                       Grabbed, Supine (0.45.0)
+[EFFECT CANNOT: move, step, rush, leap, squeeze]                                Prone (0.45.0)
 ```
 
 - **`<Defense>`** is one of the four, by name: Evade, Guard, Endure, Awareness. One Defense to a
@@ -1341,13 +1347,22 @@ use of a Defense." The word is his choice.
 - **Read on a Condition's row alone** (ruling 388). The line acts for whoever has the Condition,
   a character or an adversary. On a Talent, a Maneuver or a custom effect it is refused and
   told so.
-- **Not read yet**, each refused by name: anything but a Defense. Movement, a Maneuver,
-  Reactions and "no action other than Escape" have no word yet; `CANNOT` was chosen so that
-  they can follow.
+- **Kinds of movement** (0.45.0; below): `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`,
+  any of them with commas between, or `movement` for all six. A Defense and a kind of movement
+  are separate lines.
+- **There is no word for "all but".** `all but crawl`, `only crawl` and `movement except
+  crawl` are refused, naming the word, since dropping it would forbid the opposite of what
+  was meant. List each kind the creature cannot make: every kind but a Crawl is
+  `[EFFECT CANNOT: move, step, rush, leap, squeeze]`.
+- **Not read yet**, each refused by name: anything else. Reactions alone, and acting at all,
+  have no word yet; "may use only Escape" is `MUST` (the next section).
 
 Stored `{ kind: "cannot", defense, name }`. As read: `cannot use Evade`. No hook point: the two
 Defense passes ask one reader (`unusableDefenses`, in `module/rules/cannot.mjs`) and write its
-answer onto the Defense, where every reader of an unusable Defense already looks.
+answer onto the Defense, where every reader of an unusable Defense already looks. A movement
+line is stored `{ kind: "cannot", moves: [...], name }`, with no `defense`, so every reader of
+a Defense line passes it over. As read: `cannot Move, Step or Rush`, or `cannot move at all
+(Move, Step, Crawl, Rush, Leap or Squeeze)`. Its reader is `forbiddenMoves`, in the same file.
 
 **What it does.** It is about ANSWERING (ruling 389).
 
@@ -1385,6 +1400,104 @@ Grabbed or Restrained.
 **An answer already revealed is not judged again** (ruling 391): neither its Defense nor its
 Reaction or Posture. A Head Wound that lands between the reveal and the die takes nothing off
 it, and a reroll meets what the first die met.
+
+**Kinds of movement (0.45.0; rulings 488 to 490 and 494 to 496).** Mike's Conditions sheet
+wrote `[EFFECT CANNOT: move]` on Grabbed, and through 0.44.0 only the code's own Prone and
+Supine rules stopped a drag. His decisions: "Refuse moves, say the rest", and for Grabbed "No
+movement at all".
+
+- **A forbidden drag is refused**, with a notice ("Tess is Grabbed and cannot Move."), and the
+  ruler says it before the drop ("Grabbed: cannot Move"). Nothing is charged.
+- **What a drag is read as** (ruling 496). A creature that can neither Move nor Step Crawls,
+  if it may: that is Prone. One that cannot Move but may Step still Steps on a short drag,
+  and a longer one is refused. One that cannot Step but may Move makes a Move of a short drag.
+- **Rush, Leap and Squeeze cannot be selected** while forbidden, and one selected earlier is
+  dropped by the drag that would have used it.
+- **The exceptions are the ones a Supine drag always had**: forced movement, the GM's
+  Unconstrained Movement, a drag outside an encounter (movement is read only in one), and the
+  GM's own drag of a creature outside its Opportunity.
+- **Move Together moves no ally who cannot Move.**
+- **On the Maneuvers tab** a forbidden movement row leaves, and under Show every Maneuver it
+  is dimmed with the reason ("Grabbed: cannot Move"), in and out of an encounter. The five
+  walking rows carry no conditions of the system's own any more: what the Conditions forbid is
+  the reason. A `[VISIBLE not prone]` block typed on such a row still hides it by name.
+- **The Condition named is the one the creature has** (ruling 392), as for a Defense.
+- **A Condition held only against one creature forbids nothing**: a drag has no other party.
+
+**The switch is for the whole sheet** (ruling 495). A sheet that says no movement word leaves
+the code's own rules standing: a Prone creature can only Crawl and a Supine one cannot move,
+each by its name, as through 0.44.0. The first built sheet in which ANY row carries a movement
+line or a `MUST` takes over from the code for every Condition. Prone and Supine then stop only
+what their own rows say, and the build warns when that is less than the code stopped, naming
+the kinds and the cell that puts them back.
+
+A mover with no Speed left can only Crawl, as before: that is the token's Speed and no
+Condition's.
+
+### `must`
+
+The only Maneuvers a creature may use (0.45.0; rulings 491, 493, 494, 497 to 500 and 502).
+Mike's Conditions sheet, on Restrained ("As Grabbed but can't take any action other than
+Escape"). The word is his. It is read as "may use only": nothing compels the creature to use
+the Maneuver.
+
+```
+[EFFECT MUST: <Maneuver>[, <Maneuver> ...]]
+
+[EFFECT MUST: escape]                                                           Restrained
+```
+
+- **`<Maneuver>`** is a Maneuver by the name its row prints, glyphs left out (`Escape ❶` is
+  Escape, both versions; ruling 499). More than one is a comma list, since a name may have
+  spaces: `MUST: escape, stand`, `MUST: escape, take cover`. Two lines on one row add.
+- **Pass is always allowed** (ruling 493) and is not written: a creature that could not Pass
+  could not end its Opportunity. `pass` in the list is refused, and shown the line without it.
+- **Nothing follows it**: no `IF:`, `IFT:`, `FOR:`, `LIMIT:` or `UNTIL:`.
+- **Read on a Condition's row alone.** The line acts for whoever has the Condition, a
+  character or an adversary. On a Talent, a Maneuver or a custom effect it is refused and told
+  so.
+- **Refused, each in its own words**: a Constellation, a Defense, "nothing", `pass`, two names
+  joined by anything but a comma (`escape or stand`, `Escape; Stand`), and a name no row has.
+- **A Reaction Talent or a Posture cannot be named** (ruling 500): it is no row of a sheet of
+  actions, and a creature under a `MUST` has none. A row of a sheet of actions that carries
+  the Reaction trait (Quick Tongue) is a row like any other: named, it is allowed, from its
+  row or from its card's button.
+- **The build asks about the names again** where the Conditions and the sheets of actions
+  are both in hand (the build of the pack sources). A `MUST` that names a row which is gone,
+  switched off, or an Activity or an Endeavor is a warning: the creature could then use
+  nothing but Pass.
+
+Stored `{ kind: "must", only: [{ slug, name }] }`. As read: `may use only Escape (and Pass)`.
+No hook point: the readers are `onlyManeuvers`, `mustAllows` and `forbiddenMoves`, in
+`module/rules/cannot.mjs`.
+
+**What it does** (Mike: "Refuse moves, say the rest").
+
+- **The Maneuvers tab** lists the rows the line names, and Pass. Every other row leaves, and
+  under Show every Maneuver it is dimmed with the reason ("Restrained: only Escape"). A row is
+  allowed by its `[RESOLVE ...]` word or by its name.
+- **Used anyway, the thing goes ahead** and is said: a notice to whoever did it, and one "Not
+  while Restrained" card to the table (to the GM alone for an adversary). That covers a
+  Maneuver's row, a Talent used from its row, a Strike, an adversary's attack row, a Cast,
+  Recenter, Gain Control, Reload, Raise a Shield, the visor, drawing and stowing, and a
+  Reaction offered by a card's button (ruling 502).
+- **It is said once, when the act is committed** (ruling 497): where it pays, or where it is
+  Prepared, and then not again at the Finish. A closed dialog says nothing. A Maneuver
+  performed as part of another is said for itself, and its parent is not.
+- **Every kind of movement the line does not name is forbidden** (ruling 494), so a drag is
+  refused as under a `CANNOT`. `MUST: escape, crawl` leaves the Crawl.
+- **Reactions and Postures are taken away** (ruling 491; Mike: "No, a basic Defense only").
+  The creature answers an attack with a basic Defense alone. The Combat window offers none and
+  says why ("Restrained: a basic Defense only."), as it does for a Head Wound, whose own reason
+  comes first. The creature is offered no Intercept and no Riposte.
+- **Two Conditions that each carry a `MUST`** allow only what both allow (ruling 498), which
+  may be nothing but Pass.
+- **The Condition named is the one the creature has**: a creature whose Condition counts as
+  Restrained reads its own Condition's name.
+
+**What it does not do.** It refuses no use. It does not reach a Condition held only against
+one creature. An adversary's sheet does not filter its Maneuvers (the card says it), and the
+Token HUD's Rush, Leap and Squeeze buttons are not greyed out (the click says why).
 
 ### `resolve`
 
@@ -2096,9 +2209,13 @@ Frightened is shown as the one line it can be since 0.36.0; the three lines it w
                                                [EFFECT ATK: -N condition]
   Prone                 Off-Guard              [EFFECT ATK: -2 situation]
                                                [EFFECT DEF: 2 situation, evade; IFT: RANGED]
+                                               [EFFECT CANNOT: move, step, rush, leap, squeeze]   (0.45.0; to type)
   Supine                Off-Guard              (the same two lines)
+                                               [EFFECT CANNOT: movement]           (0.45.0; to type)
   Grabbed               Off-Guard              [EFFECT CANNOT: evade]              (0.38.0)
-  Restrained            Grabbed                N/A      (it counts as Grabbed, so it cannot Evade either)
+                                               [EFFECT CANNOT: movement]           (0.45.0; to type)
+  Restrained            Grabbed                [EFFECT MUST: escape]               (0.45.0; to type)
+                                               (it counts as Grabbed, so it cannot Evade or move either)
   Blinded               Off-Guard              [EFFECT IMMUNE: TRAIT(Visual)]      (0.35.0)
   Deafened                                     [EFFECT IMMUNE: TRAIT(Auditory)]    (0.35.0; to type)
   Unconscious           Prone                  N/A
@@ -2106,9 +2223,11 @@ Frightened is shown as the one line it can be since 0.36.0; the three lines it w
   Heedless                                     [EFFECT COST: 1; IF: TRAIT(Concentrate)]   (0.37.0)
 ```
 
+"Cannot Move or Step" and "no action other than Escape" have words since 0.45.0: `CANNOT` with
+kinds of movement, and `MUST`.
+
 What these rows say that a line cannot yet: Supine's "except melee Attacks against adjacent
-creatures" (its -2 reaches those too), "cannot Move or Step" and "no action other than Escape"
-(`CANNOT` reads a Defense alone so far), Slowed's value dropping (Frightened's is a line since
+creatures" (its -2 reaches those too), Slowed's value dropping (Frightened's is a line since
 0.39.0; Slowed has no line to carry one, its lost actions being the system's own),
 Stunned's and Slowed's lost actions, what Blinded and Deafened cannot
 perceive (their immunity to Visual and Auditory effects is a line since 0.35.0), and Fatigued's
@@ -2203,6 +2322,43 @@ second Pass in a round is ordinary play. With `[LIMIT 1 round]` on Pass, the row
 after the first Pass and each later one posts a "Past its limit" card. The round still ends on a
 full circuit of Passes. Whether Pass carries the block is Mike's to say; without it the cell is
 `[RESOLVE pass]` alone.
+
+### What a Condition forbids (0.45.0)
+
+Four rows of `data/conditions.xlsx`, each with the lines to add to its Automation cell beside
+whatever the cell already holds.
+
+```
+  Grabbed       [EFFECT CANNOT: evade]
+                [EFFECT CANNOT: movement]
+  Restrained    [EFFECT MUST: escape]
+  Prone         [EFFECT CANNOT: move, step, rush, leap, squeeze]
+  Supine        [EFFECT CANNOT: movement]
+```
+
+- `CANNOT: move` on Grabbed leaves Step, Crawl, Rush, Leap and Squeeze possible; `movement`
+  is all six.
+- `CANNOT: move, step, rush` on Prone leaves Leap and Squeeze possible, and `CANNOT: move,
+  step, crawl, rush` on Supine the same two. The build says so.
+- On the Move, Step, Rush and Leap rows of the actions workbook, a `[VISIBLE not grabbed]`,
+  `[VISIBLE not prone]` or `[VISIBLE not supine]` block can go: the Conditions say it now.
+  Left in, it keeps hiding the row by name, whatever the Conditions sheet says.
+
+Escape, now that Restrained matters. A Success or better ends both; a Critical Failure on the
+one-action version leaves the creature Restrained for a round:
+
+```
+[VISIBLE grabbed]
+[CHECK Athletics or Acrobatics vs Endure]
+[EFFECT REMOVE: grabbed; IF: RESULT(critical success)]
+[EFFECT REMOVE: restrained; IF: RESULT(critical success)]
+[EFFECT REMOVE: grabbed; IF: RESULT(success)]
+[EFFECT REMOVE: restrained; IF: RESULT(success)]
+[EFFECT APPLY: restrained; UNTIL: 1 round; IF: RESULT(critical failure); IF: COST(1)]
+```
+
+`[VISIBLE grabbed]` lists Escape for a Restrained creature too, since Restrained counts as
+Grabbed.
 
 ## 6. Character Effects
 
@@ -2492,8 +2648,15 @@ written on the Maneuver's row.
   returned when it goes.
 - **A Condition may take a Defense away** (0.38.0; the `cannot` kind). Grabbed: Evade. It is
   about answering an attack or a Maneuver's check. A Defense rolled for its own sake (the Wind
-  check, Initiative with Awareness, a roll from the sheet) is not refused. What else a
-  Condition forbids (movement, a Maneuver, Reactions) is still the table's.
+  check, Initiative with Awareness, a roll from the sheet) is not refused.
+- **A Condition may forbid movement, or leave a creature a few Maneuvers** (0.45.0; `CANNOT`
+  with kinds of movement, and the `must` kind). A forbidden drag is refused, in an encounter;
+  outside one no drag is read. A forbidden Maneuver, Strike or Cast leaves the Maneuvers tab,
+  and used anyway it goes ahead with a notice and a card: nothing but a drag is refused. A
+  creature under a `MUST` answers an attack with a basic Defense alone. Still the table's:
+  what stops a creature using Reactions alone, or acting at all; a grab that ends when the
+  two move apart; and the `[VISIBLE ...]` blocks typed on a movement row, which still hide it
+  by name.
 - **Nothing reads a Talent's Effect text.** What the cell does not say, the system does not do:
   every clause with no line for it is the table's.
 - **Adversaries.** A rule on an adversary's Item is indexed but no adversary roll asks for
@@ -2506,16 +2669,18 @@ written on the Maneuver's row.
 |---|---|
 | `unknown rule kind "<word>" (an effect begins with a tag: CHECK, SKILL, ATK, ..., in brackets as [EFFECT ...]; a feature is a bracketed block: TRAIT, SIZE, ...)` | the word before the colon is neither a tag nor a keyword; check the spelling, or the line is prose that belongs in the Effect column |
 | `the 0.13.0 form ("bonus: +1, Condition, Aid, IF(...)") is retired since 0.17.0; AUTOMATION_GRAMMAR.md section 9 maps each operator to its component` | an old cell; rewrite it by section 9 |
-| `an effect line in a cell is written in brackets: write "[EFFECT <line>]"` | wrap the line (the bare form is the custom effects field's alone) |
+| `an effect line in a cell is written in brackets: write "[EFFECT <line>]"` | wrap the line (the bare form is the custom effects field's alone). Where the wrapped line would still not read, the message says that instead: the row "that is ..., which still does not read", below |
 | `the ring is the FOR: an effect inside [AURA ...] reaches whom the ring is about, within its range; drop the FOR` | a `FOR:` inside an AURA block |
 | `after the ring, an AURA block carries one effect, \`[AURA <N> <who>; <tag>: ...]\`` | what follows the ring's semicolon is no effect line |
 | `EFFECT wraps an effect line, \`[EFFECT <tag>: ...]\`: CHECK, SKILL, ATK, ...` | the word after EFFECT is no tag |
-| `"<TAG>" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT <TAG>: ...]\`` | a tag in a block of its own, `[SKILL 1 situation]`, `[IMMUNE prone]` (0.36.0) |
-| `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so) |
+| `"<TAG>" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT <TAG>: ...]\`` | a tag in a block of its own, `[SKILL 1 situation]`, `[IMMUNE prone]` (0.36.0). The tag alone, `[MUST]`, is shown the shape and told to write nothing: `..., as in \`[EFFECT MUST: ...]\`` (0.45.0) |
+| `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so; `SPEED`, which is a keyword too, is told so since 0.45.0 when a bonus follows it: `[EFFECT SPEED 5 situation]`) |
 | `<TAG>: a comma with nothing after it; name the target after the comma, or take the comma out` | `[EFFECT CHECK: 1 situation, ]`: a target was deleted and its comma left. Refused, since with no target the line would mean every roll (0.36.0) |
 | `EFFECT is written \`[EFFECT <tag>: ...]\`, as in \`[EFFECT IMMUNE: prone; LIMIT: encounter]\`` | an empty `[EFFECT]` |
 | `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, LIMIT, AURA, TRAVEL, INIT, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
 | `VISIBLE is a block of its own, not an effect: write \`[VISIBLE prone]\`` | a feature keyword wrapped in `[EFFECT ...]` (0.28.0); every keyword is told the same in its own word (`LIMIT` in the words of its own rows, below) |
+| `<what the slip is>: that is \`[EFFECT <TAG>: ...]\`, which still does not read: <why>` | any slip of the rows above whose mended line is not read where it stands (0.45.0): a `MUST` or a `CANNOT` typed on a Talent or a Maneuver in any of its slipped forms, `SPEED` with its colon lost on a Condition's row, a keyword wrapped in EFFECT on a Condition's row. **A message says "write" only of a line that reads on the row it was typed on.** Mend what the reason after the colon names; the red-cell tool files the cell by that reason |
+| `square brackets do not nest: "[actor]" stands inside another block. A block is \`[KEYWORD data]\` or \`[EFFECT <tag>: ...]\`, with no brackets inside it` | a bracket inside a block, `[EFFECT APPLY: wrong-footed [actor]]` (0.45.0). Take the inner brackets out |
 | `VISIBLE is written on the Maneuver's own row: it says when the Maneuvers tab lists that Maneuver` | a `[VISIBLE ...]` block on a Talent or a custom effect |
 | `RESOLVE names what the system's own code runs, as in \`[RESOLVE strike]\`: <the words>` | an empty `[RESOLVE]` (0.40.0) |
 | `"<word>" is not something the system runs by a word; did you mean \`[RESOLVE <nearest>]\`? The words on a Maneuver's row: ...` | a word the list of section 4 does not hold. The nearest word of either list is offered when one is a slip away (one letter, for a word of five letters or fewer); when it is a word of the other row the message says so (`That is a Reaction, written on the row of the Talent that gives it.`). On a Talent's row the list is the Reactions |
@@ -2636,12 +2801,27 @@ written on the Maneuver's row.
 | `WARNING: COST with TRAIT(<Trait>) does not reach <Name> (<why>), ...: a COST line raises a Maneuver paid from its own row, and Recenter (asked by ...)` | not a failure: the things named carry the trait and are paid for in the system's own code, so they cost what they always cost |
 | `WARNING: Recenter: the traits kept for when its row cannot be read (...) differ from the row's (...); update BUILT_IN_TRAITS ...` | not a failure, and Claude's to mend: the row's traits are what the system reads; the kept list only stands in when the row cannot be read |
 | `` `CANNOT:` says what a creature cannot use and is read on a Condition's row for now (the Conditions sheet, as Grabbed's `[EFFECT CANNOT: evade]`); a Talent's or a Maneuver's own is not read yet `` | a `CANNOT` line on a Talent, a Maneuver or a custom effect (0.38.0) |
-| `CANNOT is written \`CANNOT: <Defense>\`, as in \`[EFFECT CANNOT: evade]\`: name the Defense, ...` / `CANNOT names one Defense to a line: write \`[EFFECT CANNOT: evade]\` and a second line for a second Defense` | a `CANNOT` with no Defense, or with two however they are joined (`evade, guard`, `evade or guard`, `evade guard`, `evade/guard`), or `all`, `both`, `any Defense` |
-| `CANNOT names a Defense for now (...), as in \`[EFFECT CANNOT: evade]\`: "move" is not read yet. What else a creature cannot do (move, use a Maneuver, use Reactions) has no word yet` | a `CANNOT` in which nothing written is one of the four Defenses (`move`, `move, step`, a Defense misspelt) |
-| `CANNOT takes one Defense and nothing beside it: write \`[EFFECT CANNOT: evade]\`` / `CANNOT takes no value and no type, only the Defense: write \`[EFFECT CANNOT: evade]\`` | a Defense with words beside it (`evade 2`, `use, evade`), or the shape of a bonus line (`CANNOT: -2 situation, evade`) |
-| `CANNOT: a comma with nothing beside it; CANNOT takes one Defense, ..., so take the comma out` / `CANNOT does not take <component>` | `CANNOT: evade,`, or `IF:`, `IFT:`, `FOR:`, `LIMIT:` after a `CANNOT` |
+| `CANNOT is written \`CANNOT: <Defense>\`, as in \`[EFFECT CANNOT: evade]\`, or with kinds of movement, as in \`[EFFECT CANNOT: move, step]\`: name the Defense (...) or the movement (...)` / `CANNOT names one Defense to a line: write \`[EFFECT CANNOT: evade]\` and a second line for a second Defense` | a `CANNOT` with nothing after it, or with two Defenses however they are joined (`evade, guard`, `evade or guard`, `evade guard`, `evade/guard`), or `all defenses`, `any Defense`, `both evade`. Since 0.45.0 `all`, `both` and `any` with no Defense beside them name nothing, and get the next row's message |
+| `CANNOT names a Defense (...), as in \`[EFFECT CANNOT: evade]\`, or kinds of movement (move, step, crawl, rush, leap, squeeze, or \`movement\` for all six), as in \`[EFFECT CANNOT: move, step]\`: "act" is not read yet. What else a creature cannot do (use Reactions, act at all) has no word yet; "may use only Escape" is \`[EFFECT MUST: escape]\`` | a `CANNOT` in which nothing written is a Defense or a kind of movement (`reactions`, `act`, a Defense misspelt) |
+| `CANNOT takes one Defense and nothing beside it: write \`[EFFECT CANNOT: evade]\`` / `CANNOT takes no value and no type, only the Defense or the movement: write \`[EFFECT CANNOT: evade]\`` | a Defense with words beside it (`evade 2`, `use, evade`), or the shape of a bonus line (`CANNOT: -2 situation, evade`, `CANNOT: 1, move`) |
+| `CANNOT: a comma with nothing beside it; take the comma out, as in \`[EFFECT CANNOT: evade]\` or \`[EFFECT CANNOT: move, step]\`` / `CANNOT does not take <component>` | `CANNOT: evade,`, or `IF:`, `IFT:`, `FOR:`, `LIMIT:`, `UNTIL:` after a `CANNOT` |
+| `a Defense and a kind of movement are separate lines: write \`[EFFECT CANNOT: evade]\` and \`[EFFECT CANNOT: move]\`` | `CANNOT: evade, move` (0.45.0) |
+| `"<word>" is not a kind of movement CANNOT reads: the kinds are move, step, crawl, rush, leap, squeeze, or \`movement\` for all six. The line without it is \`[EFFECT CANNOT: move]\`` | a word beside a kind of movement that is neither a kind nor a Defense (`move, run`) |
+| `` `movement` is every kind already: write `[EFFECT CANNOT: movement]` `` | `movement` with a kind beside it (`movement, crawl`) |
+| `"but" is not read: CANNOT has no word for "all but". List each kind the creature cannot make (move, step, crawl, rush, leap, squeeze, or \`movement\` for all six), as in \`[EFFECT CANNOT: move, step, rush, leap, squeeze]\`, which is every kind but a Crawl` | an excepting word: `all but crawl`, `only crawl`, `crawl only`, `movement except crawl`, `move, step, not crawl` (0.45.0). The word is named and never dropped, since the line without it would forbid the opposite |
+| `"moves" is not a kind of movement CANNOT reads: every kind at once is \`[EFFECT CANNOT: movement]\`, and single kinds are listed (move, step, crawl, rush, leap, squeeze), as in \`[EFFECT CANNOT: move, step]\`` | a near word for movement: `all moves`, `moving`, `all movements` |
+| `CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in \`[EFFECT CANNOT: move, step]\`, and a Defense is a line of its own` / `MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in \`[EFFECT MUST: escape, stand]\`` | a semicolon where a comma belongs: `CANNOT: move; step`, `MUST: Escape; Stand` |
+| `` `MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now (the Conditions sheet, as Restrained's `[EFFECT MUST: escape]`); a Talent's or a Maneuver's own is not read yet `` | a `MUST` line on a Talent, a Maneuver or a custom effect (0.45.0) |
+| `MUST is written \`MUST: <Maneuver>[, <Maneuver> ...]\`, as in \`[EFFECT MUST: escape]\`: name the Maneuver the creature may still use` / `MUST: a comma with nothing beside it; take the comma out, as in \`[EFFECT MUST: escape]\`` / `MUST does not take <component>` | a `MUST` with nothing after it, with an empty place in its list, or with `IF:`, `IFT:`, `FOR:`, `LIMIT:` or `UNTIL:` after it |
+| `"<name>" names no Maneuver: MUST names the only Maneuvers the creature may use, by the name each row prints, as in \`[EFFECT MUST: escape]\` (a Reaction Talent or a Posture is no row of a sheet of actions and cannot be named: a creature under a MUST has none)` / `"<Name>" is a Constellation: MUST names the only Maneuvers the creature may use, ...` | a name no row of a sheet of actions has (a Reaction Talent among them), or a Constellation or a Defense |
+| `MUST names the Maneuvers a creature may still use, as in \`[EFFECT MUST: escape]\`: "nothing" is not one. A creature that may do nothing at all has no word yet (Pass is always allowed)` / `MUST takes no value and no type, only the Maneuvers: write \`[EFFECT MUST: escape]\`` | `nothing`, `none`, `no actions`, `pass only`; or the shape of a bonus line |
+| `MUST takes a comma between Maneuvers: "escape or stand" is written \`Escape, Stand\`, as in \`[EFFECT MUST: escape, stand]\`` | two names the sheets know, joined by `or`, `and`, `/`, `&`, `+` or a space (0.45.0). A name of two words that is one row (`take cover`) is one Maneuver |
+| `Pass is always allowed under a MUST and is not written: write \`[EFFECT MUST: Escape]\`` / `Pass is always allowed under a MUST and is not written: name the other Maneuvers the creature may use, as in \`[EFFECT MUST: escape]\`. A creature that may do nothing but Pass has no word yet` | `pass` in the list, beside other names (the line without it is shown) or alone |
+| `WARNING: data/conditions.xlsx / Conditions / Restrained: MUST names "Escape", and no sheet of actions has a row of that name now: the creature could use nothing but Pass. Mend the name in the Condition's cell, or add the row` / `..., and that row is an Activity, not a Maneuver: nothing in an encounter uses it, ...` / `..., and that row is not enabled (its Enabled? cell is not Yes): it does not ship, ...` | not a failure, from the build of the pack sources (0.45.0): the Conditions build read the name against the actions of the build before it, and the row has since been renamed, removed or switched off, or it is an Activity or an Endeavor. Mend the name, or the row, then build the Conditions again |
+| `WARNING: ... / Conditions: the sheet says what a Condition forbids, so its rows alone decide what stops movement. Through 0.44.0 the system's own code stopped a Prone creature's Move, Step, Rush, Leap or Squeeze; as built Prone no longer stops Leap or Squeeze. Write [EFFECT CANNOT: move, step, rush, leap, squeeze] in the Prone row's Automation cell, or leave it if that is meant` | not a failure: the sheet says a movement word (a `CANNOT` with kinds of movement, or a `MUST`), so the code's own Prone and Supine rules no longer stand, and Prone or Supine stops less than the code did. Asked of what each counts as. Said once for each of the two (0.45.0) |
+| `CONDITION LINES NOT READ (a warning in this mode): N lines on M rows did not read.` | not a failure, in the Conditions build and the content loop (0.45.0): each line listed under it is stored on its Condition as an error, does nothing in play and shows in red under the Condition on a sheet's Effects tab; the rest of the row stands. A release still stops on the first of them |
 | `WARNING: ... / Conditions: no CANNOT line takes Evade away while Restrained or Grabbed. Through 0.37.0 the system did that in its own code; the row says it now, so as built ... take no Defense away. Write [EFFECT CANNOT: evade] in the Grabbed row's Automation cell ..., or leave it if that is meant` | not a failure: the sheet builds, and Grabbed (or Restrained) takes no Defense away until a line reaches it |
-| `WARNING: ... / <Condition>: a CANNOT line on a Condition that takes X takes the Defense away against everyone, not against X alone (which has no word yet)` | not a failure: the line is read for whoever has the Condition, against every attacker |
+| `WARNING: ... / <Condition>: a CANNOT line on a Condition that takes X takes the Defense away against everyone, not against X alone (which has no word yet)` | not a failure: the line is read for whoever has the Condition, against every attacker. Said of a Defense line alone: a kind of movement has no other party |
 | `<TAG> does not take IF: COST(<n>)` | `COST` on any line but an `APPLY` or a `REMOVE`; a bonus line adds "the version of a Maneuver that was used is read by APPLY and REMOVE" |
 | `"end": a window's edge is written after APPLY alone; here a giver's window ends as that Opportunity begins and a recipient's as it ends` | `end`, `start` or `begin` in a `GIVE` window or an `ALTER` of a duration |
 | `"APPLY" is a tag and begins its own line; one effect per line, ...` | `APPLY:` written as a component of another line (a draft of Coordinated Footwork's did) |
@@ -2764,7 +2944,7 @@ written on the Maneuver's row.
 | `[AURA ... visible]: every ring is preview-only and the Auras window shows one; drop the word` | drop `visible` |
 | `"N" is a Condition's own value and is written on that Condition's row of the Conditions workbook, as in \`DEF: -N condition\` on Frightened; here write a whole number` | `-N` on a Talent, a Maneuver or a custom effect (0.33.0) |
 | `\`-N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number` | `-N` on a row of the Conditions workbook whose Takes is not N |
-| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT); this block is not read on a Condition's row yet` | another tag, or a feature block, on a Condition's row |
+| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST); this block is not read on a Condition's row yet` | another tag, or a feature block, on a Condition's row |
 | `SKILL takes no descriptor: to name a Constellation or a Maneuver write \`CHECK: 1 situation, stealth\`` | a target after `SKILL` (0.36.0) |
 | `for checks that are no attack and no Defense write the tag: \`SKILL: 1 situation\`` | `skill` or `skill checks` written as the target of a `CHECK` |
 | `"<word>" is a scope word; CHECK takes a Constellation or a Maneuver, or no descriptor for every roll and Threshold (SKILL, ATK, DEF and INIT are the narrower tags)` | `rolls`, `checks`, `attacks`, `defenses` or `initiative` as the target of a `CHECK` |
@@ -2779,7 +2959,7 @@ written on the Maneuver's row.
 | `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses (Head, Torso, Arms, Legs)` (the same for Exposed; 0.40.1) / `"<Name>": only the system's own Conditions take a Zone (Exposed, Critically Hit)` / `"<Name>" is marked System, and the system knows no Condition of that name` | a row the registry cannot take; nothing is written |
 | `WARNING: ... / Conditions / <Name>: lines 1 and 2 both reach Defenses; lines 2 and 3 both reach attacks. A Condition counts once on a roll, so only the stronger of two such lines applies there; a bare CHECK reaches every roll and Threshold, so a line of the same size beside it can go` | not a failure: two lines of one row, of one sign, reach one roll. Since 0.36.0 only the stronger counts there (through 0.35.1 both did, and the warning said so). The last clause is printed only when one of the lines is a bare `CHECK`: two narrower lines each still count where the other does not reach (a `SKILL` line does not reach the default Initiative, so an `INIT` line beside it is not spare) |
 | `WARNING: CHECK with IF: RANK(roll ...) is not read on a Defense yet: ... For checks alone write SKILL` / `WARNING: DEF with IF: RANK(roll ...) is not read on a Defense yet: ...` | not a failure: a line that reaches Defenses asks about the roll's own rank, and a Defense's number is read with no roll in hand. The line counts on checks, attacks and an Initiative rolled with a Skill (a `DEF` line never counts). Write `SKILL` if the bonus is for checks (0.36.0) |
-| `CONDITION ERRORS (nothing written)` / `CONDITION ERRORS (a warning in content mode)` | the Conditions workbook did not read: `assets/conditions.json` and the roster's `conditions` block are left as they were |
+| `CONDITION ERRORS (nothing written)` / `CONDITION ERRORS (a warning in content mode)` | the Conditions workbook did not read: `assets/conditions.json` and the roster's `conditions` block are left as they were. Since 0.45.0 a line that cannot be read stops only a release; in the Conditions build and the content loop what stops the sheet is a fault in its structure (a Condition the system needs with no row, a name a cell cannot write, `against X` on a row that takes no X). The lines that did not read are listed under the same banner, so one run says all of it |
 | `WARNING: TRAIT(<Trait>): no shipping weapon, Maneuver, attack or Talent carries the trait "<trait>" yet (asked by ...); the rule holds once one is authored` | not a failure: a trait named after `IFT:` or in `IMMUNE: TRAIT(...)` that nothing carries. Often a slip of the pen (`TRAIT(Visaul)`); else the rule waits for something authored with that trait |
 | `<Ancestry> / <Root>: the Root carries no [VIGOR n] block, so the Ancestry has no Vigor per level and cannot be built. ...` | the build, which stops (0.40.0): an Ancestry's Root is the only source of its Vigor, since no `_Tree Index` column says it any more |
 | `WARNING: <Ancestry> / <Root>: the Root carries no [SIZE ...] block; Medium is assumed (write [SIZE Medium] to say so)` / `... no [SPEED n] block; a Speed of 6 ft is assumed (write [SPEED 6] to say so)` | not a failure: write the block so the sheet says it |
@@ -3078,6 +3258,26 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   trailing period, `[LIMIT:round]`, a comma before `per target`, a word left hanging and a
   semicolon after the limit are each read or told what they are.
 
+- **0.45.0** (2026-12-03): what a Condition forbids (rulings 488 to 502). Mike's Conditions
+  sheet wrote `[EFFECT CANNOT: move]` on Grabbed and `[EFFECT MUST: escape]` on Restrained, and
+  neither read. **`CANNOT` reads kinds of movement** beside a Defense (`move`, `step`, `crawl`,
+  `rush`, `leap`, `squeeze`, or `movement` for all six), stored with `moves` and no `defense`.
+  One kind is new, the thirty-second, with no hook, read on a Condition's row: **`must`**
+  (`[EFFECT MUST: escape]`), the only Maneuvers a creature may use, Pass always among them. A
+  forbidden drag is refused; a forbidden use is said and goes on; a creature under a `MUST`
+  answers with a basic Defense alone. Prone's and Supine's movement rules, which were the
+  code's, become their rows' the first time a built sheet says any movement word (495). And
+  **the Conditions build goes on past a line it cannot read** (492): the line is stored as an
+  error on its row, shown red in play and listed after the build, while a release still stops.
+  The review of the release added, to the grammar: **a message says "write" only of a line
+  that reads on the row it was typed on** (a slip whose mended line still does not read is
+  told "that is ..., which still does not read", with why); `CANNOT` refuses an excepting
+  word (`all but crawl`) where it had dropped it and forbidden the opposite; a near word
+  for movement, a semicolon for a comma, two Maneuvers joined by `or`, and `pass` in a
+  `MUST` are each told what to write; square brackets inside a block are told they do not
+  nest; and the build of the pack sources holds each `MUST` name to the sheets of actions
+  as they are now.
+
 ## 11. The Conditions workbook
 
 `data/conditions.xlsx` is the only source for what a Condition says and does (0.33.0; Mike,
@@ -3100,8 +3300,8 @@ follows. One sheet, `Conditions`, one row for each Condition:
 
 **A row's lines act for whoever has the Condition**, a character or an adversary. So a row reads
 the five modifier tags (`CHECK`, `SKILL`, `ATK`, `DEF`, `INIT`), `IMMUNE: TRAIT(...)` (0.35.0),
-`COST: <n>; IF: TRAIT(...)` (0.37.0) and `CANNOT: <Defense>` (0.38.0), and nothing that asks about
-an owner:
+`COST: <n>; IF: TRAIT(...)` (0.37.0), `CANNOT: <Defense>` (0.38.0), `CANNOT` with kinds of
+movement and `MUST: <Maneuver>` (0.45.0), and nothing that asks about an owner:
 
 ```
 [EFFECT DEF: -2 situation, evade]              Off-Guard
@@ -3112,6 +3312,9 @@ an owner:
 [EFFECT IMMUNE: TRAIT(Visual)]                 Blinded: immune to anything with the Visual trait
 [EFFECT COST: 1; IF: TRAIT(Concentrate)]       Heedless: a Concentrate Maneuver takes 1 extra action
 [EFFECT CANNOT: evade]                         Grabbed: Evade cannot answer an attack or a check
+[EFFECT CANNOT: movement]                      Grabbed: no drag of any kind (0.45.0)
+[EFFECT CANNOT: move, step, rush, leap, squeeze]   Prone: a Crawl and nothing else (0.45.0)
+[EFFECT MUST: escape]                          Restrained: only Escape, and Pass (0.45.0)
 [EFFECT CHECK: -N condition; UNTIL: each round -1]   Frightened, with its value dropping (0.39.0)
 ```
 
@@ -3128,8 +3331,19 @@ an owner:
   and every feature block are refused by name. `IMMUNE` is read in its `TRAIT(...)` form alone,
   with nothing after it (section 4, `prevent`); `IMMUNE: <Condition>` is not read on a row yet.
   `COST` takes a whole number from 1 to 6 and one `IF: TRAIT(...)` (section 4, `cost`).
-  `CANNOT` takes one Defense and nothing after it (section 4, `cannot`).
-  What else a Condition forbids (movement, a Maneuver, Reactions) has no word yet.
+  `CANNOT` takes one Defense, or a list of kinds of movement, and nothing after it (section 4,
+  `cannot`). `MUST` takes a list of Maneuvers and nothing after it (section 4, `must`).
+  What stops a creature using Reactions alone, or acting at all, has no word yet.
+- **A line that cannot be read does not stop the Conditions build** (0.45.0; ruling 492). In
+  the Conditions build (`sync_conditions.cmd`) and the content loop such a line is stored on
+  its row as an error and listed after the build under `CONDITION LINES NOT READ`. It does
+  nothing in play and shows in red under its Condition on a sheet's Effects tab; the lines of
+  the row that did read stand. A release still stops on the first such line, and a fault in
+  the sheet's structure stops every build (ruling 501).
+- **The first movement word switches the whole sheet** (ruling 495; section 4, `cannot`).
+  Until a built sheet carries a `CANNOT` with kinds of movement or a `MUST` on some row, the
+  code's own Prone and Supine rules stand. Once one does, each Condition stops only the
+  movement its own row says, and the build warns if Prone or Supine then stops less.
 - **A value that drops as rounds pass** (0.39.0; rulings 395 and 398). `UNTIL: each round -1`
   after one of the five modifier lines, on a row whose Takes is `N`: for each round that passes
   since the Condition went on (section 3, Rounds), its value falls by 1, and at 0 the Condition

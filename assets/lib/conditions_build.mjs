@@ -7,8 +7,9 @@
  *
  *   1. every Automation cell parsed with the system's grammar, as a Condition's row
  *      (`itemType: "condition"`: CHECK, SKILL, ATK, DEF, INIT, with `-N` for the Condition's own value;
- *      since 0.35.0 `IMMUNE: TRAIT(<Trait>)`, since 0.37.0 `COST: <n>; IF: TRAIT(<Trait>)` and since
- *      0.38.0 `CANNOT: <Defense>`);
+ *      since 0.35.0 `IMMUNE: TRAIT(<Trait>)`, since 0.37.0 `COST: <n>; IF: TRAIT(<Trait>)`, since
+ *      0.38.0 `CANNOT: <Defense>`, and since 0.45.0 `CANNOT: <kinds of movement>` and
+ *      `MUST: <Maneuver>`);
  *   2. the rows laid over the system's own Conditions (`registerConditions`), which refuses a row
  *      it cannot take and says which rows made NEW Conditions;
  *   3. the checks only the whole sheet can make: every Condition the system has must have a row,
@@ -28,25 +29,78 @@
  * Nothing is written here: the caller (assets/parse_rules.mjs) writes both outputs only when
  * `errors` is empty, so a workbook with a slip in it never leaves a half-written file.
  *
+ * A LINE THAT CANNOT BE READ (0.45.0; ruling 492, Mike: "Skip unread lines, list them"; ruling
+ * 501). With `lenient` (the Conditions build and the content loop) such a line does not stop the
+ * build: it is stored on its row as an error entry, `{ error, line, text }`, the shape an Item's
+ * unread line has, beside the lines of the row that did read, and is listed under `unread`. In
+ * play the engine skips it and the sheet shows it red under its Condition. A FAULT IN THE
+ * SHEET'S STRUCTURE still stops the build either way (a Condition the system needs with no row,
+ * a name a cell cannot write, "against X" on a row that takes no X, lines on a row that
+ * describes four statuses). Without `lenient` (a release) the first unread line stops it, as
+ * it always has.
+ *
  * Imported by assets/parse_rules.mjs; pure Node, no Foundry.
  */
 
-import { parseAutomation, isNotApplicableCell } from "../../foundry/starwrought/module/rules/grammar.mjs";
+import { parseAutomation, ruleEntries, isNotApplicableCell } from "../../foundry/starwrought/module/rules/grammar.mjs";
 import { CONDITION_ROW } from "../../foundry/starwrought/module/rules/syntax.mjs";
 import { readVisible } from "../../foundry/starwrought/module/rules/visible.mjs";
 import { readEffectName } from "../../foundry/starwrought/module/rules/effect-list.mjs";
 // The registry is the config's CONDITIONS (module/rules/effects.mjs exports a list of condition
 // WORDS under the same name; it is not that).
 import {
-  CONDITIONS as REGISTRY, registerConditions, conditionLabel, conditionRowName, readInclude, hasConditionTextX
+  CONDITIONS as REGISTRY, registerConditions, conditionLabel, conditionRowName, readInclude, hasConditionTextX,
+  slugify, plainName
 } from "../../foundry/starwrought/module/config.mjs";
 // Which rolls a scope reaches (0.36.0), for the "counts once" warning.
 import { SCOPES, scopeReaches } from "../../foundry/starwrought/module/rules/kinds/bonus.mjs";
 // 0.38.0: the two Conditions the code took Evade away for, and what a Condition counts as.
-import { EVADE_BY_HAND } from "../../foundry/starwrought/module/rules/cannot.mjs";
+import { EVADE_BY_HAND, MOVES_BY_HAND } from "../../foundry/starwrought/module/rules/cannot.mjs";
+// 0.45.0: the six kinds of movement a `CANNOT` line may name.
+import { MOVE_WORDS, ALL_MOVEMENT, moveNames } from "../../foundry/starwrought/module/rules/kinds/cannot.mjs";
 import { closeConditions, heldIds } from "../../foundry/starwrought/module/rules/condition-set.mjs";
 // 0.39.0: what a row says of its own value as rounds pass (`UNTIL: each round -1`).
 import { fadesOf, fadesDisagree } from "../../foundry/starwrought/module/rules/clock.mjs";
+
+/**
+ * THE MUST CENSUS (0.45.0; the review): what each `MUST` line names, held to the sheets of actions
+ * as they are NOW. The Conditions build resolves a name against the actions of the last build,
+ * and nothing watched it afterwards: a Maneuver renamed, switched off, or that is no Maneuver at
+ * all left the creature able to use nothing but Pass, in silence. Asked by
+ * assets/build_foundry.mjs, where the Conditions and the actions are both known. Warnings, never
+ * failures: the cells read. Pass is always allowed, and is never asked about.
+ * @param {object} input
+ * @param {Array<{slug: string, name: string, source: string}>} input.asked  Each name of each `MUST` line, with where it is written.
+ * @param {Array<{name: string, type?: string, enabled?: boolean}>} input.actions  The `actions` list of assets/actions.json.
+ * @returns {string[]}
+ */
+export function mustCensus({ asked = [], actions = [] } = {}) {
+  const out = [];
+  const said = new Set();
+  const isType = (row, word) => String(row?.type ?? "").trim().toLowerCase() === word;
+  for (const entry of Array.isArray(asked) ? asked : []) {
+    const slug = String(entry?.slug ?? "");
+    if (!slug || (slug === "pass")) continue;
+    const key = `${entry.source}:${slug}`;
+    if (said.has(key)) continue;
+    said.add(key);
+    const lead = `${entry.source}: MUST names "${String(entry.name ?? slug)}"`;
+    const rows = (Array.isArray(actions) ? actions : []).filter(action => slugify(plainName(action?.name ?? "")) === slug);
+    if (!rows.length) {
+      out.push(`${lead}, and no sheet of actions has a row of that name now: the creature could use nothing but Pass. Mend the name in the Condition's cell, or add the row`);
+      continue;
+    }
+    const maneuvers = rows.filter(row => !isType(row, "activity") && !isType(row, "endeavor"));
+    if (!maneuvers.length) {
+      out.push(`${lead}, and that row is ${isType(rows[0], "activity") ? "an Activity" : "an Endeavor"}, not a Maneuver: nothing in an encounter uses it, so the creature could use nothing but Pass`);
+      continue;
+    }
+    if (!maneuvers.some(row => row.enabled !== false)) {
+      out.push(`${lead}, and that row is not enabled (its Enabled? cell is not Yes): it does not ship, so in Foundry the creature could use nothing but Pass until it does`);
+    }
+  }
+  return out;
+}
 
 /** The words of a kind of roll, for a message. */
 const KIND_WORDS = Object.freeze({ check: "checks", initiative: "Initiative", attack: "attacks", defense: "Defenses" });
@@ -225,15 +279,19 @@ export function registryRows(json) {
  * @param {(name: string) => object|null} [input.resolve]  The build's resolver (Constellations and
  *        Maneuvers by name), which a `DEF: ..., evade` is resolved with; the four Defenses are
  *        known here whatever it answers.
- * @returns {{errors: string[], warnings: string[], created: string[], json: object|null, block: Array|null, rules: number, cells: number}}
+ * @param {boolean} [input.lenient=false]  Go on past a line that cannot be read (0.45.0): it is
+ *        stored on its row as an error entry and listed under `unread`, not under `errors`.
+ * @returns {{errors: string[], warnings: string[], unread: string[], created: string[], json: object|null, block: Array|null, rules: number, cells: number}}
  *          `json` and `block` are null when `errors` is not empty. THE REGISTRY IS LEFT HOLDING
  *          THESE ROWS when there are no errors, and holding the system's own Conditions alone
  *          when there are (whatever it held before: the caller registers what it wants next, as
  *          assets/parse_rules.mjs registers the last conditions.json built).
  */
-export function buildConditions({ staged, resolve = null } = {}) {
+export function buildConditions({ staged, resolve = null, lenient = false } = {}) {
   const errors = [];
   const warnings = [];
+  // The lines that could not be read and did not stop the build (`lenient`), in the errors' words.
+  const unread = [];
   const source = staged?.source ?? [];
   const rows = Array.isArray(staged?.conditions) ? staged.conditions : [];
   const resolver = name => {
@@ -259,9 +317,9 @@ export function buildConditions({ staged, resolve = null } = {}) {
       errors.push(`${where}: the ${ownFamily.name} row describes the four Zones' statuses together and carries no lines; ${ownFamily.own}`);
     } else if (text.trim() && !isNotApplicableCell(text)) {
       parsed = parseAutomation(text, { resolve: resolver, itemName: name, constellation: "Conditions", itemType: CONDITION_ROW, takes });
-      for (const e of parsed.errors) errors.push(`automation: ${where}, line ${e.line}: ${e.message} ("${e.text}")`);
+      for (const e of parsed.errors) (lenient ? unread : errors).push(`automation: ${where}, line ${e.line}: ${e.message} ("${e.text}")`);
       if (parsed.warnings.length) warnings.push(`${where}, line ${parsed.warnings[0].line}: ${parsed.warnings[0].message} ("${parsed.warnings[0].text}")`);
-      if (!parsed.errors.length && parsed.rules.length) { rules += parsed.rules.length; cells += 1; }
+      if ((lenient || !parsed.errors.length) && parsed.rules.length) { rules += parsed.rules.length; cells += 1; }
     }
     // An `against X` is the creature that put the INCLUDING Condition on: that Condition takes X.
     const includes = (Array.isArray(row.includes) ? row.includes : []).map(readInclude).filter(Boolean);
@@ -305,7 +363,10 @@ export function buildConditions({ staged, resolve = null } = {}) {
     if (fades.length && (row.system === true)) {
       warnings.push(`${where}: the row is marked System, and its value is told to drop as rounds pass (UNTIL: each ...): at 0 the clock would take the Condition off behind the system's own rules for it`);
     }
-    parsedRows.push({ row, name, takes, where, includes, rules: parsed.errors.length ? [] : parsed.rules });
+    // What the row carries: its lines as read. With `lenient` a line that did not read rides
+    // beside them as an error entry (the engine skips it, the sheet shows it red); without, a
+    // row with such a line carries nothing, and the build stops below.
+    parsedRows.push({ row, name, takes, where, includes, rules: lenient ? ruleEntries(parsed) : (parsed.errors.length ? [] : parsed.rules) });
   }
 
   // 2. The registry. Nothing is changed when it refuses a row.
@@ -377,7 +438,7 @@ export function buildConditions({ staged, resolve = null } = {}) {
   // earlier one's: every failure, whichever step found it.
   if (errors.length || !answer) {
     registerConditions([]);
-    return { errors, warnings, created: [], json: null, block: null, rules: 0, cells: 0 };
+    return { errors, warnings, unread, created: [], json: null, block: null, rules: 0, cells: 0 };
   }
 
   // 3b. A DEFENSE A CONDITION TAKES AWAY (0.38.0; rulings 386 and 388). Two things said, neither
@@ -401,8 +462,41 @@ export function buildConditions({ staged, resolve = null } = {}) {
       + `Write [EFFECT CANNOT: evade] in the Grabbed row's Automation cell (a Condition that counts as Grabbed inherits it), or leave it if that is meant`);
   }
   for (const p of parsedRows) {
-    if ((p.takes === "x") && p.rules.some(rule => rule?.kind === "cannot")) {
+    // A Defense line alone (0.45.0): a kind of movement has no other party to be against.
+    if ((p.takes === "x") && p.rules.some(rule => (rule?.kind === "cannot") && (typeof rule.defense === "string"))) {
       warnings.push(`${p.where}: a CANNOT line on a Condition that takes X takes the Defense away against everyone, not against X alone (which has no word yet)`);
+    }
+  }
+
+  // 3c. WHAT A CONDITION FORBIDS (0.45.0; ruling 495). Through 0.44.0 the system's own code
+  //     stopped a Prone creature's every movement but a Crawl, and a Supine creature's every
+  //     movement. A sheet that says ANY such thing (a `CANNOT` line with kinds of movement, or a
+  //     `MUST`) takes over from the code for every Condition, so a sheet in which Prone or
+  //     Supine then stops less than the code did has lost part of that rule without a word:
+  //     said, naming the kinds, and it builds. Asked of what each COUNTS AS, with the rows
+  //     just registered. A sheet that says nothing of movement leaves the code's rules standing.
+  const saysMovement = rule => ((rule?.kind === "cannot") && Array.isArray(rule.moves)) || (rule?.kind === "must");
+  if (parsedRows.some(p => p.rules.some(saysMovement))) {
+    for (const [id, kinds] of Object.entries(MOVES_BY_HAND)) {
+      if (!REGISTRY[id]) continue;
+      let held = [];
+      try { held = [...heldIds(closeConditions({ direct: [[id, { value: 1 }]] }, REGISTRY))]; } catch { held = [id]; }
+      const stopped = new Set();
+      for (const h of held) {
+        for (const rule of REGISTRY[h]?.rules ?? []) {
+          if ((rule?.kind === "cannot") && Array.isArray(rule.moves)) for (const kind of rule.moves) stopped.add(kind);
+          if (rule?.kind === "must") {
+            for (const kind of MOVE_WORDS) if (!(rule.only ?? []).some(entry => entry?.slug === kind)) stopped.add(kind);
+          }
+        }
+      }
+      const free = kinds.filter(kind => !stopped.has(kind));
+      if (!free.length) continue;
+      const label = conditionLabel(id);
+      const cell = `[EFFECT CANNOT: ${(kinds.length === MOVE_WORDS.length) ? ALL_MOVEMENT : kinds.join(", ")}]`;
+      warnings.push(`${source.join(", ") || "data/conditions.xlsx"} / Conditions: the sheet says what a Condition forbids, so its rows alone decide what stops movement. `
+        + `Through 0.44.0 the system's own code stopped a ${label} creature's ${moveNames(kinds)}; as built ${label} no longer stops ${moveNames(free)}. `
+        + `Write ${cell} in the ${label} row's Automation cell, or leave it if that is meant`);
     }
   }
 
@@ -435,5 +529,5 @@ export function buildConditions({ staged, resolve = null } = {}) {
     };
   });
   const block = listedRows(conditions);
-  return { errors, warnings, created: answer.created.map(id => conditionLabel(id)), json: { source, conditions }, block, rules, cells };
+  return { errors, warnings, unread, created: answer.created.map(id => conditionLabel(id)), json: { source, conditions }, block, rules, cells };
 }

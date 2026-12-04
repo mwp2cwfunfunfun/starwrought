@@ -70,6 +70,8 @@ export const PositionMixin = Base => class extends Base {
     const paid = this.inEncounter ? price.cost : price.listed;
     // The card below carries the actions-left line, so the spend itself posts nothing.
     await this.spendActions(price.cost, { label, announce: false });
+    // A Recenter this creature's Condition forbids is said, and goes on (0.45.0).
+    await this.sayForbidden?.({ item, word: "recenter", name });
     const updates = {};
     let kept = 0;
     const ended = [];

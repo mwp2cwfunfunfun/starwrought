@@ -167,6 +167,29 @@ export function parseAutomation(text, context = {}) {
       }
     };
 
+    // "WRITE ..." IS SAID ONLY OF A LINE THAT READS (the reviews of 0.41.0 and 0.45.0). A slip
+    // that is told its mended form (a lost colon, a lost EFFECT, lost brackets) has that form
+    // read first, on this carrier: when it still does not read, the message shows it and says
+    // why (`[EFFECT SPEED -N situation]` on a Condition's row, `must escape` on a Talent).
+    const offer = (lead, cell, effectText, tail = "") => {
+      const why = effectText ? whyNot(effectText) : null;
+      return why ? `${lead}: that is ${cell}, which still does not read: ${why}` : `${lead}: write ${cell}${tail}`;
+    };
+    // A feature keyword wrapped in EFFECT is told its own block, read first as any offered line is.
+    const asBlock = (keyword, args) => {
+      const data = String(args ?? "").replace(/^:\s*/, "").trim();
+      const lead = `${keyword} is a block of its own, not an effect`;
+      if (!data) return `${lead}: write \`[${keyword} ...]\``;
+      const cell = `[${keyword} ${data}]`;
+      let failed = null;
+      try {
+        failed = parseAutomation(cell, context).errors[0]?.message ?? null;
+      } catch {
+        failed = null;
+      }
+      return failed ? `${lead}: that is \`${cell}\`, which still does not read: ${failed}` : `${lead}: write \`${cell}\``;
+    };
+
     const parseEffect = (effectText, blockText, extra = {}, ring = null) => {
       let effect;
       try {
@@ -231,7 +254,10 @@ export function parseAutomation(text, context = {}) {
       try {
         blocks = readFeatureLine(trimmed);
       } catch (error) {
-        errors.push({ line, text: trimmed, message: limitSlip(kindFailure(null, error)) });
+        // An effect written as a block of its own carries the line it would be (./features.mjs,
+        // `effectSlip`): read here, on this carrier, before the author is told to write it.
+        const slip = (error instanceof RuleSyntaxError) ? error.offer : null;
+        errors.push({ line, text: trimmed, message: slip ? offer(slip.lead, slip.cell, slip.effect, slip.tail) : limitSlip(kindFailure(null, error)) });
         return;
       }
       for (const block of blocks) {
@@ -244,7 +270,10 @@ export function parseAutomation(text, context = {}) {
             // CHECK is both a block and a tag (0.34.0): `[EFFECT CHECK 1 condition, aid]` is the
             // bonus with its colon lost, and is told the colon, not the block.
             // INIT is both too since 0.41.0 (`[INIT OPTION Endure]` and the bonus to Initiative).
-            const bonus = !!keyword && KEYWORD_AND_TAG.includes(keyword.toLowerCase()) && isBonusShape(inner.args);
+            // SPEED is both as well (`[SPEED 6]` and the bonus to Speed): any keyword that is also
+            // a tag is told the colon when what follows is a bonus (the review of 0.45.0:
+            // `[EFFECT SPEED -N situation]` was told to write a `[SPEED ...]` block that reads nowhere).
+            const bonus = !!keyword && Object.hasOwn(EFFECT_TAGS, keyword.toLowerCase()) && isBonusShape(inner.args);
             // Any other tag with its colon lost (`[EFFECT SKILL 1 situation]`, `[EFFECT IMMUNE
             // prone]`; the review of 0.36.0) is told the colon too, not the list of tags.
             const tagWord = (!keyword && Object.hasOwn(EFFECT_TAGS, inner.word)) ? inner.word.toUpperCase() : null;
@@ -257,11 +286,11 @@ export function parseAutomation(text, context = {}) {
               // EFFECT with no effect to follow, it is the row's own limit, and is told the block:
               // of the colon when one was typed, else as any keyword wrapped in EFFECT is told.
               message: component ? componentAsBlock(component) : (keyword === "LIMIT") ? limitSlip(/^\s*limit\s*:/i.test(block.data) ? noColon(inner.args) : notAnEffect(inner.args)) : bonus
-                ? `${keyword} is an effect tag and takes a colon: write \`[EFFECT ${keyword}: ${inner.args}]\``
+                ? offer(`${keyword} is an effect tag and takes a colon`, `\`[EFFECT ${keyword}: ${inner.args}]\``, `${keyword}: ${inner.args}`)
                 : keyword
-                  ? `${keyword} is a block of its own, not an effect: write \`[${keyword} ${inner.args || "..."}]\``
+                  ? asBlock(keyword, inner.args)
                   : tagWord
-                    ? `${tagWord} is an effect tag and takes a colon: write \`[EFFECT ${tagWord}: ${inner.args || "..."}]\``
+                    ? offer(`${tagWord} is an effect tag and takes a colon`, `\`[EFFECT ${tagWord}: ${inner.args || "..."}]\``, inner.args ? `${tagWord}: ${inner.args}` : null)
                     : `EFFECT wraps an effect line, \`[EFFECT <tag>: ...]\`: ${tagList()}`
             });
           } else if (looksLegacy(splitLine(block.data).args)) {
@@ -328,7 +357,7 @@ export function parseAutomation(text, context = {}) {
     }
     if (tag) {
       if (bareIsTheForm) parseEffect(trimmed, trimmed);
-      else errors.push({ line, text: trimmed, message: `an effect line in a cell is written in brackets: write "[EFFECT ${trimmed}]"` });
+      else errors.push({ line, text: trimmed, message: offer("an effect line in a cell is written in brackets", `"[EFFECT ${trimmed}]"`, trimmed) });
       return;
     }
 
@@ -358,9 +387,8 @@ export function parseAutomation(text, context = {}) {
       const written = bareIsTheForm ? `\`${TAG}: ${args || "..."}\`` : `\`[EFFECT ${TAG}: ${args || "..."}]\``;
       errors.push({
         line, text: trimmed,
-        message: tagWord
-          ? `${TAG} is an effect tag and takes a colon: write ${written}`
-          : `"${word}" is the kind's name, and its tag is ${TAG}: write ${written}`
+        message: offer(tagWord ? `${TAG} is an effect tag and takes a colon` : `"${word}" is the kind's name, and its tag is ${TAG}`,
+          written, args ? `${TAG}: ${args}` : null)
       });
       return;
     }
@@ -372,7 +400,7 @@ export function parseAutomation(text, context = {}) {
       // INIT and CHECK are tags as well: a bonus written under the kind's name is told the tag.
       if (!keyword && ofKind && KEYWORD_AND_TAG.includes(ofKind) && isBonusShape(args)) {
         const data = args.replace(/^:\s*/, "");
-        errors.push({ line, text: trimmed, message: `${shown} is an effect tag and takes a colon: write ${bareIsTheForm ? `\`${shown}: ${data}\`` : `\`[EFFECT ${shown}: ${data}]\``}` });
+        errors.push({ line, text: trimmed, message: offer(`${shown} is an effect tag and takes a colon`, bareIsTheForm ? `\`${shown}: ${data}\`` : `\`[EFFECT ${shown}: ${data}]\``, data ? `${shown}: ${data}` : null) });
         return;
       }
       // `limit: round` with no brackets (0.44.0): told the block that reads, never `[LIMIT : round]`.

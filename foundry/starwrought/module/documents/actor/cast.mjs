@@ -103,7 +103,12 @@ export const CastMixin = Base => class extends Base {
     // its two Defenses off the Talent; the defenders choose.
     if (!blind && targets.length) {
       const pub = await AttackCoordinator.declare({ attacker: this, talentId: talent.id, cast, targets, prepared });
-      if (pub && !prepared) await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+      if (pub && !prepared) {
+        await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+        // A Cast the caster's Condition forbids is said, and goes on (0.45.0; a finished
+        // preparation was said where it was Prepared).
+        await this.sayForbidden?.({ word: "cast", name: game.i18n.format("STARWROUGHT.Forbidden.cast", { spell: name }) });
+      }
       return pub;
     }
 
@@ -139,7 +144,10 @@ export const CastMixin = Base => class extends Base {
       // A Cast with no defender pays here; the flow's blind roll paid at the declaration, and a
       // finished preparation when it began.
       beforeRoll: async () => {
-        if (!(prepared || blind)) await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+        if (!(prepared || blind)) {
+          await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+          await this.sayForbidden?.({ word: "cast", name: game.i18n.format("STARWROUGHT.Forbidden.cast", { spell: name }) });
+        }
         // A Cast is an attack (0.27.0, ruling 273): a bound caster's Bind ends before the roll. A
         // declared Cast's Binds are the coordinator's, decided once for the whole attack; this is
         // the Cast with no defender behind it.

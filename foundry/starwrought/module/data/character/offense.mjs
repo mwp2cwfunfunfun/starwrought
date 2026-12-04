@@ -11,6 +11,8 @@
 import * as SW from "../../config.mjs";
 import { ARMS_WOUND_PENALTY } from "./shared.mjs";
 import { ownedReactions } from "../../helpers/answers.mjs";
+// 0.45.0: a Condition whose row carries a `MUST` takes the Reactions and Postures away.
+import { blockedByMust } from "../../rules/cannot.mjs";
 import { longestMelee } from "../items/weapon-traits.mjs";
 
 /** Attack-side numbers that do not depend on which weapon is in hand, and what the body can do. */
@@ -142,7 +144,8 @@ export function weaponProficiency(data, slug) {
  * reader that asks `reactions.intercept` (the Intercept offer on a move). Parry needs a rigid
  * implement in hand, a weapon without the Flexible trait or a shield, noted and never enforced
  * (`rigid`). A Head Wound's first effect is no Reactions at all (`blocked`), and then nothing is
- * owned for the purpose. Through v4.15 the four were Parry, Void, Counter and Intercept, each by
+ * owned for the purpose. Since 0.45.0 (ruling 491; Mike: "No, a basic Defense only") a Condition
+ * whose row carries a `MUST` blocks them the same way (Restrained), and `blockedBy` names it. Through v4.15 the four were Parry, Void, Counter and Intercept, each by
  * a Training root and Counter by Melee Expert (ruling 63); Void and Counter are gone from the book.
  * @param {Item[]} held  The weapons in hand.
  */
@@ -150,10 +153,13 @@ export function prepareReactions(data, held) {
   const rigid = held.some(w => w.system.rigid)
     || data.parent.items.some(i => (i.type === "shield") && i.system.held);
   // The Head's Critical Hit effect blocks them too, until a Recenter (0.26.0).
-  const blocked = data.zones.head.wounded ? SW.ZONE_CRITICALS.head.first
+  const head = data.zones.head.wounded ? SW.ZONE_CRITICALS.head.first
     : (data.zones.head.critical ? SW.ZONE_CRITICALS.head.effect : null);
+  // A Condition whose row carries a `MUST` blocks them too (0.45.0, ruling 491).
+  const must = blockedByMust(data.parent, head);
+  const blocked = head ?? must.blocked;
   const owned = blocked ? {} : ownedReactions(data.parent);
-  const out = { owned, rigid, blocked };
+  const out = { owned, rigid, blocked, blockedBy: must.by };
   for (const key of Object.keys(SW.REACTIONS)) out[key] = key in owned;
   return out;
 }

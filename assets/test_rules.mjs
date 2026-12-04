@@ -114,6 +114,13 @@ import { spawnSync } from "node:child_process";
 import { COST_RAISE_MAX } from "../foundry/starwrought/module/rules/kinds/cost.mjs";
 import { costRaise, carriesTrait, raiseWords, raiseReason, costRoad, rowRaise, raisedCosts, costCensus, builtInTraitNotes, paidElsewhere, nativeOf, KEPT_TRAITS } from "../foundry/starwrought/module/rules/cost.mjs";
 import { unusableDefenses, reasonOf, EVADE_BY_HAND } from "../foundry/starwrought/module/rules/cannot.mjs";
+// 0.45.0: what a Condition forbids. The kinds of movement a creature cannot make, the only
+// Maneuvers a `MUST` leaves it, and the guard that keeps the code's own Prone and Supine rules
+// until a sheet says a movement word.
+import { forbiddenMoves, onlyManeuvers, mustAllows, rowForbidden, blockedByMust, cannotWalk, MOVES_BY_HAND, MUST_BLOCKS } from "../foundry/starwrought/module/rules/cannot.mjs";
+import { MOVE_WORDS, ALL_MOVEMENT, moveNames } from "../foundry/starwrought/module/rules/kinds/cannot.mjs";
+import { onlyNames } from "../foundry/starwrought/module/rules/kinds/must.mjs";
+import { conditionsSayMovement } from "../foundry/starwrought/module/config.mjs";
 import { fileURLToPath } from "node:url";
 // 0.39.0: rounds counted from a moment, pure.
 import { stampOf, standIn, roundsPassed, clockOf, clockRuns, sameClock, momentIn, fadeOf, fadesOf, fadesDisagree, tickFade } from "../foundry/starwrought/module/rules/clock.mjs";
@@ -123,7 +130,8 @@ import { closeConditions, conditionSetOf, holdsCondition, heldIds, heldIdsFor } 
 import { conditionCarriers, conditionModifiers, isConditionCarrier, CONDITION_CARRIER_TYPE } from "../foundry/starwrought/module/rules/engine.mjs";
 import { conditionIdsFor, conditionOfRef } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // The build's reading of the Conditions workbook's staged rows (pure Node, no file is touched).
-import { buildConditions, registryRows, listedName, listedRows, listedText, textsOf, pageRows, overlappingLines } from "./lib/conditions_build.mjs";
+import { buildConditions, registryRows, listedName, listedRows, listedText, textsOf, pageRows, overlappingLines, mustCensus } from "./lib/conditions_build.mjs";
+import { buildResolver } from "./lib/rule_targets.mjs";
 import { nativeCensus } from "./lib/native_census.mjs";
 // The scopes of the `bonus` kind (0.36.0): what a bare CHECK and the SKILL tag each reach.
 import { SCOPES, scopeReaches } from "../foundry/starwrought/module/rules/kinds/bonus.mjs";
@@ -160,7 +168,7 @@ Number.isNumeric ??= n => (typeof n === "number") && !Number.isNaN(n);
  * since 0.10.0, Mike's first (Humanity's "+1 Condition bonus on checks to Aid"), with its own
  * checks below. Each kind that lands adds its id here and its section of checks.
  */
-const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "limit", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
+const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "limit", "maneuver", "mark", "must", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
 
 /**
  * The word every "unknown kind" check uses. Reserved: no kind may ever register it, and the check
@@ -810,7 +818,7 @@ check("effects: readEffectLine sorts the tag, the value and type, the descriptor
   throws(() => readEffectLine("CHECK: 1 situation; IF: SEEN(yes)"), /SEEN takes nothing in parentheses/, "a flag with contents");
   throws(() => readEffectLine("CHECK: 1 situation; IF:"), /IF: names a condition/, "an empty IF");
   throws(() => readEffectLine("CHECK: 1 situation; DEF: 1 situation"), /"DEF" is a tag and begins its own line/, "a second tag on the line");
-  throws(() => readEffectLine("FOO: 1 situation"), /"FOO" is not an effect tag: write CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT$/, "a bad tag");
+  throws(() => readEffectLine("FOO: 1 situation"), /"FOO" is not an effect tag: write CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST$/, "a bad tag");
   throws(() => readEffectLine("CHECK: 1 condition aid"), /the value and its type, then a comma before any descriptor/, "three words before the comma");
   throws(() => readEffectLine("CHECK: 1 condition, (aid"), /a \( has no closing \)/, "an unclosed parenthesis");
 });
@@ -2524,7 +2532,7 @@ check("0.17.0: the 0.13.0 operator form is one error naming the retirement, what
 check("0.17.0: the EFFECT block's own refusals, the keyword list, and blocks of both layers on one line", () => {
   const err = cell => { const p = parseAutomation(cell, { resolve }); must((p.rules.length === 0) && (p.errors.length === 1), `"${cell}" should be one error`); return p.errors[0]; };
   const nonsense = err("[EFFECT nonsense: 1]");
-  must(nonsense.message === "EFFECT wraps an effect line, `[EFFECT <tag>: ...]`: CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT", `a word that is no tag: "${nonsense.message}"`);
+  must(nonsense.message === "EFFECT wraps an effect line, `[EFFECT <tag>: ...]`: CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST", `a word that is no tag: "${nonsense.message}"`);
   must(nonsense.text === "[EFFECT nonsense: 1]", "under the block's text");
   must(err("[EFFECT]").message === "EFFECT is written `[EFFECT <tag>: ...]`, as in `[EFFECT IMMUNE: prone; LIMIT: encounter]`", "an empty EFFECT");
   // A tag with its colon lost is told the colon (0.36.0, the review), not the list of tags.
@@ -3619,6 +3627,20 @@ check("permit: a requirement the machine can read is a warning, and the Maneuver
   same(warned(useContext({ statuses: ["unconscious"] })), [["Wren is not conscious."], "", true], "unconscious");
   same(warned(useContext({ inEncounter: false })), [["Wren is not in the encounter, so its Move is not counted."], "", true], "not a fighter in the encounter");
   same(warned(useContext({ gap: 4, actions: 0, statuses: ["dying"] }))[0].length, 3, "every warning that holds is said");
+  // A Condition that forbids the Move (0.45.0; the review): the drag will be refused, so it is
+  // said where the Maneuver is paid for. The caller hands the facts in as plain data.
+  const forbids = (ally, own, context = useContext()) => {
+    if (ally) context.target.cannot = { move: ally };
+    if (own) context.cannot = { move: own };
+    const [u] = ruleUses(mover(), moveTogether, context);
+    return [u.warn ?? [], u.refuse, !!u.write];
+  };
+  same([forbids("Grabbed"), forbids(null, "Prone"), forbids("Grabbed", "Supine")], [
+    [["Wren is Grabbed and cannot Move."], "", true], [["Tess is Prone and cannot Move."], "", true],
+    [["Wren is Grabbed and cannot Move.", "Tess is Supine and cannot Move."], "", true]
+  ], "an ally, or the user, who cannot Move: warned, and the Maneuver still happens");
+  same(forbids(null, null)[0], [], "with nothing forbidden nothing is said");
+  same(forbids("Grabbed", "Prone", useContext({ encounter: { combat: null, round: 0, combatant: null } }))[0], [], "outside an encounter a drag is never refused, so nothing is said");
   const outside = ruleUses(mover(), moveTogether, useContext({ encounter: { combat: null, round: 0, combatant: null } }))[0];
   same([outside.refuse, outside.write, outside.marks, outside.say], ["", null, [], "Wren may Move with Tess. Outside an encounter nothing is counted."], "outside an encounter nothing is written or limited");
 });
@@ -4599,7 +4621,7 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
     must(r.visible.length > 0, `${word} names a condition`);
     for (const data of r.visible) readVisible(data);
   }
-  same(listed.map(([word]) => word).sort(), ["cast", "close", "crawl", "gain-control", "leap", "move", "pass", "raise-a-shield", "reload", "rush", "squeeze", "step"], "the twelve (Reload since 0.29.0; the six movement words since 0.43.0)");
+  same(listed.map(([word]) => word).sort(), ["cast", "close", "crawl", "gain-control", "pass", "raise-a-shield", "reload"], "the seven (Reload since 0.29.0; Crawl since 0.43.0; the five walking rows carry none since 0.45.0, when what a Condition forbids became the tab's own reason)");
   same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload, with ammunition for it"], "Reload: something in hand to load, and something to load it with (0.42.0)");
   const reloadable = weapons => availability(visibleFor([], RESOLVERS.reload.visible), { weapons }).ok;
   same([reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: false, full: false }]), reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: true, full: true }]), reloadable([{ reach: "melee", traits: [], takesAmmunition: false, loaded: true, full: true }]), reloadable([])],
@@ -4624,8 +4646,8 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
   must(!FEATURE_KEYWORD_LIST.includes("REQUIRES") && !kindOf("requires"), "no keyword and no kind answers to it");
 });
 
-check("the tab: the reasons a Maneuver is left out (rulings 284 to 286; the fifth, its limit, since 0.44.0)", () => {
-  same(STATUS_REASONS, ["visible", "mode", "opportunity", "cost", "limit"], "the reasons, in the order they are said");
+check("the tab: the reasons a Maneuver is left out (rulings 284 to 286; the fifth, its limit, since 0.44.0; the sixth, what a Condition forbids, since 0.45.0)", () => {
+  same(STATUS_REASONS, ["forbidden", "visible", "mode", "opportunity", "cost", "limit"], "the reasons, in the order they are said");
   const stand = { visible: parseAutomation("[VISIBLE prone or supine]", onRowOf).rules, mode: "encounter", reaction: false, costs: [1], reactionCost: null };
   const plain = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
   const fight = (extra = {}) => situation({ encounter: true, ...extra });
@@ -5187,7 +5209,7 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
 });
 
 check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` for its own value (ruling 326)", () => {
-  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "immune", "cost", "cannot"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0)");
+  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0; MUST since 0.45.0)");
   const frightened = conditionCell("Frightened", "n", "[EFFECT DEF: -N condition]\n[EFFECT CHECK: -N condition]\n[EFFECT ATK: -N condition]\n[EFFECT INIT: N situation]");
   same(frightened.map(r => [r.kind, r.value, r.scale, r.type, r.to.slug]), [["bonus", -1, "N", "condition", "defenses"], ["bonus", -1, "N", "condition", "rolls"], ["bonus", -1, "N", "condition", "attacks"], ["bonus", 1, "N", "situation", "initiative"]], "N is stored as a sign and a scale");
   same(frightened.map(summarize), ["-N Condition penalty to Defenses", "-N Condition penalty to every roll and Threshold", "-N Condition penalty to Attacks", "+N Situation bonus to Initiative"], "and said as N");
@@ -5210,7 +5232,7 @@ check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` f
     const message = conditionRowError(cell);
     must(/on a Condition's row does not take/.test(message) && message.includes(what), `${what} is refused on a Condition's row: ${message}`);
   }
-  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
+  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
   // IMMUNE on a Condition's row (0.35.0): a trait, alone.
   const immune = conditionCell("Blinded", "", "[EFFECT IMMUNE: TRAIT(Visual)]");
   same(immune, [{ effect: "trait", trait: "visual", name: "Visual", kind: "prevent", line: 1, text: "[EFFECT IMMUNE: TRAIT(Visual)]" }], "the stored rule: the trait's key and its name as written");
@@ -6399,23 +6421,25 @@ check("cannot: the kind is registered with no hook and read on a Condition's row
 
 check("cannot: every slip is told what to write", () => {
   const row = cell => conditionRowError(cell);
-  must(/^CANNOT is written `CANNOT: <Defense>`, as in `\[EFFECT CANNOT: evade\]`: name the Defense, /.test(row("[EFFECT CANNOT: ]")), "no Defense");
+  must(/^CANNOT is written `CANNOT: <Defense>`, as in `\[EFFECT CANNOT: evade\]`, or with kinds of movement, as in `\[EFFECT CANNOT: move, step\]`: name the Defense /.test(row("[EFFECT CANNOT: ]")), `no Defense and no movement: ${row("[EFFECT CANNOT: ]")}`);
   // WHAT WAS WRITTEN DECIDES THE MESSAGE, never the number of commas (the review of 0.38.0).
   // Two Defenses however they are joined, or all at once: one to a line.
-  for (const words of ["evade, guard", "evade or guard", "evade and guard", "evade guard", "evade/guard", "evade & guard", "evade + guard", "\"evade, guard\"", "(evade, guard)", "all", "defenses", "all defenses", "any Defense", "both"]) {
+  for (const words of ["evade, guard", "evade or guard", "evade and guard", "evade guard", "evade/guard", "evade & guard", "evade + guard", "\"evade, guard\"", "(evade, guard)", "defenses", "all defenses", "any Defense", "both evade"]) {
     must(/^CANNOT names one Defense to a line: write `\[EFFECT CANNOT: evade\]` and a second line for a second Defense$/.test(row(`[EFFECT CANNOT: ${words}]`)), `"${words}" is told one Defense to a line: ${row(`[EFFECT CANNOT: ${words}]`)}`);
   }
-  // Nothing that is a Defense: not read yet, with the whole of what was written quoted.
-  for (const words of ["move", "sidestep", "reactions", "stealth", "move, step", "evad", "gaurd"]) {
+  // Nothing that is a Defense or a kind of movement: not read yet, with the whole of what was
+  // written quoted. (`move` and `move, step` read since 0.45.0: the checks of that release.)
+  for (const words of ["sidestep", "reactions", "stealth", "act", "evad", "gaurd"]) {
     const message = row(`[EFFECT CANNOT: ${words}]`);
-    must(/^CANNOT names a Defense for now \(Evade, Guard, Endure or Awareness\), as in `\[EFFECT CANNOT: evade\]`: /.test(message) && message.includes(`"${words}" is not read yet`), `"${words}" is no Defense: ${message}`);
+    must(/^CANNOT names a Defense \(Evade, Guard, Endure or Awareness\), as in `\[EFFECT CANNOT: evade\]`, or kinds of movement \(move, step, crawl, rush, leap, squeeze, or `movement` for all six\), as in `\[EFFECT CANNOT: move, step\]`: /.test(message) && message.includes(`"${words}" is not read yet`), `"${words}" is neither: ${message}`);
+    must(/"may use only Escape" is `\[EFFECT MUST: escape\]`$/.test(message), "and it is told the word for the rest");
   }
   // One Defense with words beside it, and the shape of a bonus line.
   for (const words of ["evade 2", "use, evade", "evade (while held, see Notes)"]) {
     same(row(`[EFFECT CANNOT: ${words}]`), "CANNOT takes one Defense and nothing beside it: write `[EFFECT CANNOT: evade]`", `"${words}" is told to write the Defense alone`);
   }
   same([row("[EFFECT CANNOT: -2 situation, evade]"), row("[EFFECT CANNOT: 1 situation, guard]"), row("[EFFECT CANNOT: N]")],
-    ["CANNOT takes no value and no type, only the Defense: write `[EFFECT CANNOT: evade]`", "CANNOT takes no value and no type, only the Defense: write `[EFFECT CANNOT: guard]`", "CANNOT takes no value and no type, only the Defense: write `[EFFECT CANNOT: evade]`"], "a value first is told there is none");
+    ["CANNOT takes no value and no type, only the Defense or the movement: write `[EFFECT CANNOT: evade]`", "CANNOT takes no value and no type, only the Defense or the movement: write `[EFFECT CANNOT: guard]`", "CANNOT takes no value and no type, only the Defense or the movement: write `[EFFECT CANNOT: evade]`"], "a value first is told there is none");
   // Every component, by its own name.
   same(["[EFFECT CANNOT: evade; IFT: MELEE]", "[EFFECT CANNOT: evade; LIMIT: round]", "[EFFECT CANNOT: evade; FOR: allies 10]", "[EFFECT CANNOT: evade; IF: RANK(Origin >= trained)]", "[EFFECT CANNOT: evade; UNTIL: encounter]", "[EFFECT CANNOT: evade; VALUE: nothing]"].map(row),
     ["CANNOT does not take IFT: <Threat>", "CANNOT does not take LIMIT", "CANNOT does not take FOR", "CANNOT does not take IF", "CANNOT does not take UNTIL", "CANNOT does not take VALUE"], "a component is refused by its name");
@@ -6440,7 +6464,7 @@ check("cannot: the kind's file, the reader's and the answers' may each be the fi
     const run = first(path);
     must(run.status === 0, `${path} imported first: ${String(run.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + run.status}`);
   }
-  same(first("rules/kinds/cannot.mjs").stdout.trim(), "default", "the kind's file exports the kind alone, and reads no actor");
+  same(first("rules/kinds/cannot.mjs").stdout.trim(), "ALL_MOVEMENT,MOVE_WORDS,default,moveNames", "the kind's file exports the kind and the words of movement it reads (0.45.0), and reads no actor");
 });
 
 check("cannot: the Defenses a creature cannot use, each with the Condition that takes it away (rulings 386 and 392)", () => {
@@ -7651,17 +7675,24 @@ check("elevation: the arithmetic imports nothing, and no reader outside the canv
 /** Speed 6: a Step is 3, a Rush 18, and the three Leaps 3, 6 and 9 (each less Load Strain, here none). */
 const MOVE_NUMBERS = { speed: 6, move: 6, step: 3, crawl: 3, rush: 18, leap: { 1: 3, 2: 6, 3: 9 } };
 
+/** What the code itself stopped through 0.44.0, as `forbiddenMoves` answers it while no sheet says a movement word. */
+const PRONE_CANNOT = Object.freeze({ move: "prone", step: "prone", crawl: null, rush: "prone", leap: "prone", squeeze: "prone" });
+const SUPINE_CANNOT = Object.freeze({ move: "supine", step: "supine", crawl: "supine", rush: "supine", leap: "supine", squeeze: "supine" });
+
 check("movement: a drag with nothing selected is a Crawl, a Step or a Move, and a Supine drag is refused (rulings 453 and 454)", () => {
   const read = (feet, facts) => { const m = classifyMove(feet, MOVE_NUMBERS, facts); return [m.kind, m.actions, m.moves]; };
   same([read(1), read(3), read(3.5), read(6), read(7), read(18)], [["step", 1, 1], ["step", 1, 1], ["move", 1, 1], ["move", 1, 1], ["move", 2, 2], ["move", 3, 3]],
     "within half Speed a Step, else a Move for each Speed: a long straight drag is no Rush by itself");
   same(read(3, { terrain: true }), ["move", 1, 1], "Difficult terrain under a short drag makes it a Move");
-  same([read(1, { prone: true }), read(3, { prone: true }), read(4, { prone: true }), read(9, { prone: true })], [["crawl", 1, 1], ["crawl", 1, 1], ["crawl", 2, 2], ["crawl", 3, 3]],
+  // Since 0.45.0 by what the mover CANNOT do; a Prone and a Supine mover are read as they were.
+  const prone = { cannot: PRONE_CANNOT };
+  same([read(1, prone), read(3, prone), read(4, prone), read(9, prone)], [["crawl", 1, 1], ["crawl", 1, 1], ["crawl", 2, 2], ["crawl", 3, 3]],
     "Prone, every drag is a Crawl, one action for each half Speed");
-  same(classifyMove(4, { ...MOVE_NUMBERS, speed: 0, move: 0 }).kind, "crawl", "and so is a drag at Speed 0, as it was");
-  const refused = classifyMove(2, MOVE_NUMBERS, { supine: true });
-  same([refused.kind, refused.actions, refused.moves, refused.refused], ["none", 0, 0, "supine"], "Supine, nothing is read and nothing charged");
-  same(classifyMove(2, MOVE_NUMBERS, { prone: true, supine: true }).refused, "supine", "Supine is asked first: a creature can be both");
+  same([classifyMove(4, { ...MOVE_NUMBERS, speed: 0, move: 0 }).kind, classifyMove(4, MOVE_NUMBERS, { legless: true }).kind], ["crawl", "crawl"], "and so is a drag at Speed 0, as it was");
+  const refused = classifyMove(2, MOVE_NUMBERS, { cannot: SUPINE_CANNOT });
+  same([refused.kind, refused.actions, refused.moves, refused.refused, refused.wanted], ["none", 0, 0, "supine", "move"], "Supine, nothing is read and nothing charged");
+  same(classifyMove(2, MOVE_NUMBERS, { cannot: { ...PRONE_CANNOT, crawl: "supine" } }).refused, "supine", "a creature that is both cannot Crawl either, and Supine is the reason");
+  must(!("prone" in classifyMove(2, MOVE_NUMBERS, { prone: true })) && (classifyMove(2, MOVE_NUMBERS, { prone: true, supine: true }).kind === "step"), "the old options are read by nothing: what the mover cannot do is the one question");
   same(classifyMove(8, { ...MOVE_NUMBERS, move: 8 }).moves, 1, "a Move reaches the Speed and a rule's bonus to it");
   same([moveCapped({ kind: "move", moves: 2 }), moveCapped({ kind: "crawl", moves: 2 }), moveCapped({ kind: "move", moves: 1 }), moveCapped({ kind: "step", moves: 1 }), moveCapped(chosenMove(18, { kind: "rush" }, MOVE_NUMBERS)), moveCapped({ kind: "none", moves: 0 })],
     [true, true, false, false, false, false], "more than one Move or Crawl is capped; a selected Maneuver is one");
@@ -7762,12 +7793,15 @@ check("movement: Rush, Leap and Squeeze are selected from their rows, and Move, 
   same([...MOVEMENT_ROWS].sort(), ["crawl", "leap", "move", "rush", "squeeze", "step"], "the six rows a drag is the use of (ruling 456)");
   must(MOVEMENT_ROWS.every(word => !!RESOLVERS[word]), "each is a word the table knows");
   same([...PROVOKING_KINDS], ["move", "rush", "leap", "squeeze"], "a Leap and a Squeeze offer the Intercept as a Move does; a Step and a Crawl never");
-  // The tab's own conditions: standing for five, Prone for a Crawl.
+  // The tab's own conditions: Prone for a Crawl. The five walking rows carry none since 0.45.0:
+  // what the mover's Conditions forbid is the tab's own reason (the checks of that release).
   const words = word => visibleFor([], RESOLVERS[word].visible).map(visibleWords);
-  same(["move", "step", "rush", "leap", "squeeze"].map(words), Array(5).fill(["not Prone", "not Supine"]), "Move, Step, Rush, Leap and Squeeze are listed while standing");
-  same(words("crawl"), ["Prone"], "and Crawl while Prone");
+  same(["move", "step", "rush", "leap", "squeeze"].map(words), Array(5).fill([]), "Move, Step, Rush, Leap and Squeeze carry no conditions of the system's own");
+  same(words("crawl"), ["Prone"], "and Crawl is listed while Prone");
   const listed = (word, conditions) => availability(visibleFor([], RESOLVERS[word].visible), situation({ conditions })).ok;
-  same([listed("rush", []), listed("rush", ["prone"]), listed("crawl", []), listed("crawl", ["prone"])], [true, false, false, true], "by the creature's own Conditions");
+  same([listed("rush", []), listed("rush", ["prone"]), listed("crawl", []), listed("crawl", ["prone"])], [true, true, false, true], "by the creature's own Conditions");
+  same(["move", "step", "rush", "leap", "squeeze"].map(word => maneuverStatus({ ...{ visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null }, forbidden: rowForbidden({ slug: word, native: word }, { cannot: PRONE_CANNOT }) }, situation()).reasons),
+    ["move", "step", "rush", "leap", "squeeze"].map(kind => [{ code: "forbidden", by: "prone", kind }]), "a Prone mover's five walking rows leave the tab all the same, by the new reason");
   const cell = parseAutomation("[VISIBLE prone or supine]", { itemType: "action" }).rules;
   same(visibleFor(cell, RESOLVERS.squeeze.visible).map(visibleWords), visibleFor(cell, []).map(visibleWords), "a block in the row's cell replaces the system's own conditions, as for every word");
 });
@@ -7837,13 +7871,17 @@ check("movement: what Node cannot drive is held to its source, and every string 
   const movement = code(text("module/documents/movement.mjs"));
   must(/const selection = \(held \|\| asking\) \? null : selectionOf\(token\);/.test(movement), "a Move made as part of a Maneuver wins over a selection, and a drag that is about to ask reads none");
   must(/if \(maneuverMoveOf\(token\) \|\| !dragIsRead\(token\)\) return null;/.test(movement), "a selection is read only where its drag would be");
-  must(/lying = lyingOf\(effectsOn\(actor\)\);/.test(movement), "Prone and Supine are read off the creature's own Effects list");
-  must(/const legless = !lying\.prone && Number\.isFinite\(speed\) && !\(speed > 0\);\s*return \{ prone: lying\.prone \|\| legless, supine: lying\.supine, legless \};/.test(movement),
-    "and a mover with no Speed left is answered as Prone: it can only Crawl, so it selects nothing (the review of 0.43.0)");
-  must(/if \(moved && lying\.supine\) \{\s*if \(movement\.constrainOptions\?\.ignoreCost === true\) return;/.test(movement), "a Supine drag is refused, unless a GM's Unconstrained Movement is on, which is then free and unread");
-  must(movement.indexOf("if (moved && lying.supine)") < movement.indexOf("if (asking) {"), "and before the GM is asked for leave the mover could not use");
+  // Since 0.45.0 what the mover cannot do is read off its Conditions' rows, in one place.
+  must(/cannot = forbiddenMoves\(actor\);/.test(movement) && !/lyingOf|effectsOn/.test(movement), "what the mover cannot do is read by the one reader, and Prone and Supine are asked for by name nowhere here");
+  must(/const legless = Number\.isFinite\(speed\) && !\(speed > 0\);\s*return \{ cannot, legless, down: legless \|\| cannotWalk\(cannot\) \};/.test(movement),
+    "and a mover with no Speed left can only Crawl, so it selects nothing (the review of 0.43.0)");
+  must(/if \(move\?\.kind === "none"\) \{\s*if \(movement\.constrainOptions\?\.ignoreCost === true\) return;\s*ui\.notifications\.warn\(forbiddenWords\(actor\.name, move\.refused, move\.wanted\)\);/.test(movement), "a drag the mover's Condition forbids is refused, unless a GM's Unconstrained Movement is on, which is then free and unread");
+  must((movement.indexOf('if (move?.kind === "none")') > 0) && (movement.indexOf('if (move?.kind === "none")') < movement.indexOf("if (asking) {")), "and before the GM is asked for leave the mover could not use");
+  must(movement.indexOf("const classified = classifyMove(feet.cost, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });") < movement.indexOf("if (asking) {"), "so the drag is read before the request is sent");
+  must(/move = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\) : classified;/.test(movement), "a Move made as part of a Maneuver is held to what the mover cannot do");
   must(/const length = \(chosen\?\.kind === "leap"\) \? feet\.distance : feet\.cost;/.test(movement), "a Leap's length is the path's plain distance, and the Crawl a Leap was set aside for is measured as a Crawl");
-  must(/const dropped = \(selection && lying\.prone\) \? \{ \.\.\.selection, legless: lying\.legless === true \} : null;\s*const chosen = dropped \? null : selection;/.test(movement), "Prone beats a selection: the drag is a Crawl");
+  must(/const barred = !selection \? null : lying\.legless \? \{ legless: true, by: null \}\s*: lying\.cannot\[selection\.kind\] \? \{ legless: false, by: lying\.cannot\[selection\.kind\] \} : null;\s*const dropped = barred \? \{ \.\.\.selection, \.\.\.barred \} : null;\s*const chosen = dropped \? null : selection;/.test(movement), "what the mover cannot do beats a selection: a Prone mover's drag is a Crawl");
+  must(/if \(dropped\?\.source === "choice"\) \{\s*consumed\.add\(selectionKey\(token\.id, dropped\)\);[\s\S]{0,120}?clearChoice\(actor, dropped\.nonce\)/.test(movement), "and a refused drag drops a selection of a kind the mover cannot make, never a Prepared Leap");
   must(movement.indexOf("const chosen = dropped ? null : selection;") < movement.indexOf("const length = (chosen?.kind"), "decided before the drag is measured");
   const charge = movement.slice(movement.indexOf("async function chargeMovement"), movement.indexOf("async function settleBindOnMove"));
   const at = needle => charge.indexOf(needle);
@@ -7864,8 +7902,13 @@ check("movement: what Node cannot drive is held to its source, and every string 
   must(/const made = movementReadAs\(waypoint\.movementId \?\? \(\(waypoint\.stage === "pending"\) \? doc\?\.movement\?\.id : null\)\);/.test(ruler), "but as what the charge read that movement as");
   must(/#refusal\(move\) \{\s*if \(move\.done\) return null;/.test(ruler) && /if \(!move\.done && \(\(move\.charge \?\? move\.actions\) > actionsLeft\(/.test(ruler), "and is never a refusal, nor past the budget: it is where the token went");
   must(/rememberMove\(movement\.id, move\);/.test(movement) && /export function movementReadAs\(id\) \{\s*return id \? \(madeAs\.get\(id\) \?\? null\) : null;\s*\}/.test(movement), "the charge remembers what each movement was read as");
-  must(/if \(facts\.lying\.supine && facts\.supineBinds\) \{/.test(ruler) && /export function supineBinds\(token\) \{[\s\S]*?game\.settings\.get\("core", "unconstrainedMovement"\)[\s\S]*?return !!\(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| combatantOutOfTurn\(token\)\);\s*\}/.test(movement),
-    "the Supine label is shown exactly where the drop is refused: not for a GM's Unconstrained Movement, and also for a player's drag that would only have asked");
+  must(/if \(\(read\.kind === "none"\) && !facts\.binds\) \{/.test(ruler) && /binds: forbids && refusalBinds\(doc\)/.test(ruler) && /export function refusalBinds\(token\) \{[\s\S]*?game\.settings\.get\("core", "unconstrainedMovement"\)[\s\S]*?return !!\(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| combatantOutOfTurn\(token\)\);\s*\}/.test(movement),
+    "the refusal's label is shown exactly where the drop is refused: not for a GM's Unconstrained Movement, and also for a player's drag that would only have asked");
+  must(/const barred = !!facts\.selection && \(lying\.legless \|\| !!lying\.cannot\[facts\.selection\.kind\]\);\s*const selection = \(held \|\| barred\) \? null : facts\.selection;/.test(ruler)
+    && /const classified = classifyMove\(travelled, numbers, \{ terrain, cannot: lying\.cannot, legless: lying\.legless \}\);\s*const read = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\) : classified;/.test(ruler),
+    "the ruler sets a selection aside and reads the drag exactly as the hook does");
+  must(/if \(move\.kind === "none"\) return "forbidden";/.test(ruler) && /STARWROUGHT\.Movement\.forbiddenLabel", \{ condition: SW\.conditionLabel\(move\.refused \?\? ""\), kind: kindTitle\(move\.wanted\) \}/.test(ruler), "and its label names the Condition and the kind");
+  must(/const lying = made \? null : lyingFor\(actor\);\s*const read = classifyMove\(travelled, numbers, \{ terrain, legless: made \? \(made\.kind === "crawl"\) : \(lying\.down && !lying\.cannot\.crawl\) \}\);/.test(ruler), "a move already made is read as what it was charged as, is never a refusal, and is a Crawl with no charge remembered only when a Crawl is all the mover could make now");
   must(/queueMicrotask\(\(\) => \{ this\.#facts = null; \}\);/.test(ruler), "what a drag is read with is read once for every square of a refresh, and never kept past the tick");
   const sweep = code(text("module/rules/effects-state.mjs"));
   must(/!choiceLive\(flags\[CHOICE_FLAG\], encounter\)/.test(sweep), "a selection is taken off its holder when its Opportunity ends, beside the Move Together record");
@@ -7895,15 +7938,16 @@ check("movement: what Node cannot drive is held to its source, and every string 
   holds("Actions.leapText", "name", "feet", "version", "cost");
   holds("Actions.leapTextPaid", "name", "feet", "version");
   holds("Actions.squeezeText", "name", "feet");
-  holds("Actions.supineRefused", "name");
+  holds("Movement.forbidden", "name", "condition", "kind");
+  holds("Movement.forbiddenLabel", "condition", "kind");
   holds("Actions.chosenRefused", "name", "why", "what");
   holds("Actions.brokeBent", "what");
   holds("Actions.brokeLong", "what", "limit", "feet");
   holds("Actions.brokeShort", "what", "least", "feet");
   holds("Actions.brokeLongLabel", "limit");
   holds("Actions.brokeShortLabel", "least");
-  holds("Actions.proneDropsChoice", "name", "what");
-  holds("Actions.proneKeepsPrepared", "name", "what");
+  holds("Actions.forbiddenDropsChoice", "name", "condition", "what");
+  holds("Actions.forbiddenKeepsPrepared", "name", "condition", "what");
   holds("Actions.noSpeedDropsChoice", "name", "what");
   holds("Actions.noSpeedKeepsPrepared", "name", "what");
   holds("Actions.preparedRefused", "name", "why", "what");
@@ -7925,8 +7969,12 @@ check("movement: what Node cannot drive is held to its source, and every string 
   holds("Movement.hudLeap", "quick", "standing", "running");
   holds("Movement.hudSqueeze", "feet");
   holds("Intercept.leapText", "mover", "foe", "reach");
-  for (const key of ["Actions.leapTitle", "Actions.leapQuick", "Actions.leapStanding", "Actions.leapRunning", "Actions.leapNote", "Actions.leapSpend", "Actions.squeezeTitle", "Actions.squeezeNote", "Actions.squeezeSpend", "Actions.supineLabel", "Actions.brokeBentLabel", "Movement.prone", "Movement.supine", "Movement.preparedNote", "Movement.preparedReady", "Movement.selectedTag", "Movement.selectedTip", "Movement.preparedTag", "Movement.preparedTip", "Movement.hudSelected", "Movement.hudPrepared"]) holds(key);
+  for (const key of ["Actions.leapTitle", "Actions.leapQuick", "Actions.leapStanding", "Actions.leapRunning", "Actions.leapNote", "Actions.leapSpend", "Actions.squeezeTitle", "Actions.squeezeNote", "Actions.squeezeSpend", "Actions.brokeBentLabel", "Movement.preparedNote", "Movement.preparedReady", "Movement.selectedTag", "Movement.selectedTip", "Movement.preparedTag", "Movement.preparedTip", "Movement.hudSelected", "Movement.hudPrepared"]) holds(key);
   must(!("STARWROUGHT.Actions.rushInsteadNote" in lang), "the note that offered a Rush in place of a long Move is gone");
+  // 0.45.0: the strings that named Prone and Supine are gone; the Condition is named by its row.
+  for (const key of ["Actions.supineRefused", "Actions.supineLabel", "Actions.proneDropsChoice", "Actions.proneKeepsPrepared", "Movement.prone", "Movement.supine"]) {
+    must(!(`STARWROUGHT.${key}` in lang), `STARWROUGHT.${key} is gone`);
+  }
   must(!/five times|❸ Up to|Rush ❸/.test([lang["STARWROUGHT.Actions.rushHint"], lang["STARWROUGHT.Field.rushHint"], lang["STARWROUGHT.Hint.movement"], lang["STARWROUGHT.Actions.moveCapped"]].join(" ")), "and no string prints a Rush as three actions or five Speeds");
 });
 
@@ -8206,7 +8254,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   const item = code(text("module/documents/item.mjs"));
   // The latch: one count for one use, never for a row that only shows its card.
   // The creature aimed at is read where the latch is made, before any dialog (the review of 0.44.0).
-  must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click");
+  must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click (and, 0.45.0, quiet at a Finish, which was said where it was Prepared)");
   // A Reaction is counted where it pays, whatever it cost.
   must(/if \(n\) \{\s*await actor\.spendActions\(n, \{ label: `\$\{plain\} \$\{this\.system\.glyph \?\? ""\}`\.trim\(\) \}\);\s*\}\s*await tally\(\);/.test(item), "a Reaction, at its click, outside the payment");
   // Every rolled use is wrapped, and the count is the last thing before the die.
@@ -8215,16 +8263,16 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   // The no-check path: outside the payment, so a free row and a Finish count.
   must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
   // A subordinate's parent is counted wherever what it handed over is filed.
-  must(/async #subordinateStood\(actor, partOf\) \{\s*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks");
+  must(/async #subordinateStood\(actor, partOf\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks (quiet since 0.45.0: the subordinate's own use is the one a Condition's MUST is asked of)");
   same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 3, "in the three places a subordinate stands: at its roll, with no roll, and where a player rolls against it");
   must(/parent: this\b/.test(item), "and `partOf` carries the parent Item");
   // A use with a rule of its own counts itself, after its refusals and its gate.
   const withRules = item.slice(item.indexOf("async #useWithRules("), item.indexOf("async #performSubordinate("));
   must((withRules.indexOf("await actor.countUse?.(this);") > withRules.indexOf("mayActNow")) && (withRules.indexOf("await actor.countUse?.(this);") > 0), "a row with a use rule, after the gate");
-  must(/if \(partOf\.parent\) await actor\.countUse\?\.\(partOf\.parent\);/.test(withRules), "and its parent when it is itself a subordinate");
+  must(/if \(partOf\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);/.test(withRules), "and its parent when it is itself a subordinate (quiet since 0.45.0)");
   // A request: counted at the resumed roll unless the click counted it (a Reaction).
   must(/tallied: tallied \|\| !!elsewhere, tally,/.test(item) && /tallied: how\.tallied === true,/.test(item), "the request is told whether the click counted the use");
-  must(/if \(request\.tallied !== true\) await actor\.countUse\?\.\(this, \{ moment: request\.moment \?\? null, target: request\.tokenUuid \|\| null \}\);/.test(item), "and the resumed roll counts it from the moment of the use, on the creature the request names");
+  must(/if \(request\.tallied !== true\) await actor\.countUse\?\.\(this, \{ moment: request\.moment \?\? null, target: request\.tokenUuid \|\| null, quiet: request\.prepared === true \}\);/.test(item), "and the resumed roll counts it from the moment of the use, on the creature the request names (quiet for a Prepared Maneuver, which was said where it was Prepared: 0.45.0)");
   must(/if \(how\.partOf\) await this\.#subordinateStood\(actor, how\.partOf\);\s*await how\.tally\?\.\(\);/.test(item), "an adversary's Maneuver the player rolls against is counted as the adversary pays");
   const request = code(text("module/documents/cards/check-request.mjs"));
   must(/tallied = false \} = \{\}\) \{/.test(request) && /tallied: tallied === true,/.test(request), "the request's record keeps it");
@@ -8250,7 +8298,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   must(/if \(\(limit\.per === "day"\) && \(this\.type !== "character"\)\) return null;/.test(limits), "an adversary's day is not counted (ruling 485)");
   must(/\[`flags\.\$\{SW\.SYSTEM_ID\}\.\$\{USES_FLAG\}\.\$\{key\}\.\$\{foundry\.utils\.randomID\(\)\}`\]: record \}, \{ swAnnounced: true \}/.test(limits), "one record under an id of its own, so an add and a sweep never overwrite each other");
   must(/const over = !!before\?\.known && before\.spent;\s*if \(over\) await this\.#sayPastLimit\(/.test(limits), "a use past the limit is said, after it is counted, and only when the count is known");
-  must(/async countUse\(item, \{ target = undefined, moment = null \} = \{\}\) \{\s*try \{/.test(limits) && !/\bthrow\b/.test(limits), "and the count never throws into the use");
+  must(/async countUse\(item, \{ target = undefined, moment = null, quiet = false \} = \{\}\) \{\s*try \{/.test(limits) && !/\bthrow\b/.test(limits), "and the count never throws into the use");
   must(/whisper: tableFor\(this\), flags: \{ kind: "pastLimit" \}/.test(limits), "the card goes to the table, the GM alone for an adversary");
   must(/import \{ LimitsMixin \} from "\.\/actor\/limits\.mjs";/.test(text("module/documents/actor.mjs")), "the mixin is part of the Actor");
   // The sweeps: inside the clock's one entry, at the encounter's end, and at a night's rest.
@@ -8296,6 +8344,729 @@ check("limit: the pure module, the kind's file and the build's reader may each b
   const root = new URL("../foundry/starwrought/", import.meta.url);
   const source = readFileSync(fileURLToPath(new URL("module/rules/limit.mjs", root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source), "and limit.mjs touches no Foundry global");
+});
+
+/* -------------------------------------------- */
+/*  What a Condition forbids (0.45.0)           */
+/* -------------------------------------------- */
+
+console.log("\nWhat a Condition forbids: `CANNOT` for movement, and `MUST` (0.45.0)");
+
+/** The resolver a Condition's row is parsed with, and the Maneuvers a `MUST` may name. */
+const forbidResolve = name => conditionResolve(name) ?? ({
+  escape: { type: "action", slug: "escape", name: "Escape" },
+  stand: { type: "action", slug: "stand", name: "Stand" },
+  crawl: { type: "action", slug: "crawl", name: "Crawl" },
+  "take-cover": { type: "action", slug: "take-cover", name: "Take Cover" }
+})[slugify(plainName(name))] ?? null;
+const onForbidRow = (name, takes = "") => ({ ...onConditionRow(name, takes), resolve: forbidResolve });
+/** A Condition's cell, parsed as its row is with those Maneuvers known; fails on any error. */
+function forbidCell(name, cell, takes = "") {
+  const parsed = parseAutomation(cell, onForbidRow(name, takes));
+  must(parsed.errors.length === 0, `${name}'s cell should parse: ${parsed.errors.map(e => e.message).join("; ")}`);
+  return parsed.rules;
+}
+const forbidError = (cell, takes = "") => bonusError(cell, onForbidRow("Row", takes));
+
+/** The four cells of the release, as its "What to type" has them. */
+const FORBID_CELLS = Object.freeze({
+  Grabbed: "[EFFECT CANNOT: evade]\n[EFFECT CANNOT: movement]",
+  Restrained: "[EFFECT MUST: escape]",
+  Prone: `${PRONE_CELL}\n[EFFECT CANNOT: move, step, rush, leap, squeeze]`,
+  Supine: `${PRONE_CELL}\n[EFFECT CANNOT: movement]`
+});
+/** The workbook's rows with those cells (each row replaced), and any others a check adds. */
+const forbidRows = (extra = [], cells = FORBID_CELLS) => [
+  ...seedRows().map(row => (Object.hasOwn(cells, row.name) ? { ...row, rules: forbidCell(row.name, cells[row.name]) } : row)),
+  ...extra
+];
+const KINDS_OF_MOVEMENT = Object.freeze(["move", "step", "crawl", "rush", "leap", "squeeze"]);
+/** No kind of movement forbidden, and every kind forbidden by one Condition. */
+const NO_MOVE = Object.freeze(Object.fromEntries(KINDS_OF_MOVEMENT.map(kind => [kind, null])));
+const allBy = id => Object.fromEntries(KINDS_OF_MOVEMENT.map(kind => [kind, id]));
+const butCrawl = id => ({ ...allBy(id), crawl: null });
+
+check("forbid: CANNOT reads kinds of movement, and `movement` is all six (ruling 488)", () => {
+  same([...MOVE_WORDS], KINDS_OF_MOVEMENT, "the six kinds, in the order they are stored and said");
+  same([...MOVE_WORDS].sort(), [...MOVEMENT_ROWS].sort(), "level with the rows a drag is read as (rules/move-kinds.mjs)");
+  same(ALL_MOVEMENT, "movement", "the one word for all six");
+  const rule = forbidCell("Prone", "[EFFECT CANNOT: move, step, rush]")[0];
+  same(rule, { moves: ["move", "step", "rush"], name: "Move, Step or Rush", kind: "cannot", line: 1, text: "[EFFECT CANNOT: move, step, rush]" }, "stored flat: the whole rule");
+  must(!("defense" in rule), "with no `defense` key, so every reader of a Defense line passes it over");
+  same(summarize(rule), "cannot Move, Step or Rush", "As read");
+  const all = forbidCell("Grabbed", "[EFFECT CANNOT: movement]")[0];
+  same([all.moves, all.name, summarize(all)], [KINDS_OF_MOVEMENT, "movement", "cannot move at all (Move, Step, Crawl, Rush, Leap or Squeeze)"], "`movement` is every kind");
+  same(forbidCell("Row", "[EFFECT CANNOT: squeeze, MOVE, Leap, move]")[0].moves, ["move", "leap", "squeeze"], "any case, each once, in the order of the six");
+  same(["move", "move step", "move or step", "move and step", "move/step", "all movement", "any movement"].map(words => forbidCell("Row", `[EFFECT CANNOT: ${words}]`)[0].name),
+    ["Move", "Move or Step", "Move or Step", "Move or Step", "Move or Step", "movement", "movement"], "however the kinds are joined");
+  same(forbidCell("Row", "[EFFECT CANNOT: move, step, crawl, rush, leap, squeeze]")[0].name, "movement", "all six written out are `movement`");
+  same([moveNames([]), moveNames(["crawl"]), moveNames(["move", "step"]), moveNames(["move", "step", "rush"]), moveNames(null)], ["", "Crawl", "Move or Step", "Move, Step or Rush", ""], "the names a message prints");
+  // The release's four cells read, and a rule stored before 0.45.0 is as it was.
+  const proneLines = forbidCell("Prone", PRONE_CELL).map(summarize);
+  same(proneLines.length, 2, "Prone's two older lines");
+  same(Object.entries(FORBID_CELLS).map(([name, cell]) => forbidCell(name, cell).map(summarize)), [
+    ["cannot use Evade", "cannot move at all (Move, Step, Crawl, Rush, Leap or Squeeze)"],
+    ["may use only Escape (and Pass)"],
+    [...proneLines, "cannot Move, Step, Rush, Leap or Squeeze"],
+    [...proneLines, "cannot move at all (Move, Step, Crawl, Rush, Leap or Squeeze)"]
+  ], "the four cells, as read");
+  same(conditionCell("Grabbed", "", GRABBED_CELL)[0], { defense: "evade", name: "Evade", kind: "cannot", line: 1, text: GRABBED_CELL }, "a Defense line is stored as it always was");
+});
+
+check("forbid: every slip of a movement line is told what to write, and what it is told reads", () => {
+  const row = cell => forbidError(cell);
+  same(row("[EFFECT CANNOT: evade, move]"), "a Defense and a kind of movement are separate lines: write `[EFFECT CANNOT: evade]` and `[EFFECT CANNOT: move]`", "a Defense beside a kind");
+  same(row("[EFFECT CANNOT: movement, guard]"), "a Defense and a kind of movement are separate lines: write `[EFFECT CANNOT: guard]` and `[EFFECT CANNOT: movement]`", "a Defense beside `movement`");
+  same(row("[EFFECT CANNOT: move, run]"), "\"run\" is not a kind of movement CANNOT reads: the kinds are move, step, crawl, rush, leap, squeeze, or `movement` for all six. The line without it is `[EFFECT CANNOT: move]`", "a word that is no kind");
+  same(row("[EFFECT CANNOT: move, step, fly]"), "\"fly\" is not a kind of movement CANNOT reads: the kinds are move, step, crawl, rush, leap, squeeze, or `movement` for all six. The line without it is `[EFFECT CANNOT: move, step]`", "and the rest of the line is kept");
+  same(row("[EFFECT CANNOT: movement, crawl]"), "`movement` is every kind already: write `[EFFECT CANNOT: movement]`", "`movement` beside a kind");
+  same(row("[EFFECT CANNOT: 1, move]"), "CANNOT takes no value and no type, only the Defense or the movement: write `[EFFECT CANNOT: move]`", "a value first");
+  same(["[EFFECT CANNOT: move; IFT: MELEE]", "[EFFECT CANNOT: movement; LIMIT: round]", "[EFFECT CANNOT: move; UNTIL: 2 rounds]", "[EFFECT CANNOT: step; IF: RANK(Origin >= trained)]"].map(row),
+    ["CANNOT does not take IFT: <Threat>", "CANNOT does not take LIMIT", "CANNOT does not take UNTIL", "CANNOT does not take IF"], "a component is refused by its name");
+  for (const cell of ["[EFFECT CANNOT: move, ]", "[EFFECT CANNOT: , step]"]) {
+    must(/^CANNOT: a comma with nothing beside it; take the comma out, as in `\[EFFECT CANNOT: evade\]` or `\[EFFECT CANNOT: move, step\]`$/.test(row(cell)), `"${cell}": ${row(cell)}`);
+  }
+  // Anywhere but a Condition's row, as a Defense line.
+  for (const itemType of ["talent", "action"]) {
+    must(/^`CANNOT:` says what a creature cannot use and is read on a Condition's row for now/.test(bonusError("[EFFECT CANNOT: movement]", { resolve, itemType })), `on a ${itemType}'s cell`);
+  }
+  // An AURA block: a Condition's row reads no block but EFFECT, and on a Talent the line inside
+  // is refused as on any Talent's line (the ring still draws).
+  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines /.test(forbidError("[AURA 10 allies; CANNOT: move]")), "on a Condition's row the AURA block itself is what is not read");
+  const ringed = parseAutomation("[AURA 10 allies; CANNOT: move]", { resolve, itemName: "Talent", itemType: "talent" });
+  same([ringed.rules.map(r => r.kind), ringed.errors.length, /^`CANNOT:` says what a creature cannot use and is read on a Condition's row for now/.test(ringed.errors[0]?.message ?? "")], [["aura"], 1, true],
+    "inside a Talent's AURA block it is refused as on any Talent's line, and the ring stands");
+});
+
+check("must: the kind is registered with no hook and read on a Condition's row (rulings 493, 499, 500)", () => {
+  const kind = KINDS.get("must");
+  must(!!kind && (Object.keys(kind.hooks ?? {}).length === 0), "registered, the thirty-second, with no hook: the readers are rules/cannot.mjs's");
+  same([EFFECT_TAGS.must, CONDITION_ROW_TAGS.includes("must"), EFFECT_KINDS.includes("must")], ["must", true, true], "the tag, on a Condition's row, and a kind the Effects tab knows");
+  const rule = forbidCell("Restrained", "[EFFECT MUST: escape]")[0];
+  same(rule, { only: [{ slug: "escape", name: "Escape" }], kind: "must", line: 1, text: "[EFFECT MUST: escape]" }, "Restrained's line: the whole rule");
+  same(summarize(rule), "may use only Escape (and Pass)", "As read: Pass is always allowed (ruling 493)");
+  const three = forbidCell("Row", "[EFFECT MUST: Escape, take cover, STAND, escape]")[0];
+  same([three.only, summarize(three)], [[{ slug: "escape", name: "Escape" }, { slug: "take-cover", name: "Take Cover" }, { slug: "stand", name: "Stand" }], "may use only Escape, Take Cover or Stand (and Pass)"],
+    "a comma list, since a name may have spaces; any case; each once, in the order written");
+  same(forbidCell("Row", `[EFFECT MUST: Escape ${String.fromCodePoint(0x2776)}]`)[0].only, [{ slug: "escape", name: "Escape" }], "a cost glyph after the name is not part of it (ruling 499)");
+  same([onlyNames([]), onlyNames([{ slug: "escape", name: "Escape" }]), onlyNames([{ name: "Escape" }, { name: "Stand" }]), onlyNames([{ name: "Escape" }, { name: "Stand" }, { slug: "crawl" }]), onlyNames(null)],
+    ["", "Escape", "Escape or Stand", "Escape, Stand or crawl", ""], "the names a message prints");
+  // With no resolver (a caller that has none) the name is read as written.
+  same(parseAutomation("[EFFECT MUST: Break Free]", onConditionRow("Row")).errors.map(e => e.message)[0] ?? null, "\"Break Free\" names no Maneuver: MUST names the only Maneuvers the creature may use, by the name each row prints, as in `[EFFECT MUST: escape]` (a Reaction Talent or a Posture is no row of a sheet of actions and cannot be named: a creature under a MUST has none)", "a name the resolver does not know is refused");
+  same(parseAutomation("[EFFECT MUST: Break Free]", { itemName: "Row", itemType: CONDITION_ROW }).rules[0]?.only, [{ slug: "break-free", name: "Break Free" }], "and with no resolver it is taken as written");
+});
+
+check("must: every slip is told what to write", () => {
+  const row = cell => forbidError(cell);
+  same(row("[EFFECT MUST: ]"), "MUST is written `MUST: <Maneuver>[, <Maneuver> ...]`, as in `[EFFECT MUST: escape]`: name the Maneuver the creature may still use", "no Maneuver");
+  for (const words of ["nothing", "none", "no actions", "no action", "pass only"]) {
+    same(row(`[EFFECT MUST: ${words}]`), `MUST names the Maneuvers a creature may still use, as in \`[EFFECT MUST: escape]\`: "${words}" is not one. A creature that may do nothing at all has no word yet (Pass is always allowed)`, `"${words}"`);
+  }
+  same(row("[EFFECT MUST: 1 situation, escape]"), "MUST takes no value and no type, only the Maneuvers: write `[EFFECT MUST: escape]`", "a value first");
+  same(row("[EFFECT MUST: fly]"), "\"fly\" names no Maneuver: MUST names the only Maneuvers the creature may use, by the name each row prints, as in `[EFFECT MUST: escape]` (a Reaction Talent or a Posture is no row of a sheet of actions and cannot be named: a creature under a MUST has none)", "a name that is no Maneuver");
+  same(row("[EFFECT MUST: escape, fly]"), row("[EFFECT MUST: fly]"), "wherever it stands in the list");
+  same([row("[EFFECT MUST: athletics]"), row("[EFFECT MUST: Evade]")], ["\"Athletics\" is a Constellation: MUST names the only Maneuvers the creature may use, as in `[EFFECT MUST: escape]`", "\"Evade\" is a Constellation: MUST names the only Maneuvers the creature may use, as in `[EFFECT MUST: escape]`"], "a Constellation and a Defense are refused by what they are");
+  same(["[EFFECT MUST: escape; IFT: MELEE]", "[EFFECT MUST: escape; LIMIT: round]", "[EFFECT MUST: escape; UNTIL: 2 rounds]", "[EFFECT MUST: escape; IF: RANK(Origin >= trained)]", "[EFFECT MUST: escape; FOR: allies 10]"].map(row),
+    ["MUST does not take IFT: <Threat>", "MUST does not take LIMIT", "MUST does not take UNTIL", "MUST does not take IF", "MUST does not take FOR"], "a component is refused by its name");
+  for (const cell of ["[EFFECT MUST: escape, ]", "[EFFECT MUST: , escape]"]) {
+    same(row(cell), "MUST: a comma with nothing beside it; take the comma out, as in `[EFFECT MUST: escape]`", `"${cell}"`);
+  }
+  // Anywhere but a Condition's row.
+  for (const itemType of ["talent", "action"]) {
+    must(/^`MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now \(the Conditions sheet, as Restrained's `\[EFFECT MUST: escape\]`\); a Talent's or a Maneuver's own is not read yet$/.test(bonusError("[EFFECT MUST: escape]", { resolve: forbidResolve, itemType })), `on a ${itemType}'s cell`);
+  }
+  must(/is read on a Condition's row for now/.test(bonusError("MUST: escape", { resolve: forbidResolve, itemType: "effect" })), "as a custom effect");
+  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines /.test(bonusError("[AURA 10 allies; MUST: escape]", onForbidRow("Restrained"))), "on a Condition's row an AURA block is what is not read");
+  const ringed = parseAutomation("[AURA 10 allies; MUST: escape]", { resolve: forbidResolve, itemName: "Talent", itemType: "talent" });
+  same([ringed.rules.map(r => r.kind), /^`MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now/.test(ringed.errors[0]?.message ?? "")], [["aura"], true], "and inside a Talent's it is refused as on any Talent's line");
+  // The tag written another way.
+  must(/^"MUST" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write `\[EFFECT MUST: /.test(bonusError("[MUST escape]", onForbidRow("Restrained"))), `a block of its own is told the EFFECT block: ${bonusError("[MUST escape]", onForbidRow("Restrained"))}`);
+  must(/^MUST is an effect tag and takes a colon/.test(bonusError("[EFFECT MUST escape]", onForbidRow("Restrained"))), `the tag with its colon lost: ${bonusError("[EFFECT MUST escape]", onForbidRow("Restrained"))}`);
+});
+
+check("forbid: \"all but\", a near word, a semicolon, a joiner and Pass are each told what to write (the review of 0.45.0)", () => {
+  const row = cell => forbidError(cell);
+  // CANNOT HAS NO WORD FOR "ALL BUT": an excepting word is never dropped (the line then read as
+  // the opposite of what was meant: `all but crawl` forbade the Crawl alone).
+  const allBut = word => `"${word}" is not read: CANNOT has no word for "all but". List each kind the creature cannot make (move, step, crawl, rush, leap, squeeze, or \`movement\` for all six), as in \`[EFFECT CANNOT: move, step, rush, leap, squeeze]\`, which is every kind but a Crawl`;
+  same(["all but crawl", "anything but crawl", "only crawl", "crawl only", "movement except crawl", "movement, not crawl", "move, step, not crawl"].map(words => row(`[EFFECT CANNOT: ${words}]`)),
+    ["but", "but", "only", "only", "except", "not", "not"].map(allBut), "an excepting word is named, and the cell for every kind but a Crawl is shown");
+  // A near word for movement is told the word, never "one Defense to a line".
+  const near = word => `"${word}" is not a kind of movement CANNOT reads: every kind at once is \`[EFFECT CANNOT: movement]\`, and single kinds are listed (move, step, crawl, rush, leap, squeeze), as in \`[EFFECT CANNOT: move, step]\``;
+  same(["all moves", "any moves", "moving", "all movements"].map(words => row(`[EFFECT CANNOT: ${words}]`)), ["moves", "moves", "moving", "movements"].map(near), "a near word for movement");
+  // "all", "both" and "any" with no Defense beside them name nothing: not read yet.
+  for (const words of ["all", "both", "any", "all actions", "any Reaction", "every kind", "all six"]) {
+    const message = row(`[EFFECT CANNOT: ${words}]`);
+    must(/^CANNOT names a Defense \(Evade, Guard, Endure or Awareness\)/.test(message) && message.includes(`"${words}" is not read yet`), `"${words}" is not read yet: ${message}`);
+  }
+  same(["evade, guard", "all defenses", "both evade"].map(words => row(`[EFFECT CANNOT: ${words}]`)), Array(3).fill("CANNOT names one Defense to a line: write `[EFFECT CANNOT: evade]` and a second line for a second Defense"), "two Defenses, or every Defense, are still one to a line");
+  // A semicolon where a comma belongs.
+  same([row("[EFFECT CANNOT: move; step]"), row("[EFFECT MUST: Escape; Stand]")], [
+    "CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in `[EFFECT CANNOT: move, step]`, and a Defense is a line of its own",
+    "MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in `[EFFECT MUST: escape, stand]`"
+  ], "a semicolon between two kinds or two Maneuvers");
+  // MUST: Pass is always allowed and is never written; the line without it is shown.
+  same([row("[EFFECT MUST: pass]"), row("[EFFECT MUST: escape, pass]"), row(`[EFFECT MUST: Pass ${String.fromCodePoint(0x2776)}, stand, escape]`)], [
+    "Pass is always allowed under a MUST and is not written: name the other Maneuvers the creature may use, as in `[EFFECT MUST: escape]`. A creature that may do nothing but Pass has no word yet",
+    "Pass is always allowed under a MUST and is not written: write `[EFFECT MUST: Escape]`",
+    "Pass is always allowed under a MUST and is not written: write `[EFFECT MUST: Stand, Escape]`"
+  ], "Pass, alone and beside others");
+  // A joiner that is no comma, between two names the sheets know.
+  for (const words of ["escape or stand", "escape and stand", "escape / stand", "escape & stand", "escape + stand", "escape stand"]) {
+    same(row(`[EFFECT MUST: ${words}]`), `MUST takes a comma between Maneuvers: "${words}" is written \`Escape, Stand\`, as in \`[EFFECT MUST: escape, stand]\``, `"${words}"`);
+  }
+  same(forbidCell("Row", "[EFFECT MUST: take cover]")[0].only, [{ slug: "take-cover", name: "Take Cover" }], "a name of two words that IS a row is one Maneuver");
+  // The tag alone, in a block of its own.
+  same([row("[MUST]"), row("[CANNOT]")], [
+    "\"MUST\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag, as in `[EFFECT MUST: ...]`",
+    "\"CANNOT\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag, as in `[EFFECT CANNOT: ...]`"
+  ], "the tag alone");
+  // A stored rule that holds nothing (a hand edit, an older build) is summarised, never a blank.
+  same([{ kind: "cannot", moves: [] }, { kind: "cannot", moves: ["fly"] }, { kind: "cannot", moves: [null, "step"] }, { kind: "cannot" }, { kind: "must", only: [] }, { kind: "must" }, { kind: "must", only: [{}] }, { kind: "must", only: [{ slug: "escape" }] }].map(summarize),
+    ["cannot (no kind of movement is named)", "cannot (no kind of movement is named)", "cannot Step", "cannot (nothing is named)", "may use only Pass", "may use only Pass", "may use only Pass", "may use only escape (and Pass)"], "a malformed stored rule");
+  same([moveNames([null, "step"]), moveNames(["", "move"])], ["Step", "Move"], "and the names pass over what is no word");
+});
+
+check("forbid: a message says \"write\" only of a line that reads where it stands (the review of 0.45.0)", () => {
+  const cellsOf = message => [
+    // Every cell a message shows in backticks, but the one it says still does not read, and shapes.
+    ...[...message.matchAll(/(that is )?`(\[[^`]*\])`/g)].filter(m => !m[1]).map(m => m[2]),
+    ...[...message.matchAll(/write "(\[[^"]*\])"/g)].map(m => m[1])
+  ].filter(cell => !/<|\.\.\.|KEYWORD/.test(cell));
+  const written = message => [...message.matchAll(/write (`|")(\[[^`"]*\])\1/g)].map(m => m[2]).filter(cell => !/<|\.\.\.|KEYWORD/.test(cell));
+  const messagesOf = (cell, context) => parseAutomation(cell, context).errors.map(e => e.message);
+  // ON A CONDITION'S ROW every cell a CANNOT or MUST message shows reads there.
+  const slips = [
+    "evade, move", "movement, guard", "move, run", "move, step, fly", "movement, crawl", "1, move", "move, ", ", step", "", "evade, guard", "all defenses",
+    "all but crawl", "only crawl", "movement except crawl", "all moves", "moving", "all", "any Reaction", "mvoe, stpe", "move; step", "sidestep"
+  ].map(words => `[EFFECT CANNOT: ${words}]`).concat([
+    "", "nothing", "pass only", "1 situation, escape", "fly", "escape, fly", "athletics", "escape, ", "pass", "escape, pass", "escape or stand", "escape stand", "Escape; Stand", "Break Free"
+  ].map(words => `[EFFECT MUST: ${words}]`), ["[MUST]", "[CANNOT]", "[MUST escape]", "[EFFECT MUST escape]", "[MUST: escape]", "MUST: escape", "must escape", "must: escape", "[CANNOT move]", "[EFFECT CANNOT move]", "[CANNOT: move]", "CANNOT: move", "cannot: evade",
+    "[EFFECT CANNOT: move; IFT: MELEE]", "[EFFECT MUST: escape; LIMIT: round]"]);
+  let shown = 0;
+  for (const slip of slips) {
+    const messages = messagesOf(slip, onForbidRow("Row"));
+    must(messages.length === 1, `"${slip}" is one error on a Condition's row, got ${messages.length}`);
+    for (const cell of cellsOf(messages[0])) {
+      shown += 1;
+      const again = parseAutomation(cell, onForbidRow("Row"));
+      must(again.errors.length === 0 && again.rules.length >= 1, `"${slip}" is told ${cell}, which does not read on a Condition's row: ${again.errors.map(e => e.message).join("; ")} (the message: ${messages[0]})`);
+    }
+  }
+  must(shown >= 45, `the check reads the cells the messages show (${shown})`);
+
+  // OFF A CONDITION'S ROW the two tags do not read, so no form of the slip is told to write them:
+  // the mended line is shown, with why it still does not read.
+  for (const itemType of ["talent", "action"]) {
+    for (const [slip, tag] of [["[MUST escape]", "MUST"], ["[EFFECT MUST escape]", "MUST"], ["[MUST: escape]", "MUST"], ["MUST: escape", "MUST"], ["must: escape", "MUST"],
+      ["[CANNOT move]", "CANNOT"], ["[EFFECT CANNOT move]", "CANNOT"], ["[CANNOT: move]", "CANNOT"], ["CANNOT: move", "CANNOT"]]) {
+      const message = bonusError(slip, { resolve: forbidResolve, itemName: "Thing", itemType });
+      must(new RegExp(`: that is (\`|")\\[EFFECT ${tag}: (escape|move)\\]\\1, which still does not read: \`${tag}:\` .* is read on a Condition's row for now`, "i").test(message), `on a ${itemType}, "${slip}": ${message}`);
+      same(written(message), [], `and it is not told to write anything: ${message}`);
+    }
+  }
+  // A custom effect line is bare, and is refused for what it is.
+  must(/^`MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now/.test(bonusError("must: escape", { resolve: forbidResolve, itemType: "effect" })), "a custom effect");
+  // The same rule for every tag: what a message says to write reads on the carrier it was typed on.
+  const anywhere = [
+    ["[ATK 1 situation]", "talent", "\"ATK\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write `[EFFECT ATK: 1 situation]`"],
+    ["[ATK: 1 situation]", "talent", "\"ATK:\" begins an effect line, and an effect goes in an EFFECT block: write `[EFFECT ATK: 1 situation]`"],
+    ["CHECK: 1 situation, aid", "talent", "an effect line in a cell is written in brackets: write \"[EFFECT CHECK: 1 situation, aid]\""],
+    ["check 1 situation, aid", "talent", "CHECK is an effect tag and takes a colon: write `[EFFECT CHECK: 1 situation, aid]`"],
+    // SPEED is a keyword and a tag: with a bonus after it, it is the tag with its colon lost.
+    ["[EFFECT SPEED 5 situation]", "talent", "SPEED is an effect tag and takes a colon: write `[EFFECT SPEED: 5 situation]`"],
+    ["[EFFECT VISIBLE prone]", "action", "VISIBLE is a block of its own, not an effect: write `[VISIBLE prone]`"]
+  ];
+  for (const [slip, itemType, expected] of anywhere) {
+    const context = { resolve: forbidResolve, itemName: "Thing", itemType };
+    const message = bonusError(slip, context);
+    same(message, expected, `on a ${itemType}, "${slip}"`);
+    for (const cell of written(message)) must(parseAutomation(cell, context).errors.length === 0, `${cell} reads on a ${itemType}`);
+    must(written(message).length === 1, `one cell to write: ${message}`);
+  }
+  // On a Condition's row the same slips are told the mended line still does not read, and why.
+  same(bonusError("[EFFECT SPEED -N situation; UNTIL: each round -1]", onForbidRow("Slowed", "n")),
+    "SPEED is an effect tag and takes a colon: that is `[EFFECT SPEED: -N situation; UNTIL: each round -1]`, which still does not read: SPEED is not read on a Condition's row yet", "Slowed's line as the sheet has it");
+  same(forbidError("[EFFECT VISIBLE prone]"),
+    "VISIBLE is a block of its own, not an effect: that is `[VISIBLE prone]`, which still does not read: a Condition's row takes `[EFFECT ...]` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST); this block is not read on a Condition's row yet", "a keyword wrapped in EFFECT");
+  // Square brackets do not nest (`APPLY: wrong-footed [actor]` on the sheet as saved).
+  same([forbidError("[EFFECT APPLY: wrong-footed [actor]]"), bonusError("[EFFECT CHECK: 1 situation, [aid]]", { resolve, itemType: "talent" })], [
+    "square brackets do not nest: \"[actor]\" stands inside another block. A block is `[KEYWORD data]` or `[EFFECT <tag>: ...]`, with no brackets inside it",
+    "square brackets do not nest: \"[aid]\" stands inside another block. A block is `[KEYWORD data]` or `[EFFECT <tag>: ...]`, with no brackets inside it"
+  ], "a bracket inside a block");
+});
+
+check("must: the census holds each name to the sheets of actions as they are now (the review of 0.45.0)", () => {
+  const actions = [
+    { name: "Escape", type: "Maneuver", enabled: true }, { name: `Stand ${String.fromCodePoint(0x2776)}`, type: "Maneuver", enabled: false },
+    { name: "Hustle", type: "Activity", enabled: true }, { name: "Train", type: "Endeavor", enabled: true },
+    { name: "Quick Tongue", type: "Talent Maneuver", enabled: true, traits: ["Reaction"] }, { name: "Pass", type: "Maneuver", enabled: false }
+  ];
+  const from = "conditions.xlsx / Conditions / Restrained";
+  const ask = (...names) => names.map(name => ({ slug: slugify(plainName(name)), name, source: from }));
+  same(mustCensus({ asked: ask("Escape", "Quick Tongue"), actions }), [], "an enabled Maneuver row is said nothing of, a Talent Maneuver with the Reaction trait among them");
+  same(mustCensus({ asked: ask("Break Free"), actions }), [`${from}: MUST names "Break Free", and no sheet of actions has a row of that name now: the creature could use nothing but Pass. Mend the name in the Condition's cell, or add the row`], "a name no row carries now");
+  same(mustCensus({ asked: ask("Stand"), actions }), [`${from}: MUST names "Stand", and that row is not enabled (its Enabled? cell is not Yes): it does not ship, so in Foundry the creature could use nothing but Pass until it does`], "a row that is switched off");
+  same(mustCensus({ asked: ask("Hustle", "Train"), actions }), [
+    `${from}: MUST names "Hustle", and that row is an Activity, not a Maneuver: nothing in an encounter uses it, so the creature could use nothing but Pass`,
+    `${from}: MUST names "Train", and that row is an Endeavor, not a Maneuver: nothing in an encounter uses it, so the creature could use nothing but Pass`
+  ], "an Activity and an Endeavor");
+  same(mustCensus({ asked: [...ask("Break Free", "Break Free", "Pass"), { slug: "", name: "", source: from }, null], actions }).length, 1, "once for a name on a row; Pass and an empty entry are never asked about");
+  same([mustCensus(), mustCensus({ asked: null, actions: null }), mustCensus({ asked: ask("Escape"), actions: null }).length], [[], [], 1], "nothing asked says nothing, and with no actions every name is missing");
+  // Each message meets its row of the build report, and the build asks.
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  must(report.includes("MUST names \\\".*\\\", and (no sheet of actions has a row of that name now|that row is)"), "build_report.py has the census's row");
+  for (const message of mustCensus({ asked: ask("Break Free", "Stand", "Hustle"), actions })) {
+    must(/MUST names ".*", and (no sheet of actions has a row of that name now|that row is)/.test(message), `the row's pattern meets: ${message}`);
+  }
+  const build = readFileSync(fileURLToPath(new URL("./build_foundry.mjs", import.meta.url)), "utf8");
+  must(/if \(\(rule\?\.kind === "must"\) && Array\.isArray\(rule\.only\)\) \{/.test(build) && /for \(const warning of mustCensus\(\{ asked: automationTally\.mustAsked, actions: sheetActions \}\)\) console\.warn\(`  WARNING: \$\{warning\}`\);/.test(build),
+    "build_foundry.mjs gathers each MUST line's names and asks the census, where the Conditions and the actions are both known");
+});
+
+check("must: the release's cells read against the sheets of actions as they are built (the review of 0.45.0)", () => {
+  // The Escape cell of the release's "What to type", on the Maneuver's own row.
+  const escapeCell = [
+    "[VISIBLE grabbed]", "[CHECK Athletics or Acrobatics vs Endure]",
+    "[EFFECT REMOVE: grabbed; IF: RESULT(critical success)]", "[EFFECT REMOVE: restrained; IF: RESULT(critical success)]",
+    "[EFFECT REMOVE: grabbed; IF: RESULT(success)]", "[EFFECT REMOVE: restrained; IF: RESULT(success)]",
+    "[EFFECT APPLY: restrained; UNTIL: 1 round; IF: RESULT(critical failure); IF: COST(1)]"
+  ].join("\n");
+  const onEscape = parseAutomation(escapeCell, { resolve: forbidResolve, itemName: "Escape", itemType: "action" });
+  same([onEscape.errors.map(e => e.message), onEscape.rules.map(r => r.kind)], [[], ["visible", "check", "apply", "apply", "apply", "apply", "apply"]], "the Escape cell reads, line for line");
+  // Against the real sheets, when a build has left them: Restrained's cell names the Escape row.
+  const read = name => { try { return JSON.parse(readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8")); } catch { return null; } };
+  const actions = read("actions.json")?.actions;
+  if (!Array.isArray(actions) || !actions.some(action => slugify(plainName(action?.name ?? "")) === "escape")) return;
+  const real = buildResolver({ trees: read("trees.json") ?? {}, sheetActions: actions });
+  const parsed = parseAutomation(FORBID_CELLS.Restrained, { resolve: real, itemName: "Restrained", itemType: CONDITION_ROW });
+  same([parsed.errors.map(e => e.message), parsed.rules[0]?.only], [[], [{ slug: "escape", name: "Escape" }]], "Restrained's cell names the Escape row of the sheets as built");
+  same(mustCensus({ asked: [{ slug: "escape", name: "Escape", source: "Restrained" }], actions }).filter(line => !/is not enabled/.test(line)), [], "and the census finds that row, a Maneuver");
+});
+
+check("forbid: each new message meets a hint of the red-cell tool, and its row of the build report (the review of 0.45.0)", () => {
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8");
+  // The tool's hints test for a piece of the message: `"..." in low`, `"..." in message`, `low.startswith("...")`.
+  const pieces = [
+    ...tool.matchAll(/"((?:[^"\\]|\\.)+)" in (?:low|message)\b/g),
+    ...tool.matchAll(/(?:low|message\.lower\(\))\.startswith\("((?:[^"\\]|\\.)+)"\)/g)
+  ].map(m => m[1].replace(/\\(.)/g, "$1").toLowerCase());
+  must(pieces.length > 100, `the hints are read out of the tool (${pieces.length})`);
+  const row = cell => forbidError(cell);
+  const messages = [
+    [row("[EFFECT CANNOT: all but crawl]"), "CANNOT has no word for"],
+    [row("[EFFECT CANNOT: all moves]"), "is not a kind of movement CANNOT reads"],
+    [row("[EFFECT CANNOT: move; step]"), "CANNOT takes nothing after a semicolon"],
+    [row("[EFFECT MUST: Escape; Stand]"), "MUST takes nothing after a semicolon"],
+    [row("[EFFECT MUST: escape or stand]"), "MUST takes a comma between Maneuvers"],
+    [row("[EFFECT MUST: pass]"), "Pass is always allowed under a MUST"],
+    [row("[EFFECT MUST: escape, pass]"), "Pass is always allowed under a MUST"],
+    [row("[EFFECT MUST: fly]"), "names no Maneuver: MUST names"],
+    // Read in the cell they stand in, so the red-cell tool's hint is what says it; no row of their own.
+    [row("[EFFECT APPLY: wrong-footed [actor]]"), null],
+    [bonusError("[MUST escape]", { resolve: forbidResolve, itemType: "talent" }), null],
+    [bonusError("[EFFECT SPEED -N situation; UNTIL: each round -1]", onForbidRow("Slowed", "n")), null]
+  ];
+  for (const [message, words] of messages) {
+    if (words) {
+      must(message.includes(words), `the message carries the words its row is filed by: "${words}" in "${message}"`);
+      must(report.includes(words) || report.includes(words.replace(/"/g, "\\\"")), `build_report.py has a row for: ${words}`);
+    }
+    must(pieces.some(piece => message.toLowerCase().includes(piece)), `highlight_automation.py has a hint that meets: ${message}`);
+  }
+  // The four lines of the banner the Conditions build prints are no findings of their own.
+  for (const line of ["CONDITION LINES NOT READ", "Each is stored on its Condition as an error", "Condition on a sheet's Effects tab\\. The rest of the row stands", "stops on the first of them until the cell is mended"]) {
+    must(report.includes(line), `the banner's line is filed: ${line}`);
+  }
+  // A content run with a fault in the sheet's structure still lists the lines that did not read.
+  const steps = readFileSync(fileURLToPath(new URL("./parse_rules.mjs", import.meta.url)), "utf8");
+  must(/for \(const e of conditionNotes\.failed\) console\.log\(`  - \$\{e\}`\);\s*(?:\/\/[^\n]*\s*)*for \(const e of conditionNotes\.unread\) console\.log\(`  - \$\{e\}`\);/.test(steps), "the content loop lists them under its CONDITION ERRORS banner too");
+});
+
+check("forbid: the kinds of movement a creature cannot make, each with the Condition that forbids it (rulings 488, 490, 494)", () => {
+  seeded(() => {
+    must(conditionsSayMovement(), "the sheet says a movement word");
+    same(forbiddenMoves(creature({})), NO_MOVE, "no Condition");
+    same(forbiddenMoves(null), NO_MOVE, "nobody");
+    same(forbiddenMoves(creature({ statuses: ["grabbed"] })), allBy("grabbed"), "Grabbed: no movement at all (ruling 490)");
+    same(forbiddenMoves(creature({ statuses: ["prone"] })), butCrawl("prone"), "Prone: everything but a Crawl");
+    same(forbiddenMoves(creature({ statuses: ["supine"] })), allBy("supine"), "Supine: nothing");
+    same(forbiddenMoves(creature({ statuses: ["unconscious"] })), butCrawl("unconscious"), "a Condition that counts as Prone, named for what the creature has");
+    same(forbiddenMoves(creature({ statuses: ["restrained"] })), allBy("restrained"), "Restrained counts as Grabbed, and is the Condition named");
+    same(forbiddenMoves(creature({ statuses: ["frightened", "blinded"] })), NO_MOVE, "other Conditions forbid nothing");
+    const both = forbiddenMoves(creature({ statuses: ["prone", "supine"] }));
+    same([both.crawl, Object.values(both).every(Boolean)], ["supine", true], "Prone and Supine at once: no Crawl either, and Supine is why");
+    // The Defense line beside the movement line is still the Defense's alone.
+    same(unusableDefenses(creature({ statuses: ["grabbed"] })), { ...NO_DEFENSE, evade: "grabbed" }, "and the Defense reader passes a movement line over");
+    // An adversary is read the same way.
+    const bandit = creature({ statuses: ["grabbed"] });
+    bandit.type = "npc";
+    bandit.system.rules = collectRules(bandit);
+    same(forbiddenMoves(bandit), allBy("grabbed"), "an adversary");
+    // Only a Condition's lines are read.
+    const stray = rulesActor([{ type: "talent", name: "Stray", id: "s45", system: { rules: [{ kind: "cannot", line: 1, text: "[EFFECT CANNOT: movement]", moves: [...KINDS_OF_MOVEMENT], name: "movement" }, { kind: "must", line: 2, text: "[EFFECT MUST: escape]", only: [{ slug: "escape", name: "Escape" }] }] } }]);
+    same([forbiddenMoves(stray), onlyManeuvers(stray)], [NO_MOVE, null], "a stored rule on a Talent forbids nothing");
+    // An actor whose rules were never indexed is indexed on the way.
+    const bare = creature({ statuses: ["supine"] });
+    delete bare.system.rules;
+    same(forbiddenMoves(bare), allBy("supine"), "an actor with no rule index yet");
+    // Nothing the index can hold makes the reader throw: it runs inside prepare and inside a drag.
+    const odd = creature({ statuses: ["grabbed"] });
+    odd.system.rules.byKind.cannot = [null, {}, { rule: { kind: "cannot", moves: "move" }, item: { type: "condition", condition: { id: "grabbed", direct: true } } }, { rule: { kind: "cannot", moves: ["fly", 3, null] }, item: { type: "condition", condition: { id: "grabbed", direct: true } } }, ...odd.system.rules.byKind.cannot];
+    same(forbiddenMoves(odd), allBy("grabbed"), "entries of no known shape are passed over");
+  }, forbidRows());
+  // A `MUST` forbids every kind it does not name (ruling 494).
+  seeded(() => {
+    same(forbiddenMoves(creature({ statuses: ["pinned"] })), { ...allBy("pinned"), crawl: null }, "a MUST that names Crawl leaves the Crawl");
+    same(forbiddenMoves(creature({ statuses: ["pinned", "prone"] })), butCrawl("prone"), "a CANNOT line is read first, and names its own Condition");
+  }, forbidRows([{ name: "Pinned", rules: forbidCell("Pinned", "[EFFECT MUST: escape, crawl]") }], { Prone: FORBID_CELLS.Prone }));
+  // Held only against one creature: a drag has no other party, so it is passed over.
+  seeded(() => {
+    same(forbiddenMoves(creature({ statuses: ["rattled"], appliedBy: { rattled: "Actor.x" } })), NO_MOVE, "a Condition held only against one creature forbids nothing");
+  }, forbidRows([{ name: "Rattled [X]", takes: "X", includes: ["Grabbed against X"] }]));
+  // A line that did not read rides on its row as an error entry, and is nobody's rule (ruling 492).
+  seeded(() => {
+    const held = creature({ statuses: ["grabbed"] });
+    same([forbiddenMoves(held), conditionHasRules("grabbed"), conditionHasRules("stunned"), conditionsSayMovement()], [allBy("grabbed"), true, false, true], "the lines that read stand, and a row of unread lines alone has none");
+    same(rulesOfKind(held, "cannot").length, 1, "the engine indexes the line that read and no other");
+  }, forbidRows([{ name: "Stunned N", takes: "N", rules: [{ error: "ACTIONS is not a tag", line: 1, text: "[EFFECT ACTIONS: lose N]" }] }],
+    { Grabbed: FORBID_CELLS.Grabbed }).map(row => ((row.name === "Grabbed") ? { ...row, rules: [{ error: "no", line: 1, text: "[EFFECT CANNOT: fly]" }, ...row.rules.filter(rule => Array.isArray(rule.moves))] } : row)));
+});
+
+check("forbid: the code's own Prone and Supine rules stand until a sheet first says a movement word (ruling 495)", () => {
+  same([MOVES_BY_HAND.supine, MOVES_BY_HAND.prone], [KINDS_OF_MOVEMENT, KINDS_OF_MOVEMENT.filter(kind => kind !== "crawl")], "what the code stopped through 0.44.0");
+  // No workbook registered.
+  must(!conditionsRegistered() && !conditionsSayMovement(), "nothing registered, and no sheet says a movement word");
+  same([forbiddenMoves(creature({ statuses: ["prone"] })), forbiddenMoves(creature({})), forbiddenMoves(creature({ statuses: ["grabbed"] })), forbiddenMoves(creature({ statuses: ["restrained"] }))],
+    [butCrawl("prone"), NO_MOVE, NO_MOVE, NO_MOVE], "Prone as through 0.44.0; Grabbed and Restrained stopped no drag then, and stop none");
+  // The named Effect Supine, which a world may still carry from before the Conditions sheet made it a Condition.
+  const laid = creature({});
+  laid.effects.push({ name: "Supine", statuses: new Set(), disabled: false });
+  same(forbiddenMoves(laid), allBy("supine"), "the named Effect Supine");
+  // The sheet that ships: rows, and no movement word. Unconscious counts as Prone there.
+  seeded(() => {
+    must(conditionsRegistered() && !conditionsSayMovement(), "the seed sheet says no movement word");
+    same([forbiddenMoves(creature({ statuses: ["prone"] })), forbiddenMoves(creature({ statuses: ["supine"] })), forbiddenMoves(creature({ statuses: ["unconscious"] })), forbiddenMoves(creature({ statuses: ["grabbed"] }))],
+      [butCrawl("prone"), allBy("supine"), butCrawl("prone"), NO_MOVE], "by name, closed over what a Condition counts as");
+    same(forbiddenMoves(creature({ statuses: ["prone", "supine"] })), allBy("supine"), "Supine is asked first: a creature can be both");
+  });
+  // A Defense line alone is no movement word (the sheet of 0.38.0 to 0.44.0).
+  seeded(() => {
+    must(!conditionsSayMovement(), "`CANNOT: evade` says nothing of movement");
+    same(forbiddenMoves(creature({ statuses: ["prone"] })), butCrawl("prone"), "so the code's rules stand");
+  }, grabbedRows());
+  // THE SWITCH IS FOR THE WHOLE SHEET: one movement word anywhere, and the rows alone decide.
+  seeded(() => {
+    must(conditionsSayMovement(), "Grabbed's row says a movement word");
+    same([forbiddenMoves(creature({ statuses: ["prone"] })), forbiddenMoves(creature({ statuses: ["supine"] })), forbiddenMoves(creature({ statuses: ["grabbed"] }))], [NO_MOVE, NO_MOVE, allBy("grabbed")],
+      "Prone and Supine, whose rows say nothing, then stop nothing: the build warns of exactly this");
+    const laidThen = creature({});
+    laidThen.effects.push({ name: "Supine", statuses: new Set(), disabled: false });
+    same(forbiddenMoves(laidThen), NO_MOVE, "and the named Effect is read by nothing");
+  }, forbidRows([], { Grabbed: FORBID_CELLS.Grabbed }));
+  seeded(() => must(conditionsSayMovement(), "a MUST alone is a movement word too"), forbidRows([], { Restrained: FORBID_CELLS.Restrained }));
+  must(!conditionsSayMovement(), "and the registry, emptied, says none again");
+});
+
+check("must: the only Maneuvers a creature may use, and what that takes away (rulings 491, 493, 498, 500)", () => {
+  const escape = { slug: "escape", name: "Escape" };
+  seeded(() => {
+    same(onlyManeuvers(creature({})), null, "no Condition");
+    same(onlyManeuvers(null), null, "nobody");
+    same(onlyManeuvers(creature({ statuses: ["grabbed"] })), null, "Grabbed holds a creature to nothing");
+    same(onlyManeuvers(creature({ statuses: ["restrained"] })), { only: [escape], by: "restrained", bys: ["restrained"] }, "Restrained: only Escape");
+    same(onlyManeuvers(creature({ statuses: ["entombed"] })), { only: [escape], by: "entombed", bys: ["entombed"] }, "a Condition that counts as Restrained, named for what the creature has");
+    const bandit = creature({ statuses: ["restrained"] });
+    bandit.type = "npc";
+    bandit.system.rules = collectRules(bandit);
+    same(onlyManeuvers(bandit)?.by, "restrained", "an adversary");
+    // Two lines on one row add; two Conditions allow only what both allow (ruling 498).
+    same(onlyManeuvers(creature({ statuses: ["pinned"] })).only.map(e => e.slug), ["escape", "crawl", "stand"], "two lines of one Condition add");
+    same(onlyManeuvers(creature({ statuses: ["restrained", "pinned"] })), { only: [escape], by: "restrained", bys: ["restrained", "pinned"] }, "two Conditions: only what both allow");
+    same(onlyManeuvers(creature({ statuses: ["restrained", "floored"] })), { only: [], by: "restrained", bys: ["restrained", "floored"] }, "which may be nothing but Pass");
+    same(onlyManeuvers(creature({ statuses: ["rattled"], appliedBy: { rattled: "Actor.x" } })), null, "a Condition held only against one creature holds it to nothing");
+    // What the Reactions passes ask.
+    same([blockedByMust(creature({ statuses: ["restrained"] })), blockedByMust(creature({ statuses: ["grabbed"] })), blockedByMust(null), blockedByMust(creature({ statuses: ["restrained"] }), "STARWROUGHT.ZoneCrit.head")],
+      [{ blocked: MUST_BLOCKS, by: "restrained" }, { blocked: null, by: null }, { blocked: null, by: null }, { blocked: null, by: null }],
+      "Reactions and Postures are taken away under a MUST (ruling 491), and the Head's own reason comes first");
+    same(MUST_BLOCKS, "STARWROUGHT.Reaction.onlyBasic", "the words, as a lang key, as a Head Wound's are");
+    // A stored MUST that names nothing (a hand edit, an older build) holds a creature to nothing
+    // (the review): it is passed over, and takes no Reaction away.
+    same([onlyManeuvers(creature({ statuses: ["hollow"] })), onlyManeuvers(creature({ statuses: ["blank"] })), blockedByMust(creature({ statuses: ["hollow"] })), onlyManeuvers(creature({ statuses: ["restrained", "hollow", "blank"] }))],
+      [null, null, { blocked: null, by: null }, { only: [escape], by: "restrained", bys: ["restrained"] }], "a MUST rule with no list, or a list of nothing");
+  }, forbidRows([
+    { name: "Hollow", rules: [{ kind: "must", line: 1, text: "[EFFECT MUST: ]" }] },
+    { name: "Blank", rules: [{ kind: "must", only: [{}, null, { name: "No slug" }], line: 1, text: "[EFFECT MUST: ?]" }] },
+    { name: "Pinned", rules: forbidCell("Pinned", "[EFFECT MUST: escape, crawl]\n[EFFECT MUST: stand]") },
+    { name: "Floored", rules: forbidCell("Floored", "[EFFECT MUST: stand]") },
+    { name: "Chained", includes: ["Restrained"] }, { name: "Entombed", includes: ["Chained"] },
+    { name: "Rattled [X]", takes: "X", includes: ["Restrained against X"] }
+  ]));
+  // Pass is always allowed, by its word or by its name (ruling 493); a row by its word or its name.
+  const held = { only: [escape], by: "restrained", bys: ["restrained"] };
+  same([mustAllows(null, { word: "strike" }), mustAllows(held, { word: "pass" }), mustAllows(held, { slug: "pass" }), mustAllows(held, { slug: "escape" }), mustAllows(held, { word: "escape" }),
+    mustAllows(held, { word: "strike", slug: "strike" }), mustAllows(held, { slug: "aid" }), mustAllows(held, {}), mustAllows({ only: [], by: "x" }, { word: "pass" }), mustAllows({ only: [], by: "x" }, { slug: "escape" }), mustAllows({ by: "x" }, { slug: "escape" })],
+    [true, true, true, true, true, false, false, false, true, false, false], "what a MUST allows");
+  same([cannotWalk(null), cannotWalk(NO_MOVE), cannotWalk({ ...NO_MOVE, move: "x" }), cannotWalk(butCrawl("prone")), cannotWalk(allBy("supine"))], [false, false, false, true, true], "a creature that can neither Move nor Step cannot walk (ruling 496)");
+});
+
+check("forbid: a drag is read by what the mover cannot do (rulings 489, 496)", () => {
+  const read = (feet, facts) => { const m = classifyMove(feet, MOVE_NUMBERS, facts); return (m.kind === "none") ? ["none", m.refused, m.wanted, m.actions, m.moves] : [m.kind, m.actions, m.moves]; };
+  // Grabbed and Supine: nothing, of any length, and nothing charged.
+  same([read(1, { cannot: allBy("grabbed") }), read(6, { cannot: allBy("grabbed") }), read(40, { cannot: allBy("supine") })],
+    [["none", "grabbed", "move", 0, 0], ["none", "grabbed", "move", 0, 0], ["none", "supine", "move", 0, 0]], "no movement at all: refused, naming the Condition and the Move it would have been");
+  // Cannot Move nor Step, may Crawl: a Crawl (ruling 496). That is Prone.
+  same([read(2, { cannot: butCrawl("prone") }), read(7, { cannot: butCrawl("prone") })], [["crawl", 1, 1], ["crawl", 3, 3]], "a creature that can neither Move nor Step Crawls, if it may");
+  // Cannot Move, may Step: a short drag is a Step, a long one refused.
+  const noMove = { ...NO_MOVE, move: "hobbled" };
+  same([read(3, { cannot: noMove }), read(4, { cannot: noMove }), read(3, { cannot: noMove, terrain: true })], [["step", 1, 1], ["none", "hobbled", "move", 0, 0], ["none", "hobbled", "move", 0, 0]],
+    "cannot Move but may Step: a short drag is a Step, and a longer one, or one over Difficult terrain, is refused");
+  // Cannot Step, may Move: every drag is a Move.
+  const noStep = { ...NO_MOVE, step: "braced" };
+  same([read(2, { cannot: noStep }), read(7, { cannot: noStep })], [["move", 1, 1], ["move", 2, 2]], "cannot Step but may Move: a short drag is a Move");
+  // No Speed left: a Crawl if it may, else refused as a Crawl.
+  same([read(4, { legless: true }), read(4, { legless: true, cannot: allBy("grabbed") }), read(4, { legless: true, cannot: { ...NO_MOVE, move: "x", step: "x" } })],
+    [["crawl", 2, 2], ["none", "grabbed", "crawl", 0, 0], ["crawl", 2, 2]], "a mover with no Speed left Crawls, and is refused as a Crawl when it cannot");
+  // A word of no known shape forbids nothing.
+  same([read(2, { cannot: "grabbed" }), read(2, { cannot: null }), read(2, { cannot: {} })], [["step", 1, 1], ["step", 1, 1], ["step", 1, 1]], "an answer of no known shape forbids nothing");
+  must(!moveCapped(classifyMove(40, MOVE_NUMBERS, { cannot: allBy("grabbed") })), "a refused drag is no capped Move: the refusal is said in its own words");
+  // A Move made as part of a Maneuver (Move Together): an ally who cannot Move is not moved.
+  const held = { role: "ally", record: { step: false } };
+  const forced = asManeuverMove(classifyMove(2, MOVE_NUMBERS), held, { cannot: { ...NO_MOVE, move: "hobbled" } });
+  same([forced.kind, forced.refused, forced.wanted, forced.charge, forced.prepaid], ["none", "hobbled", "move", 0, 0], "a Step that the Maneuver would make a Move, for a mover who cannot Move, is refused");
+  same(asManeuverMove(classifyMove(2, MOVE_NUMBERS), held, { cannot: NO_MOVE }).kind, "move", "and for a mover who can, it is the Move it always was");
+  same(asManeuverMove(classifyMove(2, MOVE_NUMBERS), held).kind, "move", "as with no word of what the mover cannot do");
+  same(asManeuverMove(classifyMove(2, MOVE_NUMBERS), { role: "ally", record: { step: true } }, { cannot: { ...NO_MOVE, move: "hobbled" } }).kind, "step", "and where the Talent lets the Maneuver be a Step, it Steps");
+  const refused = asManeuverMove(classifyMove(2, MOVE_NUMBERS, { cannot: allBy("grabbed") }), held, { cannot: allBy("grabbed") });
+  same([refused.kind, refused.refused], ["none", "grabbed"], "a drag refused before it reached the Maneuver stays refused");
+});
+
+check("forbid: the tab's sixth reason, said first, in and out of an encounter (rulings 489 and 493)", () => {
+  const restrained = { only: [{ slug: "escape", name: "Escape" }], by: "restrained", bys: ["restrained"] };
+  const grabbed = allBy("grabbed");
+  // A row by its word and its name.
+  same([rowForbidden({ slug: "move", native: "move" }, { cannot: grabbed }), rowForbidden({ slug: "leap", native: "leap" }, { cannot: butCrawl("prone") }), rowForbidden({ slug: "crawl", native: "crawl" }, { cannot: butCrawl("prone") }),
+    rowForbidden({ slug: "strike", native: "strike" }, { cannot: grabbed }), rowForbidden({ slug: "tumble-through", native: null }, { cannot: grabbed }), rowForbidden({ slug: "move" }, { cannot: grabbed })],
+    [{ by: "grabbed", kind: "move" }, { by: "prone", kind: "leap" }, null, null, null, null], "a kind of movement is forbidden to the row the system runs by that word, and to no other");
+  same([rowForbidden({ slug: "strike", native: "strike" }, { must: restrained }), rowForbidden({ slug: "escape", native: null }, { must: restrained }), rowForbidden({ slug: "pass", native: "pass" }, { must: restrained }),
+    rowForbidden({ slug: "hold", native: "pass" }, { must: restrained }), rowForbidden({ slug: "aid" }, { must: { only: [], by: "floored" } })],
+    [{ by: "restrained", only: ["Escape"] }, null, null, null, { by: "floored", only: [] }], "under a MUST every row but the ones it names, and Pass, is forbidden");
+  same(rowForbidden({ slug: "move", native: "move" }, { cannot: allBy("restrained"), must: restrained }), { by: "restrained", only: ["Escape"] }, "the MUST is asked first: a Restrained creature's Move reads \"only Escape\"");
+  same([rowForbidden(), rowForbidden({ slug: "move", native: "move" }), rowForbidden({ slug: "move", native: "move" }, { cannot: "grabbed" })], [null, null, null], "with nothing forbidden, nothing");
+  // The tab.
+  const base = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
+  const status = (row, s = {}) => maneuverStatus({ ...base, ...row }, situation(s));
+  same(status({ forbidden: { by: "grabbed", kind: "move" } }), { applicable: false, reasons: [{ code: "forbidden", by: "grabbed", kind: "move" }] }, "a forbidden row leaves the tab, with the Condition and the kind");
+  same(status({ forbidden: { by: "restrained", only: ["Escape"] } }).reasons, [{ code: "forbidden", by: "restrained", only: ["Escape"] }], "or with the Condition and what it allows");
+  same(status({ forbidden: null }).applicable, true, "a row nothing forbids is listed");
+  same(status({ forbidden: { by: "grabbed", kind: "move" } }, { encounter: false }).applicable, false, "outside an encounter too");
+  const three = status({ forbidden: { by: "restrained", only: ["Escape"] }, visible: parseAutomation("[VISIBLE prone or supine]", onRowOf).rules }, { encounter: true, isTurn: false, actionsLeft: 0 });
+  same(three.reasons.map(r => r.code), ["forbidden", "visible", "opportunity", "cost"], "and it is said first, before every other reason");
+  same(STATUS_REASONS[0], "forbidden", "the first of the six");
+});
+
+check("forbid: the Conditions build goes on past a line it cannot read, and lists it (rulings 492, 501)", () => {
+  const row = (name, extra = {}) => ({ name, takes: "", description: "", effect: `${name}.`, includes: [], automation: "N/A", system: false, listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...extra });
+  const cells = {
+    "Off-Guard": { automation: "[EFFECT DEF: -2 situation, evade]\n[EFFECT DEF: -2 situation, guard]" },
+    Frightened: { takes: "N", automation: "[EFFECT CHECK: -N condition]" }, Fatigued: { takes: "N" },
+    Prone: { includes: ["Off-Guard"], automation: FORBID_CELLS.Prone },
+    Grabbed: { includes: ["Off-Guard"], automation: FORBID_CELLS.Grabbed }, Restrained: { includes: ["Grabbed"], automation: FORBID_CELLS.Restrained },
+    "Wrong-Footed": { takes: "X", includes: ["Off-Guard against X"] },
+    Stunned: { takes: "N" }, Slowed: { takes: "N" }, Dying: { system: true }, Wounded: { takes: "Zone", system: true },
+    Dead: { system: true, listed: false }
+  };
+  const sheet = (change = rows => rows) => {
+    const names = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror).map(id => conditionLabel(id));
+    const rows = [...names.map(n => row(n, cells[n] ?? {})), row("Exposed", { takes: "Zone", system: true }), row("Critically Hit", { takes: "Zone", system: true }),
+      row("Supine", { includes: ["Off-Guard"], automation: FORBID_CELLS.Supine })];
+    return { source: ["conditions.xlsx"], conditions: change(rows) };
+  };
+  const withCell = (name, automation) => rows => rows.map(r => ((r.name === name) ? { ...r, automation } : r));
+  try {
+    // The release's cells read, strictly, with no warning: Prone and Supine stop what the code stopped.
+    const built = buildConditions({ staged: sheet(), resolve: forbidResolve });
+    same([built.errors, built.warnings, built.unread, built.created], [[], [], [], ["Supine"]], `the four cells build strictly: ${[...built.errors, ...built.warnings].join(" | ")}`);
+    const byName = Object.fromEntries(built.json.conditions.map(c => [c.name, c]));
+    same([byName.Grabbed.rules.map(r => r.kind), byName.Grabbed.rules[1].moves, byName.Restrained.rules, byName.Prone.rules.at(-1).moves, byName.Supine.rules.at(-1).name],
+      [["cannot", "cannot"], KINDS_OF_MOVEMENT, [{ only: [{ slug: "escape", name: "Escape" }], kind: "must", line: 1, text: "[EFFECT MUST: escape]" }], ["move", "step", "rush", "leap", "squeeze"], "movement"], "what each record carries");
+    must(conditionsSayMovement(), "and the registry the build leaves says a movement word");
+    // Lenient and strict agree on a sheet that reads: the same records, and nothing listed.
+    const lenientGood = buildConditions({ staged: sheet(), resolve: forbidResolve, lenient: true });
+    same([lenientGood.errors, lenientGood.unread, JSON.stringify(lenientGood.json), JSON.stringify(lenientGood.block), lenientGood.rules, lenientGood.cells], [[], [], JSON.stringify(built.json), JSON.stringify(built.block), built.rules, built.cells], "a sheet that reads is built the same either way");
+
+    // A LINE THAT DOES NOT READ. Strict: the build stops, as it always has.
+    const slipped = sheet(withCell("Stunned", "[EFFECT ACTIONS: lose N]"));
+    const strict = buildConditions({ staged: slipped, resolve: forbidResolve });
+    same([strict.errors.length, strict.json, strict.block, strict.unread], [1, null, null, []], "strict: one error, and nothing is built");
+    must(/^automation: data\/conditions\.xlsx \/ Conditions \/ Stunned, line 1: /.test(strict.errors[0]) && strict.errors[0].endsWith("(\"[EFFECT ACTIONS: lose N]\")"), `in the build's words: ${strict.errors[0]}`);
+    // Lenient: it goes on, the line is listed in the same words, and the row carries an error entry.
+    const lenient = buildConditions({ staged: slipped, resolve: forbidResolve, lenient: true });
+    same([lenient.errors, lenient.unread, lenient.json.conditions.length], [[], strict.errors, built.json.conditions.length], "lenient: no error, the line listed, every row written");
+    const stunned = lenient.json.conditions.find(c => c.name === "Stunned");
+    same([stunned.rules.length, Object.keys(stunned.rules[0]).sort(), stunned.rules[0].line, stunned.rules[0].text], [1, ["error", "line", "text"], 1, "[EFFECT ACTIONS: lose N]"], "the unread line rides on its row as an error entry, the shape an Item's has");
+    same([conditionHasRules("stunned"), conditionHasRow("stunned")], [false, true], "which is no line of the Condition's: the registry has the row and none of its rules");
+    // A row keeps the lines that read beside the one that did not.
+    const mixed = buildConditions({ staged: sheet(withCell("Grabbed", "[EFFECT CANNOT: evade]\n[EFFECT CANNOT: fly]\n[EFFECT CANNOT: movement]")), resolve: forbidResolve, lenient: true });
+    const grabbed = mixed.json.conditions.find(c => c.name === "Grabbed");
+    same([mixed.errors, mixed.unread.length, grabbed.rules.map(r => r.kind ?? "error"), grabbed.rules.find(r => r.error)?.line], [[], 1, ["cannot", "error", "cannot"], 2], "the lines that read stand, in their order, beside the one that did not");
+    seeded(() => same([forbiddenMoves(creature({ statuses: ["grabbed"] })), unusableDefenses(creature({ statuses: ["grabbed"] })).evade], [allBy("grabbed"), "grabbed"], "and in play the two that read act, and the third does nothing"),
+      registryRows(mixed.json));
+    // A FAULT IN THE SHEET'S STRUCTURE STILL STOPS IT (ruling 501).
+    const noRow = buildConditions({ staged: sheet(rows => rows.filter(r => r.name !== "Prone")), resolve: forbidResolve, lenient: true });
+    same([noRow.errors.length >= 1, noRow.json], [true, null], `a Condition the system needs with no row stops the lenient build too: ${noRow.errors[0]}`);
+    const against = buildConditions({ staged: sheet(rows => rows.map(r => ((r.name === "Prone") ? { ...r, includes: ["Off-Guard against X"] } : r))), resolve: forbidResolve, lenient: true });
+    same([against.errors.length >= 1, against.json], [true, null], `and so does "against X" on a row that takes no X: ${against.errors[0]}`);
+
+    // THE WARNING: the sheet says a movement word, and Prone or Supine stops less than the code did.
+    const less = buildConditions({ staged: sheet(rows => withCell("Prone", "[EFFECT CANNOT: move, step, rush]")(withCell("Supine", "[EFFECT CANNOT: move, step, crawl, rush]")(rows))), resolve: forbidResolve });
+    same([less.errors, less.warnings.length], [[], 2], `said once for each, and it builds: ${less.warnings.join(" | ")}`);
+    same(less.warnings, [
+      "conditions.xlsx / Conditions: the sheet says what a Condition forbids, so its rows alone decide what stops movement. Through 0.44.0 the system's own code stopped a Supine creature's Move, Step, Crawl, Rush, Leap or Squeeze; as built Supine no longer stops Leap or Squeeze. Write [EFFECT CANNOT: movement] in the Supine row's Automation cell, or leave it if that is meant",
+      "conditions.xlsx / Conditions: the sheet says what a Condition forbids, so its rows alone decide what stops movement. Through 0.44.0 the system's own code stopped a Prone creature's Move, Step, Rush, Leap or Squeeze; as built Prone no longer stops Leap or Squeeze. Write [EFFECT CANNOT: move, step, rush, leap, squeeze] in the Prone row's Automation cell, or leave it if that is meant"
+    ], "naming the kinds, and the cell that puts them back");
+    // Asked of what each COUNTS AS: a Prone that includes a Condition which stops everything is whole.
+    const through = buildConditions({ staged: sheet(rows => withCell("Prone", "N/A")(rows).map(r => ((r.name === "Prone") ? { ...r, includes: ["Off-Guard", "Grabbed"] } : r))), resolve: forbidResolve });
+    same(through.warnings.filter(w => /a Prone creature/.test(w)), [], "what a Condition counts as is counted");
+    // A sheet that says nothing of movement leaves the code's rules standing, and is not warned.
+    const silent = buildConditions({ staged: sheet(rows => rows.map(r => (["Prone", "Supine", "Restrained"].includes(r.name) ? { ...r, automation: "N/A" } : (r.name === "Grabbed") ? { ...r, automation: "[EFFECT CANNOT: evade]" } : r))), resolve: forbidResolve });
+    same([silent.errors, silent.warnings.filter(w => /stops movement/.test(w)), conditionsSayMovement()], [[], [], false], "a sheet with no movement word: no warning, and the code's own rules stand");
+    // "Against everyone" is said of a Defense line alone: a kind of movement has no other party.
+    const onX = buildConditions({ staged: sheet(withCell("Wrong-Footed", "[EFFECT CANNOT: movement]")), resolve: forbidResolve });
+    const onXDefense = buildConditions({ staged: sheet(withCell("Wrong-Footed", "[EFFECT CANNOT: evade]")), resolve: forbidResolve });
+    same([onX.warnings.filter(w => /against everyone/.test(w)).length, onXDefense.warnings.filter(w => /against everyone/.test(w)).length], [0, 1], "the X warning is a Defense line's");
+
+    // THREE EDGES (the review). One: a fault in the sheet's structure stops the build, and the
+    // lines that did not read are still handed back, so one run says all of it.
+    const both = buildConditions({ staged: sheet(rows => withCell("Stunned", "[EFFECT ACTIONS: lose N]")(rows).filter(r => r.name !== "Prone")), resolve: forbidResolve, lenient: true });
+    same([both.errors.length >= 1, both.json, both.unread.length, /Stunned, line 1: /.test(both.unread[0] ?? "")], [true, null, 1, true], `a structure fault beside an unread line: both are said (${both.unread[0]})`);
+    // Two: Prone's movement line unread while Grabbed's reads. The sheet says a movement word, so
+    // the rows decide, and the build warns that Prone as built stops nothing.
+    const half = buildConditions({ staged: sheet(withCell("Prone", `${PRONE_CELL}\n[EFFECT CANNOT: move, step, fly]`)), resolve: forbidResolve, lenient: true });
+    const halfWarned = half.warnings.filter(w => /a Prone creature/.test(w));
+    same([half.errors, half.unread.length, halfWarned.length, /as built Prone no longer stops Move, Step, Rush, Leap or Squeeze\./.test(halfWarned[0] ?? "")], [[], 1, 1, true], `Prone's line unread: the warning names every kind it used to stop (${halfWarned[0]})`);
+    seeded(() => same([conditionsSayMovement(), forbiddenMoves(creature({ statuses: ["prone"] })), forbiddenMoves(creature({ statuses: ["grabbed"] }))], [true, NO_MOVE, allBy("grabbed")], "and in play a Prone creature is stopped by nothing, as the warning says, while Grabbed's line acts"),
+      registryRows(half.json));
+    // Three: a sheet whose ONLY movement lines are unread says no movement word, so the code's own
+    // Prone and Supine rules stand (ruling 495) and nothing is warned.
+    const none = buildConditions({ staged: sheet(rows => rows.map(r => ((r.name === "Grabbed") ? { ...r, automation: "[EFFECT CANNOT: evade]\n[EFFECT CANNOT: fly]" }
+      : (r.name === "Prone") ? { ...r, automation: `${PRONE_CELL}\n[EFFECT CANNOT: mvoe]` } : ["Supine", "Restrained"].includes(r.name) ? { ...r, automation: "N/A" } : r))), resolve: forbidResolve, lenient: true });
+    same([none.errors, none.unread.length, none.warnings.filter(w => /stops movement/.test(w))], [[], 2, []], "two unread lines, no error, no warning");
+    seeded(() => same([conditionsSayMovement(), forbiddenMoves(creature({ statuses: ["prone"] })), forbiddenMoves(creature({ statuses: ["grabbed"] }))], [false, butCrawl("prone"), NO_MOVE], "the registry says no movement word, so a Prone creature Crawls by the code's own rule and Grabbed stops nothing"),
+      registryRows(none.json));
+  } finally {
+    registerConditions([]);
+  }
+});
+
+check("forbid: what Node cannot drive is held to its source, and every string exists (rulings 489, 491, 497, 502)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  // The one place a forbidden use is said, and it never throws into the act.
+  const limits = code(text("module/documents/actor/limits.mjs"));
+  must(/if \(!quiet\) \{\s*try \{\s*await this\.#sayOutside\(\{ item \}\);/.test(limits) && (limits.indexOf("await this.#sayOutside({ item });") < limits.indexOf('if (item.type !== "action") return null;')),
+    "inside the count, before the test that passes Talents over: every row 0.44.0 counts, and a Talent's use");
+  must(/if \(body !== this\) return body\.countUse\(body\.items\.get\(item\.id\) \?\? item, \{ target, moment, quiet \}\);/.test(limits), "on the fighting token's actor, the quiet carried");
+  must(/async sayForbidden\(\{ item = null, word = "", slug = "", name = "" \} = \{\}\) \{\s*try \{\s*const body = this\.#countedOn\(fightOf\(this\)\);/.test(limits) && !/\bthrow\b/.test(limits), "the door for an act that is never counted, which never throws either");
+  must(/const must = onlyManeuvers\(this\);\s*if \(!must\) return false;/.test(limits) && /if \(mustAllows\(must, \{ word: run, slug: named \}\)\) return false;/.test(limits), "nothing is said with no MUST, or of an act the MUST allows");
+  must(/whisper: tableFor\(this\), flags: \{ kind: "forbiddenUse" \}/.test(limits) && /root: "sw-overspend sw-forbidden-use"/.test(limits), "one card, to the table (the GM alone for an adversary)");
+  // Said where the act is committed (ruling 497): Prepared, and then not again at the Finish.
+  const actions = code(text("module/documents/actor/actions.mjs"));
+  must(/await this\.sayForbidden\?\.\(\{/.test(actions), "anything Prepared is said where it is Prepared");
+  const item = code(text("module/documents/item.mjs"));
+  must(/await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);/.test(item), "and its Finish is quiet");
+  same((item.match(/countUse\?\.\(partOf\.parent, \{ quiet: true \}\)/g) ?? []).length, 2, "a subordinate's parent is quiet in both places it is counted: the subordinate's own use is the one said");
+  // The review: a Prepared Maneuver whose check waited on a request card was said twice.
+  must(/target: request\.tokenUuid \|\| null, quiet: request\.prepared === true \}\);/.test(item) && /prepared: prepared === true,/.test(code(text("module/documents/cards/check-request.mjs"))),
+    "and so is the resumed roll of a Prepared Maneuver that waited on a request, which the request records");
+  // The review: Move Together would let a Grabbed ally be named with nothing said.
+  must(/const cannotOf = who => Object\.fromEntries\(Object\.entries\(forbiddenMoves\(who\)\)/.test(item) && /cannot: cannotOf\(targetToken\.actor\)/.test(item) && /nonce: foundry\.utils\.randomID\(\), cannot: cannotOf\(actor\) \}\);/.test(item),
+    "a use hook is handed what the user and the target cannot do, as plain data");
+  must(!/cannot\.mjs"/.test(code(text("module/rules/kinds/permit.mjs"))), "so the permit kind's file imports no reader (the reader imports the registry, which imports the kind)");
+  must(/sayForbidden\?\.\(\{ word: "raise-a-shield"/.test(item) && /sayForbidden\?\.\(\{ word: next \? "lower-the-visor" : "raise-the-visor"/.test(item), "Raise a Shield and the visor");
+  // The doors that are never counted.
+  const attack = code(text("module/documents/actor/attack.mjs"));
+  must(/const sayStrike = async \(\) => \{\s*if \(blind \|\| prepared\) return;/.test(attack), "a Strike, never for the blind dice nor at a Prepared Strike's Finish");
+  same((attack.match(/await sayStrike\(\);/g) ?? []).length, 3, "at a declared Strike and the two with no target");
+  same((attack.match(/sayForbidden\?\.\(\{ word: "strike"/g) ?? []).length, 2, "and an adversary's attack row");
+  same((code(text("module/documents/actor/cast.mjs")).match(/sayForbidden\?\.\(\{ word: "cast"/g) ?? []).length, 2, "a Cast, declared and with no target");
+  must(/sayForbidden\?\.\(\{ item, word: "recenter", name \}\)/.test(code(text("module/documents/actor/position.mjs"))), "Recenter");
+  same((code(text("module/documents/actor/bind.mjs")).match(/sayForbidden\?\.\(\{ item, word: "gain-control", name: plain \}\)/g) ?? []).length, 2, "Gain Control, a character's and an adversary's");
+  const carrying = code(text("module/documents/actor/carrying.mjs"));
+  must(/sayForbidden\?\.\(\{ word: "interact", slug: "interact", name: label \}\)/.test(carrying) && /if \(!prepared\) await this\.sayForbidden\?\.\(\{ item, word: "reload", name: plain \}\)/.test(carrying), "drawing and stowing, and a Reload that was not Prepared");
+  // Reactions and Postures (ruling 491).
+  const offense = code(text("module/data/character/offense.mjs"));
+  must(/const must = blockedByMust\(data\.parent, head\);\s*const blocked = head \?\? must\.blocked;\s*const owned = blocked \? \{\} : ownedReactions\(data\.parent\);\s*const out = \{ owned, rigid, blocked, blockedBy: must\.by \};/.test(offense), "a character under a MUST owns no Reaction, and the sheet knows which Condition");
+  const model = code(text("module/data/actor.mjs"));
+  must(/const held = blockedByMust\(this\.parent, head\);/.test(model) && /blockedBy: held\.by \};/.test(model), "and so does an adversary");
+  must(/condition: SW\.conditionLabel\(sys\.reactions\?\.blockedBy \?\? ""\)/.test(code(text("module/documents/actor/defense.mjs"))), "the Defense roll's line names the Condition");
+  must(/STARWROUGHT\.Prompt\.onlyBasic", \{ condition: SW\.conditionLabel\(actor\.system\.reactions\.blockedBy\) \}/.test(code(text("module/apps/combat-prompt.mjs"))), "and the Combat window's");
+  // Selecting, the sheet, the tab.
+  const moving = code(text("module/documents/actor/moving.mjs"));
+  must(/if \(lying\.cannot\[kind\]\) return void ui\.notifications\.warn\(forbiddenWords\(this\.name, lying\.cannot\[kind\], kind\)\);/.test(moving), "Rush, Leap or Squeeze cannot be selected while forbidden");
+  const situationSource = code(text("module/helpers/situation.mjs"));
+  must(/forbids \?\?= \{ cannot: forbiddenMoves\(actor\), must: onlyManeuvers\(actor\) \};\s*return rowForbidden\(row, forbids\);/.test(situationSource) && /row\.forbidden = /.test(situationSource), "the tab reads the two facts once, and asks each row");
+  must(!/STANDING/.test(code(text("module/documents/maneuvers.mjs"))), "and the walking rows' by-name list is gone");
+  // The review: a selected row is always listed, so one that has become forbidden says so.
+  must(/forbidden: status\.reasons\.some\(reason => reason\?\.code === "forbidden"\),/.test(situationSource)
+    && /forbiddenNote: \(selected && status\.forbidden\) \? \(status\.reasons\[0\] \?\? ""\) : "",/.test(code(text("module/apps/actor-sheet.mjs")))
+    && /\{\{#if forbiddenNote\}\}\s*<span class="sw-item-tag sw-why" data-tooltip="\{\{reasonTip\}\}"><i class="fa-solid fa-ban"><\/i> \{\{forbiddenNote\}\}<\/span>/.test(text("templates/actor/maneuver-row.hbs")),
+    "a selected Rush, Leap or Squeeze that became forbidden stays listed and says why");
+  // A line that did not read: red under its Condition.
+  const effects = code(text("module/helpers/effects.mjs"));
+  must(/export function unreadOf|function unreadOf/.test(effects) && /unread: /.test(effects), "the Condition's tooltip lists its unread lines");
+  must(/sw-condition-unread/.test(text("templates/actor/effects.hbs")) && /\.sw-condition-line\.sw-condition-unread/.test(text("styles/character.css")), "in red");
+  // The registry and the build.
+  must(/SAYS_MOVEMENT = Object\.values\(next\)\.some\(/.test(code(text("module/config/conditions.mjs"))), "the registry notes whether any row says a movement word, each time it is filled");
+  const tool = name => readFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), "utf8");
+  must(/\["assets\/parse_rules\.mjs", "--conditions", "--lenient"\]/.test(tool("build_all.mjs")), "the Conditions build is lenient");
+  must(/CONDITION LINES NOT READ/.test(tool("parse_rules.mjs")), "and lists what it skipped under its own banner");
+  // The strings.
+  const lang = JSON.parse(text("lang/en.json"));
+  const holds = (key, ...fields) => {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length, `STARWROUGHT.${key} is a string`);
+    for (const field of fields) must(value.includes(`{${field}}`), `STARWROUGHT.${key} prints {${field}}`);
+    must(!value.includes(String.fromCharCode(0x2014)), `STARWROUGHT.${key}: no em-dash`);
+  };
+  holds("Movement.forbidden", "name", "condition", "kind");
+  holds("Movement.forbiddenLabel", "condition", "kind");
+  holds("Actions.forbiddenDropsChoice", "name", "condition", "what");
+  holds("Actions.forbiddenKeepsPrepared", "name", "condition", "what");
+  holds("Maneuvers.reasonForbidden", "condition", "kind");
+  holds("Maneuvers.reasonOnly", "condition", "only");
+  holds("Maneuvers.reasonOnlyPass", "condition");
+  holds("Reaction.onlyBasic", "name", "condition");
+  holds("Prompt.onlyBasic", "condition");
+  holds("Forbidden.title", "condition");
+  holds("Forbidden.notice", "name", "condition", "only", "thing");
+  holds("Forbidden.said", "name", "condition", "only", "thing");
+  holds("Forbidden.pass");
+  holds("Forbidden.strike", "weapon");
+  holds("Forbidden.cast", "spell");
+  holds("Conditions.unreadLine", "text");
+  for (const kind of KINDS_OF_MOVEMENT) holds(`Actions.${kind}Title`);
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const files = [...walk(new URL("module/", root)), ...walk(new URL("templates/", root))].filter(url => /\.(mjs|hbs)$/.test(url.pathname));
+  const asked = new Set(files.flatMap(url => [...readFileSync(fileURLToPath(url), "utf8").matchAll(/STARWROUGHT\.Forbidden\.(\w+)/g)].map(m => m[1])));
+  same([...asked].sort(), Object.keys(lang).filter(k => k.startsWith("STARWROUGHT.Forbidden.")).map(k => k.split(".").at(-1)).sort(), "every Forbidden string the code asks for exists, and none is left that nothing asks for");
+});
+
+check("forbid: the two kinds' files, the readers' and the build's may each be the first module imported", () => {
+  const url = path => new URL(path, import.meta.url).href;
+  const first = path => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url(path))}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  for (const path of ["../foundry/starwrought/module/rules/kinds/must.mjs", "../foundry/starwrought/module/rules/kinds/cannot.mjs", "../foundry/starwrought/module/rules/cannot.mjs", "../foundry/starwrought/module/rules/move-kinds.mjs", "./lib/conditions_build.mjs"]) {
+    const ran = first(path);
+    must(ran.status === 0, `${path} imports alone: ${String(ran.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + ran.status}`);
+  }
+  same(first("../foundry/starwrought/module/rules/kinds/must.mjs").stdout.trim(), "default,onlyNames", "the kind's file exports the kind and the names it prints, and reads no actor");
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  for (const path of ["module/rules/kinds/must.mjs", "module/rules/kinds/cannot.mjs"]) {
+    const source = readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source), `${path} touches no Foundry global`);
+  }
 });
 
 /* -------------------------------------------- */

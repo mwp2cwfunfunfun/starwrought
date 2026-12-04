@@ -38,7 +38,7 @@ export { armClaim as armClaimLine } from "../rules/claims.mjs";
  * Maneuver gives) are switched as any line; a result PENDING on the character is a `give` rule
  * too, on a carrier of its own, and is listed apart without a switch (`givenContext`).
  */
-export const EFFECT_KINDS = Object.freeze(["bonus", "prevent", "mark", "reroll", "ignore", "substitute", "give", "alter", "permit", "subordinate", "apply", "cost", "cannot"]);
+export const EFFECT_KINDS = Object.freeze(["bonus", "prevent", "mark", "reroll", "ignore", "substitute", "give", "alter", "permit", "subordinate", "apply", "cost", "cannot", "must"]);
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -208,12 +208,25 @@ export function effectGroups(actor) {
 
 /** A Condition's lines as read, at the value they are counted at: "-2 Condition penalty to Defenses". */
 function linesOf(id, value = 1) {
-  return (SW.CONDITIONS[id]?.rules ?? []).map(rule => {
+  // A line the Conditions build could not read (0.45.0) is no line of the Condition's: it is
+  // listed apart, in red (`unreadOf`).
+  return (SW.CONDITIONS[id]?.rules ?? []).filter(rule => rule && !rule.error).map(rule => {
     const words = summarize(rule);
     if ((rule.scale !== "N") || !Number.isFinite(rule.value)) return words;
     const n = rule.value * Math.max(1, Number(value) || 1);
     return words.replace(/[+-]N\b/, n > 0 ? `+${n}` : String(n));
   });
+}
+
+/**
+ * The lines of a Condition's row that the Conditions build could not read (0.45.0; ruling 492):
+ * each as it was typed, with the grammar's message. They do nothing in play.
+ * @param {string} id
+ * @returns {Array<{text: string, error: string}>}
+ */
+function unreadOf(id) {
+  return (SW.CONDITIONS[id]?.rules ?? []).filter(rule => rule?.error)
+    .map(rule => ({ text: String(rule.text ?? ""), error: String(rule.error ?? "") }));
 }
 
 /** The Bind's three Conditions, each with the state of `system.bind` it mirrors. */
@@ -299,7 +312,8 @@ export function conditionZoneLine(id) {
  * that is switched off does nothing, and lists nothing.
  * @param {Actor} actor
  * @param {ActiveEffect|object} effect
- * @returns {{description: string, lines: string[]}|null}
+ * @returns {{description: string, lines: string[], unread: Array<{text: string, error: string}>}|null}
+ *          `unread` (0.45.0): the row's lines the Conditions build could not read, shown in red.
  */
 export function conditionInfo(actor, effect) {
   const statuses = [...(effect?.statuses ?? [])];
@@ -338,7 +352,9 @@ export function conditionInfo(actor, effect) {
     }
     if (set.unknown.has(record.id)) lines.push(L("STARWROUGHT.Conditions.againstNobody"));
   }
-  return { description, lines };
+  // What the row says that nothing reads (0.45.0), whether or not the Condition is switched on.
+  const unread = record.mirror ? [] : unreadOf(record.id);
+  return { description, lines, unread, noted: (lines.length + unread.length) > 0 };
 }
 
 /**

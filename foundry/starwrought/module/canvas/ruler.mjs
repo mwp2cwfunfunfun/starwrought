@@ -12,7 +12,8 @@
  * Leap, mint a Squeeze: the whole line for the Maneuver that was selected (0.43.0; through 0.42.0
  * a long straight drag was read as a Rush by itself, and the label still printed the three actions
  * a Rush cost before v4.21). Red is past what you have left to spend, or a drop that would be
- * refused: more than one Move, a selected Maneuver past its own limits, a Supine mover.
+ * refused: more than one Move, a selected Maneuver past its own limits, a kind of movement the
+ * mover's Condition forbids (0.45.0; a Supine mover's since 0.43.0).
  *
  * The count is taken **from where the drag began**, against the actions you have **remaining** at
  * your own Opportunity, not from the start of the round against a full six. Movement already made
@@ -27,7 +28,7 @@
 import * as SW from "../config.mjs";
 import {
   movementNumbers, classifyMove, moveCapped, moveCapApplies, maneuverMoveOf,
-  selectionOf, lyingFor, dragIsRead, supineBinds, movementReadAs, chosenName, brokeLabel
+  selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle
 } from "../documents/movement.mjs";
 import { chosenMove } from "../rules/move-kinds.mjs";
 import { setting } from "../helpers/settings.mjs";
@@ -106,8 +107,8 @@ export function registerMoveRuler() {
     }
 
     /**
-     * Would the drop be refused (documents/movement.mjs), and why? "supine": the mover may take no
-     * Move action; a selected Maneuver past its own limits ("bent", "long", "short"), while the
+     * Would the drop be refused (documents/movement.mjs), and why? "forbidden": the mover's
+     * Condition forbids this kind of movement; a selected Maneuver past its own limits ("bent", "long", "short"), while the
      * cap is on; "cap": more than the one Maneuver an Opportunity holds (0.5.3), where the cap
      * binds. The squares read red and the label says why before the player lets go.
      * @returns {string|null}
@@ -115,7 +116,7 @@ export function registerMoveRuler() {
     #refusal(move) {
       // A path already dropped was not refused: it is where the token went.
       if (move.done) return null;
-      if (move.kind === "none") return "supine";
+      if (move.kind === "none") return "forbidden";
       if (move.broke) return setting("capMoves", true) ? move.broke : null;
       const doc = this.token?.document ?? this.token;
       return (moveCapped(move) && moveCapApplies(doc)) ? "cap" : null;
@@ -125,7 +126,8 @@ export function registerMoveRuler() {
 
     /**
      * How this drag pays for reaching a waypoint: a Step, the nth Move, the nth Crawl of a Prone
-     * mover, the Rush, Leap or Squeeze that was selected, or nothing for a Supine one. Null when
+     * mover, the Rush, Leap or Squeeze that was selected, or nothing for one whose Condition
+     * forbids the movement. Null when
      * the bands are switched off, nothing has been travelled yet, or the token has nothing to
      * measure against.
      */
@@ -154,23 +156,29 @@ export function registerMoveRuler() {
       const numbers = movementNumbers(actor);
       // A PATH ALREADY DROPPED (the glide, and the trail behind it) is what it was charged as.
       if (waypoint.stage !== "planned") return this.#madeAt(waypoint, { travelled, terrain, numbers, doc, actor });
-      // In the hook's own order (0.43.0): a Supine mover's drag is refused wherever the hook would
-      // refuse it; a Prone mover's is a Crawl whatever was selected; then the selection; then the
-      // plain drag.
+      // In the hook's own order (0.43.0, and 0.45.0): a selection of a kind the mover cannot make
+      // is set aside; then the selection; then the plain drag, read by what the mover cannot do,
+      // which is a Crawl for a Prone mover and a refusal for a Supine or a Grabbed one.
       const facts = this.#factsFor(doc, actor);
-      if (facts.lying.supine && facts.supineBinds) {
-        return { ...classifyMove(travelled, numbers, { supine: true }), feet: travelled, held: false };
-      }
+      const lying = facts.lying;
       // A Move made as part of a Maneuver (0.24.0) is read as the charge will read it: a Move
       // however short, and the user's first Move already paid. It wins over a selection.
       const held = facts.held;
-      const selection = (held || facts.lying.prone) ? null : facts.selection;
+      const barred = !!facts.selection && (lying.legless || !!lying.cannot[facts.selection.kind]);
+      const selection = (held || barred) ? null : facts.selection;
       if (selection) {
         return { ...chosenMove(travelled, selection, numbers, { straight, distance }), feet: travelled, held: false };
       }
       if (travelled <= 0) return null;
-      const classified = classifyMove(travelled, numbers, { terrain, prone: facts.lying.prone });
-      return { ...(held ? asManeuverMove(classified, held) : classified), feet: travelled, held: !!held };
+      const classified = classifyMove(travelled, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });
+      const read = held ? asManeuverMove(classified, held, { cannot: lying.cannot }) : classified;
+      // REFUSED ONLY WHERE THE HOOK WOULD REFUSE IT (`refusalBinds`). Anywhere else (a GM's free
+      // drag, Unconstrained Movement, outside an encounter) the drop stands, so the path is read
+      // by its length alone, as a round's worth of movement would look.
+      if ((read.kind === "none") && !facts.binds) {
+        return { ...classifyMove(travelled, numbers, { terrain, legless: lying.legless }), feet: travelled, held: false };
+      }
+      return { ...read, feet: travelled, held: !!held };
     }
 
     /**
@@ -185,7 +193,9 @@ export function registerMoveRuler() {
       if (this.#facts) return this.#facts;
       const lying = lyingFor(actor);
       const held = maneuverMoveOf(doc);
-      this.#facts = { lying, held, selection: held ? null : selectionOf(doc), supineBinds: lying.supine && supineBinds(doc) };
+      // Whether a refusal would bind is asked only of a mover that something forbids.
+      const forbids = lying.legless || Object.values(lying.cannot).some(Boolean);
+      this.#facts = { lying, held, selection: held ? null : selectionOf(doc), binds: forbids && refusalBinds(doc) };
       queueMicrotask(() => { this.#facts = null; });
       return this.#facts;
     }
@@ -205,7 +215,11 @@ export function registerMoveRuler() {
         return { kind: made.kind, version: made.version, actions, moves: 1, chosen: true, broke: null, prepaid: 0, charge: 0, feet: travelled, held: false, done: true };
       }
       if (travelled <= 0) return null;
-      const read = classifyMove(travelled, numbers, { terrain, prone: made ? (made.kind === "crawl") : lyingFor(actor).prone });
+      // A move already made is no refusal: it is read as a Crawl when it was charged as one, or,
+      // with no charge remembered, when a Crawl is all the mover could make now (a Grabbed
+      // creature's old trail is not painted as Crawls it could never have made).
+      const lying = made ? null : lyingFor(actor);
+      const read = classifyMove(travelled, numbers, { terrain, legless: made ? (made.kind === "crawl") : (lying.down && !lying.cannot.crawl) });
       // A piece of a Move is a Move, however short the piece.
       const move = ((made?.kind === "move") && (read.kind === "step")) ? { kind: "move", actions: 1, moves: 1 } : read;
       return { ...move, feet: travelled, held: false, done: true };
@@ -278,14 +292,17 @@ function isStraight(start, waypoint, distance) {
 /**
  * The label's action glyphs and words: "❶ Step", "❶", "❶×2", "❶×2 Crawl", "❷ Rush", "❸ Leap:
  * Running Long Jump · paid", and why the drop would be refused: "past one Move" (0.5.3), a
- * selected Maneuver's broken limit, "Supine: cannot Move" (0.43.0).
+ * selected Maneuver's broken limit, "Grabbed: cannot Move" (0.45.0; "Supine: cannot Move" since
+ * 0.43.0).
  * @param {object} move        `#moveAt`'s answer.
  * @param {string|null} [refusal]  `#refusal`'s answer.
  */
 function labelFor(move, refusal = null) {
   const g = SW.ACTION_GLYPHS;
   const L = key => game.i18n.localize(key);
-  if (move.kind === "none") return L("STARWROUGHT.Actions.supineLabel");
+  if (move.kind === "none") {
+    return game.i18n.format("STARWROUGHT.Movement.forbiddenLabel", { condition: SW.conditionLabel(move.refused ?? ""), kind: kindTitle(move.wanted) });
+  }
   // The Move a Maneuver's click paid for (0.24.0), or the Leap that was paid for when it was
   // Prepared (0.43.0): said, so the glyph is not read as a second charge.
   const paid = (move.prepaid > 0) ? ` · ${L("STARWROUGHT.Actions.movePaidLabel")}` : "";

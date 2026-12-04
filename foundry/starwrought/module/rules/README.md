@@ -1,4 +1,88 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0)
+
+**0.45.0 (2026-12-03).** `CANNOT` READS KINDS OF MOVEMENT, AND ONE NEW KIND, `must`, WITH NO
+HOOK AND NO HOOK POINT (rulings 488 to 502; thirty-two kinds). Mike asked how Escape should be
+automated; the Conditions it ends did not bite. His decisions by question: a forbidden drag is
+refused and a forbidden use is said and goes on; Grabbed stops all movement; a Restrained
+creature answers with a basic Defense only; the Conditions build skips a line it cannot read
+and lists it.
+
+- **The words**, on a CONDITION'S ROW alone. `[EFFECT CANNOT: move, step, rush]` and `[EFFECT
+  CANNOT: movement]` (`kinds/cannot.mjs`: `MOVE_WORDS`, `ALL_MOVEMENT`, `moveNames`) are stored
+  `{ kind: "cannot", moves: [...], name }` with NO `defense`, so every reader of a Defense line
+  passes them over; a Defense line is stored as it always was; a Defense and a kind of movement
+  are separate lines. `[EFFECT MUST: escape]` (`kinds/must.mjs`; tag `MUST` in `EFFECT_TAGS`,
+  `CONDITION_ROW_TAGS` and `EFFECT_KINDS`) names Maneuvers by the comma list, since a name may
+  have spaces, and is stored `{ kind: "must", only: [{ slug, name }] }`. Neither kind's file
+  imports anything that reaches the registry.
+- **The readers are `cannot.mjs`'s**, beside `unusableDefenses` and in its pattern (Condition
+  carriers alone, an "against X" carrier passed over, an unread line's error entry passed over,
+  never throwing): `forbiddenMoves(actor)` (for each of the six kinds the Condition that forbids
+  it), `onlyManeuvers(actor)` (`{ only, by, bys }` or null; two Conditions with a `MUST` allow
+  only what both allow), `mustAllows(must, { word, slug })` (Pass always), `rowForbidden(row, {
+  cannot, must })` (the Maneuvers tab's question, a `MUST` asked first), `blockedByMust(actor,
+  head)` (the two Reactions passes), `cannotWalk(cannot)`, `MOVES_BY_HAND`, `MUST_BLOCKS`.
+- **THE GUARD LIVES IN `forbiddenMoves` AND NOWHERE ELSE** (ruling 495). `registerConditions`
+  (`config/conditions.mjs`) notes whether any registered row carries a movement `CANNOT` or a
+  `MUST` (`conditionsSayMovement()`). While none does, `forbiddenMoves` answers by NAME as the
+  code did through 0.44.0 (Supine every kind, Prone every kind but a Crawl), through `lyingOf`
+  (`move-kinds.mjs`), which also knows the old named Effect Supine. Once any row says one, the
+  rows alone decide, for every Condition. A new reader of "may this creature move" asks
+  `forbiddenMoves`, or `lyingFor` for a token (`documents/movement.mjs`), never a Condition by
+  name.
+- **Movement.** `classifyMove(feet, numbers, { terrain, cannot, legless })` (`move-kinds.mjs`,
+  pure) answers `{ kind: "none", refused, wanted }` for a drag the mover cannot make; a mover
+  that can neither Move nor Step Crawls if it may (ruling 496). `asManeuverMove(move, held, {
+  cannot })` (`maneuver-move.mjs`) never forces a short drag into a Move the mover cannot make.
+  The drag hook classifies BEFORE the off-turn request, so a forbidden drag is refused before a
+  card goes to the GM.
+- **The tab's sixth reason** is `forbidden`, said first (`visible.mjs`, `STATUS_REASONS`,
+  `maneuverStatus`), handed in as `row.forbidden` by `helpers/situation.mjs`.
+- **A forbidden use is SAID, never refused, and said ONCE, where the act is committed** (ruling
+  497): `SwActor#sayForbidden` in `documents/actor/limits.mjs`, from inside `countUse`, from
+  `prepare()`, and at the doors that are never counted. `countUse` takes `quiet` for a
+  subordinate's parent and a Finish. A new door through which a creature acts needs its
+  `sayForbidden`, beside its payment and not inside it.
+- **A `MUST` blocks Reactions and Postures** (ruling 491): `reactions.blocked` with
+  `reactions.blockedBy`, set by the two Reactions passes.
+- **The lenient Conditions build** (`assets/lib/conditions_build.mjs`, `buildConditions({
+  staged, resolve, lenient })`): a line that does not read becomes an ERROR ENTRY on its row, `{
+  error, line, text }`, and is listed under `unread`; a fault in the sheet's structure still
+  stops it; a release still stops on the first unread line. **Every reader of a Condition's
+  `rules` must pass over an entry with `error`** (`collectRules` always did; `conditionHasRules`
+  counts lines that read; `helpers/effects.mjs` lists them apart, in red).
+- **What the review of 0.45.0 added, and a later change must keep.**
+  - **A MESSAGE SAYS "WRITE" ONLY OF A LINE THAT READS ON THE CARRIER IT WAS TYPED ON, for
+    every tag.** `grammar.mjs` reads a mended line before it offers it: `offer(lead, cell,
+    effectText, tail)` answers "`<lead>`: write `<cell>`" when the line reads there, and
+    "`<lead>`: that is `<cell>`, which still does not read: `<why>`" when it does not;
+    `asBlock(keyword, args)` is the same for a keyword wrapped in EFFECT. A slip found in
+    `features.mjs` throws through `effectSlip(lead, effectText, tail)`, which puts `offer` on
+    the error for the grammar to finish. A new "write ..." message goes through one of them.
+  - `kinds/cannot.mjs`: an excepting word (`EXCEPTING`: but, except, only, not ...) is refused
+    by name and NEVER dropped (the line without it forbade the opposite); a near word for
+    movement (`NEAR_MOVEMENT`) is told `movement`; "one Defense to a line" is said only
+    where a Defense or the word `defenses` is written.
+  - `kinds/must.mjs`: `pass` is refused by name (always allowed, never written) with the line
+    without it; two names the resolver knows, joined by anything but a comma, are told the
+    comma (`partsOf`); a name is a row of a sheet of actions, so a Reaction TALENT or a Posture
+    cannot be named and a row with the Reaction trait can.
+  - `features.mjs`: square brackets inside a block are refused (`nestedBracket`); `SPEED`
+    followed by a bonus is the tag with its colon lost, never the keyword.
+  - `effects.mjs`: a semicolon after `CANNOT` or `MUST` is told the comma.
+  - A stored rule that names nothing is summarised ("cannot (no kind of movement is named)",
+    "may use only Pass") and `onlyManeuvers` passes a `must` rule with no named Maneuver over.
+  - `mustCensus({ asked, actions })` (`assets/lib/conditions_build.mjs`), called by
+    `assets/build_foundry.mjs`: each `MUST` name held to the sheets of actions as they are
+    NOW (no row, an Activity or an Endeavor, a row not enabled: a warning each). The
+    Conditions build alone still reads a name against the actions of the last build.
+  - `documents/item.mjs`: the roll a request resumes is quiet for a Prepared Maneuver
+    (`quiet: request.prepared === true`), which was said where it was Prepared; a `use` hook
+    is handed `cannot` on the context and on the target as PLAIN DATA (`cannotOf`), because a
+    kind's file cannot import `cannot.mjs` (the reader imports the registry, which imports
+    the kind), and `kinds/permit.mjs` warns of an ally or a user who cannot Move.
+  - `helpers/situation.mjs` answers `forbidden` out of `statusOf`, and a selected row that
+    is forbidden carries `forbiddenNote` (a selected row is always listed).
 
 **0.41.0 (2026-12-03).** TWO NEW KINDS, `travel` AND `initiative`, EACH WITH NO HOOK AND NO HOOK
 POINT (rulings 429 to 440; thirty kinds). Mike wrote `[EFFECT INIT: OPTION endure]` on Hustle ("I
@@ -585,7 +669,7 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `effects.mjs` | The effect line (0.16.0; section 3): `effectTagOf`, `readEffectLine(text, { context })` reading `TAG: value type, descriptors` and the components `IF:`, `IFT:`, `FOR:`, `LIMIT:` with their conditions (`RANK`, `SEEN`, `ALLIES`, `CLAIM`, `RESULT`, `TRAIT`, `MARKED`, the Threat words, `CHECK`) into the same `ops` record the 0.13.0 reader filled (`EFFECT_TAGS`, `MODIFIER_TAGS`, `COMPONENTS`, `CONDITIONS`). `EFFECT_TAGS` ends with `use: "substitute"` since 0.21.0: a tag that is not a modifier tag hands its kind descriptors alone. Pure. |
 | `operators.mjs` | The shared vocabularies and readings (the 0.13.0 reader `readLine` is gone with the form, 0.17.0): `emptyOps`, `splitOperands`, `readRank`, `readRange`, `readWho`, `readDegree`, `readIf`, `readFor`, `readWhile`, `readAgainst`, `splitComparison`; `readTargetName(written, resolve)` (0.21.0), the one reading of a target's name that `bonus`, `reroll` and `substitute` share (through 0.20.1 `bonus` and `reroll` each kept a copy): with the caller's resolver the canonical name, the slug and the type, the resolver's own record under `found` (its `group` and `parent` a kind's to read, never to store), or null when the resolver knows nothing by the name; without one the name as written, the slug made here (a Maneuver's glyphs never reach it) and a null type; the refusals stay each kind's own; `refuseComponents` and `refuseOutcome` for a kind's refusals; and for the hooks `rankMeets`, `whoMatches`, `compare`, `hasTrait`, `traitKey`, `againstHolds`, `markedHolds`, `needsMoment`, `summarizeOperators`. `OPERATORS` stays for the document gate on section 9. Pure. |
 | `scene.mjs` | The one Foundry-aware file here (0.13.0): `sceneContextFor(actor, token?)` (the tokens on the scene with `relation`, `gap` and, since 0.14.0, `sees`, line of sight by `canSeeToken`), `encounterContext()`, `threatContext(maneuver)` (the Threat, its reach and the attack's `traits`), `writeRuleMarks(actor, marks)` (written here when this client may, else relayed as `rules:marks` over the system socket to the GM's client or an active owner's; `onRulesSocket` serves it, 0.18.1). The callers put what it builds on the roll context; the engine and the kinds read it and never import this file. |
-| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the thirty kinds. |
+| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the thirty-two kinds. |
 | `kinds/bonus.mjs` | The `bonus` kind: a typed bonus or penalty to a Constellation's or a Maneuver's roll, or to a scope of rolls (Defenses, Checks, Attacks, Initiative, Speed), made by the tags `CHECK`, `ATK`, `DEF`, `INIT`, `SPEED` in an `[EFFECT ...]` block. |
 | `kinds/grant.mjs` | The `grant` kind (0.13.0): Talent Points at creation, `[POINT ...]` and `[<Constellation> trained]` (0.16.0, a directed point carrying `constellation`); `toGrantField` is the wizard's field. No hook. |
 | `kinds/aura.mjs` | The `aura` kind (0.13.0): the ring on the map, `[AURA ...]`; `toAuraField` is `system.aura`. No hook. |
@@ -607,16 +691,17 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `kinds/initiative.mjs` | The `initiative` kind (0.41.0): the Constellation an Activity OFFERS for Initiative, by the block `[INIT OPTION <Constellation>\|relevant]` on the Activity's own row. No hook; it imports `syntax.mjs`, `activity.mjs` and `check.mjs`. `[EFFECT INIT: ...]` is still the `bonus` kind's. |
 | `activity.mjs` | The one reading of an Exploration Activity (0.41.0), pure: `readTravel`, `readInitOption`, `travelSummary`, `initSummary`, `activityPlanOf(rules, stored, storedCheck)` (the blocks first, else the stored fields), `isInitLine`, `giftProblem` and `giftOf` (an Activity's INIT line as what it gives the party), `bestOption` and `orderedOptions` (the higher total, the Activity's on a tie). Imports `syntax.mjs`, `check.mjs` and the config; the action model, `helpers/party.mjs`, `documents/combat.mjs`, the Item window and `assets/lib/activity_build.mjs` import it. |
 | `kinds/cost.mjs` | The `cost` kind (0.37.0): what a creature uses costs more actions while it has a Condition, by the tag `COST` on a Condition's row (`[EFFECT COST: 1; IF: TRAIT(Concentrate)]`). No hook, and no import that reaches the registry: its parse, its summary and `COST_RAISE_MAX`. |
-| `kinds/cannot.mjs` | The `cannot` kind (0.38.0): a creature that has a Condition cannot answer with a Defense, by the tag `CANNOT` on a Condition's row (`[EFFECT CANNOT: evade]`). No hook, and no import that reaches the registry: its parse and its summary. |
+| `kinds/cannot.mjs` | The `cannot` kind (0.38.0): a creature that has a Condition cannot answer with a Defense, by the tag `CANNOT` on a Condition's row (`[EFFECT CANNOT: evade]`), and since 0.45.0 cannot make kinds of movement (`[EFFECT CANNOT: move, step]`, `[EFFECT CANNOT: movement]`; stored with `moves` and no `defense`; `MOVE_WORDS`, `ALL_MOVEMENT`, `moveNames`). No hook, and no import that reaches the registry: its parse and its summary. |
+| `kinds/must.mjs` | The `must` kind (0.45.0): the only Maneuvers a creature that has a Condition may use, by the tag `MUST` on a Condition's row (`[EFFECT MUST: escape]`; stored `{ kind: "must", only: [{ slug, name }] }`; `onlyNames`). No hook, and no import that reaches the registry. |
 | `clock.mjs` | Rounds counted from a moment (0.39.0), pure and importing nothing: `stampOf` and `momentIn` (the Combat, the fighter whose Opportunity is running, that fighter's Initiative, the round), `standIn(stamp, order)` (who counts for an anchor that is out of the fight: the next after its place, ties by id, the unrolled last), `roundsPassed(stamp, change, order)`, and for a window `isRoundWindow`, `roundWindowOver`, `endsInRound`; for a Condition's own value `fadeOf`, `fadesOf`, `fadesDisagree` (what its row says: `UNTIL: each round -1`), `clockOf(moment, holder)`, `clockRuns(clock, combat, holders)`, `sameClock`, `tickFade`. `given.mjs`, `applied.mjs`, `effects-state.mjs`, `scene.mjs`, `documents/actor/conditions.mjs` and the Conditions build import it. |
-| `cannot.mjs` | The reader of it (0.38.0): `unusableDefenses(actor)` (each Defense's Condition, or null), `reasonOf(item, held)`, and `EVADE_BY_HAND`, the old rule as a guard for a Condition with no row. Imports the registry first, then the engine, `condition-set.mjs` and the config. The two Defense passes and the Conditions build import it. |
+| `cannot.mjs` | The reader of it (0.38.0): `unusableDefenses(actor)` (each Defense's Condition, or null), `reasonOf(item, held)`, and `EVADE_BY_HAND`, the old rule as a guard for a Condition with no row. Since 0.45.0 also what a creature cannot DO: `forbiddenMoves(actor)` (with the guard: the code's Prone and Supine rules until a registered sheet says a movement word), `onlyManeuvers(actor)`, `mustAllows`, `rowForbidden`, `blockedByMust`, `cannotWalk`, `MOVES_BY_HAND`, `MUST_BLOCKS`. Imports the registry first, then the engine, `condition-set.mjs`, `effect-list.mjs`, `move-kinds.mjs` and the config. The two Defense passes, the two Reactions passes, the movement hook, the Maneuvers tab and the Conditions build import it. |
 | `cost.mjs` | The reader and the reach of it (0.37.0): `costRaise(actor, traits)` with `carriesTrait`, `raiseWords` and `raiseReason`; `costRoad(item, { actorType, owned })` (the road a Maneuver's cost takes) and `rowRaise` (the one answer the charge and the sheets share); `raisedCosts`; the build's `costCensus` and `builtInTraitNotes`; `paidElsewhere`. Imports the registry first, then the engine, `immunity.mjs`, the config and `documents/maneuvers.mjs` (which imports nothing). |
 | `kinds/check.mjs` | The `check` kind (0.34.0): the check a Maneuver rolls, by the block `[CHECK <Constellation> or <Constellation> vs <Defense> or <Defense>]` on the Maneuver's own row (`relevant` on the left for any Constellation, a number on the right for a fixed Threshold). No hook: `SwItem` reads the plan. |
 | `check.mjs` | The pure half of it (0.34.0): `readCheck`, `checkWords` and `checkSummary`, `defenseKeyOf`, `planOf(rules, stored)` (the row's rule, else the three stored fields), `storedCheck(plan)` (what the build writes back into those fields), `userPicks(plan)` and `targetPicks(plan)` (who is asked). Imports `syntax.mjs` and the config. |
 | `check-request.mjs` | The pure half of the two card flows (0.34.0): `usableDefenses(named, unavailable)`, `validAnswer(request, answer, { ownsTarget, ownsUser, isGM })`, `standingAnswer(request, answers)` (the first valid one), `requestState` (open, answered, rolled, withdrawn, lapsed), `userDegree(degree)` (a player's roll read from the adversary's side) and `adversaryCheck(typed, shift)` (an adversary's number: blank 10, plus what its Conditions move). Imports the config alone; `documents/cards/check-request.mjs` and the npc model import it. |
 | `effect-list.mjs` | The Effects list (0.31.0), pure: `effectList({ statuses, conditionValue, effects, rows })` (a creature's Conditions with their values, and its named Effects by slug), `effectsOn(actor)` (the same, gathered from an Actor: `statuses`, `appliedEffects` else `effects`, the custom effect rows), `readEffectName(written)` (a Condition first, else a named Effect; the name's shape, the reserved words, an Exposed Zone refused), `listHas(list, ref)` (true, false, or null with no list), `namedEffects(list)`, `effectSlug`, `conditionTitle`. Imports `syntax.mjs` and the config; `visible.mjs`, `effects.mjs`, `operators.mjs` and `kinds/bonus.mjs` import it. |
 | `condition-set.mjs` | What a creature HAS (0.33.0), pure: `closeConditions({ direct, torso }, registry)` (its Conditions closed over what each includes; `held`, `against` by uuid, `unknown`), `conditionSetOf(actor)`, `holdsCondition(set, id, viewer)`, `heldIds`, `heldIdsFor`. Imports the config alone; `effect-list.mjs`, `engine.mjs`, `cannot.mjs` and `helpers/effects.mjs` import it. |
-| `maneuver-move.mjs` | The pure half of it (0.24.0): `moveRecord`, `recordLive(record, encounter)`, `moveRoleFor(tokenId, { records, used, encounter })` (the user's own Move, the permitted one, or neither) and `asManeuverMove(move, held)` (a Move however short, never a Rush, a Step only with the alteration, the user's prepaid), `usedNonces` and `withUsed` (the ally's mark, a short list of the uses it has moved for). Imports nothing. The record is taken off its holder when its Opportunity ends by `endManeuverMoves` in `effects-state.mjs` (every turn change, a lone fighter's step, the Combat's end). |
+| `maneuver-move.mjs` | The pure half of it (0.24.0): `moveRecord`, `recordLive(record, encounter)`, `moveRoleFor(tokenId, { records, used, encounter })` (the user's own Move, the permitted one, or neither) and `asManeuverMove(move, held, { cannot })` (a Move however short, never a Rush, a Step only with the alteration, the user's prepaid; since 0.45.0 never a Move the mover's Condition forbids), `usedNonces` and `withUsed` (the ally's mark, a short list of the uses it has moved for). Imports nothing. The record is taken off its holder when its Opportunity ends by `endManeuverMoves` in `effects-state.mjs` (every turn change, a lone fighter's step, the Combat's end). |
 | `given.mjs` | The pure half of both (0.22.0): `buildTable(lines, alterations)` (the results by degree), `alterationTouches`, `pendingEntry` (what the recipient holds), `pendingRule` and `givenCarrier` (the one-roll carrier the engine indexes it through), `settle(entry, { combat, ended, began })` (what a turn change does to its window), `appliesNow`, and the words (`resultWords`, `windowWords`, `pendingWindowWords`). Since 0.25.0 also the used Effect (`usedEntry(entry, moment, holder)`, what a roll leaves when it uses a result up, or null; `usedLive(record, encounter)`; `usedOf`, `usedEffects`, `isUsedKey`, `usedFlagKey`). `limitOf`, which lived here from 0.25.0 to 0.43.0, is gone: a row's limit is `rowLimitOf` in `limit.mjs`. Imports `operators.mjs` alone. |
 | `limit.mjs` | How often a Maneuver may be used (0.44.0), pure: `readLimit(args)` (the `[LIMIT <n> <window> [per target]]` block), `limitWords`, `limitCell`, `noColon` and `offRow` (what a slip is told, by carrier), `frequencyAsLimit` (for the build), `rowLimitOf(rules, alterations)` (THE ROW'S LIMIT: its block, else the `LIMIT:` on its PERMIT or SUBORDINATE line, then the owner's `ALTER: <Maneuver>.limit`, with the marks a Skip owes), `limitsWritten`, the use records (`usesKey`, `useRecord`, `recordsOf`, `allRecords`), `limitStatus(limit, records, now, { target })` and `sweepUses(records, change, { order, at, gone })` (which records go as the clock moves; rounds through `clock.mjs`). Counted by `SwActor#countUse` (`documents/actor/limits.mjs`), swept by `settleUses` and `endUses` in `effects-state.mjs`, read by the Maneuvers tab through `situationOf(...).limitOf`. Nothing is ever refused: `permit` and `subordinate` no longer test or mark a limit. |
 | `claims.mjs` | The arm pin for `CLAIM` (0.15.0): `claimsOf`, `isArmed`, `armClaim`. The sheet's; the roll reads the flag through the `bonus` hook. |

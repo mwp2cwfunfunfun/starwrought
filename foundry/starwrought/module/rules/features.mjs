@@ -98,6 +98,12 @@ export function readFeatureLine(text) {
     if (close < 0) throw new RuleSyntaxError("a [ has no closing ]");
     const inner = line.slice(i + 1, close).trim();
     if (!inner) throw new RuleSyntaxError("an empty [] names nothing");
+    // A block inside a block (`[EFFECT APPLY: wrong-footed [actor]]`; the review of 0.45.0): the
+    // first `]` closed the outer one, and all that was said was that the stray `]` is no block.
+    const nested = nestedBracket(inner);
+    if (nested >= 0) {
+      throw new RuleSyntaxError(`square brackets do not nest: "${inner.slice(nested)}]" stands inside another block. A block is \`[KEYWORD data]\` or \`[EFFECT <tag>: ...]\`, with no brackets inside it`);
+    }
     blocks.push(readBlock(inner));
     i = close + 1;
   }
@@ -121,6 +127,36 @@ function closingBracket(line, open) {
     else if ((ch === "]") && (depth === 0)) return i;
   }
   return -1;
+}
+
+/** The index of a `[` inside a block's inside and outside parentheses; -1 when there is none. */
+function nestedBracket(inner) {
+  let depth = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch === "(") depth += 1;
+    else if ((ch === ")") && (depth > 0)) depth -= 1;
+    else if ((ch === "[") && (depth === 0)) return i;
+  }
+  return -1;
+}
+
+/**
+ * AN EFFECT WRITTEN AS A BLOCK OF ITS OWN (`[MUST: escape]`, `[SKILL 1 situation]`): the error
+ * carries the line it would be with its EFFECT and its colon, so the grammar can read that
+ * line on this carrier before the author is told to write it (./grammar.mjs, `offer`; the
+ * reviews of 0.41.0 and 0.45.0: a message says "write ..." only of a line that reads). Read
+ * alone, the error says what it always said.
+ * @param {string} lead        What is wrong, with no colon after it.
+ * @param {string} effectText  The effect line, as it would stand inside `[EFFECT ...]`.
+ * @param {string} [tail]      More to say after the line, when it reads.
+ * @returns {RuleSyntaxError}
+ */
+function effectSlip(lead, effectText, tail = "") {
+  const cell = `\`[EFFECT ${effectText}]\``;
+  const error = new RuleSyntaxError(`${lead}: write ${cell}${tail}`);
+  error.offer = { lead, cell, effect: effectText, tail };
+  return error;
 }
 
 /**
@@ -151,7 +187,7 @@ function readBlock(inner) {
     const offer = rest.match(/^:\s*(option(?:\s[\s\S]*)?)$/i);
     if (offer) throw new RuleSyntaxError(`what an Activity offers for Initiative has no colon: ${offerWrite(offer[1].trim())}`);
     if (isBonusShape(rest)) {
-      throw new RuleSyntaxError(`"${words[0]}" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT INIT: ${rest.replace(/^:\s*/, "")}]\``);
+      throw effectSlip(`"${words[0]}" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag`, `INIT: ${rest.replace(/^:\s*/, "")}`);
     }
   }
   if (Object.hasOwn(FEATURE_KEYWORDS, keyword)) {
@@ -179,7 +215,7 @@ function readBlock(inner) {
     }
     const also = (tag === "check") ? "; the check a Maneuver rolls has no colon, as in `[CHECK Athletics vs Guard]`"
       : (tag === "init") ? "; what an Activity offers for Initiative has no colon, as in `[INIT OPTION Endure]`" : "";
-    throw new RuleSyntaxError(`"${words[0]}" begins an effect line, and an effect goes in an EFFECT block: write \`[EFFECT ${inner}]\`${also}`);
+    throw effectSlip(`"${words[0]}" begins an effect line, and an effect goes in an EFFECT block`, inner, also);
   }
   // `[TRAVEL: SPEED half]` (the review of 0.41.0): the keyword with a stray colon. Told the block
   // in the words typed when they are a Travel Speed's, else in the words the block reads.
@@ -202,7 +238,10 @@ function readBlock(inner) {
   // keywords message below sent the red-cell tool looking for a kind that does not exist.
   if (!tag && Object.hasOwn(EFFECT_TAGS, keyword) && !Object.hasOwn(FEATURE_KEYWORDS, keyword)) {
     const rest = inner.slice(words[0].length).trim();
-    throw new RuleSyntaxError(`"${words[0]}" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT ${words[0].toUpperCase()}: ${rest}]\``);
+    const lead = `"${words[0]}" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag`;
+    // The tag alone (`[MUST]`; the review of 0.45.0) is shown the shape, never `[EFFECT MUST: ]`.
+    if (!rest) throw new RuleSyntaxError(`${lead}, as in \`[EFFECT ${words[0].toUpperCase()}: ...]\``);
+    throw effectSlip(lead, `${words[0].toUpperCase()}: ${rest}`);
   }
   // A COMPONENT written as a block of its own (`[UNTIL each round -1]`, the review of 0.39.0).
   const component = (tag || keyword).toUpperCase();

@@ -134,13 +134,23 @@ export function moveRoleFor(tokenId, { records = [], used = null, encounter = nu
  * prepaid Move counted. `charge` is what the mover pays.
  * @param {{kind: string, actions: number, moves: number}} move
  * @param {{role: "user"|"ally", record: object}} held
+ * @param {object} [options]
+ * @param {Record<string, string|null>|null} [options.cannot]  The kinds the mover cannot make
+ *        (0.45.0; rules/cannot.mjs, `forbiddenMoves`): a short drag is not forced into a Move the
+ *        mover's Condition forbids.
  * @returns {{kind: string, actions: number, moves: number, forced: boolean, prepaid: number, charge: number}}
  */
-export function asManeuverMove(move, held) {
+export function asManeuverMove(move, held, { cannot = null } = {}) {
   const base = { kind: move?.kind ?? "move", actions: Number(move?.actions) || 0, moves: Number(move?.moves) || 0 };
-  // A drag that is refused (a Supine mover's: rules/move-kinds.mjs) is refused as the Maneuver's
-  // Move too: nothing is forced into a Move, and nothing is paid or owed.
+  // A drag that is refused (a mover whose Condition forbids it: rules/move-kinds.mjs) is refused
+  // as the Maneuver's Move too: nothing is forced into a Move, and nothing is paid or owed.
   if (base.kind === "none") return { ...move, forced: false, prepaid: 0, charge: 0 };
+  // A STEP THAT WOULD BE FORCED INTO A MOVE THE MOVER CANNOT MAKE (0.45.0): an ally who cannot
+  // Move is not moved by Move Together either, though it may still Step by itself.
+  const noMove = (cannot && (typeof cannot === "object") && cannot.move) ? String(cannot.move) : null;
+  if (noMove && (base.kind === "step") && (held?.record?.step !== true)) {
+    return { kind: "none", actions: 0, moves: 0, refused: noMove, wanted: "move", forced: false, prepaid: 0, charge: 0 };
+  }
   let out = base;
   let forced = false;
   // A Crawl is all a Prone fighter can do, and a Step is a Step when the alteration allows it;

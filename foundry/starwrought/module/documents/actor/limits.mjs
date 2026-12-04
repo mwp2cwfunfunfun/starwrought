@@ -18,6 +18,17 @@
  *
  * THE FIGHT is found by membership (`fightOf`, ./conditions.mjs), never by the Combat this client
  * views.
+ *
+ * AND SINCE 0.45.0 (rulings 489, 493, 497 to 502) THE ONE PLACE A USE A CONDITION FORBIDS IS SAID.
+ * A Condition's `[EFFECT MUST: escape]` holds its creature to the Maneuvers it names, and Pass
+ * (rules/cannot.mjs, `onlyManeuvers`). Mike, 2026-12-03: "Refuse moves, say the rest": a
+ * forbidden drag is refused where it is dragged, and anything else GOES ON and is said, with a
+ * notice to whoever did it and one "Not while Restrained" card for the table (the GM alone for
+ * an adversary). Said ONCE, when the act is committed (ruling 497): inside `countUse` for every
+ * row that is counted here, Talents and card buttons included; in `prepare()` (./actions.mjs) for
+ * anything Prepared, and then not again at its Finish; and by `sayForbidden` at the doors that
+ * are never counted (a Strike, a Cast, Recenter, Gain Control, Reload, Raise a Shield, the visor,
+ * drawing and stowing). In an encounter and out of one. A closed dialog says nothing.
  */
 
 import * as SW from "../../config.mjs";
@@ -26,6 +37,10 @@ import { momentIn, writeRuleMarks } from "../../rules/scene.mjs";
 import { alterationsOf } from "../../rules/engine.mjs";
 import { USES_FLAG, rowLimitOf, recordsOf, usesKey, useRecord, limitStatus, limitCounts, limitWords } from "../../rules/limit.mjs";
 import { cardHtml, postCard, tableFor } from "../../helpers/cards.mjs";
+// 0.45.0: the only Maneuvers a Condition allows (a `MUST`), and the word a row is run by.
+import { onlyManeuvers, mustAllows } from "../../rules/cannot.mjs";
+import { onlyNames } from "../../rules/kinds/must.mjs";
+import { nativeOf } from "../../rules/cost.mjs";
 
 /** The one creature this user has targeted, as a limit counted for each target names it. */
 function targetedNow() {
@@ -90,28 +105,42 @@ export const LimitsMixin = Base => class extends Base {
    *        user's one target when not handed in.
    * @param {object|null} [options.moment]  The moment the Maneuver was USED, as a check request
    *        kept it, so a use that waited on its target is stamped from the use (ruling 400).
+   * @param {boolean} [options.quiet]  Do not say that the creature's Condition forbids this use
+   *        (0.45.0): it was said already where the use was Prepared, or the row is the parent
+   *        of a subordinate, whose own use is the one said.
    * @returns {Promise<{limit: object, used: number, over: boolean}|null>}  Null when nothing was counted.
    */
-  async countUse(item, { target = undefined, moment = null } = {}) {
+  async countUse(item, { target = undefined, moment = null, quiet = false } = {}) {
     try {
-      return await this.#count(item, { target, moment });
+      return await this.#count(item, { target, moment, quiet });
     } catch (error) {
       console.error(`STARWROUGHT | ${this.name}: a use of ${item?.name ?? "a Maneuver"} could not be counted`, error);
       return null;
     }
   }
 
-  async #count(item, { target, moment }) {
-    if (!item || (item.type !== "action")) return null;
+  async #count(item, { target, moment, quiet }) {
+    if (!item) return null;
+    const fight = fightOf(this);
+    const body = this.#countedOn(fight);
+    if (!body) return null;
+    if (body !== this) return body.countUse(body.items.get(item.id) ?? item, { target, moment, quiet });
+    // A USE THE CREATURE'S CONDITION FORBIDS IS SAID HERE (0.45.0), before anything is asked of
+    // a limit: of every row that reaches this method, a Talent's and a card button's included,
+    // on the body that is in the fight. The use has already gone on.
+    if (!quiet) {
+      try {
+        await this.#sayOutside({ item });
+      } catch (error) {
+        console.error(`STARWROUGHT | ${this.name}: whether ${item?.name ?? "a Maneuver"} is forbidden could not be said`, error);
+      }
+    }
+    if (item.type !== "action") return null;
     const rules = item.system?.rules ?? [];
     // A row with no limit is every row but a few: nothing is read further for it.
     if (!rowLimitOf(rules)) return null;
     const key = usesKey(item.name);
     if (!key) return null;
-    const fight = fightOf(this);
-    const body = this.#countedOn(fight);
-    if (!body) return null;
-    if (body !== this) return body.countUse(body.items.get(item.id) ?? item, { target, moment });
 
     const limit = rowLimitOf(rules, alterationsOf(this, item));
     if (!limit) return null;
@@ -180,6 +209,58 @@ export const LimitsMixin = Base => class extends Base {
       title: `<i class="fa-solid fa-triangle-exclamation"></i> ${esc(game.i18n.localize("STARWROUGHT.Limit.pastTitle"))}`,
       lines: [esc(body)]
     }), { whisper: tableFor(this), flags: { kind: "pastLimit" } });
+  }
+
+  /**
+   * Say that this creature's Condition forbids what it has just done, if it does (0.45.0): the
+   * door for an act that is never counted through `countUse` (a Strike, a Cast, Recenter, Gain
+   * Control, Reload, Raise a Shield, the visor, drawing and stowing, anything Prepared). Never
+   * throws into the act that called it, and never refuses it.
+   * @param {object} [act]
+   * @param {Item|null} [act.item]  The row used, when there is one.
+   * @param {string} [act.word]     The word the system runs the act by ("strike", "cast", "recenter").
+   * @param {string} [act.slug]     The slug of the act's plain name, when no row is in hand.
+   * @param {string} [act.name]     What to call it on the card.
+   * @returns {Promise<boolean>}  Was it said?
+   */
+  async sayForbidden({ item = null, word = "", slug = "", name = "" } = {}) {
+    try {
+      const body = this.#countedOn(fightOf(this));
+      if (!body) return false;
+      if (body !== this) return body.sayForbidden({ item: item ? (body.items.get(item.id) ?? item) : null, word, slug, name });
+      return await this.#sayOutside({ item, word, slug, name });
+    } catch (error) {
+      console.error(`STARWROUGHT | ${this.name}: whether ${name || item?.name || word || "an act"} is forbidden could not be said`, error);
+      return false;
+    }
+  }
+
+  /**
+   * The saying itself: nothing while no `MUST` holds the creature, or while the `MUST` allows
+   * the act (its word or its name is one the line names; Pass always, ruling 493). Else a notice
+   * to whoever did it and one card, as a use past its limit is said. The act has gone on.
+   */
+  async #sayOutside({ item = null, word = "", slug = "", name = "" } = {}) {
+    const must = onlyManeuvers(this);
+    if (!must) return false;
+    const native = (item && (item.type === "action")) ? nativeOf(item, { actorType: this.type }) : null;
+    const run = String(word || native?.word || "");
+    const named = String(slug || (item ? SW.slugify(SW.plainName(item.name)) : ""));
+    if (mustAllows(must, { word: run, slug: named })) return false;
+    // Whoever does a creature's act may write that creature; anyone else is not the one to say it.
+    if (!this.isOwner && !game.user.isGM) return false;
+    const esc = foundry.utils.escapeHTML;
+    const thing = String(name || (item ? SW.plainName(item.name) : "") || run);
+    const condition = SW.conditionLabel(must.by);
+    const only = onlyNames(must.only) || game.i18n.localize("STARWROUGHT.Forbidden.pass");
+    const data = { name: this.name, condition, only, thing };
+    ui.notifications.warn(game.i18n.format("STARWROUGHT.Forbidden.notice", data));
+    await postCard(this, cardHtml({
+      root: "sw-overspend sw-forbidden-use",
+      title: `<i class="fa-solid fa-triangle-exclamation"></i> ${esc(game.i18n.format("STARWROUGHT.Forbidden.title", { condition }))}`,
+      lines: [esc(game.i18n.format("STARWROUGHT.Forbidden.said", data))]
+    }), { whisper: tableFor(this), flags: { kind: "forbiddenUse" } });
+    return true;
   }
 
   /** A night's rest ends every count (rules/limit.mjs: `day`, and whatever a fight left behind). */

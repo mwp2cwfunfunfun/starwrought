@@ -93,6 +93,8 @@ export {
   conditionsRegistered, builtInConditionIds, conditionLabel, conditionHasRules, newStatusId,
   newConditionId, conditionRowName, readInclude, RESERVED_CONDITION_FIRST_WORDS, conditionNameFree,
   conditionNameKey, conditionEffect, conditionFlavor, conditionHasRow,
+  // 0.45.0: has a registered sheet said what a creature cannot do (a movement CANNOT, a MUST)?
+  conditionsSayMovement,
   // `[X]` in a Condition's text (0.35.1): the creature the Condition is about.
   CONDITION_TEXT_X, conditionTakesCreature, hasConditionTextX, fillConditionText,
   // Critically Hit by Zone (0.40.1): the second family of statuses that mirror a Zone.

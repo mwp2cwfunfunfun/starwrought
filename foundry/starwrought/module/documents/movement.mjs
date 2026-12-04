@@ -15,7 +15,7 @@
  * to your Speed per action. WHAT A DRAG IS (0.43.0; rulings 453 to 469; ../rules/move-kinds.mjs,
  * pure, where the two tables are): with nothing selected, a Crawl ❶ for a Prone mover (or one at
  * Speed 0, the final Legs Wound), a Step ❶ within half Speed and across no difficult terrain,
- * else one Move ❶ per Speed's worth of feet; a Supine mover's drag is refused. Rush ❷, Leap ❶ to ❸
+ * else one Move ❶ per Speed's worth of feet; a drag the mover's Condition forbids is refused. Rush ❷, Leap ❶ to ❸
  * and Squeeze ❶ happen only when they were SELECTED first (the Maneuvers tab or the Token HUD;
  * `selectionOf` below): the next drag in that Opportunity is that Maneuver, held to its own
  * limits. Through 0.42.0 a long straight drag became a Rush by itself, and a Leap and a Squeeze
@@ -59,10 +59,10 @@ import { resolveActor as resolveBindPartner } from "./bind.mjs";
 import { longestMelee } from "../data/items/weapon-traits.mjs";
 // What a drag is (0.43.0): the two tables and the selection, pure, shared with the ruler.
 import {
-  CHOICE_FLAG, PROVOKING_KINDS, classifyMove, chosenMove, moveCapped, lyingOf, selectionFrom, selectionKey
+  CHOICE_FLAG, PROVOKING_KINDS, classifyMove, chosenMove, moveCapped, selectionFrom, selectionKey
 } from "../rules/move-kinds.mjs";
-// Prone and Supine, read off what the mover HAS (closed over what a Condition counts as).
-import { effectsOn } from "../rules/effect-list.mjs";
+// What the mover cannot do (0.45.0): the kinds of movement its Conditions forbid, by their rows.
+import { forbiddenMoves, cannotWalk } from "../rules/cannot.mjs";
 
 // The ruler reads the classifier and the cap from here, as it always has.
 export { classifyMove, moveCapped };
@@ -184,29 +184,48 @@ export function dragIsRead(token) {
 }
 
 /**
- * Is the mover Prone, or Supine (0.43.0; ruling 454)? Read off what it HAS, which is closed over
- * what a Condition counts as (an Unconscious creature is Prone), with Supine as the Condition or
- * the named Effect a world may still carry (../rules/move-kinds.mjs, `lyingOf`).
+ * WHAT THE MOVER CANNOT DO (0.45.0; rulings 488 to 496): the one place a token's forbidden kinds
+ * of movement are read, for the charge, the ruler and the selection. `cannot` names, for each of
+ * the six kinds, the Condition that forbids it (../rules/cannot.mjs, `forbiddenMoves`): its
+ * rows' `CANNOT` and `MUST` lines, or, until a built sheet says any, the code's own Prone and
+ * Supine rules. Through 0.44.0 this asked for Prone and Supine by name (0.43.0; ruling 454), and
+ * it keeps its name.
  *
- * A MOVER WITH NO SPEED CRAWLS TOO, AND IS ANSWERED AS PRONE (the review of 0.43.0). The final Legs
- * Wound leaves no Speed, and `classifyMove` has always read that as a Crawl whether or not the
- * creature carries Prone (Stand's own line takes the Condition off; a prevented Prone never went
- * on; a Wound set by hand puts none on). Answered here, so the three readers agree: nothing can be
- * selected, a selection made before is dropped, and the ruler shows the Crawl. `legless` says it
- * was the Speed and not the Condition, for the words.
+ * A MOVER WITH NO SPEED CRAWLS TOO (the review of 0.43.0). The final Legs Wound leaves no Speed,
+ * and `classifyMove` has always read that as a Crawl whether or not the creature carries Prone
+ * (Stand's own line takes the Condition off; a prevented Prone never went on; a Wound set by hand
+ * puts none on). Answered here, so the three readers agree: nothing can be selected, a selection
+ * made before is dropped, and the ruler shows the Crawl. `legless` says it was the Speed and not
+ * a Condition, for the words. `down`: it can neither Move nor Step, whichever the reason.
  * @param {Actor} actor
- * @returns {{prone: boolean, supine: boolean, legless: boolean}}
+ * @returns {{cannot: Record<string, string|null>, legless: boolean, down: boolean}}
  */
 export function lyingFor(actor) {
-  let lying = { prone: false, supine: false };
+  let cannot = forbiddenMoves(null);
   try {
-    lying = lyingOf(effectsOn(actor));
+    cannot = forbiddenMoves(actor);
   } catch (err) {
-    console.error("STARWROUGHT | whether the mover is Prone or Supine could not be read", err);
+    console.error("STARWROUGHT | what the mover's Conditions forbid could not be read", err);
   }
   const speed = Number(actor?.system?.moveSpeed ?? actor?.system?.speed ?? NaN);
-  const legless = !lying.prone && Number.isFinite(speed) && !(speed > 0);
-  return { prone: lying.prone || legless, supine: lying.supine, legless };
+  const legless = Number.isFinite(speed) && !(speed > 0);
+  return { cannot, legless, down: legless || cannotWalk(cannot) };
+}
+
+/** A kind of movement by the name its row prints: "Move", "Running Long Jump" is `chosenName`'s. */
+export function kindTitle(kind) {
+  return localize(`STARWROUGHT.Actions.${["move", "step", "crawl", "rush", "leap", "squeeze"].includes(kind) ? kind : "move"}Title`);
+}
+
+/**
+ * "Tess is Grabbed and cannot Move.": why a drag, or a selection, is refused (0.45.0).
+ * @param {string} name   The mover.
+ * @param {string} by     The Condition that forbids it (an id).
+ * @param {string} kind   The kind of movement.
+ * @returns {string}
+ */
+export function forbiddenWords(name, by, kind) {
+  return format("STARWROUGHT.Movement.forbidden", { name, condition: SW.conditionLabel(by), kind: kindTitle(kind) });
 }
 
 /**
@@ -403,11 +422,15 @@ function onTokenMoves(token, movement, options) {
   const selection = (held || asking) ? null : selectionOf(token);
   const feet = pathFeet(movement);
   const lying = lyingFor(actor);
-  // PRONE BEATS A SELECTION (ruling 461; the Prone row: "The only Move action you may take is
-  // Crawl"): the drag is a Crawl. A selection made before the mover went down is dropped; a
-  // Prepared Leap stands, since its actions are paid, until the mover is up, abandons it, or the
+  // WHAT THE MOVER CANNOT DO BEATS A SELECTION (ruling 461, the Prone row: "The only Move action
+  // you may take is Crawl"; since 0.45.0 any Condition's `CANNOT` or `MUST`): a selection of a
+  // kind the mover cannot make is set aside and the drag is read with nothing selected, a Crawl
+  // for a Prone mover. A selection made before the Condition went on is dropped; a Prepared Leap
+  // stands, since its actions are paid, until the mover may Leap again, abandons it, or the
   // round ends. A mover with no Speed left is answered the same (`lyingFor`).
-  const dropped = (selection && lying.prone) ? { ...selection, legless: lying.legless === true } : null;
+  const barred = !selection ? null : lying.legless ? { legless: true, by: null }
+    : lying.cannot[selection.kind] ? { legless: false, by: lying.cannot[selection.kind] } : null;
+  const dropped = barred ? { ...selection, ...barred } : null;
   const chosen = dropped ? null : selection;
   // A Leap is measured in plain feet (ruling 459); everything else by its cost, terrain counted,
   // and so is the Crawl a Leap was set aside for.
@@ -416,14 +439,40 @@ function onTokenMoves(token, movement, options) {
   // costs nothing and is Foundry's own forced movement.
   const moved = length >= 0.5;
 
-  // SUPINE (ruling 454; the Supine row: "You may not take Move actions"). The drag is refused,
-  // whatever "Cap moves" says, before the GM is asked for leave the mover could not use. FORCED
-  // MOVEMENT STAYS POSSIBLE (ruling 467): a displacement is passed above, a GM's drag outside the
-  // creature's Opportunity never gets here, and at its own Opportunity a GM with Foundry's
-  // Unconstrained Movement on (`constrainOptions.ignoreCost`, a GM's alone) drags it free and unread.
-  if (moved && lying.supine) {
+  // WHAT THE DRAG IS, read BEFORE the GM is asked for leave (0.45.0): the selected Maneuver,
+  // however short the drag (ruling 463), or with nothing selected a Crawl, a Step or a Move by
+  // what the mover cannot do (../rules/move-kinds.mjs). As the Maneuver's Move it is a Move
+  // however short (a Step only with the alteration; a Crawl stays a Crawl), and the user's is
+  // one Move's worth cheaper.
+  const numbers = movementNumbers(actor);
+  const straight = isStraight(token, movement, feet.distance);
+  const terrain = feet.cost > feet.distance + 0.01;
+  const capOn = setting("capMoves", true);
+  let move = null;
+  if (moved && chosen) {
+    move = chosenMove(feet.cost, chosen, numbers, { straight, distance: feet.distance });
+  } else if (moved) {
+    const classified = classifyMove(feet.cost, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });
+    move = held ? asManeuverMove(classified, held, { cannot: lying.cannot }) : classified;
+  }
+
+  // A DRAG THE MOVER'S CONDITION FORBIDS IS REFUSED (0.45.0, rulings 488 to 490; through 0.44.0
+  // a Supine mover's, by name: ruling 454, the Supine row's "You may not take Move actions").
+  // Whatever "Cap moves" says, and BEFORE the GM is asked for leave the mover could not use.
+  // FORCED MOVEMENT STAYS POSSIBLE (ruling 467): a displacement is passed above, a GM's drag
+  // outside the creature's Opportunity never gets here, and at its own Opportunity a GM with
+  // Foundry's Unconstrained Movement on (`constrainOptions.ignoreCost`, a GM's alone) drags it
+  // free and unread.
+  if (move?.kind === "none") {
     if (movement.constrainOptions?.ignoreCost === true) return;
-    ui.notifications.warn(format("STARWROUGHT.Actions.supineRefused", { name: actor.name }));
+    ui.notifications.warn(forbiddenWords(actor.name, move.refused, move.wanted));
+    // A selection made before the Condition went on is dropped with the refusal: it is of a kind
+    // the mover cannot make. A Prepared Leap stays Prepared, its actions being paid.
+    if (dropped?.source === "choice") {
+      consumed.add(selectionKey(token.id, dropped));
+      if (consumed.size > 500) consumed.clear();
+      clearChoice(actor, dropped.nonce).catch(err => console.error("STARWROUGHT | a selection the mover cannot make could not be dropped", err));
+    }
     return false;
   }
   if (asking) {
@@ -433,17 +482,10 @@ function onTokenMoves(token, movement, options) {
   }
   if (!moved) return;
 
-  const numbers = movementNumbers(actor);
-  const straight = isStraight(token, movement, feet.distance);
-  const terrain = feet.cost > feet.distance + 0.01;
-  const capOn = setting("capMoves", true);
-
-  let move;
   if (chosen) {
-    // The selected Maneuver, however short the drag (ruling 463). A limit it breaks refuses the
-    // drop while the cap is on, and the selection stays for another try (ruling 462); with the cap
-    // off it is charged as selected and its card says what it broke.
-    move = chosenMove(feet.cost, chosen, numbers, { straight, distance: feet.distance });
+    // A limit the selected Maneuver breaks refuses the drop while the cap is on, and the
+    // selection stays for another try (ruling 462); with the cap off it is charged as selected
+    // and its card says what it broke.
     if (move.broke && capOn) {
       // A Prepared Leap is not cancelled by selecting it again: it is abandoned, from its card.
       const key = (chosen.source === "prepared") ? "STARWROUGHT.Actions.preparedRefused" : "STARWROUGHT.Actions.chosenRefused";
@@ -451,10 +493,6 @@ function onTokenMoves(token, movement, options) {
       return false;
     }
   } else {
-    // As the Maneuver's Move it is a Move however short (a Step only with the alteration; a
-    // Crawl stays a Crawl), and the user's is one Move's worth cheaper.
-    const classified = classifyMove(feet.cost, numbers, { terrain, prone: lying.prone });
-    move = held ? asManeuverMove(classified, held) : classified;
     // One Maneuver per Opportunity: a drag is one Step, one Move or one Crawl. A second Move's
     // worth is refused before the token lands (the ruler painted those squares red on the way),
     // and the mover is told how far one Move carries them, and that a longer straight line is a
@@ -481,8 +519,8 @@ function onTokenMoves(token, movement, options) {
     if (begun.size > 500) begun.clear();
   }
   // The selection is used by this drag, and this client says so at once: the flag comes off, and
-  // a Prepared Leap is settled, only after the drop. A Prepared Leap a Prone mover could not make
-  // is not used.
+  // a Prepared Leap is settled, only after the drop. A Prepared Leap the mover could not make is
+  // not used.
   const used = chosen ?? ((dropped?.source === "choice") ? dropped : null);
   if (used) {
     consumed.add(selectionKey(token.id, used));
@@ -535,7 +573,8 @@ function combatantOutOfTurn(token) {
 }
 
 /**
- * Would a Supine mover's drag of this token be refused (0.43.0, ruling 454; the review)? Wherever
+ * Would a drag of this token that its mover's Condition forbids be refused (0.45.0; a Supine
+ * mover's since 0.43.0, ruling 454, when this was `supineBinds`; the review)? Wherever
  * the hook above gets as far as asking: at the token's own Opportunity, for a Move made as part of
  * a Maneuver, and for a player's drag outside the Opportunity, with the GM's leave or without it
  * (the refusal comes before the GM is asked). Never for a GM with Foundry's Unconstrained Movement
@@ -544,7 +583,7 @@ function combatantOutOfTurn(token) {
  * @param {TokenDocument} token
  * @returns {boolean}
  */
-export function supineBinds(token) {
+export function refusalBinds(token) {
   let unconstrained = false;
   try {
     unconstrained = game.user.isGM && (game.settings.get("core", "unconstrainedMovement") === true);
@@ -852,7 +891,7 @@ function moveTitle(move) {
  * @param {boolean} [options.close]  The Step is a Close (0.27.0): the card is titled for it.
  * @param {{carries: boolean, words: string[]}} [options.applied]  What the row the drag is the use
  *        of put on the mover and took off (0.43.0, `useRow`), and whether it carries such a line.
- * @param {object|null} [options.dropped]  The selection a Prone mover's Crawl set aside (0.43.0).
+ * @param {object|null} [options.dropped]  The selection set aside for a mover that could not make it (0.43.0; any Condition's since 0.45.0).
  */
 function announceMove(actor, move, feet, numbers, maneuver = null, { close = false, applied = null, dropped = null } = {}) {
   const name = escapeHTML(actor.name);
@@ -927,11 +966,12 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
   }
   // A selected drag that broke its limits, charged all the same with "Cap moves" off (ruling 462).
   if (move.broke) notes.push(escapeHTML(brokeWords(move)));
-  // A Prone mover's Crawl set a selection aside (ruling 461), or the Crawl of one with no Speed left.
+  // A selection set aside: the mover's Condition forbids its kind (ruling 461: a Prone mover's
+  // Crawl; any Condition's word since 0.45.0), or the mover has no Speed left.
   if (dropped) {
-    const why = dropped.legless ? "noSpeed" : "prone";
+    const why = dropped.legless ? "noSpeed" : "forbidden";
     notes.unshift(format(`STARWROUGHT.Actions.${why}${(dropped.source === "prepared") ? "KeepsPrepared" : "DropsChoice"}`, {
-      name, what: escapeHTML(chosenName(dropped))
+      name, what: escapeHTML(chosenName(dropped)), condition: escapeHTML(SW.conditionLabel(dropped.by ?? ""))
     }));
   }
   // The Maneuver this move is part of comes first among the notes (0.24.0).

@@ -224,7 +224,8 @@ export class SwItem extends Item {
     const tally = async () => {
       if (tallied || !actor || elsewhere) return;
       tallied = true;
-      await actor.countUse?.(this, { target: aimed });
+      // A Finish was said where it was Prepared, if the creature's Condition forbids it (0.45.0).
+      await actor.countUse?.(this, { target: aimed, quiet: prepared === true });
     };
     // What this use will be paid at (0.23.0), asked BEFORE the gate: a range of costs is the
     // player's pick, and a pick that is closed must not have spent the GM's permit. A subordinate
@@ -531,7 +532,8 @@ export class SwItem extends Item {
    * @param {{parent?: Item|null, marks?: object[]}} partOf
    */
   async #subordinateStood(actor, partOf) {
-    if (partOf?.parent) await actor.countUse?.(partOf.parent);
+    // Quiet (0.45.0): the subordinate's own use is the one a Condition's `MUST` is asked of.
+    if (partOf?.parent) await actor.countUse?.(partOf.parent, { quiet: true });
     await this.#fileSubordinateMarks(actor, partOf);
   }
 
@@ -609,15 +611,23 @@ export class SwItem extends Item {
   async #useWithRules(actor, { gate = false, label = "", dialog = undefined, partOf = null, applyCost = undefined } = {}) {
     const { ruleUses } = await import("../rules/engine.mjs");
     const { encounterContext, sceneContextFor, writeRuleMarks } = await import("../rules/scene.mjs");
+    const { forbiddenMoves } = await import("../rules/cannot.mjs");
+    // WHAT EACH OF THE TWO CANNOT DO (0.45.0; the review): the kinds of movement a Condition
+    // forbids, each with the Condition's name, as plain data. A kind's hook may say it (Move
+    // Together warns of an ally who cannot Move); a kind's file cannot ask for itself, since the
+    // reader imports the registry.
+    const cannotOf = who => Object.fromEntries(Object.entries(forbiddenMoves(who))
+      .filter(([, by]) => by).map(([kind, by]) => [kind, SW.conditionLabel(by)]));
     const targetToken = SwCheck.currentTarget();
     const target = targetToken ? {
       actor: targetToken.actor, uuid: targetToken.actor?.uuid ?? null, tokenUuid: targetToken.document.uuid,
       tokenId: targetToken.document.id, token: targetToken.document,
       name: targetToken.name, relation: relationTo(actor, targetToken),
-      inEncounter: !!targetToken.actor?.inEncounter
+      inEncounter: !!targetToken.actor?.inEncounter,
+      cannot: cannotOf(targetToken.actor)
     } : null;
     const encounter = encounterContext();
-    const uses = ruleUses(actor, this, { target, encounter, scene: sceneContextFor(actor), nonce: foundry.utils.randomID() });
+    const uses = ruleUses(actor, this, { target, encounter, scene: sceneContextFor(actor), nonce: foundry.utils.randomID(), cannot: cannotOf(actor) });
     const refused = uses.find(u => u.refuse);
     if (refused) return void ui.notifications.warn(refused.refuse);
     const named = label || `${SW.plainName(this.name)} ${this.system.glyph ?? ""}`.trim();
@@ -656,7 +666,7 @@ export class SwItem extends Item {
     // and the card says whose part it is.
     if (partOf) {
       // The parent is counted against its own limit where its subordinate stands (0.44.0).
-      if (partOf.parent) await actor.countUse?.(partOf.parent);
+      if (partOf.parent) await actor.countUse?.(partOf.parent, { quiet: true });
       if (Array.isArray(partOf.marks)) marks.push(...partOf.marks);
       if (partOf.note) lines.push(String(partOf.note));
     }
@@ -1003,8 +1013,10 @@ export class SwItem extends Item {
         if (request.cost) await actor.spendActions(request.cost, { label });
         // Counted against the row's limit here (0.44.0), where the use becomes final, unless it
         // was counted at the click (a Reaction). Stamped from the USE (ruling 400) and for the
-        // creature the request named, however long the answer took.
-        if (request.tallied !== true) await actor.countUse?.(this, { moment: request.moment ?? null, target: request.tokenUuid || null });
+        // creature the request named, however long the answer took. QUIET for a Prepared Maneuver
+        // (the review of 0.45.0): what its Condition forbids was said where it was Prepared, and a
+        // Finish that waited on the target's answer would have said it a second time here.
+        if (request.tallied !== true) await actor.countUse?.(this, { moment: request.moment ?? null, target: request.tokenUuid || null, quiet: request.prepared === true });
         return true;
       };
       const result = await this.#rollPlanned(actor, {
@@ -1138,6 +1150,8 @@ export class SwItem extends Item {
     if (raised) {
       // The card below carries the actions-left line, so the spend itself posts nothing.
       await this.actor.spendActions(1, { label: game.i18n.localize("STARWROUGHT.Action.raiseShield"), announce: false });
+      // A Maneuver the bearer's Condition forbids is said, and goes on (0.45.0). Lowering is free.
+      await this.actor.sayForbidden?.({ word: "raise-a-shield", name: game.i18n.localize("STARWROUGHT.Action.raiseShield") });
     }
     await this.update({ "system.raised": raised });
     const left = raised ? (this.actor.actionsLeftLine?.() ?? "") : "";
@@ -1178,6 +1192,8 @@ export class SwItem extends Item {
     if ((typeof this.actor.mayActNow === "function") && !(await this.actor.mayActNow({ label }))) return null;
     // The card below carries the actions-left line, so the spend itself posts nothing.
     await this.actor.spendActions(1, { label, announce: false });
+    // A Maneuver the wearer's Condition forbids is said, and goes on (0.45.0).
+    await this.actor.sayForbidden?.({ word: next ? "lower-the-visor" : "raise-the-visor", name: label });
     await this.update({ "system.lowered": next });
     const left = this.actor.actionsLeftLine?.() ?? "";
     return ChatMessage.create({

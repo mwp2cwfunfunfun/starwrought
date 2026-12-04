@@ -200,11 +200,21 @@ export const AttackMixin = Base => class extends Base {
     // does, and the flow's roll step pays nothing (`blind` counts as paid below). A Prepared
     // Strike paid when it was Prepared, a Reaction's Strike was paid by the Reaction, and a Blow
     // the GM cancels before any die returns the cost (AttackCoordinator).
+    // A STRIKE THE ATTACKER'S CONDITION FORBIDS IS SAID, AND GOES ON (0.45.0, ruling 489; a
+    // `MUST` on a Condition it has: documents/actor/limits.mjs). Once, where the Strike is
+    // committed: as it declares, or as a Strike with no target pays. Never for the flow's blind
+    // dice, which belong to a Strike already declared, and never for a finished preparation,
+    // which was said where it was Prepared.
+    const sayStrike = async () => {
+      if (blind || prepared) return;
+      await this.sayForbidden?.({ word: "strike", name: game.i18n.format("STARWROUGHT.Forbidden.strike", { weapon: weapon.name }) });
+    };
     const declareStrike = async kindKey => {
       const pub = await AttackCoordinator.declare({
         attacker: this, weaponId, strike: kindKey, targets, prepared, free, thrown, reaction: reactionStrike
       });
       if (!pub) return pub;
+      await sayStrike();
       // The declaration stands, and the coordinator took the shot as it recorded the Blow, for a
       // Strike that pays here and for one already paid (a finished preparation, a Reaction's)
       // alike. The record says when the weapon was empty: the Strike goes on, and the table is told.
@@ -381,6 +391,7 @@ export const AttackMixin = Base => class extends Base {
           await this.spendActions(r.cost, {
             label: `${game.i18n.localize(r.label)} ${SW.ACTION_GLYPHS[r.cost]}${SW.REACTION_GLYPH}: ${weapon.name}`
           });
+          await sayStrike();
         } else if (!paid) {
           if (kind.prepared && this.inEncounter) {
             await this.prepare({
@@ -397,6 +408,7 @@ export const AttackMixin = Base => class extends Base {
             return false;
           }
           await this.spendActions(kind.cost, { label: `${kindLabel(cfg.strike)}: ${weapon.name}` });
+          await sayStrike();
         }
         // A Strike with no declaration behind it is certain here (0.29.0): its shot leaves the
         // weapon. The flow's blind dice belong to a declared attack, whose shot left as it declared.
@@ -488,6 +500,8 @@ export const AttackMixin = Base => class extends Base {
     await this.spendActions(kind.cost, {
       label: `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[kind.cost]}: ${item.name}`
     });
+    // An attack the adversary's Condition forbids is said to the GM, and goes on (0.45.0).
+    await this.sayForbidden?.({ word: "strike", name: game.i18n.format("STARWROUGHT.Forbidden.strike", { weapon: item.name }) });
     return workflow;
   }
 

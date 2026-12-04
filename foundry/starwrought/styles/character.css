@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-character: "0.44.0"; }
+:root { --sw-css-version-character: "0.45.0"; }
 
 /* --------------------------------------------------------------------------
    Header: level and Milestones (0.5.1, T11), Hero Points (T9).
@@ -798,5 +798,7 @@
   list-style: none;
 }
 .starwrought .sw-condition-line { font-size: 0.72rem; color: var(--sw-ink-dim); }
+/* A line of a Condition's row that the Conditions build could not read (0.45.0). */
+.starwrought .sw-condition-line.sw-condition-unread { color: var(--sw-blood); }
 /* An adversary's number in effect beside the one typed, while its Conditions move it (0.33.0). */
 .starwrought .sw-in-effect { font-size: 0.7rem; color: var(--sw-gold); white-space: nowrap; }

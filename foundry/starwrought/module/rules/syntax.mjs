@@ -47,9 +47,10 @@ export const CONDITION_ROW = "condition";
  * its `TRAIT(...)` form alone (Blinded: `[EFFECT IMMUNE: TRAIT(Visual)]`; the kind refuses the
  * rest, ./kinds/prevent.mjs). `cost` since 0.37.0, which is read on a Condition's row and nowhere
  * else yet (Heedless: `[EFFECT COST: 1; IF: TRAIT(Concentrate)]`; ./kinds/cost.mjs). `cannot`
- * since 0.38.0, the same (Grabbed: `[EFFECT CANNOT: evade]`; ./kinds/cannot.mjs).
+ * since 0.38.0, the same (Grabbed: `[EFFECT CANNOT: evade]`; ./kinds/cannot.mjs). `must` since
+ * 0.45.0, the same (Restrained: `[EFFECT MUST: escape]`; ./kinds/must.mjs).
  */
-export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "immune", "cost", "cannot"]);
+export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must"]);
 
 /* -------------------------------------------- */
 /*  "No automation"                             */

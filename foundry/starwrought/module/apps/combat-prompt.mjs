@@ -631,8 +631,12 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       zone: draft.zone,
       // Why no Reaction is offered: a Head Wound, or the Head's Critical Hit effect until a
       // Recenter (0.26.0), which blocks them the same way and is not a Wound.
+      // Since 0.45.0 also a Condition whose `MUST` holds the creature to a basic Defense
+      // (Restrained), named in its place.
       headWound: !(chosen && actor.system?.reactions?.blocked) ? null
-        : game.i18n.localize(actor.system.zones?.head?.wounded ? "STARWROUGHT.Prompt.headWound" : "STARWROUGHT.Prompt.headCritical"),
+        : actor.system.reactions.blockedBy
+          ? game.i18n.format("STARWROUGHT.Prompt.onlyBasic", { condition: SW.conditionLabel(actor.system.reactions.blockedBy) })
+          : game.i18n.localize(actor.system.zones?.head?.wounded ? "STARWROUGHT.Prompt.headWound" : "STARWROUGHT.Prompt.headCritical"),
       meleeHint: legal.reactions.some(r => SW.REACTIONS[r]?.melee)
         ? game.i18n.format("STARWROUGHT.Prompt.meleeOnlyNote", {
           names: legal.reactions.filter(r => SW.REACTIONS[r]?.melee).map(r => game.i18n.localize(SW.REACTIONS[r].label)).join(", ")

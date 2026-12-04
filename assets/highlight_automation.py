@@ -377,6 +377,15 @@ def why(message, text, data, vocab, item_name=""):
     m = re.search(r"is an effect tag(?:, and an effect goes in an EFFECT block with a colon after the tag| and takes a colon): (write `[^`]+`)", message)
     if m:
         return "mis-typed", m.group(1)
+    # The tag alone in a block, `[MUST]` (0.45.0): there is nothing to offer but the shape.
+    if "is an effect tag, and an effect goes in an effect block with a colon after the tag, as in" in message.lower():
+        return "wrong shape", "the tag stands alone: say what it does after a colon, inside an EFFECT block"
+    # A slip whose mended form still does not read (0.45.0: "...: that is `[EFFECT ...]`, which
+    # still does not read: <why>"): the cell is filed by that reason, which is the thing to mend.
+    if "which still does not read: " in message:
+        return why(message.split("which still does not read: ", 1)[1], text, data, vocab, item_name)
+    if message.lower().startswith("square brackets do not nest"):
+        return "wrong shape", "a block holds no brackets of its own: take the inner [ ] out of the block"
     for pattern, what in NAME_PATTERNS:
         m = pattern.search(message)
         if not m:
@@ -512,20 +521,57 @@ def why(message, text, data, vocab, item_name=""):
         return "wrong shape", "write one block with one word, as in `[RESOLVE strike]`"
     # A Defense a Condition takes away (0.38.0), read on a row of data/conditions.xlsx alone. Before
     # the immunity hints, whose wording ("is read on a Condition's row for now") this one shares.
+    # What a Condition forbids (0.45.0): the movement lines of CANNOT, and MUST. Before the
+    # Defense hints below, whose opening words ("cannot names a defense") a movement slip shares.
+    if low.startswith("`must:` names the only maneuvers"):
+        return "not yet readable", "the only Maneuvers a creature may use are read on a row of data/conditions.xlsx alone for now; mark this cell N/A until a Talent's is built"
+    if "names no maneuver: must names" in low:
+        # A Maneuver's name misspelt (`escap`) is a slip (the review of 0.45.0).
+        quoted = re.match(r'"([^"]+)" names no Maneuver', message)
+        near = close(quoted.group(1).strip(), action_names) if quoted else None
+        if near:
+            return "mis-typed", f"did you mean \"{near}\"?"
+        return "names nothing", "no row of a sheet of actions has that name; MUST names Maneuvers by the name each row prints, as in `[EFFECT MUST: escape]`"
+    if (low.startswith("must is written `must: <maneuver>") or low.startswith("must names the maneuvers") or low.startswith("must takes no value")
+            or low.startswith("must: a comma") or low.startswith("must does not take") or "is a constellation: must names" in low
+            or low.startswith("must takes a comma between maneuvers") or low.startswith("pass is always allowed under a must")
+            or low.startswith("must takes nothing after a semicolon")):
+        return "wrong shape", "write `[EFFECT MUST: escape]`: the Maneuvers the creature may still use, with commas between and nothing after; Pass is always allowed and is not written"
+    if "cannot has no word for \"all but\"" in low:
+        return "wrong shape", "list each kind the creature cannot make; every kind but a Crawl is `[EFFECT CANNOT: move, step, rush, leap, squeeze]`"
+    if "is not a kind of movement cannot reads: every kind at once is" in low:
+        # A near word for movement (`all moves`, `moving`): the word is `movement`, not a kind.
+        return "mis-typed", "every kind at once is `[EFFECT CANNOT: movement]`; single kinds are listed, as in `[EFFECT CANNOT: move, step]`"
+    if "is not a kind of movement cannot reads" in low:
+        # A kind misspelt beside good ones (`move, stp`) is a slip (the review of 0.45.0).
+        quoted = re.match(r'"([^"]+)" is not a kind of movement', message)
+        near = close(quoted.group(1).strip(), ["move", "step", "crawl", "rush", "leap", "squeeze", "movement"], cutoff=0.6) if quoted else None
+        if near:
+            return "mis-typed", f"did you mean \"{near}\"?"
+    if (low.startswith("a defense and a kind of movement are separate lines") or "is not a kind of movement cannot reads" in low
+            or low.startswith("`movement` is every kind already") or low.startswith("cannot takes nothing after a semicolon")):
+        return "wrong shape", "one Defense, or kinds of movement, to a line: `[EFFECT CANNOT: evade]`, `[EFFECT CANNOT: move, step]`, `[EFFECT CANNOT: movement]` for all six"
     if low.startswith("`cannot:` says what a creature cannot use"):
         return "not yet readable", "what a creature cannot use is read on a row of data/conditions.xlsx alone for now; mark this cell N/A until a Talent's is built"
-    if low.startswith("cannot names a defense for now"):
+    if low.startswith("cannot names a defense") and not low.startswith("cannot names one defense"):
         # A Defense misspelt (`evad`, `gaurd`) is a slip, not a wish for a new word (the review of
         # 0.38.0: it was reported as "no kind yet", a Decision to author a kind).
         quoted = re.search(r': "([^"]+)" is not read yet', message)
-        near = close(quoted.group(1).strip(), ["Evade", "Guard", "Endure", "Awareness"], cutoff=0.7) if quoted else None
+        # A kind of movement misspelt is a slip too (0.45.0): `mvoe`, `sqeeze`, `movment`.
+        known = ["Evade", "Guard", "Endure", "Awareness", "move", "step", "crawl", "rush", "leap", "squeeze", "movement"]
+        near = close(quoted.group(1).strip(), known, cutoff=0.7) if quoted else None
         if near:
             return "mis-typed", f"did you mean \"{near}\"? Write `[EFFECT CANNOT: {near.lower()}]`"
-        return "no kind yet", "CANNOT reads a Defense alone for now (Evade, Guard, Endure or Awareness); what else a creature cannot do has no word yet"
+        # Several words, each a near miss (`mvoe, stpe`; the review of 0.45.0): a slip, not a new word.
+        parts = [p for p in re.split(r"[\s,/&+]+", quoted.group(1).strip()) if p and p.lower() not in ("or", "and")] if quoted else []
+        nears = [close(p, known, cutoff=0.6) for p in parts]
+        if len(parts) > 1 and all(nears):
+            return "mis-typed", "did you mean \"" + ", ".join(n.lower() for n in nears) + "\"?"
+        return "no kind yet", "CANNOT reads a Defense (Evade, Guard, Endure or Awareness) or kinds of movement (move, step, crawl, rush, leap, squeeze, movement); what else a creature cannot do has no word yet"
     if (low.startswith("cannot is written `cannot: <defense>") or low.startswith("cannot names one defense")
             or low.startswith("cannot: a comma") or low.startswith("cannot does not take")
             or low.startswith("cannot takes no value") or low.startswith("cannot takes one defense")):
-        return "wrong shape", "write `[EFFECT CANNOT: evade]`: one Defense and nothing after it; a second Defense is a second line"
+        return "wrong shape", "write one Defense, as `[EFFECT CANNOT: evade]`, or kinds of movement, as `[EFFECT CANNOT: move, step]`, and nothing after it; a second Defense is a second line"
     # A cost raised by a Condition (0.37.0), read on a row of data/conditions.xlsx alone. Before the
     # immunity hints, whose wording a COST line's messages share.
     if low.startswith("`cost:` raises what a thing costs"):

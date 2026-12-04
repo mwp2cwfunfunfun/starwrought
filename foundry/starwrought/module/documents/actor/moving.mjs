@@ -61,8 +61,9 @@ export const MovingMixin = Base => class extends Base {
    *
    *  - Outside an encounter nothing is selected: drags are free there, and the row shows its card.
    *  - A second click on the selected Maneuver cancels it.
-   *  - Prone or Supine, nothing can be selected (ruling 461): the Prone row's "The only Move
-   *    action you may take is Crawl", the Supine row's "You may not take Move actions".
+   *  - A kind of movement the mover's Condition forbids cannot be selected (ruling 461; since
+   *    0.45.0 by the Condition's own row: Prone, Supine, Grabbed, a `MUST`), and neither can
+   *    anything by a mover with no Speed left.
    *  - A selection is made only where its drag would be read (ruling 466): at the token's own
    *    Opportunity, or with the GM's leave for one Maneuver outside it, which a player asks for
    *    with the usual request card. A GM's drag outside a creature's Opportunity is free and reads
@@ -93,7 +94,7 @@ export const MovingMixin = Base => class extends Base {
   }
 
   async #choose({ kind, item, token, prepared }) {
-    const { combatantOf, opportunityOf, lyingFor, chosenName, clearChoice, movementNumbers } = await import("../movement.mjs");
+    const { combatantOf, opportunityOf, lyingFor, forbiddenWords, chosenName, clearChoice, movementNumbers } = await import("../movement.mjs");
     if (!item) {
       try {
         const { findNative } = await import("../../helpers/content.mjs");
@@ -148,10 +149,11 @@ export const MovingMixin = Base => class extends Base {
       return null;
     }
 
+    // With no Speed left the only movement is a Crawl; and a Condition may forbid this kind
+    // (`lyingFor`: "Tess is Prone and cannot Rush.").
     const lying = lyingFor(this);
-    if (lying.supine) return void ui.notifications.warn(F("STARWROUGHT.Movement.supine", { name: this.name }));
-    // Prone, or with no Speed left (`lyingFor`): either way the only movement is a Crawl.
-    if (lying.prone) return void ui.notifications.warn(F(lying.legless ? "STARWROUGHT.Movement.noSpeed" : "STARWROUGHT.Movement.prone", { name: this.name }));
+    if (lying.legless) return void ui.notifications.warn(F("STARWROUGHT.Movement.noSpeed", { name: this.name }));
+    if (lying.cannot[kind]) return void ui.notifications.warn(forbiddenWords(this.name, lying.cannot[kind], kind));
 
     // ONLY WHERE ITS DRAG WOULD BE READ (ruling 466).
     const label = `${plain} ${item?.system?.glyph ?? ""}`.trim();

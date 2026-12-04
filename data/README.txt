@@ -150,6 +150,31 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  Condition's row alone for now. A Condition that counts as another inherits its
                  line: Restrained counts as Grabbed, so it needs none. A Defense rolled for its
                  own sake (a Wind check, Initiative) is not refused.
+                 KINDS OF MOVEMENT TAKEN AWAY (0.45.0): [EFFECT CANNOT: movement] on Grabbed and
+                 Supine, [EFFECT CANNOT: move, step, rush, leap, squeeze] on Prone. The kinds are
+                 move, step, crawl, rush, leap and squeeze, with commas between; movement is all
+                 six. There is no word for "all but": "all but crawl" is refused, and every kind
+                 but a Crawl is the list Prone has. A Defense stays on a line of its own. In an
+                 encounter a drag the Condition
+                 forbids is refused ("Tess is Grabbed and cannot Move."), the ruler says so before
+                 the drop, and Rush, Leap and Squeeze cannot be selected. A creature that can
+                 neither Move nor Step Crawls if it may, which is Prone. The row leaves the
+                 Maneuvers tab. Forced movement and the GM's own drag of a creature outside its
+                 Opportunity still work, and outside an encounter no drag is refused.
+                 ONLY SOME MANEUVERS (0.45.0): [EFFECT MUST: escape] on Restrained. The creature
+                 may use only the Maneuvers named (commas between; Pass is always allowed and is
+                 not written: "pass" in the list is refused). A name is the one its row of a sheet
+                 of actions prints; a Reaction Talent or a Posture is no such row and cannot be
+                 named. The full build warns when a name's row is gone, switched off, or is an
+                 Activity or an Endeavor, since the creature could then use nothing but Pass.
+                 Every other row leaves its Maneuvers tab. Used anyway, a Maneuver,
+                 a Strike or a Cast goes ahead with a notice and a small "Not while Restrained"
+                 card. Every kind of movement the line does not name is refused, and the creature
+                 answers an attack with a basic Defense only (no Reaction, no Posture).
+                 THE SWITCH IS FOR THE WHOLE SHEET: until a built sheet carries a movement CANNOT
+                 or a MUST on some row, the system's own rules stand (Prone Crawls, Supine cannot
+                 move). From the first such line the rows alone decide, so Prone and Supine then
+                 stop only what their own rows say; the build warns when that is less than before.
                  A VALUE THAT DROPS (0.39.0): [EFFECT CHECK: -N condition; UNTIL: each round -1]
                  on Frightened. For each round that passes since the Condition went on, its
                  value falls by 1, and at 0 it is gone. Written after UNTIL: on ONE of the
@@ -192,9 +217,16 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
   BUILD IT ALONE: double-click sync_conditions.cmd, or run
     node assets/build_all.mjs --conditions
   It converts conditions.xlsx ALONE, reads its cells, and writes assets/conditions.json and the
-  roster's conditions block together, only when every row reads; then the web app, the Foundry
-  system's content and the style check on that one workbook. No other workbook is opened. Then
-  Sync content in the open world, which reads the Conditions again on every connected client.
+  roster's conditions block together; then the web app, the Foundry system's content and the
+  style check on that one workbook. No other workbook is opened. Then Sync content in the open
+  world, which reads the Conditions again on every connected client.
+  A LINE IT CANNOT READ NO LONGER STOPS IT (0.45.0; Mike: "Skip unread lines, list them"). The
+  line is listed after the build under CONDITION LINES NOT READ, does nothing in play, and shows
+  red under its Condition on the Effects tab in Foundry; the row's other lines still act. The
+  content loop (sync_content.cmd) does the same. A fault in the sheet's STRUCTURE still stops it
+  and writes nothing (a row the system needs is missing, a name that cannot be written,
+  "against X" on a row whose Takes is not X), and the full release build still stops on the
+  first line that does not read.
   The workbook was scaffolded once by assets/make_conditions_xlsx.py, which refuses to run over it.
   The grammar's own account of a Condition's row is AUTOMATION_GRAMMAR.md, section 11.
 

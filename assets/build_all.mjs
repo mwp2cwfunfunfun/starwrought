@@ -250,7 +250,9 @@ const STEPS = [
   // conditions.json and the roster's `conditions` block; no tree or action cell is parsed.
   { name: "parse_rules", cmd: "node", args: ["assets/parse_rules.mjs"],
     content: ["assets/parse_rules.mjs", "--lenient"],
-    conditions: ["assets/parse_rules.mjs", "--conditions"] },
+    // Lenient since 0.45.0 (ruling 492; Mike: "Skip unread lines, list them"): a line of the
+    // Conditions sheet that cannot be read is stored on its row as an error and listed.
+    conditions: ["assets/parse_rules.mjs", "--conditions", "--lenient"] },
   { name: "inject", py: true, args: ["assets/inject.py"], equipment: ["assets/inject.py"], conditions: ["assets/inject.py"] },
   { name: "render_constellations", py: true, args: ["assets/render_constellations.py"], slow: true,
     content: ["assets/render_constellations.py", "--changed"] },

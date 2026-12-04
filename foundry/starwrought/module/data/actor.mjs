@@ -29,7 +29,7 @@ import { prepareWind } from "./character/wind.mjs";
 import { prepareVigor } from "./character/vigor.mjs";
 import { prepareActions } from "./character/actions.mjs";
 import { prepareOffense } from "./character/offense.mjs";
-import { unusableDefenses } from "../rules/cannot.mjs";
+import { unusableDefenses, blockedByMust } from "../rules/cannot.mjs";
 import { ownedReactions } from "../helpers/answers.mjs";
 
 /** Re-exported so the canvas can import the ranges list from the model that derives it (0.5.1). */
@@ -1001,10 +1001,13 @@ export class SwNpcData extends SwActorData {
     // An adversary's Reactions are the GM's to declare, so every answer stands available unless
     // a Head Wound, or the Head's Critical Hit effect until a Recenter (0.26.0), forbids them. No
     // stance since 0.12.0: the GM chooses its Defense per attack.
-    const blocked = this.zones.head.wounded ? SW.ZONE_CRITICALS.head.first
+    const head = this.zones.head.wounded ? SW.ZONE_CRITICALS.head.first
       : (this.zones.head.critical ? SW.ZONE_CRITICALS.head.effect : null);
+    // A Condition whose row carries a `MUST` blocks them too (0.45.0, ruling 491).
+    const held = blockedByMust(this.parent, head);
+    const blocked = head ?? held.blocked;
     const owned = blocked ? {} : ownedReactions(this.parent);
-    this.reactions = { owned, rigid: true, blocked };
+    this.reactions = { owned, rigid: true, blocked, blockedBy: held.by };
     for (const key of Object.keys(SW.REACTIONS)) this.reactions[key] = key in owned;
 
     // Movement. The stored `speed` is the creature's own; `moveSpeed` is what its Legs allow.

@@ -959,6 +959,162 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.45.0 (Mike, 2026-12-03; rulings 488 to 502): what a Condition forbids: `CANNOT` for movement,
+and `MUST`.** Mike asked "how should Escape be automateD?"; the answer was that Escape's cell can
+be written today but the Conditions it ends do not bite (his sheet's `[EFFECT CANNOT: move]` on
+Grabbed and `[EFFECT MUST: escape]` on Restrained did not read), then "Yes, plan it"
+(`dazzling-floating-simon.md`; his decisions by question: "Refuse moves, say the rest"; Grabbed
+"No movement at all"; a Restrained creature attacked "No, a basic Defense only"; the Conditions
+build "Skip unread lines, list them"). **MIKE'S RULE, STANDING: A FORBIDDEN DRAG IS REFUSED, AND A
+FORBIDDEN USE IS SAID AND GOES ON.** **One kind is new, `must`, the thirty-second, with NO HOOK,
+and no hook point is; `CANNOT` reads kinds of movement as well as a Defense.** **The words**, on
+a CONDITION'S ROW alone: `[EFFECT CANNOT: move, step, rush]` (the kinds are `move`, `step`,
+`crawl`, `rush`, `leap`, `squeeze`; `movement` is all six; `MOVE_WORDS`, `ALL_MOVEMENT`,
+`moveNames` in `module/rules/kinds/cannot.mjs`), stored `{ kind: "cannot", moves: [...], name }`
+with NO `defense`, so every reader of a Defense line passes it over, and a Defense line is stored
+as it always was (**a Defense and a kind of movement are separate lines**); and `[EFFECT MUST:
+escape]` (`module/rules/kinds/must.mjs`; `must` in `EFFECT_TAGS`, `CONDITION_ROW_TAGS` and
+`EFFECT_KINDS`; names from the comma list, since a Maneuver's name may have spaces), stored `{
+kind: "must", only: [{ slug, name }] }`. Neither kind's file imports anything that reaches the
+registry. **The readers are `module/rules/cannot.mjs`'s**, beside `unusableDefenses` and in its
+pattern (Condition carriers alone, an "against X" carrier passed over, an unread line's error
+entry passed over, never throwing): `forbiddenMoves(actor)` (for each of the six kinds the
+Condition that forbids it, or null), `onlyManeuvers(actor)` (`{ only, by, bys }` or null; two
+Conditions with a `MUST` allow only what both allow, ruling 498), `mustAllows(must, { word, slug
+})` (Pass always, ruling 493), `rowForbidden(row, { cannot, must })` (a `MUST` asked first),
+`blockedByMust(actor, head)`, `cannotWalk(cannot)`, `MOVES_BY_HAND`, `MUST_BLOCKS`. A `MUST`
+forbids every kind of movement it does not name (ruling 494). **THE GUARD LIVES IN
+`forbiddenMoves` AND NOWHERE ELSE (ruling 495)**: `registerConditions`
+(`module/config/conditions.mjs`) notes whether any registered row carries a movement `CANNOT` or
+a `MUST` (`conditionsSayMovement()`, in the barrel); while none does, `forbiddenMoves` answers by
+NAME as the code did through 0.44.0 (Supine all six, Prone all but a Crawl), through `lyingOf`
+(`module/rules/move-kinds.mjs`), which also knows the old named Effect Supine; once ANY row says
+one, the rows alone decide, FOR EVERY CONDITION, so Prone and Supine then stop only what their
+own rows say (the Conditions build warns when that is less than the code did). **A new reader of
+"may this creature move" asks `forbiddenMoves`, or `lyingFor` for a token, never a Condition by
+name.** **Movement**: `classifyMove(feet, numbers, { terrain, cannot, legless })` (still pure;
+`{ prone, supine }` are gone) answers `{ kind: "none", refused, wanted }` for a drag the mover
+cannot make, and a mover that can neither Move nor Step Crawls if it may (ruling 496; a mover
+that cannot Move but may Step still Steps on a short drag); `lyingFor(actor)`
+(`module/documents/movement.mjs`) answers `{ cannot, legless, down }` and is THE ONE PLACE a
+token's forbidden kinds are read, for the charge, the ruler and the selection; **in the drag hook
+the classification runs ABOVE the off-turn request**, so a forbidden drag is refused before a
+card goes to the GM; a selection whose kind is forbidden is set aside and dropped with the
+refusal (a Prepared Leap stays Prepared); `forbiddenWords(name, by, kind)`, `kindTitle`;
+`supineBinds` is `refusalBinds`; `asManeuverMove(move, held, { cannot })`
+(`module/rules/maneuver-move.mjs`) never forces a short drag into a Move the mover cannot make,
+so Move Together does not move an ally who cannot Move; the ruler
+(`module/canvas/ruler.mjs`) names the Condition in its refusal and its label, and `#madeAt`
+paints a move already made as what it was read as (`legless: made ? made.kind === "crawl" :
+lying.down && !lying.cannot.crawl`); `#choose` (`module/documents/actor/moving.mjs`) refuses a
+forbidden selection; the five walking rows of `RESOLVERS` lost their by-name `visible` lists
+(Crawl keeps `prone`). The exceptions are Supine's of 0.43.0: a displacement, the GM's
+Unconstrained Movement, a drag outside an encounter, and the GM's drag of a creature outside
+its Opportunity; **but while a live Move Together record names that creature as the ally, the
+GM's drag is the Maneuver's Move and is refused if the ally cannot Move.** **The tab**:
+`maneuverStatus` (`module/rules/visible.mjs`) has a SIXTH reason, `forbidden`, said FIRST
+(`STATUS_REASONS = ["forbidden", "visible", "mode", "opportunity", "cost", "limit"]`), handed in
+as `row.forbidden` by `situationOf(actor).forbiddenOf(row)` and `statusOf`
+(`module/helpers/situation.mjs`); a row is allowed by a `MUST` when its `RESOLVE` word or its
+name is listed, or it is Pass. **A FORBIDDEN USE IS SAID ONCE, WHERE THE ACT IS COMMITTED (ruling
+497)**: `SwActor#sayForbidden({ item, word, slug, name })` in
+`module/documents/actor/limits.mjs` (the base actor of an unlinked token hands it to its
+fighting token's actor, as the count does), a notice and one card (`flags.starwrought.kind:
+"forbiddenUse"`, "Not while Restrained", whispered by `tableFor`); it is said inside `countUse`
+for every row 0.44.0 counts (`countUse(item, { target, moment, quiet })`: `quiet` for a
+subordinate's parent and for a Finish), in `prepare()` (`module/documents/actor/actions.mjs`)
+for anything Prepared, and at the doors that are never counted: the Strike (`declareStrike` and
+the no-target lines of `documents/actor/attack.mjs`, never the blind dice), an adversary's
+attack row, the Cast, Recenter, Gain Control, Reload, drawing and stowing, Raise a Shield and
+the visor. **A new door through which a creature acts needs its `sayForbidden`, beside its
+payment and never inside it** (so it is said outside an encounter too); a closed dialog says
+nothing. **Reactions and Postures (ruling 491)**: a standing `MUST` sets `reactions.blocked`
+(`MUST_BLOCKS`, a lang key, as a Head Wound's is) and the new `reactions.blockedBy` (the
+Condition's id) in the two Reactions passes (`module/data/character/offense.mjs`,
+`module/data/actor.mjs`); the Head's own reason comes first; the Combat window
+(`Prompt.onlyBasic`), `documents/actor/defense.mjs` (`Reaction.onlyBasic`) and the roll window
+(no Reaction offered while blocked) follow, and so do the Intercept and the Riposte. **A new
+reader that prints why Reactions are blocked reads `blockedBy` first.** **THE LENIENT CONDITIONS
+BUILD (ruling 492)**: `buildConditions({ staged, resolve, lenient })`
+(`assets/lib/conditions_build.mjs`) stores a line that does not read as an ERROR ENTRY on its
+row, `{ error, line, text }` (the shape an Item's unread line has), and lists it under `unread`;
+the row keeps the lines that read; a fault in the sheet's STRUCTURE still stops it (ruling
+501); `assets/parse_rules.mjs` takes `--lenient` for the Conditions and prints "CONDITION LINES
+NOT READ (a warning in this mode): N lines on M rows did not read."; `build_all.mjs
+--conditions` and `--content` pass it, a release does not. **EVERY READER OF A CONDITION'S
+`rules` PASSES OVER AN ENTRY WITH `error`** (`collectRules` always did; `conditionHasRules`
+counts lines that read; `saysMovement`; `conditionInfo` in `module/helpers/effects.mjs` lists
+them apart as `unread`, red on the Effects tab, `Conditions.unreadLine`). One new build
+warning (the sheet says a movement word and Prone or Supine stops less than the code did), and
+`RULES` rows for it, for the banner (skipped: `findings_from_step` sets its banner to
+`automation`) and for the new messages, ABOVE the 0.38.0 rows whose patterns hold "CANNOT".
+**Lang keys gone**: `Actions.supineRefused`, `.supineLabel`, `.proneDropsChoice`,
+`.proneKeepsPrepared`, `Movement.prone`, `.supine`; **new**: `Movement.forbidden`,
+`.forbiddenLabel`, `Actions.forbiddenDropsChoice`, `.forbiddenKeepsPrepared`, `Forbidden.*`,
+`Maneuvers.reasonForbidden|reasonOnly|reasonOnlyPass`, `Reaction.onlyBasic`,
+`Prompt.onlyBasic`, `Conditions.unreadLine`. **The self-test pins source text** of
+`movement.mjs`, `ruler.mjs`, `moving.mjs`, `item.mjs` and the lang keys (the section "What a
+Condition forbids (0.45.0)" and about twenty-five older pins): a later edit to those lines
+updates the check.
+**What the review of 0.45.0 added (two readers, no high finding; one medium and three low on the
+runtime side, six medium and seven low on the grammar and build side, all mended but what is
+stated), and a later change must keep**: **A MESSAGE SAYS "WRITE" ONLY OF A LINE THAT READS ON THE
+CARRIER IT WAS TYPED ON, FOR EVERY TAG**: `module/rules/grammar.mjs` reads a mended line before it
+offers it (`offer(lead, cell, effectText, tail)`, and `asBlock(keyword, args)` for a keyword wrapped
+in EFFECT; a slip found in `module/rules/features.mjs` throws through `effectSlip(lead, effectText,
+tail)`, which puts `offer` on the error for the grammar to finish), and a line that still does not
+read is told "`<lead>`: that is `<cell>`, which still does not read: `<why>`" (the red-cell tool
+files the cell by that reason). `kinds/cannot.mjs` refuses an excepting word by name and never drops
+it (`EXCEPTING`: `all but crawl` had been offered `[EFFECT CANNOT: crawl]`, the opposite), tells a
+near word for movement `movement` (`NEAR_MOVEMENT`), and says "one Defense to a line" only where a
+Defense or the word `defenses` is written. `kinds/must.mjs` refuses `pass` by name with the line
+without it (it had read, as "may use only Pass (and Pass)"), tells two names the resolver knows,
+joined by anything but a comma, the comma (`partsOf`), and says "a Reaction Talent or a Posture is
+no row of a sheet of actions" (**a row with the Reaction trait, Quick Tongue, CAN be named and is
+then allowed**: stated, an open decision). Square brackets inside a block are refused
+(`nestedBracket` in `features.mjs`); `SPEED` followed by a bonus is the tag with its colon lost,
+never the keyword; a semicolon after `CANNOT` or `MUST` is told the comma
+(`module/rules/effects.mjs`); a stored rule that names nothing is summarised, and `onlyManeuvers`
+passes a `must` rule with no named Maneuver over. **`mustCensus({ asked, actions })`
+(`assets/lib/conditions_build.mjs`), called by `assets/build_foundry.mjs`, holds each `MUST` name to
+the sheets of actions as they are NOW** (no row, an Activity or an Endeavor, a row not enabled: a
+warning each, filed "Automation" in `RULES`), because the Conditions build alone reads a name
+against the actions of the LAST build. The banner's four lines are filed with it in `RULES` (two had
+become junk rows of the report), and the content loop lists the unread lines under its CONDITION
+ERRORS banner too. **The roll a check request resumes is quiet for a Prepared Maneuver** (`quiet:
+request.prepared === true` in `resumeCheck`: it was said where it was Prepared, and had been said
+twice). **A `use` hook is handed `cannot` on its context and on its target as PLAIN DATA**
+(`cannotOf` in `SwItem##useWithRules`), because a kind's file cannot import
+`module/rules/cannot.mjs` (the reader imports the registry, which imports the kind), and
+`kinds/permit.mjs` warns of an ally or a user who cannot Move. A selected Rush, Leap or Squeeze that
+became forbidden stays listed and says why (`forbidden` out of `statusOf`, `forbiddenNote` on the
+row). **Found by the first live drive and mended**: the ruler painted a Grabbed creature's old trail
+as Crawls (`#madeAt`, above). **The self-test's round-trip check** ("a message says "write" only of
+a line that reads where it stands") parses every cell a `CANNOT` or `MUST` message shows: a new
+message of either tag joins its table. **Stated and not changed**: the base actor of an unlinked
+token with several fighting tokens, none holding the Opportunity, says nothing (ruling 486's rule);
+a free Strike that is no Reaction and has no target is not said (a macro alone reaches it).
+**Live-drive facts**: a Combat made for a drive must be `await combat.activate()`d and
+`ui.combat.viewed` set, or `game.combat` stays Mike's; the ruler's label is read from
+`#measurement` / `#hud` text and only while the tab is FRONTED (`tabs_select`); a large object
+returned from the pane's script tool can fail ("Object reference chain is too long": return
+`JSON.stringify` of plain values); rows are given to the registry IN MEMORY, per tab, by
+parsing cells with `parseAutomation(cell, { itemType: "condition", itemName, takes, resolve })`
+and calling `SW.registerConditions(rows)` then `applyConditions()` (gone on reload, no file
+written); a `nextRound()` lets a Prepared Maneuver expire, so step with `nextTurn()` to come
+back round to the fighter; **Foundry was found closed before the second pass** (Mike had used the
+world in between: his own Sync content and a Catch Breath, at 20:25 on 2026-12-03), so it was
+started again, the world relaunched from `/setup`, and the baseline taken afresh (452 messages).
+**The release carries the code alone, and Mike typed the cells while it was being built**: his
+Conditions sheet as saved at 20:05 on 2026-12-03 has Grabbed `[EFFECT CANNOT: movement]`, Prone
+`[EFFECT CANNOT: move, step, rush, leap, squeeze]`, Supine `[EFFECT CANNOT: movement]` and
+Restrained `[EFFECT MUST: escape]`, and `data/actions_basic.xlsx` as saved at 20:17 has the Escape
+cell; each reads. NEITHER IS BUILT: until he runs `sync_conditions.cmd` (which now builds his sheet,
+listing the 15 lines on 9 rows it cannot read) and syncs, nothing changes at the table. **The
+repository's built files were not rebuilt**: only the Grammar journal's source was brought across
+from a scratch build. His workbooks in progress, the Conditions sheet and the handbook among them,
+were not converted, built, staged or written.
+
 **0.44.0 (Mike, 2026-12-03; rulings 470 to 487): how often a Maneuver may be used: the `[LIMIT
 ...]` block.** Mike, of his Pass cell `[LIMIT: round]`, which was refused: "What automation grammar
 should we use to specify how often maneuvers can be used? Or, keeping in line with our "don't
@@ -3422,12 +3578,18 @@ content build writes them again.
   `INIT`, with `-N` for its own value, since 0.35.0 `IMMUNE` for a trait (`[EFFECT IMMUNE:
   TRAIT(Visual)]`), since 0.37.0 `COST` for a cost raised by a trait (`[EFFECT COST: 1; IF:
   TRAIT(Concentrate)]`), and since 0.38.0 `CANNOT` for a Defense taken away (`[EFFECT CANNOT:
-  evade]`), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
+  evade]`), since 0.45.0 `CANNOT` for kinds of movement (`[EFFECT CANNOT: movement]`, `[EFFECT
+  CANNOT: move, step, rush, leap, squeeze]`) and `MUST` for the only Maneuvers a creature may
+  use (`[EFFECT MUST: escape]`), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
   own value dropping for each round that passes since it went on, on a row whose Takes is N;
   a row's lines count once on a roll, the stronger (0.36.0); Includes is how
   one Condition counts as another, with
   `against X` (`AUTOMATION_GRAMMAR.md`, section 11). **`node assets/build_all.mjs --conditions`
-  (`sync_conditions.cmd`) builds this workbook alone.** The handbook still prints its Conditions
+  (`sync_conditions.cmd`) builds this workbook alone.** **Since 0.45.0 that build and the content
+  loop go on past a line they cannot read** (ruling 492): the line is stored on its row as an
+  error, does nothing in play, shows red under its Condition and is listed under `CONDITION
+  LINES NOT READ`; a fault in the sheet's structure still stops every build, and a release
+  still stops on the first unread line. The handbook still prints its Conditions
   table; the sheet wins, and nothing checks the book against it.
 - The pipeline warns on any root that breaks the Root Rule, so violations surface on the next sync.
 - **The three actions workbooks since 0.20.0 (PHB v4.24, Chapter 8; Mike's restructure of
@@ -3618,13 +3780,13 @@ content build writes them again.
   (`config/exchange.mjs`) and its i18n strings.
 - **The next rule kind comes from the next Talent** (`automation-plan.md`, `AUTOMATION_GRAMMAR.md`).
   (0.31.0 added no kind: it gave the grammar a condition, `EFFECT(<name>)`, and `visible` three
-  words.) Thirty-one kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
+  words.) Thirty-two kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
   0.22.0, `permit` since 0.24.0, `subordinate` since 0.25.0, `visible` since 0.28.0 (under an older name
   through 0.39.0), `reach` since 0.30.0,
   `apply` since 0.32.0, `check` since 0.34.0, `cost` since 0.37.0, `cannot` since 0.38.0, `resolve` since 0.40.0,
-  `travel` and `initiative` since 0.41.0, `limit` since 0.44.0): the effect
+  `travel` and `initiative` since 0.41.0, `limit` since 0.44.0, `must` since 0.45.0): the effect
   kinds `bonus`, `prevent`, `mark`, `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`,
-  `subordinate`, `apply`, `cost`, `cannot`, the creation kinds `grant` and `aura`,
+  `subordinate`, `apply`, `cost`, `cannot`, `must`, the creation kinds `grant` and `aura`,
   the feature kinds `trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`,
   `talent`, `choice`, and `visible`, `check`, `resolve` and `limit`, the blocks on a Maneuver's own row (and,
   for `resolve`, a Reaction Talent's) that the Maneuvers tab, the use and the Combat window read, and
@@ -3767,6 +3929,43 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.45.0 leaves to the table or to Mike** (what a Condition forbids): **his sheets as saved carry
+  the cells, and none is built** (the four Conditions rows, saved 20:05 on 2026-12-03, and Escape's
+  cell, saved 20:17): `sync_conditions.cmd`, `sync_content.cmd` and then Sync content are his to
+  run, and until then the code's own Prone and Supine rules stand and Grabbed and Restrained stop
+  nothing. The `[VISIBLE not grabbed]`, `[VISIBLE not prone]` and `[VISIBLE not supine]` blocks on
+  his Move, Step, Rush and Leap rows can go (left in, they hide those rows by name whatever the
+  Conditions sheet says). **15 lines on 9 rows of his Conditions sheet are still unread**, skipped
+  and listed by the lenient build: `DEF: ...; IFT: X` (Concealed, Hidden), `APPLY: wrong-footed
+  [actor]` (Hidden, Undetected; told that brackets do not nest), `ACTIONS: lose all`, `ACTIONS: lose
+  N` and `DROP: held` (Dead, Unconscious, Stunned), `SPEED -N situation; UNTIL: each round -1`
+  (Slowed), `REMOVE: supine` and `REMOVE: prone` (Prone, Supine), `APPLY: supine; IF: not prone`
+  (Unconscious). They are the next words, one at a time with him. Rulings 493 to 502 are Claude's
+  readings and his to overrule (`assets/open_decisions.json`); the three to know are 494 (a `MUST`
+  forbids every kind of movement it does not name, so a Restrained creature cannot Crawl or Step),
+  495 (the first built sheet that says a movement word or a `MUST` takes over from the code for
+  EVERY Condition) and 500 (under a `MUST` Reactions and Postures are always taken away). **The
+  Combat window leaves a Restrained creature's Reactions out and does not grey them**, as for a Head
+  Wound; listing them greyed is his to ask for. His sheet makes a new Condition, Grabbing; his
+  Unconscious row includes Supine (it was Prone), so an Unconscious creature cannot Crawl; with no
+  `Listed?` column every row is listed, Dead among them; its `Enabled?` column is read by nothing;
+  his actions sheets name Go Prone and Go Supine where the last build had Drop Prone and Drop
+  Supine. A `MUST` can name a row that carries the Reaction trait (an open decision). Not built:
+  `CANNOT` for Reactions alone or for acting at all; Grabbing ending when the two move out of reach;
+  the grabber found without targeting; Escape's free Step; Crawl listed for a creature that is down
+  for another reason than Prone; a forbidden drag refused outside an encounter; an adversary's sheet
+  filtering its Maneuvers; the Token HUD's Rush, Leap and Squeeze buttons greyed. Not driven live: a
+  Cast and the visor rows, a table with no GM, a sheet built from his workbook itself.
+  **`build-report.xlsx` and `automation-cells-report.md` were rewritten by this release's `--check`
+  and dry runs.** The test world was driven twice on 0.45.0 with a GM tab and a player tab, **and
+  Mike used it between the two passes** (above), so Foundry was started again and is left running
+  with the GM joined. It is as he left it (452 messages, his Combat with testpc8 active at round 4
+  and the game paused, every token where it was, the Bandit Prone, his own Sync content applied),
+  with one fixture on purpose: a WORLD Maneuver named Escape (flagged `testFixture: "0.45.0"`) with
+  the release's cell, which stands over the pack's Escape there until deleted. To try 0.45.0 there
+  once his sheet is built and synced: start a Combat with Tess and the Bandit, toggle Grabbed on
+  Tess's token and drag her; toggle Restrained, open her Maneuvers tab, Strike anyway, then use
+  Escape.
 - **0.44.0 leaves to the table or to Mike** (how often a Maneuver may be used): **the twelve
   cells wait for him to type** (the 0.44.0 changelog entry, What to type: `[LIMIT 1 round]` on
   Tumbling Retreat, Kip Up, Command the Field and No Quarter; `[LIMIT 1 encounter]` on Battle
@@ -4499,6 +4698,45 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-03 (what a Condition forbids, system 0.45.0; rulings 488 to 502 in the 0.45.0
+changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: refuse moves
+and say the rest, Grabbed no movement at all, a Restrained creature a basic Defense only, skip
+unread lines and list them): his sheet's `[EFFECT CANNOT: move]` on Grabbed and `[EFFECT MUST:
+escape]` on Restrained, neither of which read, now `CANNOT` with kinds of movement (`movement` for
+all six) and the `must` kind, the thirty-second, with no hook; Prone and Supine stopping movement by
+their names in the code, now by their rows once a built sheet says any such word, with the code's
+rules standing until then; Grabbed and Restrained stopping nothing, now a forbidden drag refused
+before any request goes to the GM, the ruler saying so before the drop, and a forbidden use said
+once, where it is committed, and never refused; a Restrained creature offered its Reactions and
+Postures, now a basic Defense only, with no Intercept and no Riposte; the walking rows' by-name
+conditions on the Maneuvers tab, now a sixth reason, said first; the Conditions build stopping on
+the first line it could not read, so that a sheet with one word not built yet built nothing, now
+going on past it, the line stored as an error on its row, red in play and listed, while a release
+still stops. Mended beside it, found by the first live drive: the ruler painted a Grabbed creature's
+old trail as Crawls. Checked by 343 self-test checks, `node --check` on every module, `build_all.mjs
+--check` (handbook drift alone), the style check (the em-dash in Dwarf Lore B13 and its copies in
+his own built files), scratch builds of the committed data (the Grammar journal alone moves; the
+committed Conditions sheet byte for byte, strict and lenient) and of his sheet as saved (strict
+stops on 15 lines; lenient builds 28 Conditions with the four rows reading), a second reader on the
+design before the plan was shown (thirteen corrections), an independent review of the finished
+change by two readers (no high finding; one medium and three low on the runtime side, six medium and
+seven low on the grammar and build side, all mended but two stated: a message offered a line that
+meant the opposite of what was typed or did not read where it was typed, `MUST: pass` read, and a
+Prepared Maneuver that waited on a request was said twice) and live in the test world with a GM tab
+and a player tab, before the review and again for its mends (the 0.45.0 changelog entry lists what,
+and what was not driven). Not built, and said so: the other words in his sheet, `CANNOT` for
+Reactions alone, the handbook sync (deferred by Mike until the module is finalized). The release
+carries the code and the records: he typed the cells himself while it was being built, and his
+workbooks in progress, the Conditions sheet and the handbook among them, were not converted, built,
+staged or written. `data/SYNC.json` is untouched. Committed on 2026-12-03 at his word and tagged
+`v0.45.0`. Left out of the commit: his workbooks in progress (the three new actions workbooks,
+`talents_ancestries`, `talents_callings`, `talents_skills`), the Conditions sheet, the deletion of
+the three old actions workbooks, the handbook and his deletion of the older editions, and the
+built files his own content runs left (the web app, the viewer, `trees.json`, `roster.json`,
+`actions.json`, the pack sources but the Grammar journal, the system's content files, the plates,
+the build reports, `automation-cells-report.md`, `build/report-seen.json` and
+`build/conditions.staged.json`). Not pushed until he says.
 
 Cleared 2026-12-03 (how often a Maneuver may be used, system 0.44.0; rulings 470 to 487 in the
 0.44.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: a

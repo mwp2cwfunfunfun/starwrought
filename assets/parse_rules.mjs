@@ -129,15 +129,22 @@ const tally = { rules: 0, cells: 0, kinds: new Set(), warned: 0, roots: 0, marke
  * TOGETHER and only when the whole sheet reads: assets/conditions.json, and the roster's
  * `conditions` block (saved with the roster below, or at once by `--conditions`).
  *
- *   A sheet that does not read: the release pipeline stops, as for any cell. The content loop
- *   (`--lenient`) and no staged file at all leave conditions.json as it was and read the
- *   Conditions from it, so the other workbooks' cells are still checked against the last good set.
+ *   A sheet that does not read: the release pipeline stops, as for any cell. With `--lenient`
+ *   (the content loop, and since 0.45.0 the Conditions build; ruling 492) a LINE that cannot be
+ *   read does not stop it: the sheet is built with that line stored on its row as an error, and
+ *   the line is listed under its own banner. A fault in the sheet's STRUCTURE (ruling 501)
+ *   still fails the sheet: `--conditions` stops, and the content loop, like a run with no staged
+ *   file at all, leaves conditions.json as it was and reads the Conditions from it, so the other
+ *   workbooks' cells are still checked against the last good set.
  *
  * `--conditions` is this part ALONE: no tree, action or background cell is parsed and none of
  * their files is written, so it runs while those workbooks are still being authored.
  */
 const conditionsOnly = conditionsMode;
-const conditionNotes = { written: null, created: [], failed: [], summary: "" };
+// Declared here, above the Conditions step that reads it; what it means for the other cells is
+// said where they are parsed, below.
+const lenient = process.argv.includes("--lenient");
+const conditionNotes = { written: null, created: [], failed: [], unread: [], summary: "" };
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
@@ -159,8 +166,9 @@ function readJson(file) {
     lastGood();
     return;
   }
-  const built = buildConditions({ staged, resolve });
+  const built = buildConditions({ staged, resolve, lenient });
   for (const w of built.warnings) warnings.push(w);
+  conditionNotes.unread = built.unread ?? [];
   if (built.errors.length) {
     conditionNotes.failed = built.errors;
     lastGood();
@@ -169,6 +177,7 @@ function readJson(file) {
   conditionNotes.written = built;
   conditionNotes.created = built.created;
   conditionNotes.summary = `conditions: ${built.json.conditions.length} Conditions (${built.block.length} listed), ${built.rules} rule${built.rules === 1 ? "" : "s"} on ${built.cells} row${built.cells === 1 ? "" : "s"}`
+    + (conditionNotes.unread.length ? `, ${conditionNotes.unread.length} line${conditionNotes.unread.length === 1 ? "" : "s"} unread` : "")
     + (built.created.length ? `, ${built.created.length} new` : "");
 })();
 
@@ -203,13 +212,35 @@ function writeConditions({ block = false, saveRoster = false, file = false } = {
   console.log(`wrote assets/conditions.json and the roster's conditions block: ${conditionNotes.summary.replace(/^conditions: /, "")}`);
 }
 
+/**
+ * The Conditions' lines that could not be read and did not stop the build (0.45.0; `--lenient`),
+ * under a banner of their own, so the list stays in front of the author. Nothing when there is none.
+ */
+function sayUnreadConditions() {
+  const lines = conditionNotes.unread;
+  if (!lines.length) return;
+  const rows = new Set(lines.map(line => String(line).replace(/, line \d+:.*$/s, ""))).size;
+  console.log("");
+  console.log("=".repeat(72));
+  console.log(`CONDITION LINES NOT READ (a warning in this mode): ${lines.length} line${lines.length === 1 ? "" : "s"} on ${rows} row${rows === 1 ? "" : "s"} did not read.`);
+  console.log("Each is stored on its Condition as an error: it does nothing in play and shows in red under the");
+  console.log("Condition on a sheet's Effects tab. The rest of the row stands. The full pipeline (a release)");
+  console.log("stops on the first of them until the cell is mended.");
+  console.log("=".repeat(72));
+  for (const e of lines) console.log(`  - ${e}`);
+  console.log("");
+}
+
 if (conditionsOnly) {
   for (const w of warnings) console.log(`WARNING: ${w}`);
   if (conditionNotes.failed.length) {
     console.error("CONDITION ERRORS (nothing written):");
     for (const e of conditionNotes.failed) console.error(`  - ${e}`);
+    // What else did not read, so one run says all of it.
+    for (const e of conditionNotes.unread) console.error(`  - ${e}`);
     process.exit(1);
   }
+  sayUnreadConditions();
   writeConditions({ block: true, saveRoster: true, file: true });
   process.exit(0);
 }
@@ -224,8 +255,8 @@ if (conditionsOnly) {
  * sheet shows in red and the engine skips (ruling 118's shape, the build's refusal lifted), and
  * every one is printed under an AUTOMATION ERRORS banner so the list stays in front of the author.
  * The full pipeline (a release) still fails on the first such line, as it always has.
+ * (`lenient` itself is declared above the Conditions step, which reads it first.)
  */
-const lenient = process.argv.includes("--lenient");
 const unread = [];
 /** The carriers whose cell did not read in a strict run: their lines are errors already. */
 const failedCells = new Set();
@@ -544,8 +575,14 @@ if (conditionNotes.failed.length) {
   console.log("assets/conditions.json and the roster's conditions block are left as they were.");
   console.log("=".repeat(72));
   for (const e of conditionNotes.failed) console.log(`  - ${e}`);
+  // What else did not read, so one run says all of it, as the Conditions build alone does
+  // (the review of 0.45.0: a fault in the sheet's structure hid the lines that wait).
+  for (const e of conditionNotes.unread) console.log(`  - ${e}`);
   console.log("");
 }
+
+// The Conditions' own unread lines (0.45.0), when the sheet was built past them.
+if (conditionNotes.written) sayUnreadConditions();
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 if (unread.length) {

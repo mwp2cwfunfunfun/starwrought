@@ -37,6 +37,8 @@ import { rowRaise, raisedCosts, raiseReason, nativeOf } from "../rules/cost.mjs"
 import { setting } from "./settings.mjs";
 // 0.44.0: a row that is used up says how often it may be used ("Used: once a round").
 import { limitWords } from "../rules/limit.mjs";
+// What the character's Conditions forbid (0.45.0): kinds of movement, and every row a MUST does not name.
+import { forbiddenMoves, onlyManeuvers, rowForbidden } from "../rules/cannot.mjs";
 
 /** The Bind states a character may be in; anything else is no Bind. */
 const BIND_STATES = Object.freeze(["neutral", "controlling", "controlled"]);
@@ -139,6 +141,7 @@ export function situationOf(actor) {
   // name no one. A character none of whose Maneuvers carries such a block never pays for it.
   let near;
   let looked = false;
+  let forbids = null;
   // What the character has (0.33.0): its statuses closed over what each includes, so `[VISIBLE
   // off-guard]` holds for a Prone character and `not grabbed` fails for a Restrained one.
   const list = effectsOn(actor);
@@ -191,6 +194,13 @@ export function situationOf(actor) {
     encounter,
     // What a Condition adds to a row's cost (0.37.0), asked for each row as it is judged.
     raiseOf: (item, owned) => shownRaise(actor, item, { owned }),
+    // What the character's Conditions forbid (0.45.0; rules/cannot.mjs): a kind of movement a
+    // `CANNOT` names, or every row a `MUST` does not. Read once for the tab, and only when a
+    // row is judged.
+    forbiddenOf: row => {
+      forbids ??= { cannot: forbiddenMoves(actor), must: onlyManeuvers(actor) };
+      return rowForbidden(row, forbids);
+    },
     // How often a row may be used, and how many uses stand (0.44.0; documents/actor/limits.mjs):
     // asked for each row as it is judged, and null for a row with no limit, which is nearly all.
     limitOf: item => actor.limitStanding?.(item) ?? null,
@@ -301,7 +311,8 @@ export function raiseMark(raise, options) {
  * @param {object} [options]
  * @param {boolean} [options.owned]  Is the row an Item on the character (0.37.0)? A Basic row is
  *        charged as a row even when it carries a use rule (rules/cost.mjs, `costRoad`).
- * @returns {{slug: string, native: string|null, applicable: boolean, reasons: string[], raise: {n: number, tip: string}|null}}
+ * @returns {{slug: string, native: string|null, applicable: boolean, forbidden: boolean, reasons: string[], raise: {n: number, tip: string}|null}}
+ *          `forbidden` (0.45.0): a Condition of the character's forbids the row, and that reason is the first.
  */
 export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   // What a Condition adds to this row's cost (0.37.0): the same answer the charge will get.
@@ -318,9 +329,12 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
     n: standing.n, per: standing.limit.per, target: standing.limit.target === true,
     used: standing.used ?? 0, spent: standing.spent === true, known: standing.known !== false
   } : null;
+  // What a Condition of the character's forbids (0.45.0): this row, by its word or its name.
+  row.forbidden = (typeof situation?.forbiddenOf === "function") ? situation.forbiddenOf(row) : null;
   const status = maneuverStatus(row, situation);
   return {
     slug: row.slug, native: row.native, applicable: status.applicable, reasons: status.reasons.map(reasonText),
+    forbidden: status.reasons.some(reason => reason?.code === "forbidden"),
     raise: raiseMark(raise, SW.actionCostOptions(item.system ?? {}))
   };
 }
@@ -337,6 +351,14 @@ function reasonText(reason) {
     });
     // 0.44.0: "Used: once a round".
     case "limit": return format("STARWROUGHT.Maneuvers.reasonLimit", { limit: limitWords(reason) });
+    // 0.45.0: "Grabbed: cannot Move", "Restrained: only Escape".
+    case "forbidden": {
+      const condition = SW.conditionLabel(reason.by);
+      if (reason.kind) return format("STARWROUGHT.Maneuvers.reasonForbidden", { condition, kind: game.i18n.localize(`STARWROUGHT.Actions.${reason.kind}Title`) });
+      const only = (reason.only ?? []).filter(Boolean);
+      if (!only.length) return format("STARWROUGHT.Maneuvers.reasonOnlyPass", { condition });
+      return format("STARWROUGHT.Maneuvers.reasonOnly", { condition, only: (only.length > 1) ? `${only.slice(0, -1).join(", ")} ${game.i18n.localize("STARWROUGHT.Cost.or")} ${only.at(-1)}` : only[0] });
+    }
     default: return "";
   }
 }

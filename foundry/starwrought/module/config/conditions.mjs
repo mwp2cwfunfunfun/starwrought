@@ -281,6 +281,17 @@ const OPTIONAL_FAMILIES = Object.freeze({ criticallyhit: "criticallyHit" });
 /** The live word index: squeezed word to id, for every Condition a cell may name (never a Zone's). */
 let WORDS = new Map();
 
+/**
+ * Does any registered row say what a creature cannot DO (0.45.0; ruling 495): a `CANNOT` line that
+ * names kinds of movement, or a `MUST` line? Noted by `registerConditions` each time it runs.
+ */
+let SAYS_MOVEMENT = false;
+
+/** Is this stored rule one that says what a creature cannot do (never an unread line's error entry)? */
+function saysMovement(rule) {
+  return ((rule?.kind === "cannot") && Array.isArray(rule.moves)) || (rule?.kind === "must");
+}
+
 /** A built-in as the registry holds it before any row is laid over it. */
 function builtInRecord(record) {
   return {
@@ -479,6 +490,7 @@ export function registerConditions(rows) {
     CONDITIONS[id] = Object.freeze({ ...record, includes: Object.freeze(record.includes.map(e => Object.freeze({ ...e }))) });
   }
   WORDS = words;
+  SAYS_MOVEMENT = Object.values(next).some(record => (Array.isArray(record.rules) ? record.rules : []).some(saysMovement));
   const missing = Object.values(BUILT_INS).filter(c => !mirrors(c) && !seen.has(c.id)).map(c => c.id);
   const optional = [];
   for (const family of Object.keys(FAMILY_IDS)) {
@@ -495,6 +507,23 @@ registerConditions([]);
 /** Do any rows stand over the built-ins? False until a workbook's rows are registered. */
 export function conditionsRegistered() {
   return Object.values(CONDITIONS).some(c => !c.builtIn || c.label !== null);
+}
+
+/**
+ * THE SWITCH FROM THE CODE'S MOVEMENT RULES TO THE SHEET'S (0.45.0; ruling 495). Through 0.44.0
+ * the system's own code knew Prone and Supine by name: a Prone creature Crawls, a Supine one's
+ * drag is refused. Since 0.45.0 a Condition's row says it (`[EFFECT CANNOT: move, step]`,
+ * `[EFFECT MUST: escape]`). The sheets built before then say nothing of movement, so the code's
+ * rules stand UNTIL A REGISTERED SHEET FIRST SAYS ANY SUCH LINE, on any row; from then on the
+ * rows alone decide, for every Condition, and Prone and Supine stop only what their own rows
+ * say. The switch is for the whole sheet, and the Conditions build warns when Prone or Supine
+ * then stops less than the code did.
+ *
+ * One reader asks it: `forbiddenMoves` (module/rules/cannot.mjs).
+ * @returns {boolean}
+ */
+export function conditionsSayMovement() {
+  return SAYS_MOVEMENT;
 }
 
 /** The ids of the built-ins, the Conditions the system's own code knows. */
@@ -602,9 +631,12 @@ export function conditionWords() {
   return Object.values(CONDITIONS).filter(c => !c.mirror).map(c => (c.builtIn ? keyWord(c) : c.id).toLowerCase());
 }
 
-/** Does the registry hold rule lines for this Condition? */
+/**
+ * Does the registry hold rule lines for this Condition? Lines that READ: one the lenient
+ * Conditions build stored as an error entry (0.45.0) is no line.
+ */
 export function conditionHasRules(id) {
-  return (CONDITIONS[id]?.rules?.length ?? 0) > 0;
+  return (CONDITIONS[id]?.rules ?? []).some(rule => rule && !rule.error);
 }
 
 /**

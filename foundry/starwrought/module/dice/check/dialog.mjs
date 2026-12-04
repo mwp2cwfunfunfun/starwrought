@@ -126,8 +126,10 @@ export async function prompt(cfg, parts) {
   // triggers a Reaction (PHB v4.10, Answering an Attack); the caller says so with `basicOnly`.
   // PHB v4.21: the Reactions are Talents (SW.REACTIONS, kind "reaction"); the ones this actor owns
   // on the Defense being rolled are offered, an adversary's all (the GM's to declare).
+  // None at all while they are blocked (a Head Wound; since 0.45.0 a Condition whose `MUST` holds
+  // the creature to a basic Defense), for an adversary as for a character.
   const owned = actor.system.reactions?.owned ?? {};
-  const reactions = (isDefense && !cfg.basicOnly && ["evade", "guard"].includes(cfg.slug))
+  const reactions = (isDefense && !cfg.basicOnly && !actor.system.reactions?.blocked && ["evade", "guard"].includes(cfg.slug))
     ? Object.entries(SW.REACTIONS)
       .filter(([, reaction]) => (reaction.kind === "reaction") && (reaction.defense === cfg.slug))
       .filter(([key]) => (actor.type === "npc") || (key in owned))

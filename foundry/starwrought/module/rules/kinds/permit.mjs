@@ -190,6 +190,12 @@ export default {
         } else if (inFight && (Number(target.actor?.system?.actions?.value) <= 0)) {
           warn.push(`${who} has no action left to Move with.`);
         }
+        // A Condition that forbids the Move (0.45.0; the review): the drag will be refused, so it
+        // is said here, where the Maneuver is paid for. The caller hands the facts in as plain
+        // data (documents/item.mjs: a kind's file cannot import the reader), and only a drag in an
+        // encounter is ever refused.
+        if (inFight && target.cannot?.move) warn.push(`${who} is ${target.cannot.move} and cannot Move.`);
+        if (inFight && context?.cannot?.move) warn.push(`${owner} is ${context.cannot.move} and cannot Move.`);
 
         if (!inFight) {
           out.push({ item: carrier, warn, say: `${who} may Move with ${owner}. Outside an encounter nothing is counted.` });

@@ -28,6 +28,11 @@
   {{#unless applicable}}
   <span class="sw-item-tag sw-why" data-tooltip="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{reason}}</span>
   {{/unless}}
+  {{!-- A selected row a Condition now forbids (0.45.0): listed, since it is where the selection
+        is cancelled, and saying why its drag will be refused. --}}
+  {{#if forbiddenNote}}
+  <span class="sw-item-tag sw-why" data-tooltip="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{forbiddenNote}}</span>
+  {{/if}}
   {{!-- AURAS (0.5.1): the ring, on a Maneuver that carries one; lit when Visible. --}}
   {{#if aura}}
   <a class="sw-aura-toggle {{#if aura.visible}}sw-aura-on{{/if}}" data-action="toggleAura" data-key="{{aura.key}}"

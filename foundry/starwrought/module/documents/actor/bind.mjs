@@ -312,6 +312,9 @@ export const BindMixin = Base => class extends Base {
       }
       if (gated && !(await this.mayActNow({ label }))) return null;
       if (cost) await this.spendActions(cost, { label });
+      // A Gain Control this creature's Condition forbids is said, and goes on (0.45.0): beside
+      // the payment and not inside it, so a free one and one outside an encounter are said too.
+      await this.sayForbidden?.({ item, word: "gain-control", name: plain });
       const attack = this.#boundAttack(bind);
       const { postGainControlRequest } = await import("../cards/gain-control.mjs");
       return postGainControlRequest(this, partner, {
@@ -339,6 +342,7 @@ export const BindMixin = Base => class extends Base {
       beforeRoll: async () => {
         if (gated && !(await this.mayActNow({ label }))) return false;
         if (cost) await this.spendActions(cost, { label });
+        await this.sayForbidden?.({ item, word: "gain-control", name: plain });
         return true;
       }
     });

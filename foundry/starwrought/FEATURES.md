@@ -12,11 +12,11 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
-469 and the 0.44.0 entry 470 to 487). Since
+469, the 0.44.0 entry 470 to 487 and the 0.45.0 entry 488 to 502). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.44.0**.
+too (section 5). System version **0.45.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -744,13 +744,18 @@ something:
 movement-changing maneuver hasn't been selected ... then dragging will assume crawl if (prone or
 supine); step if (not prone) AND (not supine) AND <=50% speed; or else move"; rulings 453 and 454):
 
-- a **Supine** mover's drag is refused, with the reason (his Supine row: "You may not take Move
-  actions"), whatever the cap setting says. Forced movement still works: a GM's drag outside the
+- a drag the mover's **Condition forbids** is refused, with the reason ("Tess is Grabbed and
+  cannot Move."), whatever the cap setting says, and before the GM is asked for leave. Since
+  0.45.0 the Condition's own row says what it forbids (`[EFFECT CANNOT: movement]`; section 5;
+  rulings 488 to 490): Supine and Grabbed every kind, Restrained every kind through its `MUST`.
+  Through 0.44.0 it was a Supine mover's alone, by name, and that stands until a built sheet
+  says a movement word. Forced movement still works: a GM's drag outside the
   creature's Opportunity is free as it always was, and at its own Opportunity a GM with Foundry's
   Unconstrained Movement switched on may drag it, free and unread;
-- a **Prone** mover's drag (or one that counts as Prone, as an Unconscious creature does), and
-  every drag at **Speed 0** (the final Legs Wound), is a **Crawl ❶** for each half Speed, which
-  never provokes;
+- a mover that can **neither Move nor Step** but may Crawl (a **Prone** one, or one that counts
+  as Prone, as an Unconscious creature does), and every drag at **Speed 0** (the final Legs
+  Wound), makes a **Crawl ❶** for each half Speed, which never provokes (ruling 496). A mover
+  that cannot Move but may Step still Steps on a short drag;
 - a drag within half your Speed that crosses no difficult terrain is a **Step ❶**, which never
   provokes;
 - anything else is one **Move ❶** per Speed's worth of feet, rounded up. Two Moves is two
@@ -795,9 +800,11 @@ The selected row is marked on the tab and its HUD button is lit.
   every preparation's life: a Wound abandons it, and one not jumped by the round's end expires.
   Met Prone, the drag is a Crawl and the Leap stays Prepared. With "Track the six-action round"
   off nothing is Prepared and the selection is live at once.
-- **Prone or Supine, nothing can be selected** (ruling 461): a notice says why. Becoming Prone
-  after selecting makes the drag a Crawl and drops the selection. A creature with no Speed left
-  (the final Legs Wound) is answered the same, whether or not it carries Prone.
+- **A kind of movement your Condition forbids cannot be selected** (ruling 461; by the
+  Condition's own row since 0.45.0): a notice says why ("Tess is Prone and cannot Rush."). A
+  selection made before the Condition went on is dropped with a notice, and the drag is read
+  with nothing selected: a Crawl for a Prone mover, a refusal for a Grabbed one. A creature with
+  no Speed left (the final Legs Wound) can select nothing, whether or not it carries Prone.
 - **One selection at a time.** A second click while the Leap's window is open opens no second
   window, and an answer given after the Opportunity has moved on selects nothing and says so.
 - **A selection is made only where its drag would be read** (ruling 466): at the creature's own
@@ -1327,6 +1334,11 @@ the field. Awareness and Endure answer a Blast, a Blight or a Beguilement by nam
   every one stays pickable, marked, and answers basic and alone (ruling 390). The window
   follows the Condition: Escape frees the defender and Evade is back at once; Grabbed arrives
   and a draft on Evade is cleared with its answer and its Zone.
+- **A Restrained defender answers with a basic Defense only** (0.45.0; ruling 491, Mike: "No, a
+  basic Defense only"). A Condition whose row carries a `MUST` takes the creature's Reactions
+  and Postures away, as a Head Wound does: the window leaves them out and says why
+  ("Restrained: a basic Defense only."), a Defense rolled from the sheet offers none, and the
+  creature is offered no Intercept and no Riposte.
 - **An answer is judged when the answers are revealed, and stands from then on** (ruling 391).
   A Defense that became unusable after it was committed (another defender was still choosing)
   is answered at the reveal with the other one, basic, and the attack card says "Evade cannot
@@ -1518,11 +1530,11 @@ stop on that square instead of finding out after the token has landed.
 | Orange | The whole line of a selected Rush ❷ |
 | Teal | The whole line of a selected Leap |
 | Pale mint | The whole line of a selected Squeeze, which carries as far as a Step |
-| Red | Past what you have left to spend, or a drop that would be refused: more than one Move, a selected Maneuver past its own limits, a Supine mover |
+| Red | Past what you have left to spend, or a drop that would be refused: more than one Move, a selected Maneuver past its own limits, a mover whose Condition forbids the drag |
 
 The ruler line matches the squares, and the waypoint label prints the cost in actions beside the
 cost in feet: `3 ft ❶ Step`, `12 ft ❶×2 · past one Move`, `18 ft ❷ Rush`, `3 ft ❶ Leap: Quick
-Jump`, and for a Supine mover "Supine: cannot Move". A selected Maneuver's broken limit is on the
+Jump`, and for a mover whose Condition forbids the drag "Grabbed: cannot Move" (0.45.0). A selected Maneuver's broken limit is on the
 label before the drop ("· past 3 ft"), and a Leap's label prints its plain distance. The ruler
 reads the selection through the helper the charge reads (`selectionOf` in
 `module/documents/movement.mjs`), so the label says what the drop will do (0.43.0; through 0.42.0
@@ -1920,7 +1932,10 @@ the top of the tab says how many are ("18 Maneuvers do not apply right now and a
 with every reason on hover; **Applicable only** goes back. The choice is yours on that device, on
 every sheet. A dimmed row still answers a click: the tab is a view and refuses nothing.
 
-- **Five things leave a Maneuver out.** Its own conditions (below). Since 0.44.0, a limit that
+- **Six things leave a Maneuver out.** Since 0.45.0, a Condition of yours that forbids it, said
+  first, in or out of an encounter: a kind of movement its row's `CANNOT` names ("Grabbed: cannot
+  Move"), or every row its `MUST` does not name ("Restrained: only Escape"; Pass is always
+  allowed; section 5). Its own conditions (below). Since 0.44.0, a limit that
   is used up ("Used: once a round"; a row's `[LIMIT ...]` block, section 7), in or out of an
   encounter. In an encounter, an Exploration
   Activity or a Downtime Endeavor. In an encounter with the six-action round tracked, a cheapest
@@ -1933,12 +1948,13 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   Opportunity"), so off-turn the tab is Reactions and Favorites.
 - **Its own conditions** are `[VISIBLE ...]` blocks in the Automation cell of the Maneuver's row
   (section 7; `VISIBLE` is the keyword since 0.40.0): `[VISIBLE prone or supine]` on Stand,
-  `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]` on Grapple. Twelve Maneuvers the
+  `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]` on Grapple. Seven Maneuvers the
   system itself runs carry theirs in code until their row has a block of its own: Cast is left out
   with no spell, Close with no Control, Gain Control with no Bind or one you already Control, Raise
   a Shield with no shield in hand, Pass outside an encounter, since 0.29.0 Reload with nothing
-  in hand to load, or since 0.42.0 with no ammunition carried for it, and since 0.43.0 Move,
-  Step, Rush, Leap and Squeeze while Prone or Supine, and Crawl while not Prone. Since 0.29.0 a block can
+  in hand to load, or since 0.42.0 with no ammunition carried for it, and since 0.43.0 Crawl
+  while not Prone. (Move, Step, Rush, Leap and Squeeze asked "not prone" and "not supine" here
+  through 0.44.0; since 0.45.0 the Conditions' own rows say it, as the first reason above.) Since 0.29.0 a block can
   also ask whether you can see somebody (`foe in sight`, `ally in sight`, `creature in sight`)
   and whether a weapon in hand is loaded (`ranged weapon loaded`) or could be (`weapon unloaded`,
   which since 0.42.0 also asks that ammunition for it is carried). Since 0.40.1 a block can ask about your own Zones:
@@ -2715,6 +2731,49 @@ What the sheet's rows do today, for a character and for an adversary alike:
   client, and when the Conditions are all that moved the GM's next load does the same with no
   question asked.
 
+**What a Condition forbids** (0.45.0; rulings 488 to 502; Mike asked how Escape should be
+automated, and the Conditions it ends did not bite). A Condition's row may say what whoever has
+it cannot do:
+
+| Row | Cell | What it does |
+|---|---|---|
+| Grabbed | `[EFFECT CANNOT: movement]` | no Move, Step, Crawl, Rush, Leap or Squeeze |
+| Prone | `[EFFECT CANNOT: move, step, rush, leap, squeeze]` | the only movement is a Crawl |
+| Supine | `[EFFECT CANNOT: movement]` | no movement at all |
+| Restrained | `[EFFECT MUST: escape]` | may use only Escape (and Pass) |
+
+- **`CANNOT` takes kinds of movement** (`move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or
+  `movement` for all six) as well as a Defense, each on a line of its own. **`MUST`** names the
+  only Maneuvers the creature may use, with commas between; Pass is always allowed.
+- **A forbidden drag is refused** (Mike: "Refuse moves, say the rest"): "Tess is Grabbed and
+  cannot Move." The ruler says it before the drop, and Rush, Leap and Squeeze cannot be
+  selected. Forced movement, the GM's Unconstrained Movement, a drag outside an encounter and
+  the GM's drag of a creature outside its Opportunity all still work. A `MUST` forbids every
+  kind of movement it does not name, so a Restrained creature's drag is refused too. Move
+  Together's card warns when the ally, or you, cannot Move ("Wren is Grabbed and cannot
+  Move."), and the Maneuver still happens.
+- **A forbidden use is said and goes on.** A Maneuver's row, a Strike, a Cast, Recenter, Gain
+  Control, Reload, Raise a Shield, the visor and drawing or stowing all go ahead. The user gets
+  a notice and one small "Not while Restrained" card goes to the table (to the GM alone for an
+  adversary): "Tess is Restrained and may only Escape. Seek goes on; whether it stands is the
+  table's call." It is said once, when the act is committed: where it pays, or where it is
+  Prepared, and then not again at its Finish. A closed dialog says nothing.
+- **The Maneuvers tab** leaves a forbidden row out, and under Show every Maneuver dims it with
+  the reason (section 3). A Rush, Leap or Squeeze that was already selected when a Condition
+  came to forbid it stays listed, since its row is where the selection is cancelled, and says
+  why ("Grabbed: cannot Rush"). **Attacked**, a creature under a `MUST` answers with a basic
+  Defense only (section 2).
+- **Until a built sheet says one of these words, nothing changes.** The sheet that ships says
+  none, so the system's own Prone and Supine rules stand: a Prone mover Crawls and a Supine
+  mover's drag is refused. The first built sheet that carries a movement `CANNOT` or a `MUST`
+  on any row takes over for every Condition, and Prone and Supine then stop only what their own
+  rows say; the Conditions build warns when that is less than before.
+- **A line the build cannot read no longer stops it** (Mike: "Skip unread lines, list them").
+  `sync_conditions.cmd` and the content loop go on past it: the line does nothing in play,
+  shows red under its Condition on the Effects tab ("Not read: ...", with the reason on hover)
+  and is listed after the build. The row's other lines still act. A fault in the sheet's
+  structure still stops the build, and a release still stops on the first unread line.
+
 **Immunity to a trait** (0.35.0; rulings 350 to 360; Mike, 2026-11-19: "I want to add an
 automation to make the person immune to attacks/spells/effects/etc. with the Visual trait"). A
 Condition's row may carry `[EFFECT IMMUNE: TRAIT(Visual)]`: whoever has the Condition, a
@@ -2805,22 +2864,23 @@ Without it, a stale stylesheet looks exactly like a bug in the new one.
 
 ---
 
-## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty-one kinds
+## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty-two kinds
 
 **What it is, and what it is not** (0.9.0 to 0.16.0, 0.21.0 for the seventeenth kind, 0.22.0 for
 the eighteenth and nineteenth, 0.24.0 for the twentieth, 0.25.0 for the twenty-first, 0.28.0
 for the twenty-second, 0.30.0 for the twenty-third, 0.32.0 for the twenty-fourth, 0.34.0 for
 the twenty-fifth, 0.37.0 for the twenty-sixth, 0.38.0 for the twenty-seventh, 0.40.0 for the
-twenty-eighth, 0.41.0 for the twenty-ninth and thirtieth and 0.44.0 for the thirty-first;
+twenty-eighth, 0.41.0 for the twenty-ninth and thirtieth, 0.44.0 for the thirty-first and 0.45.0
+for the thirty-second;
 rulings 118
 to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 349, 375 to 392,
-403 to 419, 429 to 440, 470 to 487). Since
+403 to 419, 429 to 440, 470 to 502). Since
 0.9.0 every
 Talent sheet in `data/*.xlsx` may carry an
 **Automation** column, as the action sheets already did, and the system has a framework for
 reading it: the column is parsed, stored on the Item, indexed on the Actor and shown on the Item
-sheet. Thirty-one kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
-`reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`), two creation kinds
+sheet. Thirty-two kinds read it: fourteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
+`reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`, `must`), two creation kinds
 (`grant`, `aura`), ten feature kinds
 (`trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`, `talent`, `choice`) that say
 what owning the Talent does to the character, and `visible` (0.28.0; its keyword is `VISIBLE`
@@ -3448,6 +3508,14 @@ narrow meaning meanwhile.
   creature has. THE ROW IS THE WORD: with no line Grabbed takes no Defense away, and the build
   warns of a sheet in which nothing takes Evade away while Grabbed or Restrained. The code's
   old rule stands only for a Condition no row describes.
+- **A Condition may forbid movement, or hold a creature to a few Maneuvers** (0.45.0; rulings
+  488 to 502). On a Condition's row alone: `[EFFECT CANNOT: move, step, rush]` (kinds of
+  movement; `movement` is all six; a Defense stays on a line of its own) and `[EFFECT MUST:
+  escape]` (the `must` kind, the thirty-second, with no hook: the only Maneuvers the creature may
+  use, Pass always allowed). As read: "cannot Move, Step or Rush", "may use only Escape (and
+  Pass)". A forbidden drag is refused; a forbidden use is said and goes on; a `MUST` also takes
+  Reactions and Postures away (section 5). A Defense and a kind of movement on one line, a word
+  that is no kind, a name that is no Maneuver and a Constellation are each told what to write.
 - **Each roll takes an every-roll line once.** It is folded into each Defense's number on the
   sheet, so a Defense roll, a Defense rolled as a check (the Wind roll, a Recovery) and an
   Initiative rolled with Awareness carry it through that number and never again. This settles
@@ -3835,7 +3903,7 @@ nothing reads it; the `bonus` entries are what the hook point reads.
 its word, its aliases, `parse` (its argument syntax and validation, with a message a game designer
 can act on), `summary` (its line for the sheet) and `hooks` (the engine points it speaks at,
 defined with the kind and not before), registered in `module/rules/kinds/index.mjs`, which
-registers the thirty-one. `module/rules/README.md` is the
+registers the thirty-two. `module/rules/README.md` is the
 recipe for adding one, and `assets/test_rules.mjs` is the framework's self-test, run by every
 step-running mode (`--check` builds nothing) of `build_all.mjs` before the Foundry build; it asserts
 the list of shipped kinds, so a kind cannot ship unannounced.
@@ -3977,10 +4045,10 @@ before; the sources and the index are.
   attack flow takes one answer per attack, which is the one Trigger the system can identify.
   Elsewhere it cannot tell which Trigger a Reaction answers (an Intercept, a Reaction row used from
   the sheet), so a second Reaction to one Trigger is neither refused nor remarked on.
-- **What the Conditions workbook leaves to the table** (0.33.0): what a Condition FORBIDS, beyond
-  a Defense (0.38.0, `CANNOT`), and how it FADES have no word yet, so Supine does not stop movement, its -2 to attacks has no
-  exception for melee Attacks against adjacent creatures, Grabbed's and Restrained's "cannot
-  Move or Step" and "no action other than Escape" are by hand, Slowed does not drop (Frightened
+- **What the Conditions workbook leaves to the table** (0.33.0): what a Condition FORBIDS beyond
+  a Defense (0.38.0, `CANNOT`), movement and all but a few Maneuvers (0.45.0, `CANNOT` and
+  `MUST`, which act once Mike's rows are built), and how it FADES, have no word yet, so Supine's
+  -2 to attacks has no exception for melee Attacks against adjacent creatures, Slowed does not drop (Frightened
   drops by its row since 0.39.0, `UNTIL: each round -1`, once Mike pastes the line; Slowed has
   no line to carry one), Stunned takes no actions, and Blinded and Deafened stop no perception
   beyond what the system already read. (Heedless has its word since 0.37.0, `COST`; its row
@@ -3992,18 +4060,36 @@ before; the sources and the index are.
   Blow, so Prone's +2 Evade does not reach a Blast thrown from range. "Blind" and "Deaf" are
   names of Blinded and Deafened now, so a hand-made effect merely called either is read by
   nothing. A reroll of an adversary's Gain Control reads its Conditions as they then stand. A
-  Condition's row reads CHECK, SKILL, ATK, DEF, INIT, IMMUNE for a trait, COST and CANNOT, and
+  Condition's row reads CHECK, SKILL, ATK, DEF, INIT, IMMUNE for a trait, COST, CANNOT and MUST, and
   nothing that asks about an owner. An
   adversary's own Talents stay unread. Fatigued's maximum of 3 is kept only where the system
   raises it.
 - **What `CANNOT` leaves to the table** (0.38.0): it is about answering, so a Defense rolled for
   its own sake (the Wind check's Endure, Initiative with Awareness, a Search, a Recovery, a roll
   from the sheet's grid) is not refused, and the Reactions offered in that roll's own window
-  are not held back; anything but a Defense (movement, a Maneuver, Reactions, "no action other
-  than Escape") has no word yet; a Condition held only against one creature takes no Defense
+  are not held back; Reactions alone, and acting at all, have no word yet (movement and "only
+  Escape" have theirs since 0.45.0, below); a Condition held only against one creature takes no Defense
   away; a `CANNOT` line on a Condition that takes X reaches everyone, and the build says so;
   a card from before 0.38.0 of a defender who had committed a Defense it could not use is
   rerolled against the Defense the card names, since the card did not record what its die met.
+- **What the movement words and `MUST` leave to the table** (0.45.0; rulings 488 to 502):
+  Mike's Conditions sheet as saved on 2026-12-03 carries the four cells (Grabbed, Restrained,
+  Prone, Supine) and they read; they act once he builds the sheet and syncs, and until a
+  built sheet carries one the system's own Prone and Supine rules stand. Outside an encounter a
+  drag is never refused. A forbidden use is never refused: it is said. The Combat window leaves
+  Reactions and Postures out and does not list them greyed. An adversary's sheet does not
+  filter its Maneuvers, and the Token HUD's Rush, Leap and Squeeze buttons are not greyed out:
+  the card and the click say it. A Condition held only against one creature forbids nothing. A
+  `MUST` cannot name a Reaction Talent or a Posture, which are no rows of a sheet of actions (a
+  row that carries the Reaction trait, such as Quick Tongue, can be named and is then allowed);
+  the build of the pack sources warns when a `MUST` names a row that is gone, switched off, or
+  an Activity or an Endeavor, since the creature could then use nothing but Pass. `CANNOT` has
+  no word for "all but": the kinds are listed. Not built: `CANNOT` for Reactions alone or for acting at all;
+  Grabbing ending when the two move out of reach; the grabber found without targeting; Escape's
+  free Step; Crawl listed for a creature that is down for another reason than Prone. Fifteen
+  lines on nine rows of Mike's sheet use words that are still not built (`ACTIONS`, `DROP`,
+  `IFT: X`, `APPLY` and `REMOVE` on a Condition's row, a `SPEED` that drops): each is skipped
+  and listed.
 - **What `COST` leaves to the table** (0.37.0): a Strike, a Cast, a drag, a Reaction and the
   Maneuvers the system runs itself (but Recenter) cost what they always cost, whatever their
   traits; the price is settled at the click, so a Maneuver already Prepared, or waiting on its
@@ -4316,8 +4402,8 @@ before; the sources and the index are.
   and the jump begins (one line, one length); a check on a Leap (a `CHECK` block on its row is
   rolled by nothing); a row that moves you as part of its own cost (Tumble Through, Sneak), where
   the row pays and the drag still pays; a selection kept across Opportunities or made ahead of
-  time. Prone and Supine are read in code here until the Conditions sheet has words for what a
-  Condition forbids of movement; Grabbed's "can't Move" waits for those words too.
+  time. Since 0.45.0 a Condition's row says what it forbids of movement (section 5); Prone and
+  Supine are read in code only until a built sheet says such a word.
 - **Persistent Damage is rolled and applied from its card, and nothing puts it on a creature.** The
   end-of-round card rolls each effect and applies it through the damage pipeline as Pervasive
   damage (0.11.0). Two effects of one type are two effects (0.26.0; ruling 261; PHB v4.25): a

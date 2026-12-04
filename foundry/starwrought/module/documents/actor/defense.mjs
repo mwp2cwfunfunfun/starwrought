@@ -234,8 +234,10 @@ export const DefenseMixin = Base => class extends Base {
     if ((reaction || posture) && noReactions) {
       reaction = null;
       posture = null;
+      // A Head Wound's own words, or since 0.45.0 the Condition whose `MUST` holds the creature
+      // to a basic Defense ("Tess is Restrained: a basic Defense only ...").
       note = (typeof noReactions === "string")
-        ? game.i18n.localize(noReactions)
+        ? game.i18n.format(noReactions, { name: this.name, condition: SW.conditionLabel(sys.reactions?.blockedBy ?? "") })
         : game.i18n.format("STARWROUGHT.Reaction.blocked", { name: this.name });
     }
     // A Reaction the character does not own falls back to the basic Defense: a Talent since

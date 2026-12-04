@@ -37,8 +37,8 @@ import { cycleRuleState, addEffect, removeEffect, removeGiven, removeUsed } from
 import { situationOf, statusOf } from "../helpers/situation.mjs";
 import { arrangeManeuvers } from "../rules/visible.mjs";
 // Prone, for the Crawl the Overview shows (0.43.0): a Prone mover's drag is a Crawl.
-import { lyingOf } from "../rules/move-kinds.mjs";
-import { effectsOn } from "../rules/effect-list.mjs";
+// What the character cannot do (0.45.0): the kinds of movement its Conditions forbid.
+import { forbiddenMoves, cannotWalk } from "../rules/cannot.mjs";
 // 0.29.0: the hand-correction of a ranged weapon's shots, and the chooser behind the Strike row.
 import { nextLoaded, ammunitionFor, ammunitionCarried } from "../data/items/weapon-traits.mjs";
 
@@ -502,6 +502,7 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const speed = sys.speed ?? 0;
     const strain = sys.loadStrain ?? 0;
     const leap = sys.leap ?? {};
+    const cannotMove = forbiddenMoves(actor);
     context.movement = {
       speed,
       step: sys.step ?? Math.floor(speed / SW.STEP_DIVISOR),
@@ -512,8 +513,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         feet: leap[cost] ?? Math.max(0, Math.floor(speed * factor) - strain)
       })),
       crawl: sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR),
-      // The Crawl is shown while it is what a drag would be (0.43.0): Prone, or unable to Stand.
-      crawling: !!sys.cannotStand || lyingOf(effectsOn(actor)).prone
+      // The Crawl is shown while it is what a drag would be (0.43.0): unable to Stand, or (0.45.0)
+      // able neither to Move nor to Step and still allowed to Crawl, which is a Prone character.
+      crawling: !!sys.cannotStand || (cannotWalk(cannotMove) && !cannotMove.crawl)
     };
 
     context.totalReachHint = sys.reachWeapon
@@ -1165,6 +1167,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         // be left out for the want of.
         applicable: status.applicable || selected,
         selected,
+        // A SELECTED ROW A CONDITION NOW FORBIDS (the review of 0.45.0): it stays listed, and says
+        // why the drag will be refused ("Grabbed: cannot Rush"), since nothing else on it would.
+        forbiddenNote: (selected && status.forbidden) ? (status.reasons[0] ?? "") : "",
         selectedTag: !selected ? "" : game.i18n.localize(selection.prepared ? "STARWROUGHT.Movement.preparedTag" : "STARWROUGHT.Movement.selectedTag"),
         selectedTip: !selected ? "" : game.i18n.localize(selection.prepared
           ? (selection.ready ? "STARWROUGHT.Movement.preparedReadyTip" : "STARWROUGHT.Movement.preparedTip")

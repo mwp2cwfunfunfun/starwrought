@@ -50,6 +50,8 @@ export const CarryingMixin = Base => class extends Base {
       const label = game.i18n.format("STARWROUGHT.Actions.interactLabel", { name: item.name });
       if (!(await this.mayActNow({ label }))) return;
       await this.spendActions(1, { label });
+      // An Interact this creature's Condition forbids is said, and goes on (0.45.0).
+      await this.sayForbidden?.({ word: "interact", slug: "interact", name: label });
     }
 
     if ((item.system.state === "held") && this.system.bind?.state && SW.sameName(this.system.bind.mine, item.name)) {
@@ -144,6 +146,9 @@ export const CarryingMixin = Base => class extends Base {
         lines.push(`${F("STARWROUGHT.Actions.spent", { name: this.name, spent: cost })} ${this.actionsLeftLine?.() ?? ""}`.trim());
       }
     }
+    // A Reload this creature's Condition forbids is said, and goes on (0.45.0): beside the
+    // payment, so one outside an encounter is said too. A Prepared one was said where it was Prepared.
+    if (!prepared) await this.sayForbidden?.({ item, word: "reload", name: plain });
     if (prepared) lines.push(L("STARWROUGHT.Cost.preparedPaid"));
     const loaded = await this.loadWeapon(weapon);
     lines.push((weapon.system.magazine > 1)

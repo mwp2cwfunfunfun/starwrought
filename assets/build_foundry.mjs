@@ -55,7 +55,7 @@ import {
   // is parsed, so a cell that names a Condition a row made (Supine) means that Condition.
   registerConditions
 } from "../foundry/starwrought/module/config.mjs";
-import { registryRows, listedRows, pageRows } from "./lib/conditions_build.mjs";
+import { registryRows, listedRows, pageRows, mustCensus } from "./lib/conditions_build.mjs";
 // 0.35.0: a trait written "Auditory or Visual" carries both keys, for the trait census.
 import { traitKeysOf } from "../foundry/starwrought/module/rules/immunity.mjs";
 // The automation grammar (0.9.0; ruling 120) is imported from the system for the same reason: the
@@ -295,7 +295,7 @@ function freeTalentOf(row, rules, source) {
 /* -------------------------------------------- */
 
 /** What the Automation cells added up to, for the summary line: rules, documents carrying any, kinds used. */
-const automationTally = { rules: 0, documents: 0, kinds: new Set(), traitsAsked: new Map(), immuneAsked: new Map(), costAsked: [], unread: 0, unreadDocuments: 0, carriers: [] };
+const automationTally = { rules: 0, documents: 0, kinds: new Set(), traitsAsked: new Map(), immuneAsked: new Map(), costAsked: [], mustAsked: [], unread: 0, unreadDocuments: 0, carriers: [] };
 
 /**
  * An Item's `automation` and `rules` from the cell the converter copied through (0.9.0; rulings
@@ -569,6 +569,10 @@ for (const c of registryConditions ?? []) {
     if ((rule?.kind === "prevent") && (rule.effect === "trait") && rule.trait) ask(automationTally.immuneAsked, rule.trait, rule.name);
     // A `COST` line (0.37.0) names the trait of what costs more; its census is its own (below).
     if ((rule?.kind === "cost") && rule.trait) automationTally.costAsked.push({ trait: rule.trait, name: rule.name ?? rule.trait, source });
+    // A `MUST` line (0.45.0) names the only Maneuvers a creature may use; its census is its own (below).
+    if ((rule?.kind === "must") && Array.isArray(rule.only)) {
+      for (const entry of rule.only) automationTally.mustAsked.push({ slug: entry?.slug ?? "", name: entry?.name ?? entry?.slug ?? "", source });
+    }
     for (const w of Array.isArray(rule?.when) ? rule.when : (rule?.when ? [rule.when] : [])) if (w?.trait) ask(automationTally.traitsAsked, w.trait, w.name);
   }
 }
@@ -1974,8 +1978,12 @@ function writeContentIndex() {
       `${JSON.stringify({ build, source: conditionsJson.source ?? [], conditions }, null, 2)}\n`,
       "utf8"
     );
-    const lines = conditions.reduce((n, c) => n + (c.rules?.length ?? 0), 0);
-    console.log(`  conditions.json  ${conditions.length} Conditions, ${lines} lines, ${conditionsRegistered?.created.length ?? 0} new, build ${build}`);
+    // A line the lenient Conditions build could not read rides on its row as an error entry
+    // (0.45.0): counted apart, since it does nothing in play.
+    const entries = conditions.flatMap(c => (Array.isArray(c.rules) ? c.rules : []));
+    const lines = entries.filter(rule => rule && !rule.error).length;
+    const unreadLines = entries.filter(rule => rule?.error).length;
+    console.log(`  conditions.json  ${conditions.length} Conditions, ${lines} lines${unreadLines ? `, ${unreadLines} unread` : ""}, ${conditionsRegistered?.created.length ?? 0} new, build ${build}`);
   } else {
     console.log("  conditions.json  not written: there is no assets/conditions.json (node assets/build_all.mjs --conditions builds it)");
   }
@@ -2154,6 +2162,12 @@ if (automationTally.traitsAsked.size || automationTally.immuneAsked.size) {
   for (const warning of costCensus({ asked: automationTally.costAsked, rows: shipping, others })) console.warn(`  WARNING: ${warning}`);
   for (const warning of builtInTraitNotes(shipping)) console.warn(`  WARNING: ${warning}`);
 }
+
+// The MUST census (0.45.0; the review): each Maneuver a Condition's `MUST` names, held to the
+// sheets of actions as they are now. The Conditions build read the name against the actions of
+// the build before it, so a row renamed or switched off since would leave the creature able to
+// use nothing but Pass, with nothing said.
+for (const warning of mustCensus({ asked: automationTally.mustAsked, actions: sheetActions })) console.warn(`  WARNING: ${warning}`);
 
 // The Effects census (0.32.0): a named Effect a line reads that no Maneuver applies, and an APPLY
 // or REMOVE on a row the system runs another way (a built-in, or one another act pays for), whose

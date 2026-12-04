@@ -70,8 +70,12 @@ export const EFFECT_TAGS = Object.freeze({
   // read inside IF: and asks which version of a Maneuver was used.
   cost: "cost",
   // 0.38.0: `CANNOT: <Defense>` on a Condition's row: a creature that has the Condition cannot
-  // answer with that Defense (Grabbed: `CANNOT: evade`).
-  cannot: "cannot"
+  // answer with that Defense (Grabbed: `CANNOT: evade`). Since 0.45.0 also kinds of movement
+  // (`CANNOT: move, step`, `CANNOT: movement`).
+  cannot: "cannot",
+  // 0.45.0: `MUST: <Maneuver>[, <Maneuver> ...]` on a Condition's row: a creature that has the
+  // Condition may use only those Maneuvers, and Pass (Restrained: `MUST: escape`).
+  must: "must"
 });
 
 /** The modifier tags: a value and a bonus type come first. */
@@ -410,6 +414,13 @@ function readComponent(component, ops, context, tag = "") {
       // Origin; aid`), so the message says which mark does what (0.21.0).
       // GIVE and ALTER (0.22.0) are told their own components, so a `PRESERVE:` after an ALTER is
       // not sent looking for a FOR.
+      // CANNOT and MUST take no component at all (0.45.0; the review): a semicolon there is most
+      // often a comma's slip between kinds of movement or between Maneuvers.
+      if ((tag === "cannot") || (tag === "must")) {
+        throw new RuleSyntaxError((tag === "must")
+          ? "MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in `[EFFECT MUST: escape, stand]`"
+          : "CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in `[EFFECT CANNOT: move, step]`, and a Defense is a line of its own");
+      }
       // A Condition's row is told its own two (0.39.0): FOR and LIMIT are refused there.
       const rowLine = (context?.itemType === CONDITION_ROW) && CONDITION_DROP_TAGS.includes(tag);
       throw new RuleSyntaxError(`"${component}" is not a component: after the tag come ${(tag === "give") || (tag === "apply") ? "IF: and UNTIL:" : tag === "remove" ? "IF:" : tag === "alter" ? "VALUE: and IF:" : rowLine ? "IFT: and UNTIL:" : "IF:, IFT:, FOR: and LIMIT:"}${component.includes(":") ? "" : " (descriptors are separated by commas; a semicolon begins a component)"}`);

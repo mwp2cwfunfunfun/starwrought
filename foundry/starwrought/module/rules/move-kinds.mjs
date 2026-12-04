@@ -15,11 +15,15 @@
  *
  * TWO TABLES.
  *
- *  A drag with nothing selected (`classifyMove`):
- *    Supine                                   refused
- *    Prone (or counting as Prone), Speed 0    a Crawl, one action for each half Speed
- *    within half Speed, no Difficult terrain  a Step, one action
- *    anything else                            a Move, one action for each Speed
+ *  A drag with nothing selected (`classifyMove`), since 0.45.0 by what the mover CANNOT do
+ *  (a Condition's `CANNOT` and `MUST` lines: ./cannot.mjs, `forbiddenMoves`) where through
+ *  0.44.0 it asked for Prone and Supine by name:
+ *    can neither Move nor Step, or Speed 0    a Crawl, one action for each half Speed;
+ *                                             refused when it cannot Crawl either
+ *    within half Speed, no Difficult terrain  a Step, one action, unless it cannot Step
+ *    anything else                            a Move, one action for each Speed;
+ *                                             refused when it cannot Move
+ *  So a Prone mover Crawls and a Supine or a Grabbed one is refused, each by its own row.
  *
  *  A drag with a Maneuver selected (`chosenMove`):
  *    Rush                 one straight line, up to three times Speed less Load Strain     2
@@ -111,26 +115,38 @@ export function lyingOf(list) {
 
 /**
  * What a distance costs with nothing selected (the first table above).
+ *
+ * WHAT THE MOVER CANNOT DO DECIDES IT (0.45.0; rulings 488 to 496): `cannot` names, for each
+ * kind of movement, the Condition that forbids it (./cannot.mjs, `forbiddenMoves`). Through
+ * 0.44.0 the options were `prone` and `supine`, by name.
+ *  - A mover that can NEITHER MOVE NOR STEP, or that has no Speed left (`legless`: the final
+ *    Legs Wound), Crawls if it may (ruling 496): "while prone, Move up to half your Speed", one
+ *    action for that many feet of the path's cost. Asked before the Step, so a short drag is
+ *    still a Crawl. A mover that cannot Crawl either is refused.
+ *  - A mover that cannot Step makes a Move of a short drag; one that cannot Move may still
+ *    Step, and its longer drag is refused.
+ * A refused drag is `kind: "none"`, with `refused` the Condition and `wanted` the kind it would
+ * have been, for the words: nothing is read, and nothing would be charged.
  * @param {number} feet      The path's cost in feet, Difficult terrain counted.
  * @param {{speed: number, move?: number|null, step: number, crawl?: number}} numbers
  * @param {object} [options]
  * @param {boolean} [options.terrain=false]  Did the path cross Difficult terrain (cost above distance)?
- * @param {boolean} [options.prone=false]    The mover is Prone, or counts as it.
- * @param {boolean} [options.supine=false]   The mover is Supine. Asked first: a creature can be both.
- * @returns {{kind: "none"|"crawl"|"step"|"move", actions: number, moves: number, refused?: string}}
+ * @param {Record<string, string|null>|null} [options.cannot]  The kinds the mover cannot make, each with the Condition that forbids it.
+ * @param {boolean} [options.legless=false]  The mover has no Speed left.
+ * @returns {{kind: "none"|"crawl"|"step"|"move", actions: number, moves: number, refused?: string, wanted?: string}}
  */
-export function classifyMove(feet, { speed, move = null, step, crawl = 3 } = {}, { terrain = false, prone = false, supine = false } = {}) {
-  // "You may not take Move actions": nothing is read, and nothing would be charged.
-  if (supine) return { kind: "none", actions: 0, moves: 0, refused: "supine" };
-  // Prone ("The only Move action you may take is Crawl"), or the final Legs Wound, which is Prone
-  // and cannot Stand: Crawl is "while prone, Move up to half your Speed", one action for that many
-  // feet of the path's cost. Asked before the Step, so a short drag is still a Crawl.
-  if (prone || !(speed > 0)) {
+export function classifyMove(feet, { speed, move = null, step, crawl = 3 } = {}, { terrain = false, cannot = null, legless = false } = {}) {
+  const no = kind => ((cannot && (typeof cannot === "object") && cannot[kind]) ? String(cannot[kind]) : null);
+  const refuse = (by, wanted) => ({ kind: "none", actions: 0, moves: 0, refused: by, wanted });
+  const noSpeed = (legless === true) || !(speed > 0);
+  if (noSpeed || (no("move") && no("step"))) {
+    if (no("crawl")) return refuse(no("crawl"), noSpeed ? "crawl" : "move");
     const per = Math.max(1, Number(crawl) || 1);
     const crawls = Math.max(1, Math.ceil((feet / per) - EPS));
     return { kind: "crawl", actions: crawls, moves: crawls };
   }
-  if ((feet <= step + EPS) && !terrain) return { kind: "step", actions: 1, moves: 1 };
+  if ((feet <= step + EPS) && !terrain && !no("step")) return { kind: "step", actions: 1, moves: 1 };
+  if (no("move")) return refuse(no("move"), "move");
   // A Move reaches `move` feet (the Speed plus a rule's bonus, 0.15.0).
   const perMove = (Number.isFinite(move) && (move > 0)) ? move : speed;
   const moves = Math.max(1, Math.ceil((feet / perMove) - EPS));

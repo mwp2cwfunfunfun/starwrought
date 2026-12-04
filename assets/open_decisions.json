@@ -1,5 +1,65 @@
 [
   {
+    "id": "0.45.0-condition-cells",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Data",
+    "where": "data/conditions.xlsx (Grabbed, Prone, Supine, Restrained); the actions workbook (Move, Step, Rush, Leap, Escape); foundry/starwrought/CHANGELOG.md (0.45.0), What to type",
+    "question": "Since 0.45.0 a Condition's row says what it forbids. His Conditions sheet as saved on 2026-12-03 carries the four cells and they read: Grabbed [EFFECT CANNOT: evade] and [EFFECT CANNOT: movement], Restrained [EFFECT MUST: escape], Prone [EFFECT CANNOT: move, step, rush, leap, squeeze], Supine [EFFECT CANNOT: movement]. Escape's cell is in his actions workbook as saved, and reads. Neither is built yet, so in play nothing has changed. On Move, Step, Rush and Leap the [VISIBLE not grabbed], [VISIBLE not prone] and [VISIBLE not supine] blocks can go, since the Conditions say it now.",
+    "recommendation": "Run sync_conditions.cmd (it now builds the sheet as saved, listing the 15 lines it cannot read yet and going on), then sync_content.cmd for Escape, then Sync content in Foundry. Take the three VISIBLE blocks off the movement rows when those rows are next open. Until a built sheet carries one of these words the system's own Prone and Supine rules stand.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.45.0-claudes-readings",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.45.0, rulings 493 to 502",
+    "question": "Readings 0.45.0 made so that the words could be built. 493: Pass is always allowed under a MUST. 494: a MUST forbids every kind of movement it does not name. 495: the code's own Prone and Supine rules stand until a built sheet first says a movement word or a MUST; from then on the rows alone decide, for every Condition. 496: a creature that can neither Move nor Step Crawls, if it may. 497: a forbidden use is said when it is committed (where it pays, or where it is Prepared), and a closed dialog says nothing. 498: two Conditions with a MUST allow only what both allow. 499: Escape in the Restrained row's text is the Maneuver, both versions. 500: MUST names Maneuvers, and Reactions and Postures are always taken away. 501: a fault in the sheet's structure still stops the lenient build. 502: a Reaction offered by a card's button is said and goes on, like any other use.",
+    "recommendation": "Leave them unless play says otherwise. The two most likely to be argued are 495 (the first built sheet with any such word switches Prone and Supine over to their own rows, so a row that says less than the code did stops less; the build warns) and 494 (a Restrained creature cannot Crawl or Step either, since its MUST names only Escape).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.45.0-reactions-left-out-not-greyed",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "module/apps/combat-prompt.mjs; foundry/starwrought/CHANGELOG.md (0.45.0), Worth knowing",
+    "question": "A Restrained defender answers with a basic Defense only. The Combat window leaves its Reactions and Postures out and says why in one line (Restrained: a basic Defense only), as it always has for a Head Wound. It does not list them greyed out, which is how the plan's first words described it.",
+    "recommendation": "Leave it. Listing them greyed is a larger change to the window (it has no such state for a Head Wound either); say if it is wanted and it gets its own small plan.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.45.0-unconscious-includes-supine",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "data/conditions.xlsx as saved, the Unconscious row (Includes: Supine; it was Prone)",
+    "question": "The Unconscious row now counts as Supine where it counted as Prone. Once the sheet is built an Unconscious creature cannot Crawl (Supine forbids all movement), where it could Crawl before. The sheet also makes a new Condition, Grabbing, which the build announces as NEW CONDITION each time.",
+    "recommendation": "Nothing to do if both are meant: an Unconscious creature moving at all is unlikely to come up. Say if Grabbing was a slip for another row's name.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.45.0-not-built",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Automation",
+    "where": "foundry/starwrought/CHANGELOG.md (0.45.0), What it leaves to the table or to Mike",
+    "question": "Not built by 0.45.0: CANNOT for Reactions alone, or for acting at all; Grabbing ending when the two move out of reach; the grabber found without targeting; Escape's free Step; a MUST that names a Reaction Talent or a Posture (a row of a sheet of actions with the Reaction trait can be named, and is then allowed); Crawl listed on the tab for a creature that is down for another reason than Prone; Reactions and Postures listed greyed in the Combat window; a forbidden drag refused outside an encounter (movement is only read in one); an adversary's sheet filtering its Maneuvers; the Token HUD's Rush, Leap and Squeeze buttons greyed out.",
+    "recommendation": "Take them one at a time when a row asks for one. The next words the Conditions sheet wants are the ones still unread (the conditions-sheet-new-words row).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.45.0-must-reaction-rows",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/module/rules/kinds/must.mjs; foundry/starwrought/CHANGELOG.md (0.45.0), What the review added",
+    "question": "A MUST names rows of a sheet of actions. A row that carries the Reaction trait (Quick Tongue, Battle Cry, Lost in the Dark, Grab an Edge) is such a row, so [EFFECT MUST: escape, quick tongue] reads, and the creature may then use Quick Tongue from its row or its card's button, though under a MUST its Reaction Talents and Postures are taken away (ruling 500).",
+    "recommendation": "Leave it: it is what the words say, and it lets a Condition allow one named Reaction. If a MUST should never allow a Reaction, say so and the name is refused.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.44.0-limit-cells",
     "since": "2026-12-03",
     "status": "open",
@@ -254,9 +314,9 @@
     "since": "2026-12-02",
     "status": "open",
     "category": "Automation cell",
-    "where": "data/conditions.xlsx as saved (not built by 0.40.0)",
-    "question": "The Conditions sheet has a new Enabled? column, a new Grabbing row, and cells in words the grammar does not read yet: CANNOT: move, ACTIONS: lose N, DROP: held, MUST: escape, SPEED -N, IFT: X. The Conditions build writes nothing until the whole sheet reads, so Frightened's new line, which is in the sheet, is not live yet.",
-    "recommendation": "The words come one at a time, with you. Say which first; or mark the cells that wait N/A and run sync_conditions.cmd so Frightened's drop goes live now.",
+    "where": "data/conditions.xlsx as saved; foundry/starwrought/CHANGELOG.md (0.45.0), Still unread after this release",
+    "question": "Since 0.45.0 the Conditions build goes on past a line it cannot read, so the sheet builds as saved and Frightened's drop goes live at the next sync_conditions.cmd. CANNOT for movement and MUST are built. Fifteen lines on nine rows still use words that are not: DEF with IFT: X (Concealed, Hidden), APPLY: wrong-footed [actor] (Hidden, Undetected), ACTIONS: lose all and DROP: held (Dead, Unconscious), ACTIONS: lose N (Stunned), SPEED -N with a drop (Slowed), REMOVE on a Condition's row (Prone, Supine), and APPLY: supine; IF: not prone (Unconscious). Each is skipped, listed after the build, and shown red under its Condition in Foundry. The Enabled? column is still read by nothing.",
+    "recommendation": "The words come one at a time, with you. Say which first. The lines that wait do nothing meanwhile and need no N/A.",
     "decidedBy": ""
   },
   {

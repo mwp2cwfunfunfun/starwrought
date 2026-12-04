@@ -67,11 +67,11 @@
 /** The line a row says when moving the token is what pays for it. */
 const BY_MOVING = "STARWROUGHT.Cost.paidByMoving";
 
-/**
- * On your feet (0.43.0; rulings 454 and 461): what the Move, Step, Rush, Leap and Squeeze rows ask
- * of the mover, since a Prone mover's drag is a Crawl and a Supine mover's is refused.
- */
-const STANDING = Object.freeze(["not prone", "not supine"]);
+// THE FIVE WALKING ROWS CARRY NO `visible` LIST SINCE 0.45.0. Through 0.44.0 Move, Step, Rush,
+// Leap and Squeeze asked `not prone` and `not supine` here, by name (0.43.0; rulings 454 and
+// 461). What the mover's Conditions forbid is now read off their own rows (rules/cannot.mjs,
+// `forbiddenMoves`, with the code's Prone and Supine rules as its guard), and the Maneuvers tab
+// says it as its own reason, "Prone: cannot Move" (rules/visible.mjs, `forbidden`).
 
 /** Select a Rush, a Leap or a Squeeze for the mover's next drag (documents/actor/moving.mjs). */
 const selects = kind => (actor, item, options) => actor.chooseMovement({ kind, item, prepared: options?.prepared === true });
@@ -101,11 +101,12 @@ export const RESOLVERS = Object.freeze({
   /**
    * Move, Step, Crawl: moving the token pays, as the Move, Step or Crawl the drag is read as
    * (documents/movement.mjs; rules/move-kinds.mjs). The drag is the use of the row: the row's own
-   * `APPLY` and `REMOVE` lines about the mover land with it (0.43.0, ruling 456). Listed while the
-   * mover is on its feet; Crawl while it is Prone, which is when a drag is a Crawl.
+   * `APPLY` and `REMOVE` lines about the mover land with it (0.43.0, ruling 456). Move and Step
+   * are listed unless a Condition of the mover's forbids them (0.45.0); Crawl while it is Prone,
+   * which is when a drag is a Crawl.
    */
-  move: Object.freeze({ elsewhere: BY_MOVING, visible: STANDING }),
-  step: Object.freeze({ elsewhere: BY_MOVING, visible: STANDING }),
+  move: Object.freeze({ elsewhere: BY_MOVING }),
+  step: Object.freeze({ elsewhere: BY_MOVING }),
   crawl: Object.freeze({ elsewhere: BY_MOVING, visible: Object.freeze(["prone"]) }),
 
   /**
@@ -119,9 +120,9 @@ export const RESOLVERS = Object.freeze({
    * `prepared` is Finish coming back for that one, which is told to drag. Through 0.42.0 a long
    * straight drag was a Rush by itself and these three rows only showed their cards.
    */
-  rush: Object.freeze({ run: selects("rush"), visible: STANDING }),
-  leap: Object.freeze({ run: selects("leap"), visible: STANDING }),
-  squeeze: Object.freeze({ run: selects("squeeze"), visible: STANDING }),
+  rush: Object.freeze({ run: selects("rush") }),
+  leap: Object.freeze({ run: selects("leap") }),
+  squeeze: Object.freeze({ run: selects("squeeze") }),
 
   /**
    * Close ❶ (0.27.0, ruling 277): the Controller's Step toward the foe whose weapon it Controls

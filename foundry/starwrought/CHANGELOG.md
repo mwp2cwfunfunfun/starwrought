@@ -7,6 +7,436 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.45.0 (2026-12-03): what a Condition forbids: `CANNOT` for movement, and `MUST`
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike asked **"how should Escape be automateD?"**. The answer was that Escape's own cell can be
+written today, but the Conditions it ends do not bite: his Conditions sheet says `[EFFECT
+CANNOT: move]` on Grabbed and `[EFFECT MUST: escape]` on Restrained, and neither read. Then
+**"Yes, plan it"**.
+
+Planned first (`dazzling-floating-simon.md`), his decisions by question: when a thing is
+forbidden, **"Refuse moves, say the rest"**; Grabbed, **"No movement at all"**; a Restrained
+creature under attack, **"No, a basic Defense only"**; and the Conditions build, **"Skip unread
+lines, list them"**.
+
+Through 0.44.0 `CANNOT` read a Defense and nothing else. Prone and Supine stopped movement only
+because the code knew them by name, and Grabbed and Restrained stopped nothing. The Conditions
+build stopped on the first line it could not read, so a sheet that used a word not built yet
+could not be built at all, and nothing new in it went live.
+
+**One kind is new, `must`, the thirty-second, with no hook, and no hook point is new.** `CANNOT`
+now reads kinds of movement as well as a Defense. His workbooks in progress (the three actions
+workbooks, the Ancestries, Callings and Skills workbooks, the Conditions sheet) were not
+converted, built, staged or written. They were read, and built in scratch copies alone.
+
+### What changes at the table
+
+**The words**, on a Condition's row
+
+| Row | Cell |
+|---|---|
+| Grabbed | `[EFFECT CANNOT: evade]` and `[EFFECT CANNOT: movement]` |
+| Restrained | `[EFFECT MUST: escape]` |
+| Prone | `[EFFECT CANNOT: move, step, rush, leap, squeeze]` |
+| Supine | `[EFFECT CANNOT: movement]` |
+
+- `CANNOT` takes a list of kinds of movement: `move`, `step`, `crawl`, `rush`, `leap`,
+  `squeeze`. `movement` is all six. A Defense stays on a line of its own.
+- `MUST` names one or more Maneuvers, with commas between them. The creature may use only
+  those. Pass is always allowed and is not written.
+- As read: "cannot Move, Step or Rush", "may use only Escape (and Pass)".
+
+**A creature that cannot move**
+
+- A forbidden drag is refused with a notice: "Tess is Grabbed and cannot Move."
+- The ruler says it before the drop: "Grabbed: cannot Move".
+- Rush, Leap or Squeeze cannot be selected while forbidden. One selected earlier is dropped,
+  with a notice.
+- The exceptions are Supine's of 0.43.0: forced movement, the GM's Unconstrained Movement, a
+  drag outside an encounter, and the GM's own drag of a creature outside its Opportunity.
+- A creature that can neither Move nor Step, but may Crawl, Crawls. That is Prone.
+- A creature that cannot Move but may Step still Steps on a short drag.
+- An ally who cannot Move is not moved by Move Together either.
+- On the Maneuvers tab a forbidden movement row leaves. Under Show every Maneuver it is dimmed
+  and says "Grabbed: cannot Move".
+
+**A Restrained creature**
+
+- Its Maneuvers tab lists Escape and Pass. Every other row is dimmed "Restrained: only Escape"
+  under Show every Maneuver.
+- Used anyway, the thing goes ahead. The user gets a notice and one small "Not while Restrained"
+  card goes to the table (to the GM alone for an adversary): "Tess is Restrained and may only
+  Escape. Seek goes on; whether it stands is the table's call."
+- That covers a Maneuver's row, a Strike, a Cast, Recenter, Gain Control, Reload, Raise a
+  Shield, the visor, and drawing or stowing.
+- It is said once, when the act is committed: where it pays, or where it is Prepared (and then
+  not again at its Finish). A closed dialog says nothing.
+- Every drag is refused, since a `MUST` forbids every kind of movement it does not name.
+- Attacked, it commits a Defense and nothing more. Its Reactions and Postures are not offered,
+  and a line in the Combat window says why: "Restrained: a basic Defense only." It is offered no
+  Intercept and no Riposte.
+- Escape is untouched.
+
+**The Conditions build** (`sync_conditions.cmd`, and the content loop)
+
+- A line that cannot be read no longer stops it. That line does nothing in play, shows red under
+  its Condition on the Effects tab ("Not read: ...", with the reason on hover), and is listed
+  after the build under "CONDITION LINES NOT READ".
+- The rest of that row's lines still read and still act.
+- A fault in the sheet's structure still stops it (a row the system needs is missing, a name
+  that cannot be written, "against X" on a row that takes no X).
+- A release build still stops on the first unread line.
+
+**Until his sheet is built, nothing changes.** The sheet that ships has no movement word, so
+the code's own Prone and Supine rules stand. Once a built sheet says any movement word or a
+`MUST`, the rows alone decide, for every Condition, and the build warns if Prone or Supine then
+stops less than it used to.
+
+### What to type
+
+**Nothing new in the Conditions sheet.** At the plan his sheet said `CANNOT: move` on Grabbed,
+`CANNOT: move, step, rush` on Prone and `CANNOT: move, step, crawl, rush` on Supine. He typed
+the cells while the release was being built (his save of 20:05 on 2026-12-03), and as saved
+the four rows read:
+
+| Row | As saved | As read |
+|---|---|---|
+| Grabbed | `[EFFECT CANNOT: evade]` and `[EFFECT CANNOT: movement]` | cannot use Evade; cannot move at all |
+| Restrained | `[EFFECT MUST: escape]` | may use only Escape (and Pass) |
+| Prone | `[EFFECT CANNOT: move, step, rush, leap, squeeze]` | cannot Move, Step, Rush, Leap or Squeeze |
+| Supine | `[EFFECT CANNOT: movement]` | cannot move at all |
+
+- **Escape's cell is in his actions workbook as saved** (20:17), and reads line for line:
+
+```
+[VISIBLE grabbed]
+[CHECK Athletics or Acrobatics vs Endure]
+[EFFECT REMOVE: grabbed; IF: RESULT(critical success)]
+[EFFECT REMOVE: restrained; IF: RESULT(critical success)]
+[EFFECT REMOVE: grabbed; IF: RESULT(success)]
+[EFFECT REMOVE: restrained; IF: RESULT(success)]
+[EFFECT APPLY: restrained; UNTIL: 1 round; IF: RESULT(critical failure); IF: COST(1)]
+```
+
+- **To make them live**: `sync_conditions.cmd` builds the Conditions sheet as saved (it lists
+  the lines below and goes on), `sync_content.cmd` carries Escape, then Sync content in
+  Foundry. This release ran neither.
+- **Move, Step, Rush and Leap** (his actions workbooks) still carry `[VISIBLE not grabbed]`,
+  `[VISIBLE not prone]` and `[VISIBLE not supine]`. They can go: the Conditions say it now.
+  Left in, they keep hiding those rows by name, whatever the Conditions sheet says.
+
+**Still unread after this release**: 15 lines on 9 rows of his sheet as saved. Each is skipped
+and listed.
+
+| Rows | Lines | Told |
+|---|---|---|
+| Concealed, Hidden | `DEF: ...; IFT: X` | "X" is not a condition |
+| Hidden, Undetected | `APPLY: wrong-footed [actor]` | square brackets do not nest |
+| Dead, Unconscious | `ACTIONS: lose all`, `DROP: held` | no such tag |
+| Stunned | `ACTIONS: lose N` | no such tag |
+| Slowed | `SPEED -N situation; UNTIL: each round -1` | the colon, and that SPEED is not read on a Condition's row yet |
+| Prone, Supine | `REMOVE: supine`, `REMOVE: prone` | REMOVE is not read on a Condition's row yet |
+| Unconscious | `APPLY: supine; IF: not prone` | "not prone" is not a condition |
+
+### Worth knowing
+
+- **The Combat window does not grey the Reactions out.** For a Head Wound it has always left
+  them out and said why, and it does the same for Restrained. Listing them greyed is a larger
+  change, his to ask for.
+- **Outside an encounter a drag is never refused**, for Grabbed as for Supine before. Movement
+  is only read in an encounter. A forbidden use is said in and out of one.
+- **The switch is for the whole sheet.** The first built sheet that says any movement word or a
+  `MUST` takes over from the code for every Condition. Prone and Supine then stop only what
+  their own rows say.
+- **His Unconscious row now includes Supine** (it was Prone). An Unconscious creature then
+  cannot Crawl.
+- **Grabbed takes X**, so the build says that `CANNOT: evade` takes Evade away against everyone,
+  not against X alone. That is how it has worked since 0.38.0, and the movement line is the
+  same.
+- **His sheet makes a new Condition, Grabbing.** The build prints `NEW CONDITION` for it.
+- **The `Enabled?` column** of the Conditions sheet is still read by nothing. The build warns
+  about the header once.
+- **An adversary's sheet does not filter its Maneuvers.** For an adversary the card says it.
+- **The Token HUD's Rush, Leap and Squeeze buttons are not greyed out.** The click says why.
+- **The "Not while Restrained" card comes before the Maneuver's own card**, since it is said
+  where the act is committed.
+- **A selection dropped by a Condition**: the drag that follows is read with nothing selected,
+  so its refusal names the Move it would have been, not the Rush that was dropped.
+- **Move Together and the GM's drag.** The GM's drag of a creature outside its Opportunity is
+  free and unread, as ever. But while a Move Together names that creature as the ally, the
+  GM's drag of it is the Maneuver's Move, and it is refused if the ally cannot Move.
+- **His sheet has no `Listed?` column now**, so every row is listed in the reference tables,
+  Dead among them.
+- **His actions sheets name Go Prone and Go Supine** where the last build had Drop Prone and
+  Drop Supine. A `MUST` names a row by the name its sheet prints now.
+- A second reader checked the design against the code before he saw it: thirteen corrections,
+  all folded in. The ones that mattered: a forbidden drag made off-turn would have asked the GM
+  for leave before it was refused; anything Prepared (a Committed Strike, a long Cast) would not
+  have been said at all; a standing Grabbed creature would have been read as crawling; and Move
+  Together would have moved a Grabbed ally.
+
+### The rulings
+
+Mike's:
+
+- **488. `CANNOT` reads kinds of movement**, and `movement` is all six.
+- **489. A forbidden drag is refused, and a forbidden use is said and goes on.**
+- **490. Grabbed stops all movement.**
+- **491. A Restrained creature answers with a basic Defense only.**
+- **492. The Conditions build skips a line it cannot read and lists it.**
+
+Claude's readings, his to overrule:
+
+- **493. Pass is always allowed under a `MUST`.**
+- **494. A `MUST` forbids every kind of movement it does not name.**
+- **495. The code's Prone and Supine rules stand until a built sheet first says a movement word
+  or a `MUST`.** From then on the rows alone decide.
+- **496. A creature that can neither Move nor Step Crawls, if it may.**
+- **497. A forbidden use is said when it is committed**: where it pays, or where it is Prepared.
+  A closed dialog says nothing.
+- **498. Two Conditions with a `MUST`: only what both allow.**
+- **499. "Escape ❶" in his text is read as the Maneuver, both versions.**
+- **500. `MUST` names Maneuvers.** Reactions and Postures are always taken away.
+- **501. A fault in the sheet's structure still stops the lenient build.**
+- **502. A Reaction offered by a card's button** (Steady the Line, Quick Tongue) is said and
+  goes on, like any other use.
+
+### How it is built
+
+- **The grammar.**
+  - `module/rules/kinds/cannot.mjs`: the words after the tag are read one by one. Kinds of
+    movement are stored `{ kind: "cannot", moves: [...], name }`, with no `defense`, so every
+    reader of a Defense line passes it over. A rule stored before is unchanged. `MOVE_WORDS`,
+    `ALL_MOVEMENT` and `moveNames` are exported. A Defense and a kind of movement on one line,
+    a word that is no kind, and `movement` beside a kind are each told what to write.
+  - `module/rules/kinds/must.mjs` (new; the kind `must`, tag `MUST` in `EFFECT_TAGS`,
+    `CONDITION_ROW_TAGS` and `EFFECT_KINDS`): read on a Condition's row alone. Names come from
+    the comma list, since a Maneuver's name may have spaces. Stored `{ kind: "must", only:
+    [{ slug, name }] }`. A Constellation, a name that is no Maneuver, a value, a component and
+    an empty list are each refused in words of their own.
+- **The readers**, in `module/rules/cannot.mjs` beside `unusableDefenses(actor)` and in its
+  pattern (Condition carriers alone, an "against X" carrier passed over, an unread line's error
+  entry passed over, never throwing):
+  - `forbiddenMoves(actor)`: for each of the six kinds, the Condition that forbids it, or null.
+  - `onlyManeuvers(actor)`: what a `MUST` allows, and the Condition that says so (`{ only, by,
+    bys }`, or null).
+  - `mustAllows(must, { word, slug })`, `rowForbidden(row, { cannot, must })`,
+    `blockedByMust(actor, head)`, `cannotWalk(cannot)`, `MOVES_BY_HAND`, `MUST_BLOCKS`.
+  - **The guard lives here and nowhere else.** `registerConditions`
+    (`module/config/conditions.mjs`) notes whether any row carries a movement `CANNOT` or a
+    `MUST` (`conditionsSayMovement()`, in the barrel). While none does, `forbiddenMoves` answers
+    by name as the code did, through `lyingOf` (`module/rules/move-kinds.mjs`), which also
+    knows the old named Effect Supine.
+- **Movement.**
+  - `classifyMove(feet, numbers, { terrain, cannot, legless })` (`module/rules/move-kinds.mjs`,
+    still pure) takes the forbidden kinds in place of `{ prone, supine }`. A mover that cannot
+    walk Crawls if it may; a drag it cannot make is `{ kind: "none", refused, wanted }`, the
+    Condition and the kind it would have been.
+  - `lyingFor(actor)` (`module/documents/movement.mjs`) answers `{ cannot, legless, down }` and
+    is the one place a token's forbidden kinds are read, for the charge, the ruler and the
+    selection. In the drag hook the classification now runs ABOVE the off-turn request, so a
+    forbidden drag is refused before a card goes to the GM. A selection is set aside when its
+    kind is forbidden or the mover has no Speed, and dropped with the refusal.
+    `forbiddenWords`, `kindTitle`; `supineBinds` is `refusalBinds`.
+  - `asManeuverMove(move, held, { cannot })` (`module/rules/maneuver-move.mjs`): a short drag
+    is not forced into a Move the mover cannot make.
+  - The ruler (`module/canvas/ruler.mjs`): its refusal and its label name the Condition, and a
+    move already made is painted as what it was read as.
+  - `#choose` (`module/documents/actor/moving.mjs`) refuses a forbidden selection.
+  - `RESOLVERS` (`module/documents/maneuvers.mjs`): the five walking rows lose their by-name
+    `visible` lists. The tab's new reason replaces them.
+- **The Maneuvers tab.** `maneuverStatus` (`module/rules/visible.mjs`) has a sixth reason,
+  `forbidden`, said first (`STATUS_REASONS`). Data reaches it as the limit's does:
+  `situationOf(actor).forbiddenOf(row)` and `statusOf` in `module/helpers/situation.mjs`. A row
+  is allowed by a `MUST` when its `RESOLVE` word or its name is listed, or it is Pass.
+- **Saying a forbidden use.** `SwActor#sayForbidden({ item, word, slug, name })` in
+  `module/documents/actor/limits.mjs`, so the say and the count share one place; the card is
+  `flags.starwrought.kind: "forbiddenUse"`, whispered by `tableFor`. Said once:
+  - inside `countUse`, for every row 0.44.0 counts (before the test that passes Talents over,
+    on the fighting token's actor); `countUse` gained `quiet`, passed for a subordinate's
+    parent and for a Finish;
+  - in `prepare()` (`module/documents/actor/actions.mjs`), for anything Prepared;
+  - at the doors that are never counted: the Strike (`declareStrike` and the no-target lines
+    of `module/documents/actor/attack.mjs`, never the blind dice), an adversary's attack row,
+    the Cast (`cast.mjs`), Recenter (`position.mjs`), Gain Control (`bind.mjs`), Reload and
+    drawing or stowing (`carrying.mjs`), Raise a Shield and the visor (`documents/item.mjs`).
+- **Reactions and Postures.** `reactions.blocked` already emptied a creature's Reactions for a
+  Head Wound (`module/data/character/offense.mjs`, the adversary's model in
+  `module/data/actor.mjs`). A standing `MUST` sets it too, with `reactions.blockedBy` naming the
+  Condition. The readers that print the reason (`module/apps/combat-prompt.mjs`,
+  `module/documents/actor/defense.mjs`) name the Condition then, and the roll window
+  (`module/dice/check/dialog.mjs`) offers no Reaction while they are blocked.
+- **The build.**
+  - `buildConditions({ staged, resolve, lenient })` (`assets/lib/conditions_build.mjs`): an
+    unread line becomes an error entry on its row (`{ error, line, text }`, the shape an Item's
+    unread line has) and goes to `unread`, not to the errors. The row keeps the lines that
+    read. The sheet-wide checks pass over error entries.
+  - `assets/parse_rules.mjs` takes `--lenient` for the Conditions too and prints the list under
+    its own banner. `build_all.mjs --conditions` and `--content` pass it. A release does not.
+  - In play: `collectRules` (`module/rules/engine.mjs`) already skipped an error entry on any
+    carrier. `conditionInfo` (`module/helpers/effects.mjs`) lists it as `unread`, and
+    `templates/actor/effects.hbs` shows it red. `conditionHasRules` counts lines that read.
+  - One new warning: the sheet uses a movement word, and Prone or Supine stops less than the
+    code did, naming the kinds.
+  - Each new message has its `RULES` row (`assets/build_report.py`) and its red-cell hint
+    (`assets/highlight_automation.py`).
+- **`AUTOMATION_GRAMMAR.md`**: the `cannot` section, a `must` section, the at-a-glance and tag
+  tables, the messages, the cells, section 11's lenient build and whole-sheet switch.
+
+### Found by the live drive, and mended
+
+- **The ruler painted a Grabbed creature's old trail as Crawls.** A move already made, with no
+  charge remembered, was read as a Crawl whenever the mover could not walk now. It is a Crawl
+  only when a Crawl is all the mover could make now (`module/canvas/ruler.mjs`).
+
+### What the review added
+
+An independent review of the finished change, by two readers. Neither found a high-severity
+fault: no drag wrongly allowed or refused, no cell read as something else, no build stopped or
+let through wrongly.
+
+**The runtime** (one medium, three low; all mended):
+
+- Medium: a Prepared Maneuver whose check waits on its target's answer was said twice: where
+  it was Prepared, and again at the roll the request resumed. That roll is quiet for a Prepared
+  Maneuver (`resumeCheck` in `module/documents/item.mjs`; the request records `prepared`).
+- Low: a Rush, Leap or Squeeze already selected when a Condition came to forbid it stayed
+  listed, as a selected row always is, and said nothing. The row now says "Grabbed: cannot
+  Rush" (`forbidden` out of `statusOf`, `forbiddenNote` on the row).
+- Low: a stored `MUST` that names nothing (a hand edit, an older build) held a creature to
+  nothing but Pass and took its Reactions away. `onlyManeuvers` passes such a rule over.
+- Low: Move Together named a Grabbed ally with nothing said until the drag was refused. The
+  Maneuver's card now warns, for the ally and for the user ("Wren is Grabbed and cannot
+  Move."), and the Maneuver still happens. The use hook is handed the facts as plain data
+  (`cannot` on the target and on the context), since a kind's file cannot import the reader.
+- Noted, and not counted as defects: the base actor of an unlinked token with several fighting
+  tokens, none of them holding the Opportunity, says nothing (the rule a limit uses); a free
+  Strike that is no Reaction and has no target would not be said (only a macro reaches it).
+
+**The grammar and the build** (six medium, seven low; all mended but what is stated):
+
+- Medium: the new banner put two junk rows on the Issues sheet of the build report. Its four
+  lines are filed with it now.
+- Medium: `CANNOT: all but crawl` was offered "the line without it", `[EFFECT CANNOT: crawl]`,
+  the opposite of what was meant. An excepting word (`but`, `except`, `only`, `not`) is
+  refused by name, with the cell for every kind but a Crawl shown.
+- Medium: `all moves`, `all movements`, `any`, `all actions` were told "one Defense to a
+  line". A near word for movement is told `movement`; the rest are told they are not read yet.
+- Medium: `MUST: pass` read, and was stored "may use only Pass (and Pass)", against the
+  document. It is refused by name: Pass is always allowed and is not written, and the line
+  without it is shown.
+- Medium, older grammar: Slowed's `[EFFECT SPEED -N situation; ...]` was told to write a
+  SPEED block, which is no block anywhere, and `[... [actor]]` was told to write a line with an
+  unbalanced bracket. `SPEED` followed by a bonus is the tag with its colon lost, and square
+  brackets inside a block are told they do not nest.
+- Medium: "a Reaction cannot be named" was not what the code does, and an Activity, an
+  Endeavor or a row that is switched off was accepted in silence, leaving the creature only
+  Pass. The words are now "a Reaction Talent or a Posture", and **the build of the pack sources
+  holds each `MUST` name to the sheets of actions as they are** (`mustCensus` in
+  `assets/lib/conditions_build.mjs`, called by `assets/build_foundry.mjs`): a name with no row,
+  an Activity or an Endeavor, and a row that is not enabled are each a warning.
+- Low: on a Talent or a Maneuver, a `MUST` or a `CANNOT` in a slipped form (`[MUST escape]`,
+  `MUST: escape`) was told to write `[EFFECT MUST: escape]`, which that row then refuses. **A
+  message now says "write" only of a line that reads on the row it was typed on**, for every
+  tag: the mended line is read first (`offer` and `asBlock` in `module/rules/grammar.mjs`,
+  `effectSlip` in `module/rules/features.mjs`), and when it still does not read the message is
+  "...: that is `[EFFECT MUST: escape]`, which still does not read: ...", with the reason. The
+  red-cell tool files such a cell by that reason.
+- Low: two Maneuvers joined by `or`, `and`, `/`, `&`, `+` or a space are told the comma; a
+  semicolon where a comma belongs is told so, for both tags; the tag alone (`[MUST]`) is shown
+  the shape; the document's example `MUST: escape, drop prone` named a row his sheets no
+  longer have, and is `escape, stand`; a malformed stored rule is summarised, never thrown on
+  and never blank; a content run with a fault in the sheet's structure lists the unread lines
+  under the same banner; the red-cell hints offer "did you mean" for a misspelt Maneuver
+  (`escap`) and a misspelt kind (`move, stp`; `mvoe, stpe`), and `movement` for `all moves`.
+- Low: three checks of the self-test did not test what they said. They are rewritten, and the
+  four the reviewer named are added: every cell a message shows is parsed again where it was
+  typed; each new message meets its row of the build report and a hint of the red-cell tool;
+  the release's cells are read against the sheets of actions as built; and three edges of the
+  lenient build (a structure fault beside an unread line, Prone's line unread while Grabbed's
+  reads, a sheet whose only movement lines are unread).
+- **Stated and not changed**: a row of a sheet of actions that carries the Reaction trait
+  (Quick Tongue, Battle Cry) can be named by a `MUST`, and is then allowed from its row or its
+  card. In the Conditions build alone a `MUST` name is still read against the actions of the
+  last build (the red-cell tool reads the workbooks as they are, so for a `MUST` the two can
+  differ until the next content build); the census is what watches it afterwards.
+
+### What it leaves to the table or to Mike
+
+- **The four cells, the blocks that can go, and Escape's cell** (What to type).
+- **Not built**: the other words in his sheet (the table above); `CANNOT` for Reactions alone,
+  or for acting at all; Grabbing ending when the two move out of reach; the grabber found
+  without targeting; Escape's free Step; a `MUST` that names a Reaction; Crawl listed for a
+  creature that is down for another reason than Prone; Reactions and Postures listed greyed in
+  the Combat window.
+- **Rulings 493 to 502 are Claude's readings**, his to overrule (`assets/open_decisions.json`).
+  The three to know: 494 (a `MUST` forbids every kind of movement it does not name), 495 (the
+  first built sheet that says a movement word or a `MUST` takes over from the code for every
+  Condition) and 500 (under a `MUST` Reactions and Postures are always taken away).
+- **Not driven live**: a Cast and the visor rows (no spell ships enabled; the doors are held by
+  the self-test's source pins), a table with no GM, a sheet built from his workbook itself (the
+  rows were given to the registry in memory).
+- **The test world** was driven twice with a GM tab and a player tab. He used it between the
+  two passes (a Sync content of his own build and one Catch Breath, at 20:25) and closed
+  Foundry, so Foundry was started again for the second pass. It is left as he left it: 452
+  messages, his Combat with testpc8 active at round 4, the game paused, every token where it
+  was, the Bandit Prone. One fixture stays on purpose: a WORLD Maneuver named Escape (flagged
+  `testFixture: "0.45.0"`) with the cell above, which stands over the pack's Escape there until
+  deleted. To try 0.45.0 there once his sheet is built and synced: start a Combat with Tess and
+  the Bandit, toggle Grabbed on Tess's token and drag her; toggle Restrained and open her
+  Maneuvers tab; Strike anyway; then use Escape.
+- **No handbook sentence is proposed** (the sync is deferred).
+
+### Checked
+
+- `node assets/test_rules.mjs`: 343 checks pass. `node --check` on every module (214 files).
+  `build_all.mjs --check`: handbook drift alone. The style check: one failure, the em-dash in
+  Dwarf Lore B13 of his workbook in progress, with its copies in his own built files.
+- **Scratch builds**, in a tree of the committed data with this code laid over it, nothing of
+  his written:
+  - the pack sources: 541 files the same, and the Grammar journal alone moves (its source is
+    brought across; the gitignored index is his run's);
+  - the committed Conditions sheet, strict and lenient: `conditions.json` and the roster byte
+    for byte as they are;
+  - his sheet as saved at 20:05, strict: 15 errors, nothing written; lenient: 28 Conditions,
+    23 rules on 11 rows, 15 lines unread, with Grabbed, Restrained, Prone and Supine reading
+    as the table above says.
+- **A second reader on the design, before the plan was shown**: thirteen corrections (Worth
+  knowing).
+- **Live in the test world**, a GM tab and a player tab, Foundry restarted for the manifest,
+  with Tess, Wren and the Bandit, the four rows given to the registry in memory:
+  - the shipped sheet, with no movement word: a Prone Bandit Crawls and a Supine Wren is
+    refused, as in 0.44.0;
+  - Grabbed: a drag refused in and out of the mover's Opportunity, short and long, with no
+    request card to the GM first; the ruler's label "Grabbed: cannot Move" before the drop;
+    Rush and Leap not selectable; a Rush selected earlier dropped by the drag; the GM's
+    Unconstrained Movement and a drag outside an encounter going through; the Maneuvers tab's
+    dimmed rows and their reason; Escape listed;
+  - Move Together with a Grabbed ally: the ally's drag refused, the user's own Move made;
+  - Restrained: the tab lists Pass and Escape, 68 rows dimmed "Restrained: only Escape"; a
+    drag refused; a Maneuver, Recenter and a Strike used anyway, one notice and one public card
+    each; a Committed Strike said where it was Prepared and not again at its Finish; a
+    Restrained Bandit's attack row, the card to the GM alone and nothing for the player; the
+    Combat window with Evade disabled, no Reaction or Posture and its line; no Intercept
+    offered to a Restrained Tess while Wren was offered hers;
+  - Escape with the cell above: the cost picked, the Constellation picked, a Critical Success
+    took Restrained off and the tab came back;
+  - an unread line: red under its Condition on the Effects tab, with the reason on hover, and
+    nothing in play.
+- **An independent review of the finished change**, two readers (What the review added).
+- **A second live pass for the mends**: Move Together with a Grabbed ally warns on its card and
+  still happens; a Rush selected and then forbidden stays listed and says "Grabbed: cannot
+  Rush", with Move, Step, Crawl and Leap gone; a Restrained Tess Prepares a three-action Disarm
+  (one notice, one card), Finishes at her next Opportunity, the GM answers the request, she
+  rolls, and nothing more is said; and the mended messages typed into a world Talent's and a
+  world Maneuver's Automation box and into a row of the registry.
+
+---
+
 ## 0.44.0 (2026-12-03): how often a Maneuver may be used: the `[LIMIT ...]` block
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

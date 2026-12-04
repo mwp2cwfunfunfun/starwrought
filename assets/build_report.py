@@ -403,6 +403,29 @@ RULES = [
     # words "is read on a Condition's row for now".
     # Two warnings of the Conditions build, so "Automation" and never "Automation cell" (a warning
     # of that step filed there is taken out of the report in favour of the Red cells analysis).
+    # 0.45.0: what a Condition forbids. ABOVE the 0.38.0 rows, whose patterns hold "CANNOT".
+    # The first is a warning of the Conditions build, so "Automation" and never "Automation cell".
+    (r"the sheet says what a Condition forbids, so its rows alone decide what stops movement", "Fix", "Automation",
+     "The Conditions sheet now says what stops movement, so Prone and Supine stop only what their own rows say. Write the cell "
+     "the message names in that row's Automation cell of data/conditions.xlsx (Prone: [EFFECT CANNOT: move, step, rush, leap, "
+     "squeeze]; Supine: [EFFECT CANNOT: movement]), then run sync_conditions.cmd and Sync content. If the Condition should stop "
+     "less than it did, tell Claude and this reminder goes."),
+    # The banner of the lines a lenient Conditions build skipped, and its second line, which
+    # holds the word "error": each line listed under it is its own finding.
+    (r"CONDITION LINES NOT READ|Each is stored on its Condition as an error|Condition on a sheet's Effects tab\. The rest of the row stands|stops on the first of them until the cell is mended", None, None, None),
+    # The MUST census of build_foundry.mjs: a warning of the build, so "Automation".
+    (r"MUST names \".*\", and (no sheet of actions has a row of that name now|that row is)", "Fix", "Automation",
+     "A Condition's MUST line names a Maneuver that no enabled Maneuver row carries, so a creature with the Condition could use "
+     "nothing but Pass. Mend the name in the Condition's Automation cell of data/conditions.xlsx to the row's name as its sheet "
+     "prints it, or set the row's Enabled? cell to Yes, then run sync_conditions.cmd and Sync content."),
+    (r"`MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now", "Fix", "Automation cell",
+     "The only Maneuvers a creature may use are read on a row of data/conditions.xlsx alone for now (Restrained: [EFFECT MUST: "
+     "escape]). If a Talent or a Maneuver should hold a creature to a few Maneuvers, say which; mark the cell N/A meanwhile."),
+    (r"MUST is written `MUST: <Maneuver>|names no Maneuver: MUST names|is a Constellation: MUST names|MUST names the Maneuvers a creature may still use|MUST takes no value and no type|MUST: a comma with nothing beside it|MUST does not take"
+     r"|MUST takes a comma between Maneuvers|Pass is always allowed under a MUST|MUST takes nothing after a semicolon",
+     "Fix", "Automation cell",
+     "Write the line as [EFFECT MUST: escape]: the Maneuvers the creature may still use, by the name each row prints, with "
+     "commas between and nothing after. Pass is always allowed and is not written. A Reaction or a Posture cannot be named."),
     (r"no CANNOT line takes Evade away while", "Fix", "Automation",
      "Put [EFFECT CANNOT: evade] in the Grabbed row's Automation cell of data/conditions.xlsx (in place of N/A), then run "
      "sync_conditions.cmd and Sync content. Through 0.37.0 the system made Evade unusable while Grabbed or Restrained in its own "
@@ -414,11 +437,14 @@ RULES = [
     (r"`CANNOT:` says what a creature cannot use and is read on a Condition's row for now", "Fix", "Automation cell",
      "What a creature cannot use is read on a row of data/conditions.xlsx alone for now (Grabbed: [EFFECT CANNOT: evade]). "
      "If a Talent or a Maneuver should take a Defense away, say which, and the word comes with it; mark the cell N/A meanwhile."),
-    (r"CANNOT is written `CANNOT: <Defense>`|CANNOT names one Defense to a line|CANNOT names a Defense for now|CANNOT: a comma with nothing beside it|CANNOT takes no value and no type|CANNOT takes one Defense and nothing beside it|CANNOT does not take",
+    (r"CANNOT is written `CANNOT: <Defense>`|CANNOT names one Defense to a line|CANNOT names a Defense|CANNOT: a comma with nothing beside it|CANNOT takes no value and no type|CANNOT takes one Defense and nothing beside it|CANNOT does not take"
+     r"|a Defense and a kind of movement are separate lines|is not a kind of movement CANNOT reads|`movement` is every kind already"
+     r"|CANNOT has no word for \"all but\"|CANNOT takes nothing after a semicolon",
      "Fix", "Automation cell",
-     "Write the line as [EFFECT CANNOT: evade]: one Defense (Evade, Guard, Endure or Awareness) and nothing after it. A second "
-     "Defense is a second line. What else a creature cannot do (move, use a Maneuver, use Reactions) has no word yet: say what "
-     "is wanted and Claude will propose it."),
+     "CANNOT takes one Defense, as [EFFECT CANNOT: evade] (Evade, Guard, Endure or Awareness), or kinds of movement, as [EFFECT "
+     "CANNOT: move, step] (move, step, crawl, rush, leap, squeeze, or movement for all six). Each goes on a line of its own, with "
+     "nothing after it. \"May use only Escape\" is [EFFECT MUST: escape]. What stops a creature using Reactions alone, or acting "
+     "at all, has no word yet: say what is wanted and Claude will propose it."),
     (r"cannot name a Condition|the name reads as a named Effect|would read the name as something else|the name cannot be written in a cell|cannot read the name",
      "Error", "Data", "Rename the Condition: the name already means something else where a cell is read (a VISIBLE word, a weapon or a "
      "creature phrase, Exposed, Critically Hit), so nothing could ever ask for it."),
@@ -497,7 +523,7 @@ RULES = [
      "Write the line alone, as [EFFECT IMMUNE: TRAIT(Visual)]: it acts for whoever has the Condition. If the immunity should be "
      "limited or conditional, say how and Claude will propose the word."),
     (r"is not read on a Condition's row yet|on a Condition's row does not take|on a Condition's row yet|a Condition's row takes", "Fix", "Automation cell",
-     "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...) and CANNOT: <Defense>, all of which act for whoever has "
+     "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement) and MUST: <Maneuver>, all of which act for whoever has "
      "the Condition. What this line asks for has no word there yet: say what the Condition should do and Claude will propose it, and "
      "mark the cell N/A meanwhile."),
     (r"is a Condition's own value|this Condition takes none", "Fix", "Automation cell",
@@ -590,6 +616,9 @@ def findings_from_step(step):
         if "RULE ERRORS" in s:
             banner = "rule"; continue
         if "AUTOMATION ERRORS" in s:
+            banner = "automation"; continue
+        # 0.45.0: the lines a lenient Conditions build skipped are warnings, as those are.
+        if "CONDITION LINES NOT READ" in s:
             banner = "automation"; continue
         if s.startswith("STYLE VIOLATIONS"):
             banner = "style"; continue

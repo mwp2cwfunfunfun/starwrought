@@ -315,6 +315,15 @@ export const ActionsMixin = Base => class extends Base {
         </div></div>`,
       flags: { [SW.SYSTEM_ID]: { kind: "prepared", actorUuid: this.uuid } }
     });
+    // WHAT THIS CREATURE'S CONDITION FORBIDS IS SAID WHERE IT IS PREPARED (0.45.0, ruling 497):
+    // the two actions are spent here, so here the act is committed, and its Finish says nothing
+    // more. A Committed Strike, a Focused or Committed Cast, a Maneuver of three or more, a
+    // Reload of three. By the word the system runs it by, else by the name its label begins with.
+    await this.sayForbidden?.({
+      word: (kind === "strike") ? "strike" : (kind === "cast") ? "cast" : String(preparing.movement ?? ""),
+      slug: (kind === "maneuver") ? SW.slugify(SW.plainName(String(label).split(":")[0])) : "",
+      name: label
+    });
     return preparing;
   }
 
