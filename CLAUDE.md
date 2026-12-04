@@ -4525,8 +4525,16 @@ for the mends (the 0.44.0 changelog entry lists what, and what was not driven). 
 a Talent's own row, a use given back, the handbook sync (deferred by Mike until the module is
 finalized). The release carries the code and the records: the twelve cells are his to type, and
 his workbooks in progress, the Conditions sheet and the handbook among them, were not
-converted, built, staged or written. `data/SYNC.json` is untouched. Nothing is committed or
-pushed until he says; by his word 0.43.0 and 0.44.0 go in as one commit, tagged `v0.44.0`.
+converted, built, staged or written. `data/SYNC.json` is untouched. Committed on 2026-12-03 at
+his word, in one commit with 0.43.0 (`56ca43c`), and tagged `v0.44.0` alone (no `v0.43.0` tag:
+the release workflow would package 0.44.0's files under it). Left out of the commit: his
+workbooks in progress (the three new actions workbooks, `talents_ancestries`,
+`talents_callings`, `talents_skills`), the Conditions sheet, the deletion of the three old
+actions workbooks, the handbook and his deletion of the older editions, and the built files his
+own content run of 2026-12-02 left (the web app, the viewer, `trees.json`, `roster.json`,
+`actions.json`, the pack sources but the Grammar journal, the system's content files, the
+plates, the build reports, `build/report-seen.json` and `build/conditions.staged.json`). Not
+pushed until he says.
 
 Cleared 2026-12-03 (selected movement, system 0.43.0; rulings 453 to 469 in the 0.43.0 changelog
 entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: a Supine drag
@@ -4556,7 +4564,8 @@ said so: Squeeze's own limits, a check on a Leap, the run-up told from the jump,
 sync (deferred by Mike until the module is finalized). The release carries the code and the
 records: the Rush cell is his to type, and his workbooks in progress, the Conditions sheet and
 the handbook among them, were not converted, built, staged or written. `data/SYNC.json` is
-untouched. Nothing is committed or pushed until he says.
+untouched. Committed on 2026-12-03 at his word, in one commit with 0.44.0 (`56ca43c`, tagged
+`v0.44.0` alone). Not pushed until he says.
 
 Cleared 2026-12-03 (elevation in the distance measure, and Reload on the Maneuvers tab, system
 0.42.0; rulings 441 to 452 in the
