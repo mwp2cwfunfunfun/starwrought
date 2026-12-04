@@ -12,11 +12,13 @@ import * as SW from "../config.mjs";
 import { enabledConstellations } from "../helpers/content.mjs";
 import { openRulesPage } from "../documents/chat.mjs";
 import { promptForChoice } from "./chargen.mjs";
-import { checkWords } from "../rules/check.mjs";
+import { checkWords, planOf } from "../rules/check.mjs";
 // 0.40.0: what the system's own code runs for a row, and whether the row says so itself.
-import { nativeOf } from "../rules/cost.mjs";
+import { nativeOf, paidElsewhere } from "../rules/cost.mjs";
 import { reactionRunBy, postureDefenseOf } from "../helpers/answers.mjs";
-import { POSTURE_WORD, nativeEntry, writtenWord } from "../rules/native.mjs";
+import { POSTURE_WORD, MANEUVER_FAMILY, nativeEntry, writtenWord, cellRunWordOf } from "../rules/native.mjs";
+// 0.46.0: a row that sets the Bind, and a row named for a word that is run by its own cell.
+import { isBindLine, bindLineProblems } from "../rules/applied.mjs";
 import { isInitLine, giftProblem } from "../rules/activity.mjs";
 // 0.44.0: what a row's `[LIMIT ...]` block says that nothing then does, for the notes under As read.
 import { limitsWritten, COUNTED_NATIVES } from "../rules/limit.mjs";
@@ -196,7 +198,17 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const native = (item.type === "action") ? nativeOf(item, { actorType: item.actor?.type ?? "character" }) : null;
     const runBy = (native && (native.runs || native.elsewhere)) ? { word: native.word, how: native.declared ? "declared" : "name" }
       : (item.type === "talent") ? reactionRunBy(item) : null;
-    if (runBy && (runBy.how !== "declared")) {
+    // A ROW THAT SETS THE BIND, AND A CELL THAT HAS NOT TAKEN OVER YET (0.46.0; the review). A
+    // row named for a word that gives way to its cell (Gain Control), which has begun to say
+    // for itself what it does (a CHECK block, or a line that sets the Bind) and does not yet
+    // say both: the system's own code still runs it, by its name, and reads none of that. Said
+    // in place of the plain "run by its name" note, which would tell the author to write the
+    // RESOLVE block they are on the way to replacing.
+    const readRules = (item.system.rules ?? []).filter(rule => rule && !rule.error);
+    const bindLines = (item.type === "action") ? readRules.filter(rule => (rule.kind === "apply") && isBindLine(rule)) : [];
+    const cellPending = (item.type === "action") && !!native && !native.declared && !!nativeEntry(native.word)?.cell
+      && (readRules.some(rule => rule.kind === "check") || (bindLines.length > 0));
+    if (runBy && (runBy.how !== "declared") && !cellPending) {
       runNotes.push({
         key: { name: "STARWROUGHT.Rules.runByName", root: "STARWROUGHT.Rules.runByRoot", rule: "STARWROUGHT.Rules.runByRule" }[runBy.how],
         name: nativeEntry(runBy.word)?.name ?? runBy.word,
@@ -215,6 +227,38 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     if ((item.type === "talent") && (runBy?.how === "declared") && (runBy.word === POSTURE_WORD) && !postureDefenseOf(item)) {
       runNotes.push({ key: "STARWROUGHT.Rules.postureNowhere", name: "", block: `[RESOLVE ${POSTURE_WORD}]`, warn: true });
+    }
+    // RUN BY ITS OWN CELL (0.46.0; ruling 508). A row named for a word the system runs, whose
+    // cell declares its own check and sets the Bind, with no RESOLVE block, is run by what its
+    // cell says (Gain Control). Said here, with the block that hands it back to the system's
+    // own code; and a cell that has only begun says what it still lacks, in amber.
+    if (item.type === "action") {
+      const byCell = cellRunWordOf(item, MANEUVER_FAMILY);
+      if (byCell) {
+        runNotes.push({ key: "STARWROUGHT.Rules.runByCell", name: byCell.name, block: `[RESOLVE ${writtenWord(byCell.word)}]`, warn: false });
+      }
+      if (cellPending) {
+        runNotes.push({ key: "STARWROUGHT.Rules.cellNotYet", name: nativeEntry(native.word)?.name ?? native.word, block: `[RESOLVE ${writtenWord(native.word)}]`, warn: true });
+      }
+      // A ROW THAT SETS THE BIND (0.46.0; rulings 503 and 510). Its Bind lines are read from the
+      // card of its own check, so each of these leaves them unread and is said: the system's own
+      // code runs the row, another act pays for it, the row rolls no check, or two lines set
+      // the Bind on one result.
+      if (bindLines.length) {
+        const block = String(bindLines[0].text ?? "");
+        if (cellPending) {
+          // Said above, with what the cell still lacks.
+        } else if (native?.runs) {
+          runNotes.push({ key: "STARWROUGHT.Rules.bindLineUnread", name: native.name ?? nativeEntry(native.word)?.name ?? native.word, block, warn: true });
+        } else if (paidElsewhere(item)) {
+          runNotes.push({ key: "STARWROUGHT.Rules.bindLineElsewhere", name: "", block, warn: true });
+        } else if (!(item.system.checkPlan ?? planOf(item.system.rules, item.system.check)).enabled) {
+          runNotes.push({ key: "STARWROUGHT.Rules.bindNeedsCheck", name: "", block, warn: true });
+        }
+        for (const problem of bindLineProblems(item.system.rules)) {
+          runNotes.push({ key: "STARWROUGHT.Rules.bindLineProblem", name: problem, block, warn: true });
+        }
+      }
     }
     // THE ACTIVITY WORDS (0.41.0; rulings 429 to 440). `[TRAVEL SPEED ...]` and `[INIT OPTION ...]`
     // are read off an Exploration Activity and nothing else, and no kind can tell one from a

@@ -20,6 +20,17 @@
  * system itself runs are refused (../applied.mjs, `SYSTEM_CONDITIONS`). WHO is `self` (the
  * default: the creature using the Maneuver) or `target` (the one creature it is used on).
  *
+ * A BIND LINE (0.46.0; rulings 503, 505 and 510 to 512; Mike, of Gain Control's cell). The
+ * Bind's three, Bound, Controlling and Controlled, ARE read after APPLY: such a line sets the
+ * Bind its user is in, both sides (../applied.mjs, the header). It is written from the user's
+ * own side (no `target`), names its result (`IF: RESULT(...)`: the Zone a Control holds open is
+ * picked from the check's card) and takes no `UNTIL`. REMOVE of the three stays refused: a Bind
+ * has one state at a time, so the line that applies the new one replaces the old.
+ *
+ *   [EFFECT APPLY: controlling; IF: RESULT(success)]                                  Gain Control
+ *   [EFFECT APPLY: bound; IF: RESULT(failure)]
+ *   [EFFECT APPLY: controlled; IF: RESULT(critical failure)]
+ *
  * WHEN. With `IF: RESULT(<degree>)`, on that degree of the Maneuver's check, one line for each
  * degree; with none, whenever the Maneuver is used. `IF: COST(<n>)` narrows a line to the
  * version of the Maneuver listed at that many actions (Trip, Grapple and Demoralize print a table
@@ -51,9 +62,31 @@ import { RuleSyntaxError } from "../syntax.mjs";
 import { rankMeets, refuseComponents } from "../operators.mjs";
 import { CONDITIONS, conditionIdOf } from "../../config.mjs";
 import { readEffectName, conditionTitle, conditionOfRef } from "../effect-list.mjs";
-import { APPLY_WHO, SYSTEM_CONDITIONS, ruleWords } from "../applied.mjs";
+import { APPLY_WHO, SYSTEM_CONDITIONS, BIND_CONDITIONS, BIND_MEANS, ruleWords } from "../applied.mjs";
 
 const EXAMPLE = "APPLY: prone, target; IF: RESULT(success)";
+const BIND_EXAMPLE = "APPLY: controlling; IF: RESULT(success)";
+
+/**
+ * How a `[VISIBLE ...]` block names a Bind's state, to the Condition a line after APPLY names it
+ * by (0.46.0): `bind, neutral` asks, `bound` sets.
+ */
+const BIND_WORDS = Object.freeze({ neutral: "bound", bound: "bound", control: "controlling", controlling: "controlling", controlled: "controlled" });
+
+/** The same Bind as the other fighter's side names it. */
+const BIND_MIRROR = Object.freeze({ bound: "bound", controlling: "controlled", controlled: "controlling" });
+
+/** A word that is no Condition and reads like a Bind's state: the Condition it is likely meant for. */
+const BIND_NEAR = Object.freeze({ neutral: "bound", control: "controlling" });
+
+/** REMOVE of one of the Bind's three, by its name (ruling 505). */
+const removeBindWords = name => `REMOVE does not take ${name} off: a Bind has one state at a time, so the line that APPLIES the new state replaces the old one, and this line can go (a row that ends a Bind is not read yet)`;
+
+/** A Bind line written of the target (ruling 510): the same Bind from the user's side. */
+const mirrorWords = (typed, id) => `"${typed}": a line that sets the Bind is written from the side of the creature using the Maneuver, with no \`target\`. Seen from that side this is \`${BIND_MIRROR[id]}\` (${BIND_MEANS[BIND_MIRROR[id]]})`;
+
+/** The three names a line that sets the Bind may use, for a message. */
+const bindNames = () => BIND_CONDITIONS.map(id => `\`${id}\` (${BIND_MEANS[id]})`).join(", ");
 
 const whensOf = rule => (Array.isArray(rule?.when) ? rule.when : (rule?.when ? [rule.when] : []));
 
@@ -91,6 +124,38 @@ export default {
     if (parts.length > 2) {
       throw new RuleSyntaxError(`${TAG} takes the Effect and then \`self\` or \`target\`, not ${parts.length} descriptors: \`${EXAMPLE}\``);
     }
+    // A BIND'S STATE IS NAMED BY ITS CONDITION (0.46.0): `bind, neutral` is how a [VISIBLE ...]
+    // block asks for one, and here the comma separates the Effect from `self` or `target`.
+    // EVERY WAY OF WRITING THE WORD `bind` FIRST IS CAUGHT (the review): `bind neutral`, which
+    // a [VISIBLE ...] block reads without its comma, was stored as a named Effect called
+    // "bind neutral" and set nothing, with no error anywhere.
+    const first = parts[0].trim();
+    const bindWord = first.match(/^bind(?:[\s-]+(.+))?$/i);
+    if (bindWord) {
+      let rest = (bindWord[1] ?? "").trim().toLowerCase();
+      let second = (parts.length === 2) ? parts[1].trim().toLowerCase() : "";
+      // `bind target`, `bind neutral target`: the comma before `self` or `target` lost too.
+      const lostWho = rest.match(/^(?:(.*\S)\s+)?(self|target)$/);
+      if (lostWho && !second) { rest = (lostWho[1] ?? "").trim(); second = lostWho[2]; }
+      const state = rest || (APPLY_WHO.includes(second) ? "" : second);
+      const named = BIND_WORDS[state] ?? null;
+      const typed = parts.map(part => part.trim()).join(", ");
+      if (named || !rest) {
+        if (op === "remove") {
+          throw new RuleSyntaxError(named
+            ? `"${typed}": REMOVE does not take a Bind's state off. A Bind has one state at a time, so the line that APPLIES the new state replaces the old one, and this line can go`
+            : `"${typed}": REMOVE does not end a Bind, and does not take its state off. A row that ends a Bind is not read yet; a Bind's state changes by the line that APPLIES the new one`);
+        }
+        throw new RuleSyntaxError(named
+          ? `"${typed}": after APPLY a Bind's state is named by its Condition, \`${named}\` (${BIND_MEANS[named]})${(!rest && (parts.length === 2)) ? "; the comma here goes before `self` or `target`" : ""}`
+          : `"${typed}": after APPLY a Bind's state is named by its Condition: ${bindNames()}. A row that forms a Bind where there is none is not read yet`);
+      }
+      // `bind <other words>` is a named Effect of its own: said, in case a Bind's state was meant.
+      context.warn?.(`"${first}" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named ${bindNames()}`);
+    } else if (BIND_NEAR[first.toLowerCase()]) {
+      const near = BIND_NEAR[first.toLowerCase()];
+      context.warn?.(`"${first}" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named \`${near}\` (${BIND_MEANS[near]})`);
+    }
     let who = "self";
     if (parts.length === 2) {
       who = parts[1].trim().toLowerCase();
@@ -103,6 +168,13 @@ export default {
     // named Effect called "prone target" on the user, with no error anywhere.
     const tail = (parts.length === 1) ? parts[0].match(/^(.*\S)\s+(self|target)$/i) : null;
     if (tail) {
+      // One of the Bind's three with its comma lost (the review of 0.46.0): the comma would
+      // not make the line read, so it is told what does.
+      const tailId = conditionIdOf(tail[1]);
+      if (tailId && BIND_CONDITIONS.includes(tailId)) {
+        if (op === "remove") throw new RuleSyntaxError(removeBindWords(conditionTitle(tailId)));
+        if (tail[2].toLowerCase() === "target") throw new RuleSyntaxError(mirrorWords(parts[0].trim(), tailId));
+      }
       throw new RuleSyntaxError(`"${parts[0]}": a comma goes before \`${tail[2].toLowerCase()}\`, as in \`${TAG}: ${tail[1]}, ${tail[2].toLowerCase()}\``);
     }
 
@@ -112,6 +184,8 @@ export default {
     const numbered = written.match(/^(.*\S)\s+(\d+)$/);
     const numberedId = numbered ? conditionIdOf(numbered[1]) : null;
     if (numberedId) {
+      // `REMOVE: bound 2` (the review): told that REMOVE is not read, not to write `bound`.
+      if ((op === "remove") && BIND_CONDITIONS.includes(numberedId)) throw new RuleSyntaxError(removeBindWords(conditionTitle(numberedId)));
       if (!CONDITIONS[numberedId].numeric) {
         throw new RuleSyntaxError(`"${written}": ${conditionTitle(numberedId)} carries no value; write \`${conditionTitle(numberedId).toLowerCase()}\``);
       }
@@ -130,12 +204,34 @@ export default {
       for (let k = words.length - 1; k >= 1; k -= 1) {
         const id = conditionIdOf(words.slice(0, k).join(" "));
         if (!id) continue;
-        context.warn?.(`"${written}" is read as a named Effect of its own, not the Condition ${conditionTitle(id)}; for the Condition write \`${conditionTitle(id).toLowerCase()}\`${CONDITIONS[id].numeric ? ", with a whole number for its value" : ""}`);
+        if (BIND_CONDITIONS.includes(id)) {
+          // (0.46.0, the review.) "Bound Hands": the Condition's own name sets the Bind, and
+          // only after APPLY with a result, so the message does not say to write it.
+          context.warn?.(`"${written}" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named \`${id}\` alone (${BIND_MEANS[id]})`);
+        } else {
+          context.warn?.(`"${written}" is read as a named Effect of its own, not the Condition ${conditionTitle(id)}; for the Condition write \`${conditionTitle(id).toLowerCase()}\`${CONDITIONS[id].numeric ? ", with a whole number for its value" : ""}`);
+        }
         break;
       }
     }
-    if (read.condition && SYSTEM_CONDITIONS.includes(read.condition)) {
-      throw new RuleSyntaxError(`${TAG} cannot ${op === "remove" ? "take off" : "put on"} ${read.name}: the system runs that Condition itself (the Bind, Wounds, Dying, Spent and Preparing follow what happens to the creature)`);
+    // THE BIND'S THREE (0.46.0). After REMOVE they stay refused (ruling 505); after APPLY the
+    // line is a Bind line, which sets the Bind its user is in.
+    const bindLine = !!read.condition && BIND_CONDITIONS.includes(read.condition);
+    if (bindLine && (op === "remove")) throw new RuleSyntaxError(removeBindWords(read.name));
+    if (read.condition && SYSTEM_CONDITIONS.includes(read.condition) && !bindLine) {
+      throw new RuleSyntaxError(`${TAG} cannot ${op === "remove" ? "take off" : "put on"} ${read.name}: the system runs that Condition itself (Wounds, Dying, Spent and Preparing follow what happens to the creature)`);
+    }
+    if (bindLine) {
+      // Written from the user's own side (ruling 510): the other fighter's side follows.
+      if (who === "target") throw new RuleSyntaxError(mirrorWords(`${parts[0]}, ${parts[1]}`, read.condition));
+      if (ops.until) {
+        throw new RuleSyntaxError(`APPLY takes no UNTIL beside ${read.name}: a Bind lasts until something ends it or changes its state`);
+      }
+      // It names its result (ruling 510): whoever gains Control picks the Zone from the card of
+      // the Maneuver's check, and a Maneuver used with no check has no such card.
+      if (!outcomes.length) {
+        throw new RuleSyntaxError(`APPLY: ${read.name.toLowerCase()} sets the Bind from the card of the Maneuver's check, so it names the result: add \`IF: RESULT(<degree>)\`, as in \`${BIND_EXAMPLE}\` (a line that sets the Bind when the Maneuver is merely used is not read yet)`);
+      }
     }
     if ((op === "apply") && read.condition && CONDITIONS[read.condition].numeric && (value === null)) value = 1;
     if ((value !== null) && ops.until) {

@@ -22,6 +22,17 @@
  * block first and its name second, and says which (`declared`). Ending that fallback is a later
  * step, once the sheets ship with the blocks.
  *
+ * THE NAME GIVES WAY TO THE CELL (0.46.0; ruling 508; Mike, of Gain Control: "take that out of
+ * RESOLVE"). A word may say what a cell must carry for a row of its name, with no RESOLVE block,
+ * to say for itself what it does (`cell`): Gain Control gives way to a cell that declares its
+ * own check AND carries a line that sets the Bind, since such a row says both what it rolls and
+ * what the roll does. A CHECK ALONE DOES NOT GIVE WAY (the review of 0.46.0): Mike's own built
+ * row carried his draft, a `[CHECK ...]` block and lines that did not read yet, and would have
+ * rolled and changed no Bind where the system's code had run it the day before.
+ * `cellRunWordOf` is that one test. `nativeWordOf` still answers the word by the name (it
+ * is how the row is FOUND, by the Bind line's button and Parry's free attempt); `nativeOf`
+ * (./cost.mjs), which is what every reader of "does the system run this row" asks, answers no.
+ *
  * The code says "native" where the cell says RESOLVE: every kind's parse context already carries
  * a `resolve` function, the resolver of a target's name, which is something else.
  *
@@ -50,11 +61,15 @@ export const POSTURE_WORD = "posture";
  * @property {readonly string[]} aliases  Other slugs that read as this word.
  * @property {boolean} byName     Does an Item of this name stand for the word while it declares
  *                                no block? False for `posture` alone.
+ * @property {string|null} cell   What a cell must carry (a key of `CELL_TESTS`) for a row of
+ *                                this name, with no RESOLVE block, to be run by its own cell
+ *                                and not by the word (0.46.0). Null for a word that never
+ *                                gives way.
  */
 
 /** @returns {NativeWord} */
-function entry(word, name, family, { aliases = [], byName = true } = {}) {
-  return Object.freeze({ word, name, family, aliases: Object.freeze([...aliases]), byName });
+function entry(word, name, family, { aliases = [], byName = true, cell = null } = {}) {
+  return Object.freeze({ word, name, family, aliases: Object.freeze([...aliases]), byName, cell });
 }
 
 /**
@@ -76,7 +91,8 @@ export const NATIVE_WORDS = Object.freeze([
   entry("close", "Close", MANEUVER_FAMILY),
   entry("recenter", "Recenter", MANEUVER_FAMILY),
   entry("pass", "Pass", MANEUVER_FAMILY),
-  entry("gain-control", "Gain Control", MANEUVER_FAMILY),
+  // A row named Gain Control whose cell declares its check and sets the Bind is run by it (0.46.0).
+  entry("gain-control", "Gain Control", MANEUVER_FAMILY, { cell: "bind" }),
   entry("reload", "Reload", MANEUVER_FAMILY),
   entry("raise-a-shield", "Raise a Shield", MANEUVER_FAMILY),
   entry("lower-the-visor", "Lower the Visor", MANEUVER_FAMILY, { aliases: ["lower-visor"] }),
@@ -194,6 +210,46 @@ export function nativeWordOf(item, family) {
   const named = nativeEntry(slugify(plainName(item.name ?? "")));
   if (named && named.byName && (!family || (named.family === family))) return { word: named.word, declared: false, entry: named };
   return null;
+}
+
+/**
+ * The Bind's three Conditions, as ./applied.mjs lists them (`BIND_CONDITIONS`; the self-test
+ * holds the two level). Kept here so that this module imports nothing but the name rules.
+ */
+const BIND_LINE_CONDITIONS = Object.freeze(["bound", "controlling", "controlled"]);
+
+/**
+ * What a cell must carry for the name to give way, by an entry's `cell`. Asked of the rules
+ * that READ (an unread line is no part of what a cell says).
+ */
+const CELL_TESTS = Object.freeze({
+  // Its own check, and at least one line that sets the Bind: what it rolls, and what the roll does.
+  bind: rules => rules.some(rule => rule.kind === "check")
+    && rules.some(rule => (rule.kind === "apply") && (rule.op === "apply") && BIND_LINE_CONDITIONS.includes(String(rule.effect?.condition ?? "")))
+});
+
+/**
+ * Is this Item run by its own CELL in place of the word it is named for (0.46.0; ruling 508)?
+ * Yes when it is named for a word that gives way (`cell`), declares no RESOLVE block of any
+ * word, and its cell carries what that word gives way to (`CELL_TESTS`). The entry, else null.
+ *
+ * A RESOLVE block that did not read (a mistyped word, kept as an error by the lenient build)
+ * still says the author meant the system's code, so such a row does not give way either.
+ *
+ * The one test: `nativeOf` (./cost.mjs) answers "not run by the system" for such a row, the
+ * build's census lists it apart, and `SwActor#gainControl` uses it through its own cell.
+ * @param {object|null} item  An Item, or plain data shaped like one.
+ * @param {string} [family]
+ * @returns {NativeWord|null}
+ */
+export function cellRunWordOf(item, family) {
+  if (!item) return null;
+  const all = (Array.isArray(item.system?.rules) ? item.system.rules : []).filter(rule => rule && (typeof rule === "object"));
+  if (all.some(rule => (rule.kind === "resolve") || (rule.error && /^\s*\[\s*RESOLVE\b/i.test(String(rule.text ?? ""))))) return null;
+  const named = nativeEntry(slugify(plainName(item.name ?? "")));
+  if (!named || !named.byName || !named.cell || (family && (named.family !== family))) return null;
+  const test = CELL_TESTS[named.cell];
+  return (test && test(all.filter(rule => !rule.error))) ? named : null;
 }
 
 /** The fewest single-letter insertions, deletions and substitutions that turn `a` into `b`. */

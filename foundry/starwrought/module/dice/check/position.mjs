@@ -139,7 +139,8 @@ export function position(cfg, result) {
     // damage and NOTHING LANDS ON IT, so a Hit Exposes no Zone of its. This is the one offer here
     // that lands on the defender by the attacker's doing; everything else stands as rolled, the
     // attacker's own Expose on a Miss and the Bind a Guard forms among it.
-    pos.exposeDefender = !cfg.immune && kind.full && ((cfg.strike === "committed") || (outcome === "critical"));
+    // Nor behind Total Cover (0.47.0, ruling 529): the defender cannot be targeted.
+    pos.exposeDefender = !cfg.immune && !cfg.cover?.total && kind.full && ((cfg.strike === "committed") || (outcome === "critical"));
   }
 
   // The `prevent` rules (0.13.0): the Reaction Talents on the scene that could stop the Expose on

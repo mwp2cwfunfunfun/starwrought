@@ -28,6 +28,7 @@
 
   {{!-- The Zone the attacker's Control held open (0.27.0): the Bind ended as the attack resolved,
         and this attack's damage may still be placed there. --}}
+  {{#if coverNote}}<p class="sw-card-note sw-cover-note{{#if coverTotal}} sw-warn{{/if}}"><i class="fa-solid fa-chess-rook"></i> {{coverNote}}</p>{{/if}}
   {{#if controlZoneNote}}<p class="sw-card-note sw-control-zone-note"><i class="fa-solid fa-link"></i> {{controlZoneNote}}</p>{{/if}}
 
   {{#if threshold}}

@@ -78,9 +78,11 @@ export function audienceOf(line) {
  * Post the lines: one card for each creature and audience, the lines in the order they came, a
  * line said twice in one change said once.
  * @param {Array<{actor: Actor, text: string, from: string|null, open: boolean}>} lines
- * @param {{encounter?: boolean}} [options]  These are the lines of an encounter's end.
+ * @param {{encounter?: boolean, event?: boolean}} [options]  These are the lines of an
+ *        encounter's end; or of something the creature did (0.47.0: it moved, it attacked),
+ *        which is no passing of time and has a title of its own.
  */
-export async function postTimedChanges(lines, { encounter = false } = {}) {
+export async function postTimedChanges(lines, { encounter = false, event = false } = {}) {
   const groups = new Map();
   for (const line of lines ?? []) {
     if (!line?.actor || !line.text) continue;
@@ -90,7 +92,9 @@ export async function postTimedChanges(lines, { encounter = false } = {}) {
     if (!group.texts.includes(line.text)) group.texts.push(line.text);
     groups.set(key, group);
   }
-  const title = `<i class="fa-solid fa-hourglass-half"></i> ${esc(L(encounter ? "STARWROUGHT.Timed.titleEncounter" : "STARWROUGHT.Timed.title"))}`;
+  const title = event
+    ? `<i class="fa-solid fa-circle-xmark"></i> ${esc(L("STARWROUGHT.Timed.titleEvent"))}`
+    : `<i class="fa-solid fa-hourglass-half"></i> ${esc(L(encounter ? "STARWROUGHT.Timed.titleEncounter" : "STARWROUGHT.Timed.title"))}`;
   for (const group of groups.values()) {
     try {
       const content = cardHtml({ root: "sw-timed-card", actorUuid: group.actor.uuid, title, lines: group.texts.map(esc) });

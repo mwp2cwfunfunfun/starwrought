@@ -175,6 +175,16 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  or a MUST on some row, the system's own rules stand (Prone Crawls, Supine cannot
                  move). From the first such line the rows alone decide, so Prone and Supine then
                  stop only what their own rows say; the build warns when that is less than before.
+                 COVER MADE BETTER (0.47.0): [EFFECT COVER: +1] on Taking Cover. The cover a
+                 creature HAS against an attacker is that many grades better while it has the
+                 Condition (a whole number, 1 to 3; "+1 grade" reads too; nothing after it):
+                 Lesser to Cover, Cover to Greater, Greater to Total. With no cover against an
+                 attacker it gives nothing. What cover a creature has is found or set on each
+                 attack (a creature in the line, a raised tower shield, the GM's buttons) and is
+                 never written in a cell. The Maneuver puts the Condition on:
+                 [EFFECT APPLY: taking cover; UNTIL: movement or attack] on Take Cover's row.
+                 The build warns of the line on a row that takes X (it is better against every
+                 attacker) and of two COVER lines on one row (the largest alone counts).
                  A VALUE THAT DROPS (0.39.0): [EFFECT CHECK: -N condition; UNTIL: each round -1]
                  on Frightened. For each round that passes since the Condition went on, its
                  value falls by 1, and at 0 it is gone. Written after UNTIL: on ONE of the
@@ -683,6 +693,12 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     its listed cost (never a price a Condition raised), for a row that prints a table for each
     cost. A COUNT OF ROUNDS reads too since 0.39.0: UNTIL: 2 rounds (also after GIVE, and as an
     ALTER's VALUE), counted from when the Maneuver was used; "round end" and "next round" do not.
+    AN EVENT reads too since 0.47.0, after APPLY alone: UNTIL: movement or attack (or movement,
+    or attack, by itself). The Effect ends when the creature it is on moves by its own drag (a
+    Step, a Crawl and a Rush included; never a push) or attacks (a Strike or a Cast once its
+    dice are in, or an action with the Attack trait when it is used). No clock counts it, it
+    ends with the encounter, and outside an encounter the line puts nothing on and says so.
+    "move", "step", "crawl" and "strike" are each told the word that reads.
     UNTIL: says how long: giver opportunity (until the
     user's next Opportunity begins), giver opportunity end, recipient opportunity (through the
     end of the next Opportunity of the creature the Effect is on), recipient opportunity start,
@@ -690,6 +706,35 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     at once and one on a target is a button on the check's card. A target line needs
     IF: RESULT(...). A line that reads what you put on a creature: IFT: EFFECT(wrong-footed, mine).
     Not for the rows the system runs itself (Strike, Cast, Recenter, Reload, Move, Step, Rush).
+  SETTING THE BIND (0.46.0; rulings 503 to 515; Mike drafted Gain Control's cell in the
+    grammar). After APPLY the Bind's three Conditions set the whole Bind, both sides:
+          [EFFECT APPLY: controlling; IF: RESULT(success)]      you Control the other fighter's weapon
+          [EFFECT APPLY: bound; IF: RESULT(failure)]            the Bind becomes neutral
+          [EFFECT APPLY: controlled; IF: RESULT(critical failure)]   the other fighter Controls yours
+    Written from the side of whoever uses the action, so with no "target"; every such line
+    names its result with IF: RESULT(...), and takes no UNTIL. The name is the Condition's:
+    "bound", never "bind, neutral" or "bind neutral" (that is how a [VISIBLE ...] block
+    asks); each is told the name. A word that only looks like one ("neutral", "control",
+    "Bound Hands") reads as a named Effect of its own, sets no Bind, and the build says so.
+    REMOVE of the three is not read: a Bind has one state at a time, so the new one replaces
+    the old. Two such lines for one result stop the build, unless each waits on a different
+    rank (those are alternatives). In Foundry the row is used on the Bind partner
+    whatever is targeted; whoever gains the Control picks the Zone (the user at once, the
+    other fighter from a button on the card); a line changes the Bind you are in and never
+    forms one.
+    GAIN CONTROL'S OWN CELL, with NO [RESOLVE gain control] block (a row named Gain Control
+    whose cell declares its own [CHECK ...] AND has a line that sets the Bind and reads,
+    with no RESOLVE, is run by its cell; with the RESOLVE block, with no CHECK block, or
+    with no such line, the system's own code runs it as before, so a cell that is half
+    written is safe to build):
+          [VISIBLE bind, neutral or bind, controlled]
+          [CHECK Melee vs Guard]
+          [EFFECT APPLY: controlling; IF: RESULT(critical success)]
+          [EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]
+          [EFFECT APPLY: controlling; IF: RESULT(success)]
+          [EFFECT APPLY: bound; IF: RESULT(failure)]
+          [EFFECT APPLY: controlled; IF: RESULT(critical failure)]
+    Close keeps [VISIBLE bind, controlling] and [RESOLVE close].
   THE CHECK IT ROLLS (0.34.0; Mike, 2026-11-19: "wouldn't it make sense if the check was also
     using automation grammar, as well as the success/failure effects?"). On an action's own row,
     one block that says what it rolls and what the roll is read against:
@@ -711,7 +756,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     CHECK with no colon is this block. CHECK: with a colon, inside [EFFECT ...], is still a bonus
     to checks. On an ACTIVITY'S row it names one Constellation or "relevant" and nothing after it
     (0.41.0; next). Not for an Endeavor, and nothing reads it on the rows the system runs itself
-    (Strike, Gain Control, Recenter, Reload, Pass, Raise a Shield).
+    (Strike, Recenter, Reload, Pass, Raise a Shield, and Gain Control while the system's code
+    runs it; a Gain Control row run by its own cell rolls its CHECK block, 0.46.0, above).
   THE ACTIVITY WORDS (0.41.0; rulings 429 to 440; Mike, 2026-12-03, of Hustle's cell: "I want
     make sure when someone is using that exploration activity, it gives them an option to roll
     initiative with Endure"). On an Exploration Activity's own row (a row whose Type cell says
@@ -762,7 +808,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     can read disagree. A LIMIT block on an Activity's or an Endeavor's row, or two on one row,
     stops the build. On a row the system runs itself (Strike, Cast, Recenter, Gain Control,
     Reload, Raise a Shield, the six made by dragging) nothing counts the block yet, Pass
-    excepted, and the build says so. PASS: holding your actions is a Pass at every Opportunity,
+    excepted, and the build says so. (A Gain Control row run by its own cell, 0.46.0, is a
+    plain row and is counted, Parry's free attempt included.) PASS: holding your actions is a Pass at every Opportunity,
     so [LIMIT 1 round] on Pass posts a card each time; leave it off unless that is wanted.
     The cells for the twelve rows that carry a Frequency are in AUTOMATION_GRAMMAR.md, section 5.
   Aura (0.5.1): the range the action draws around its user, in the same grammar as on a talent

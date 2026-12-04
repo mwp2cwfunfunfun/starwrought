@@ -39,6 +39,8 @@ import { momentaryStep, MOMENTARY_FLAG, PRESSED_FLAG } from "../combat/bind-rule
 // 0.32.0: the Effects an APPLY line put on a creature, and their windows (./applied.mjs is the
 // pure half; ./effect-list.mjs says what a named Effect is).
 import { settleApplied, isAppliedRecord, sameApplication, APPLIED_ICON } from "./applied.mjs";
+// 0.47.0: a window that ends on an event (`UNTIL: movement or attack`).
+import { eventsOf, UNTIL_EVENTS } from "./operators.mjs";
 import { namedEffectOf, conditionOfRef } from "./effect-list.mjs";
 import { CONDITIONS, conditionIdOf, plainName, statusEffectId, conditionNameKey, PARTY_TYPE } from "../config.mjs";
 // 0.39.0: rounds counted from a moment (./clock.mjs, pure): a window in rounds, and a
@@ -416,14 +418,15 @@ export function sayLine(sink, actor, text, { from = null, open = false } = {}) {
  * Post what a sink holds, and empty it. Never throws: a card that cannot be posted is logged,
  * and the change it would have said has already been made.
  * @param {{lines: object[]}} sink
- * @param {{encounter?: boolean}} [options]  The lines are of an encounter's end.
+ * @param {{encounter?: boolean, event?: boolean}} [options]  The lines are of an encounter's
+ *        end; or of something the creature did (0.47.0), which no clock brought about.
  */
-export async function postTimedLines(sink, { encounter = false } = {}) {
+export async function postTimedLines(sink, { encounter = false, event = false } = {}) {
   if (!sink?.lines?.length) return;
   const lines = sink.lines.splice(0);
   try {
     const { postTimedChanges } = await import("../documents/cards/timed.mjs");
-    await postTimedChanges(lines, { encounter });
+    await postTimedChanges(lines, { encounter, event });
   } catch (error) {
     console.error("STARWROUGHT | what the clock changed could not be said in chat:", error);
   }
@@ -478,9 +481,15 @@ async function withSink(sink, options, body) {
   }
 }
 
-/** Why a thing ended, in words: its rounds, its Opportunity, a value dropped away, the encounter. */
+/**
+ * Why a thing ended, in words: its rounds, its Opportunity, a value dropped away, the encounter,
+ * or what its creature did (0.47.0: it moved, it attacked).
+ */
 function whyWords(why) {
-  return L({ rounds: "STARWROUGHT.Timed.whyRounds", drop: "STARWROUGHT.Timed.whyDrop", dropped: "STARWROUGHT.Timed.whyDropped", encounter: "STARWROUGHT.Timed.whyEncounter" }[why] ?? "STARWROUGHT.Timed.whyWindow");
+  return L({
+    rounds: "STARWROUGHT.Timed.whyRounds", drop: "STARWROUGHT.Timed.whyDrop", dropped: "STARWROUGHT.Timed.whyDropped",
+    encounter: "STARWROUGHT.Timed.whyEncounter", movement: "STARWROUGHT.Timed.whyMovement", attack: "STARWROUGHT.Timed.whyAttack"
+  }[why] ?? "STARWROUGHT.Timed.whyWindow");
 }
 
 /**
@@ -989,6 +998,54 @@ async function endApplied(actor, effect, record) {
   }
   await live.delete({ swAnnounced: true });
   return true;
+}
+
+/**
+ * AN EVENT ENDS A WINDOW (0.47.0; rulings 516, 520 and 526). An Effect or a Condition that an
+ * APPLY line put on `UNTIL: movement or attack` goes when the creature that carries it moves by
+ * its own drag, or attacks. No clock counts such a window (`settle` keeps it until the encounter
+ * ends): it is ended here, called at the doors where the event is known:
+ *
+ *  - `movement`: documents/movement.mjs, beside the Bind's own rule, for every drag the system
+ *    counts as the creature's own (never a push, an undo, a GM's off-turn repositioning);
+ *  - `attack`: the attack coordinator once the dice of a declared attack are in, a Strike's and
+ *    a Cast's roll at no target, `countUse` for a Maneuver that carries the Attack trait, and
+ *    the system's own Gain Control.
+ *
+ * Run on a client that may write the creature; any other does nothing. With no such window on
+ * the creature it does nothing and says nothing, so a door may call it twice for one act.
+ *
+ * What ended is SAID (ruling 396): each sentence goes into `sink`, or onto a card of its own
+ * with none. `quiet` posts nothing: the caller prints the sentences it is handed (a move's card).
+ * @param {Actor} actor
+ * @param {"movement"|"attack"} event
+ * @param {{sink?: {lines: object[]}|null, quiet?: boolean}} [options]
+ * @returns {Promise<string[]>}  What ended, one plain sentence each.
+ */
+export async function endEventWindows(actor, event, { sink = null, quiet = false } = {}) {
+  if (!actor || !UNTIL_EVENTS.includes(event) || !actor.isOwner) return [];
+  const held = appliedEffectsOn(actor).filter(effect => eventsOf(appliedOf(effect)?.until).includes(event));
+  if (!held.length) return [];
+  const own = quiet ? null : (sink ?? timedLines());
+  const said = [];
+  try {
+    for (const effect of held) {
+      try {
+        const record = appliedOf(effect);
+        const id = conditionOf(effect);
+        const name = String(effect.name ?? record?.name ?? "");
+        if (!(await endApplied(actor, effect, record))) continue;
+        const text = goneWords(actor, { id, name, why: event });
+        said.push(text);
+        if (own) sayLine(own, actor, text, { from: record.from, open: true });
+      } catch (error) {
+        console.error(`STARWROUGHT | ${actor?.name ?? "an actor"}: an Effect that ends on ${event} could not be ended:`, error);
+      }
+    }
+  } finally {
+    if (own && !sink) await postTimedLines(own, { event: true });
+  }
+  return said;
 }
 
 /**

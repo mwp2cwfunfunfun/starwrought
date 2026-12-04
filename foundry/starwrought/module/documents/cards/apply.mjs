@@ -47,8 +47,8 @@ import { immunityRecord } from "../../rules/prevent.mjs";
 import { SOCKET, replyTo, resolveActor } from "./shared.mjs";
 import { postCard } from "../../helpers/cards.mjs";
 import { sameBody, wasRerolled, writerFor } from "./give.mjs";
-import { linesFor, appliedRecord, appliedWindow, effectWords, lineWords, wordsToSay } from "../../rules/applied.mjs";
-import { untilWords } from "../../rules/operators.mjs";
+import { linesFor, appliedRecord, appliedWindow, effectWords, lineWords, wordsToSay, isBindLine } from "../../rules/applied.mjs";
+import { untilWords, eventsOf } from "../../rules/operators.mjs";
 import { momentIn } from "../../rules/scene.mjs";
 import { applyEffectTo, removeEffectFrom, removeAppliedFrom } from "../../rules/effects-state.mjs";
 
@@ -92,9 +92,16 @@ export function appliedRecords(messageId) {
   return out;
 }
 
-/** The lines of one side that stand for the card's own degree and the cost its use was paid at. */
+/**
+ * The lines of one side that stand for the card's own degree and the cost its use was paid at.
+ *
+ * NEVER A BIND LINE (0.46.0): `APPLY: controlling` sets the whole Bind, both fighters, through
+ * the Bind's own verbs (./gain-control.mjs reads the card's `applies.bind`). Put on here it would
+ * be the status alone, half a Bind, which is what the grammar refused through 0.45.0. This is
+ * the one filter: every write and every button of this file reads its lines through here.
+ */
 function standing(flags, who) {
-  const side = (flags?.applies?.lines ?? []).filter(line => ((line?.who === "target") ? "target" : "self") === who);
+  const side = (flags?.applies?.lines ?? []).filter(line => !isBindLine(line) && (((line?.who === "target") ? "target" : "self") === who));
   return linesFor(side, { degree: flags?.degree ?? null, cost: flags?.applies?.cost ?? null });
 }
 
@@ -151,7 +158,8 @@ function wordsFor(recipient, giver, line, result, record) {
     return F(key, { name, effect, window });
   }
   switch (result?.skipped) {
-    case "window": return F("STARWROUGHT.Applied.noEncounter", { name, effect });
+    // A window that ends on an event counts nothing (0.47.0), so it has a sentence of its own.
+    case "window": return F(eventsOf(line.until).length ? "STARWROUGHT.Applied.noEncounterEvent" : "STARWROUGHT.Applied.noEncounter", { name, effect });
     case "prevented": return F("STARWROUGHT.Applied.prevented", { name, effect });
     case "stronger": return F("STARWROUGHT.Applied.stronger", { name, effect });
     default: return F("STARWROUGHT.Applied.otherMeans", { name, effect });

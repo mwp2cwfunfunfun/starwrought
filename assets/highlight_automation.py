@@ -386,6 +386,26 @@ def why(message, text, data, vocab, item_name=""):
         return why(message.split("which still does not read: ", 1)[1], text, data, vocab, item_name)
     if message.lower().startswith("square brackets do not nest"):
         return "wrong shape", "a block holds no brackets of its own: take the inner [ ] out of the block"
+    # A row that sets the Bind (0.46.0): APPLY takes Bound, Controlling and Controlled on a
+    # Maneuver's own row. Before the name patterns: each message is keyed on its own words.
+    low = message.lower()
+    if "remove does not take a bind's state off" in low or "remove does not end a bind" in low or ("remove does not take" in low and "a bind has one state at a time" in low):
+        return "wrong shape", "take the REMOVE line off: the line that APPLIES the new state replaces the old one, as in `[EFFECT APPLY: bound; IF: RESULT(failure)]`"
+    if "after apply a bind's state is named by its condition" in low:
+        # One state named: the line is shown with a result, since a Bind line needs one to read.
+        named = re.search(r"named by its Condition, `(\w+)`", message)
+        if named:
+            return "mis-typed", f"after APPLY the Bind's state is the Condition's name: `[EFFECT APPLY: {named.group(1)}; IF: RESULT(success)]`, with the result the line follows"
+        return "mis-typed", "say which state the Bind takes: `bound`, `controlling` or `controlled`, as in `[EFFECT APPLY: controlling; IF: RESULT(success)]`"
+    if "a line that sets the bind is written from the side of the creature using the maneuver" in low:
+        mirror = re.search(r"this is `(\w+)`", message)
+        return "wrong shape", (f"name it `{mirror.group(1)}` and take `target` off: " if mirror else "") + "a line that sets the Bind is written from the user's side"
+    # Keyed on the Bind's three names: "APPLY takes no UNTIL beside a Condition with a value"
+    # is an older message with a reason of its own (the review of 0.46.0).
+    if re.search(r"apply takes no until beside (bound|controlling|controlled)\b", low):
+        return "wrong shape", "take the UNTIL off: a Bind lasts until something ends it or changes its state"
+    if "sets the bind from the card of the maneuver's check" in low:
+        return "wrong shape", "add the result: `[EFFECT APPLY: controlling; IF: RESULT(success)]`"
     for pattern, what in NAME_PATTERNS:
         m = pattern.search(message)
         if not m:
@@ -523,6 +543,23 @@ def why(message, text, data, vocab, item_name=""):
     # the immunity hints, whose wording ("is read on a Condition's row for now") this one shares.
     # What a Condition forbids (0.45.0): the movement lines of CANNOT, and MUST. Before the
     # Defense hints below, whose opening words ("cannot names a defense") a movement slip shares.
+    # Cover (0.47.0): the COVER line, read on a row of data/conditions.xlsx alone, and the window
+    # that ends when the creature moves or attacks. Before the immunity hints, whose wording ("is
+    # read on a Condition's row for now") the first shares.
+    if low.startswith("`cover:` makes the cover a creature has better"):
+        if "a maneuver puts that condition on" in low:
+            return "wrong shape", "COVER goes on the Condition's row of data/conditions.xlsx (Taking Cover: `[EFFECT COVER: +1]`); on this row write `[EFFECT APPLY: taking cover; UNTIL: movement or attack]`"
+        return "not yet readable", "cover made better is read on a row of data/conditions.xlsx alone for now; mark this cell N/A until a Talent's is built"
+    if (low.startswith("cover is written `cover: +<n>`") or low.startswith("cover takes one number") or low.startswith("cover: a comma")
+            or "cover takes a number of grades" in low or low.startswith("cover made better by 0 grades") or low.startswith("cover made worse is not read yet")
+            or low.startswith("cover makes cover better by 1 to") or low.startswith("cover takes nothing after a semicolon") or low.startswith("cover does not take")):
+        # These are a Condition's row's own slips: off that row the line is refused first.
+        return "wrong shape", "on a Condition's row the line is `[EFFECT COVER: +1]`: a whole number of grades, 1 to 3, and nothing after it"
+    if "write `until: movement" in low or "write `until: attack`" in low:
+        offer = re.search(r"write (`UNTIL: [^`]+`)", message)
+        return "mis-typed", (f"write {offer.group(1)}" if offer else "write `UNTIL: movement or attack`")
+    if "a window that ends when the creature moves or attacks is read after apply alone" in low:
+        return "wrong shape", "`UNTIL: movement or attack` is read after APPLY alone, on a Maneuver's own row; here the window is counted in Opportunities or rounds"
     if low.startswith("`must:` names the only maneuvers"):
         return "not yet readable", "the only Maneuvers a creature may use are read on a row of data/conditions.xlsx alone for now; mark this cell N/A until a Talent's is built"
     if "names no maneuver: must names" in low:

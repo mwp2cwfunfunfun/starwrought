@@ -50,7 +50,7 @@ export const CONDITION_ROW = "condition";
  * since 0.38.0, the same (Grabbed: `[EFFECT CANNOT: evade]`; ./kinds/cannot.mjs). `must` since
  * 0.45.0, the same (Restrained: `[EFFECT MUST: escape]`; ./kinds/must.mjs).
  */
-export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must"]);
+export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must", "cover"]);
 
 /* -------------------------------------------- */
 /*  "No automation"                             */

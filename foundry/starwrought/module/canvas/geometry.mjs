@@ -31,7 +31,7 @@
 // cycle is safe: every export on both sides is a function declaration, used only inside functions.
 import { visibleRanges } from "./auras.mjs";
 import { bodyHeight } from "../config/sizes.mjs";
-import { gapOf, minGapOnPath, centreGap } from "./gap.mjs";
+import { gapOf, minGapOnPath, centreGap, bodiesBetween } from "./gap.mjs";
 
 /** The grid a token stands on: pixels to a cell and feet to a cell. The viewed scene's by default. */
 function gridFor(doc) {
@@ -83,6 +83,22 @@ export function bodyOf(doc, at = null) {
  */
 export function gapBetween(docA, docB) {
   return gapOf(bodyOf(docA), bodyOf(docB), gridFor(docA?.parent ? docA : docB));
+}
+
+/**
+ * The tokens that stand BETWEEN two others (0.47.0; cover, ruling 518): those of `others` whose
+ * bodies the straight line between the middles of the two passes through, heights counted
+ * (gap.mjs, `bodiesBetween`). Which tokens are asked about is the caller's to say: the attack
+ * coordinator leaves out the hidden and the fallen.
+ * @param {TokenDocument} docA
+ * @param {TokenDocument} docB
+ * @param {TokenDocument[]} others
+ * @returns {TokenDocument[]}
+ */
+export function tokensBetween(docA, docB, others) {
+  const pairs = (others ?? []).filter(Boolean).map(doc => ({ doc, body: bodyOf(doc) }));
+  const hit = new Set(bodiesBetween(bodyOf(docA), bodyOf(docB), pairs.map(p => p.body), gridFor(docA?.parent ? docA : docB)));
+  return pairs.filter(p => hit.has(p.body)).map(p => p.doc);
 }
 
 /**

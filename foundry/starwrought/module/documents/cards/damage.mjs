@@ -10,6 +10,8 @@
 import * as SW from "../../config.mjs";
 import { SwDamage } from "../../dice/damage.mjs";
 import { resolveActor, resolveTargets, SOCKET, replyTo } from "./shared.mjs";
+// 0.47.0: a Hit is held to the Zones the target's cover leaves open.
+import { coverZones, landsOn } from "../../combat/cover-rules.mjs";
 
 const MULTIPLIERS = [1, 0.5, -1];
 const REFUSALS = {
@@ -28,7 +30,8 @@ export async function rollDamageFromCard(message, flags, outcome) {
   if ((flags.source === "spell") && flags.spellId) {
     const talent = doc.items.get(flags.spellId);
     if (!talent) return ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noItem"));
-    return SwDamage.rollSpell({ actor: doc, talent, outcome, cast: flags.cast ?? SW.DEFAULT_CAST, targetUuid: flags.targetUuid ?? "" });
+    // The target's cover against the Cast rides along (0.47.0), as it does for a Strike below.
+    return SwDamage.rollSpell({ actor: doc, talent, outcome, cast: flags.cast ?? SW.DEFAULT_CAST, targetUuid: flags.targetUuid ?? "", cover: flags.cover ?? null });
   }
   const weapon = doc.items.get(flags.weaponId);
   if (!weapon) return ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noWeapon"));
@@ -42,7 +45,10 @@ export async function rollDamageFromCard(message, flags, outcome) {
     targetUuid: flags.targetUuid ?? "",
     // The Zone the attacker's Control held open, kept on the attack card when the attack ended
     // the Bind (0.27.0, ruling 276): this damage may still be placed there.
-    controlZone: flags.controlZone ?? null
+    controlZone: flags.controlZone ?? null,
+    // The target's cover against this attack, kept on the attack card (0.47.0): the Zones a Hit
+    // may not be placed on.
+    cover: flags.cover ?? null
   });
 }
 
@@ -77,6 +83,23 @@ export async function applyDamageFromCard(message, flags, button, event) {
 
 /** Spend one damage card on one Actor, and post what the body felt. */
 async function applyCard(actor, flags, { zone, multiplier }) {
+  // THE ZONE RULE OF COVER IS HELD HERE (0.47.0; rulings 521 and 530), where both ways of
+  // applying a card end: this client's own click and the GM's client for another user. A Hit
+  // asked for on a covered Zone lands where the rule says, whatever the card's select held (an
+  // old card, a hand-edited one). For the card's own target alone, as the Zone a Control held
+  // open is: a Shift-click that puts the damage on another body does not carry this body's
+  // cover with it. Never for healing, a Critical Hit or a Graze.
+  let coverNote = "";
+  const covered = (!flags.critical && !flags.graze && (multiplier > 0)) ? coverZones(flags.covered) : [];
+  if (covered.length && covered.includes(zone) && (resolveActor(flags.targetUuid) === actor)) {
+    const landing = landsOn(zone, covered);
+    if (landing && (landing !== zone)) {
+      coverNote = game.i18n.format("STARWROUGHT.Cover.damageMoved", {
+        zone: game.i18n.localize(SW.ZONES[zone]?.label ?? ""), landing: game.i18n.localize(SW.ZONES[landing].label)
+      });
+      zone = landing;
+    }
+  }
   // The Zone a Control held open is the card's own target's (0.27.0): a Shift-click that puts the
   // damage on another body does not carry that body's Zone open with it.
   const named = flags.controlZone ? resolveActor(flags.targetUuid) : null;
@@ -96,12 +119,12 @@ async function applyCard(actor, flags, { zone, multiplier }) {
     // How the damage arrives (PHB v4.21): a weapon's Strike is Zoned; a spell's card says.
     delivery: flags.delivery === "pervasive" ? "pervasive" : "zoned"
   });
-  await postDamageSummary(actor, result, multiplier);
+  await postDamageSummary(actor, result, multiplier, { coverNote });
   return result;
 }
 
 /** A short card saying what the body actually felt. */
-async function postDamageSummary(actor, result, multiplier) {
+async function postDamageSummary(actor, result, multiplier, { coverNote = "" } = {}) {
   const { renderTemplate } = foundry.applications.handlebars;
   const content = await renderTemplate("systems/starwrought/templates/chat/applied-card.hbs", {
     actor,
@@ -109,6 +132,8 @@ async function postDamageSummary(actor, result, multiplier) {
     healing: multiplier < 0,
     zoneLabel: result.zone ? game.i18n.localize(SW.ZONES[result.zone]?.label ?? "") : "",
     critEffect: result.critEffect ? game.i18n.localize(result.critEffect) : "",
+    // The Hit was moved off a covered Zone (0.47.0).
+    coverNote,
     wound: result.wound ?? null,
     woundCapacity: result.wound ? actor.woundCapacity(result.zone) : 0
   });
@@ -180,7 +205,13 @@ async function applyDamageForUser(request, userId) {
   const asked = String(request.zone ?? "");
   let zone = (asked in SW.ZONES) ? asked : SW.DEFAULT_ZONE;
   const kind = SW.STRIKE_KINDS[flags.strike] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
-  if (!flags.graze && !flags.critical && !kind.placeOnExposed) zone = SW.DEFAULT_ZONE;
+  if (!flags.graze && !flags.critical && !kind.placeOnExposed) {
+    // Behind cover a Quick Strike's Hit lands where a Hit on the Torso lands (0.47.0), which is
+    // what the card's select held: asked for, it is taken as it is, so the applied card does
+    // not say the Hit was moved when nobody asked for the Torso (the review).
+    const quick = landsOn(SW.DEFAULT_ZONE, coverZones(flags.covered)) ?? SW.DEFAULT_ZONE;
+    zone = (asked === quick) ? quick : SW.DEFAULT_ZONE;
+  }
   const multiplier = MULTIPLIERS.includes(Number(request.multiplier)) ? Number(request.multiplier) : 1;
   await applyCard(target, flags, { zone, multiplier });
   return { type: "damage:applied", name: target.name };

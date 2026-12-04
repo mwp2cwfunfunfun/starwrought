@@ -1,4 +1,134 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0)
+
+**0.47.0 (2026-12-04).** COVER: A WINDOW THAT ENDS AT AN EVENT, AND THE `cover` KIND (rulings
+516 to 532; one kind is new, the thirty-third, with no hook, and no hook point is). Mike drafted
+Take Cover's cell: `[EFFECT APPLY: Taking Cover; UNTIL: movement or attack]` and `[EFFECT COVER:
++1 grade]`. Both read now, the second on the Condition's row, and cover itself is built into
+the attack flow.
+
+- **AN EVENT WINDOW.** `UNTIL: movement`, `attack` or `movement or attack`, after `APPLY` alone
+  (`readUntil(text, { edges, drops, events })`, `UNTIL_EVENTS`, `eventsOf` in `operators.mjs`;
+  `GIVE` and an `ALTER` duration refuse it by name). Stored `until: { who: "event", n: 0, events:
+  [...] }`; the applied window is `{ who: "event", edge: null, combatant: null, n: 0, begun: 0,
+  events }`. **Five places branch on a window's `who`** and each needed the new one: the list
+  of shapes a slip is told, `untilWords`, `appliedWindow`, `sameApplication` (`applied.mjs`)
+  and the words a timed line says (`effects-state.mjs`). A new kind of window needs all five,
+  or it silently becomes "until the encounter ends". A near miss (`move`, `step`, `crawl`,
+  `strike`, `and`, a comma) is told the event's own word, and what it is told reads.
+- **NO CLOCK COUNTS IT; IT IS ENDED AT THE DOORS.** `settle` keeps an event window until the
+  encounter ends. `endEventWindows(actor, event, { sink, quiet })` (`effects-state.mjs`) ends
+  it, called where the event is known: `chargeMovement` (`documents/movement.mjs`, beside the
+  Bind's own rule, with its exemptions), the attack coordinator once a declared attack's dice
+  are in (`#endAttackWindows`, on the attacker and on its body in the fight), a Strike's and a
+  Cast's `beforeRoll` at no target (never the blind dice), `#count` in
+  `documents/actor/limits.mjs` for a row with the Attack trait, and the system's own Gain
+  Control. With no such window on the creature it does nothing and says nothing, so a door may
+  call it twice. **A new door through which a creature moves by its own will or attacks needs
+  its call**, where the act is final: never at a blind die, a closed dialog, a Prepare or a
+  cancelled attack.
+- **THE `cover` KIND** (`kinds/cover.mjs`): `[EFFECT COVER: +1]` on a Condition's row alone, a
+  whole number 1 to 3 (`COVER_STEP_MAX`), no component; stored `{ kind: "cover", step }`. Its
+  file imports nothing that reaches the registry; the reader is `coverStepOf(actor)` in
+  `cover.mjs`, in the pattern of `costRaise` (a Condition's largest line, Conditions added to
+  the ceiling, one held only "against X" passed over). **Off a Condition's row the line's
+  components are not judged** (`readComponent` returns early for `cover`), so the kind's own
+  refusal speaks and tells a Maneuver's row the line that reads there.
+- **TWO RULES FOR EVERY TAG, from the review.** A tag a Condition's row alone reads, typed
+  with nothing after it on another row, has a line of it that reads on that row asked first
+  (`ROW_ONLY_SAMPLES`, `sampleOf` in `grammar.mjs`), so "write `[EFFECT COVER: ...]`" is never
+  said where no such line reads. A tag that takes no component says so before a lost colon is
+  offered (`noComponentWords` in `effects.mjs`: `COVER`, `CANNOT`, `MUST`).
+- **THE ARITHMETIC IS `combat/cover-rules.mjs`**, pure, as `bind-rules.mjs` is. The covered
+  ZONES are the truth and the grade is their count. A pairing's record keeps the BASE (what
+  the system found or the GM set) apart from the STEP a Condition adds: `{ base, auto, set,
+  sources, step, by }`. **`coverFor(cover, { threat, defense })` is the one reading of what
+  stands against an attack** (`AttackWorkflow.coverOf` for a pairing); `coverOnCard` is what a
+  result card keeps as `flags.cover`. A Blow counts it for Evade and Guard, a Blast for Evade
+  alone, nothing else at all.
+- **WHERE THE BONUS IS ADDED.** The Threshold stored on the attack record is free of cover.
+  Where the attacker rolls, `#resolvePairing` adds the bonus to the Threshold, and
+  `thresholdForCard` adds `flags.cover.bonus` again when a withheld Threshold is read for a
+  reroll. Where the defender rolls, it is one pairing modifier with `source: "cover"`. **A new
+  reader of a pairing's Threshold adds cover in the same way, once.** Total Cover is
+  `flags.cover.total`, a field of its own: it is never carried as an immunity, which a reroll
+  asks afresh. The damage card keeps the covered Zones as `flags.covered`, and `applyCard`
+  (`documents/cards/damage.mjs`), where both apply paths end, holds a Hit to them.
+- **THE LINE BETWEEN TWO BODIES** is `bodiesBetween` in `canvas/gap.mjs` (pure) and
+  `tokensBetween` in `canvas/geometry.mjs`: a real length of the line inside a third body's
+  box, heights counted, with whoever shares a space with either end passed over.
+- **A name on its way into a tooltip is escaped** (`tipName` in `helpers/cover.mjs`): Foundry
+  sets a tooltip's text as HTML.
+
+**0.46.0 (2026-12-04).** `APPLY` SETS THE BIND, AND THE NAME GIVES WAY TO THE CELL (rulings
+503 to 515; no kind, tag or hook point is new; thirty-two kinds). Mike drafted Gain Control's
+cell in the grammar; it did not read because `APPLY` refused Bound, Controlling and Controlled.
+
+- **A BIND LINE** is an `apply` rule with `op: "apply"` whose `effect.condition` is one of
+  `BIND_CONDITIONS` (`bound`, `controlling`, `controlled`). The stored rule keeps its shape.
+  The grammar (`kinds/apply.mjs`) wants it about `self`, with an `IF: RESULT(...)`, with no
+  `UNTIL`; `REMOVE` of the three is refused in words of its own; the word `bind` first after
+  either tag, however it is written (`bind, neutral`, `bind neutral`, `bind`), is an error
+  that names the Condition, and a lost comma on a Bind line (`controlling target`) is told
+  what reads; a name that only looks like one (`neutral`, `control`, `Bound Hands`) is a
+  named Effect and a WARNING (`context.warn`). The pure half is `applied.mjs`: `BIND_CONDITIONS`,
+  `BIND_STATE` (the user's side of the Bind each Condition mirrors; `bound` is `neutral`),
+  `BIND_MEANS`, `isBindLine`, `hasBindLine(rules)`, `bindTable(lines, { cost })` (result to
+  the user's state afterwards), `bindLineProblems(rules)` (two lines for one result and one
+  version that wait on the same thing beside it; two that wait on different ranks are
+  alternatives), `bindCardRecord(use, { userUuid, lines, cost, live })`.
+- **A Bind line is never put on as a status alone.** The ONE filter is `standing()` in
+  `documents/cards/apply.mjs`, which every general write of APPLY lines goes through. The
+  Bind is written by the Bind's own code alone (`applyGainControl`, through `takeControl`,
+  `releaseControl`).
+- **THE NAME GIVES WAY TO THE CELL** (ruling 508): `cellRunWordOf(item, family)` in
+  `native.mjs` answers the word for a row that is named for an entry carrying `cell: "bind"`
+  (Gain Control alone; a key of `CELL_TESTS`), whose rules that READ hold a `check` rule AND
+  at least one Bind line, and which carries no `resolve` rule and no unread line that begins
+  `[RESOLVE`. **A CHECK ALONE DOES NOT GIVE WAY** (the review): the row as Mike's last
+  content run built it carried his draft, a `[CHECK ...]` block and lines that did not read
+  yet, and would have rolled and changed no Bind. `native.mjs` keeps its own list of the
+  three Conditions (`BIND_LINE_CONDITIONS`, so the module still imports the name rules
+  alone), which the self-test holds level with `BIND_CONDITIONS`.
+  `nativeOf` (`cost.mjs`) answers null for such a row, so every reader of "does the system
+  run this row" follows; `findNative` and `nativeWordOf` still find it by its name, for the
+  doors that look for "the Gain Control row". **A new reader of the word asks `nativeOf`, or
+  asks `cellRunWordOf` first**, as `assets/lib/limit_build.mjs` and `native_census.mjs` do.
+- **The card.** A row's check card carries `flags.starwrought.applies.bind = { bindId,
+  userUuid, partnerUuid, state, table, from }`; the built-in keeps `flags.gainControl`. ONE
+  reader, `recordOf(flags)` in `documents/cards/gain-control.mjs`, answers either in one
+  shape (`table: null` for the built-in), and `readCard` asks `bindLineOutcome` (pure, in
+  `combat/bind-rules.mjs`) for a table card and `gainControlOutcome` for the built-in's. The
+  widget, the writer rule, the written-once record, the stale-card guard, the redraw and
+  `answerTo` are the built-in's, shared.
+- **Who writes** (ruling 511): `applyGainControl(message, { quiet, ownSideOnly })`. The
+  roll's own client calls it after the card is posted, NEVER AWAITED (the Zone picker may
+  stand open, and the use is over), with `ownSideOnly: !actor.hasPlayerOwner`; the GM's
+  client posting an adversary's result card passes `ownSideOnly: true`. With it, a GM's
+  client writes nothing for a Control that a player-owned creature gains (the button waits
+  for that player, who picks the Zone).
+- **What the review of 0.46.0 added to the card, and a later change must keep**: a card's
+  partner is HELD TO THE BIND'S OWN PARTNER (`readCard`'s `standing`, and
+  `postManeuverResult`, which builds the Bind record only for the creature that rolled
+  against it); `takeControl({ id })` takes Control of the Bind a card names and no other,
+  and asks the Bind again once the Zone is picked (`Bind.goneMeanwhile`); the card of a
+  free attempt keeps the offer it answered as `flags.starwrought.offeredBy`, with or
+  without a Bind record, which `answerTo` reads; `resumeCheck` asks `bindStands(request)`
+  before anything is paid or counted; and a replaced result card is marked superseded
+  BEFORE the new one's Bind is written.
+- **The use.** `SwItem##bindUse(actor)` answers the Bind, the partner and the partner's token
+  (null with none on the scene) for a row with a Bind line and a check, or a refusal with
+  no Bind. The partner is what the check reads and what `target` lines are about, WHATEVER
+  IS TARGETED (ruling 509): `#startCheck`, `#startAdversaryCheck`, `#askTarget`,
+  `#rollPlanned`, `#applyTarget`, `postCheckRequest({ target, attack })` and `resumeCheck`
+  work from the partner's Actor, with its token only where it has one. **A new step on that
+  road must not assume a targeted token.**
+- **An adversary's number** (ruling 504): `bindCheckNumber(typed, { melee, attack })`, pure,
+  in `check-request.mjs`; `bindCheckBase(user, slug, attack)` and `checkRequestThreshold` in
+  `documents/cards/check-request.mjs` (the player's roll), and `#rollPlanned`'s flat base
+  (the GM's own roll). The request keeps the bound attack as `checkRequest.attack`.
+- **The other doors** (`SwActor#gainControl`): a row run by its cell is used through
+  `item.use`, with `partOf { cost: 0, gated: false, from }` for Parry's free attempt; a row
+  the system runs goes to the built-in body, never back through `use`.
 
 **0.45.0 (2026-12-03).** `CANNOT` READS KINDS OF MOVEMENT, AND ONE NEW KIND, `must`, WITH NO
 HOOK AND NO HOOK POINT (rulings 488 to 502; thirty-two kinds). Mike asked how Escape should be
@@ -669,7 +799,7 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `effects.mjs` | The effect line (0.16.0; section 3): `effectTagOf`, `readEffectLine(text, { context })` reading `TAG: value type, descriptors` and the components `IF:`, `IFT:`, `FOR:`, `LIMIT:` with their conditions (`RANK`, `SEEN`, `ALLIES`, `CLAIM`, `RESULT`, `TRAIT`, `MARKED`, the Threat words, `CHECK`) into the same `ops` record the 0.13.0 reader filled (`EFFECT_TAGS`, `MODIFIER_TAGS`, `COMPONENTS`, `CONDITIONS`). `EFFECT_TAGS` ends with `use: "substitute"` since 0.21.0: a tag that is not a modifier tag hands its kind descriptors alone. Pure. |
 | `operators.mjs` | The shared vocabularies and readings (the 0.13.0 reader `readLine` is gone with the form, 0.17.0): `emptyOps`, `splitOperands`, `readRank`, `readRange`, `readWho`, `readDegree`, `readIf`, `readFor`, `readWhile`, `readAgainst`, `splitComparison`; `readTargetName(written, resolve)` (0.21.0), the one reading of a target's name that `bonus`, `reroll` and `substitute` share (through 0.20.1 `bonus` and `reroll` each kept a copy): with the caller's resolver the canonical name, the slug and the type, the resolver's own record under `found` (its `group` and `parent` a kind's to read, never to store), or null when the resolver knows nothing by the name; without one the name as written, the slug made here (a Maneuver's glyphs never reach it) and a null type; the refusals stay each kind's own; `refuseComponents` and `refuseOutcome` for a kind's refusals; and for the hooks `rankMeets`, `whoMatches`, `compare`, `hasTrait`, `traitKey`, `againstHolds`, `markedHolds`, `needsMoment`, `summarizeOperators`. `OPERATORS` stays for the document gate on section 9. Pure. |
 | `scene.mjs` | The one Foundry-aware file here (0.13.0): `sceneContextFor(actor, token?)` (the tokens on the scene with `relation`, `gap` and, since 0.14.0, `sees`, line of sight by `canSeeToken`), `encounterContext()`, `threatContext(maneuver)` (the Threat, its reach and the attack's `traits`), `writeRuleMarks(actor, marks)` (written here when this client may, else relayed as `rules:marks` over the system socket to the GM's client or an active owner's; `onRulesSocket` serves it, 0.18.1). The callers put what it builds on the roll context; the engine and the kinds read it and never import this file. |
-| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the thirty-two kinds. |
+| `kinds/index.mjs` | The registry: `KINDS`, `registerKind`, `kindOf`, `knownKinds`, `KIND_WORD`. Registers the thirty-three kinds. |
 | `kinds/bonus.mjs` | The `bonus` kind: a typed bonus or penalty to a Constellation's or a Maneuver's roll, or to a scope of rolls (Defenses, Checks, Attacks, Initiative, Speed), made by the tags `CHECK`, `ATK`, `DEF`, `INIT`, `SPEED` in an `[EFFECT ...]` block. |
 | `kinds/grant.mjs` | The `grant` kind (0.13.0): Talent Points at creation, `[POINT ...]` and `[<Constellation> trained]` (0.16.0, a directed point carrying `constellation`); `toGrantField` is the wizard's field. No hook. |
 | `kinds/aura.mjs` | The `aura` kind (0.13.0): the ring on the map, `[AURA ...]`; `toAuraField` is `system.aura`. No hook. |
@@ -692,6 +822,8 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `activity.mjs` | The one reading of an Exploration Activity (0.41.0), pure: `readTravel`, `readInitOption`, `travelSummary`, `initSummary`, `activityPlanOf(rules, stored, storedCheck)` (the blocks first, else the stored fields), `isInitLine`, `giftProblem` and `giftOf` (an Activity's INIT line as what it gives the party), `bestOption` and `orderedOptions` (the higher total, the Activity's on a tie). Imports `syntax.mjs`, `check.mjs` and the config; the action model, `helpers/party.mjs`, `documents/combat.mjs`, the Item window and `assets/lib/activity_build.mjs` import it. |
 | `kinds/cost.mjs` | The `cost` kind (0.37.0): what a creature uses costs more actions while it has a Condition, by the tag `COST` on a Condition's row (`[EFFECT COST: 1; IF: TRAIT(Concentrate)]`). No hook, and no import that reaches the registry: its parse, its summary and `COST_RAISE_MAX`. |
 | `kinds/cannot.mjs` | The `cannot` kind (0.38.0): a creature that has a Condition cannot answer with a Defense, by the tag `CANNOT` on a Condition's row (`[EFFECT CANNOT: evade]`), and since 0.45.0 cannot make kinds of movement (`[EFFECT CANNOT: move, step]`, `[EFFECT CANNOT: movement]`; stored with `moves` and no `defense`; `MOVE_WORDS`, `ALL_MOVEMENT`, `moveNames`). No hook, and no import that reaches the registry: its parse and its summary. |
+| `kinds/cover.mjs` | The `cover` kind (0.47.0): the cover a creature has is better by some grades while it has a Condition, by the tag `COVER` on a Condition's row (`[EFFECT COVER: +1]`; stored `{ kind: "cover", step }`; `COVER_STEP_MAX`). No hook, and no import that reaches the registry. |
+| `cover.mjs` | The reader of it (0.47.0): `coverStepOf(actor)`, the grades a creature's Conditions add and which Conditions. Imports the registry first. The arithmetic of cover itself is `../combat/cover-rules.mjs`, pure. |
 | `kinds/must.mjs` | The `must` kind (0.45.0): the only Maneuvers a creature that has a Condition may use, by the tag `MUST` on a Condition's row (`[EFFECT MUST: escape]`; stored `{ kind: "must", only: [{ slug, name }] }`; `onlyNames`). No hook, and no import that reaches the registry. |
 | `clock.mjs` | Rounds counted from a moment (0.39.0), pure and importing nothing: `stampOf` and `momentIn` (the Combat, the fighter whose Opportunity is running, that fighter's Initiative, the round), `standIn(stamp, order)` (who counts for an anchor that is out of the fight: the next after its place, ties by id, the unrolled last), `roundsPassed(stamp, change, order)`, and for a window `isRoundWindow`, `roundWindowOver`, `endsInRound`; for a Condition's own value `fadeOf`, `fadesOf`, `fadesDisagree` (what its row says: `UNTIL: each round -1`), `clockOf(moment, holder)`, `clockRuns(clock, combat, holders)`, `sameClock`, `tickFade`. `given.mjs`, `applied.mjs`, `effects-state.mjs`, `scene.mjs`, `documents/actor/conditions.mjs` and the Conditions build import it. |
 | `cannot.mjs` | The reader of it (0.38.0): `unusableDefenses(actor)` (each Defense's Condition, or null), `reasonOf(item, held)`, and `EVADE_BY_HAND`, the old rule as a guard for a Condition with no row. Since 0.45.0 also what a creature cannot DO: `forbiddenMoves(actor)` (with the guard: the code's Prone and Supine rules until a registered sheet says a movement word), `onlyManeuvers(actor)`, `mustAllows`, `rowForbidden`, `blockedByMust`, `cannotWalk`, `MOVES_BY_HAND`, `MUST_BLOCKS`. Imports the registry first, then the engine, `condition-set.mjs`, `effect-list.mjs`, `move-kinds.mjs` and the config. The two Defense passes, the two Reactions passes, the movement hook, the Maneuvers tab and the Conditions build import it. |

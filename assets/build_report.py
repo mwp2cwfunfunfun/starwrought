@@ -186,6 +186,33 @@ RULES = [
      "Move the APPLY or REMOVE line to a Maneuver that is used from its own row, or ask for the built-in to apply the Effect itself; the line reads and does nothing where it is."),
     (r"this Maneuver rolls no check, so its APPLY and REMOVE lines that wait on a result", "Fix", "Data",
      "Declare the check on the row with a block, as in [CHECK Athletics vs Evade or Guard] (0.34.0), or remove IF: RESULT from the line so it stands whenever the Maneuver is used."),
+    # 0.46.0: a row that sets the Bind (`[EFFECT APPLY: controlling; IF: RESULT(success)]`). The
+    # build's own findings first (Data), then the failures of a cell ("Automation cell", which
+    # the Red cells analysis fills), each keyed on a message's own words.
+    (r"two lines set the Bind on a", "Error", "Data",
+     "Keep one line that sets the Bind for each result: a Bind has one state at a time. Two lines for different versions of "
+     "the Maneuver each take IF: COST(<n>)."),
+    # A name that reads as an Effect of its own where a Bind's state may have been meant (a
+    # warning of the parse, so never "Automation cell"). Above the older row for a name that
+    # begins with a Condition's, whose words differ.
+    (r"is read as a named Effect of its own and sets no Bind", "Fix", "Automation",
+     "If the line was meant to set the Bind, name the state by its Condition (bound, controlling or controlled) with its result, "
+     "as in [EFFECT APPLY: controlling; IF: RESULT(success)]; if a named Effect was meant, nothing needs changing."),
+    (r"REMOVE does not take a Bind's state off|REMOVE does not take (Bound|Controlling|Controlled) off|REMOVE does not end a Bind", "Fix", "Automation cell",
+     "Take the REMOVE line off: a Bind has one state at a time, so the line that APPLIES the new state replaces the old one. "
+     "A row that ends a Bind is not read yet."),
+    (r"after APPLY a Bind's state is named by its Condition, `(\w+)`", "Fix", "Automation cell",
+     "Name the state by its Condition, with the result it follows, as in [EFFECT APPLY: {1}; IF: RESULT(success)]. "
+     "After APPLY the Bind's state is the Condition's name (bound, controlling, controlled)."),
+    (r"after APPLY a Bind's state is named by its Condition: ", "Fix", "Automation cell",
+     "Say which state the Bind takes: bound, controlling or controlled, with the result it follows, as in "
+     "[EFFECT APPLY: controlling; IF: RESULT(success)]. A row that forms a Bind where there is none is not read yet."),
+    (r"a line that sets the Bind is written from the side of the creature using the Maneuver", "Fix", "Automation cell",
+     "Write the line from the user's side, with no target: the message names the Condition that says the same thing from there."),
+    (r"APPLY takes no UNTIL beside (Bound|Controlling|Controlled)", "Fix", "Automation cell",
+     "Take the UNTIL off the line: a Bind lasts until something ends it or changes its state."),
+    (r"sets the Bind from the card of the Maneuver's check, so it names the result", "Fix", "Automation cell",
+     "Add the result to the line, as in [EFFECT APPLY: controlling; IF: RESULT(success)]."),
     # 0.44.0: how often a Maneuver may be used, the [LIMIT ...] block. The build's own findings
     # first (Data), then the failures of a cell ("Automation cell", which the Red cells analysis
     # fills), each keyed on a message's own opening words.
@@ -278,7 +305,9 @@ RULES = [
     (r"the CHECK block says \"([^\"]*)\" and the row's Constellation column and Effect read as \"([^\"]*)\"", "Fix", "Data",
      "The block is the one read ('{1}'). If the row's column and Effect are right ('{2}'), change the block; if the block is right, mend the Constellation column or reword the Effect so they agree."),
     (r"the system runs this Maneuver itself .* so its CHECK block is read by nothing", "Fix", "Data",
-     "Take the [CHECK ...] block off this row: the system runs the Maneuver itself (its own button or method) and never reads the row's check."),
+     "Take the [CHECK ...] block off this row: the system runs the Maneuver itself (its own button or method) and never reads the row's check. "
+     "Gain Control is the one exception: its own cell takes over from the system's code once it carries, beside the block, a line that "
+     "sets the Bind and reads, as in [EFFECT APPLY: controlling; IF: RESULT(success)]."),
     (r"a ([A-Z]+) line takes the whole use of this Maneuver, so the check its CHECK block declares is never rolled", "Fix", "Data",
      "A row with a {1} line is used through that line and rolls nothing. Take the [CHECK ...] block off, or move the check to a Maneuver of its own."),
     (r"the row has (\d+) CHECK blocks; a Maneuver rolls one check", "Error", "Data",
@@ -403,6 +432,36 @@ RULES = [
     # words "is read on a Condition's row for now".
     # Two warnings of the Conditions build, so "Automation" and never "Automation cell" (a warning
     # of that step filed there is taken out of the report in favour of the Red cells analysis).
+    # 0.47.0: cover. ABOVE the immunity rows, which hold the words "is read on a Condition's row
+    # for now", and each keyed on a message's opening words.
+    (r"write `UNTIL: movement( or attack)?`|write `UNTIL: attack`", "Fix", "Automation cell",
+     "A window that ends when the creature moves or attacks is written UNTIL: movement or attack (or movement, or attack, alone) "
+     "after APPLY, as in [EFFECT APPLY: taking cover; UNTIL: movement or attack]. Movement is any movement of the creature's "
+     "own, a Step, a Crawl and a Rush included; an attack is any attack it makes."),
+    (r"a window that ends when the creature moves or attacks is read after APPLY alone", "Fix", "Automation cell",
+     "UNTIL: movement or attack is read after APPLY alone, on a Maneuver's own row: a result a Maneuver gives and an ALTER's "
+     "duration are counted in Opportunities or rounds. Write this window in Opportunities or rounds; on a Maneuver's row an "
+     "Effect that ends at an event is put on with [EFFECT APPLY: <Name>; UNTIL: movement or attack]."),
+    (r"`COVER:` makes the cover a creature has better and is read on a Condition's row for now", "Fix", "Automation cell",
+     "COVER is read on a row of data/conditions.xlsx alone for now (Taking Cover: [EFFECT COVER: +1]). On a Maneuver's row "
+     "write the line that puts the Condition on: [EFFECT APPLY: taking cover; UNTIL: movement or attack]. If a Talent should "
+     "make cover better, say which; mark the cell N/A meanwhile."),
+    (r"COVER is written `COVER: \+<n>`|COVER takes one number|COVER: a comma with nothing beside it|COVER takes a number of grades|cover made better by 0 grades"
+     r"|cover made worse is not read yet|COVER makes cover better by 1 to|COVER takes nothing after a semicolon|COVER does not take",
+     "Fix", "Automation cell",
+     "On a Condition's row the line is [EFFECT COVER: +1]: a whole number of grades, 1 to 3, by which the cover the creature has "
+     "is better, with nothing after it. What cover a creature has against an attacker is found or set on the attack, never "
+     "written in a cell."),
+    # The list of windows (older than 0.47.0, which lengthened it for APPLY; it met no row).
+    (r"a window is written `giver opportunity`", "Fix", "Automation cell",
+     "Write the window as one of the shapes the message lists: giver opportunity, recipient opportunity <N>, <N> rounds or "
+     "encounter; after APPLY also an edge (giver opportunity end) or an event (movement or attack)."),
+    # Two warnings of the Conditions build (the review of 0.47.0), so "Automation".
+    (r"a COVER line on a Condition that takes X makes cover better against every attacker", "Decision", "Automation",
+     "The line is read for whoever has the Condition, against every attacker. If the cover should be better only against the "
+     "creature X, say so and Claude will plan the word; otherwise nothing to do."),
+    (r"COVER lines on one row: the largest alone counts", "Fix", "Automation",
+     "Keep one COVER line on the row: a Condition makes cover better once, by its largest line."),
     # 0.45.0: what a Condition forbids. ABOVE the 0.38.0 rows, whose patterns hold "CANNOT".
     # The first is a warning of the Conditions build, so "Automation" and never "Automation cell".
     (r"the sheet says what a Condition forbids, so its rows alone decide what stops movement", "Fix", "Automation",
@@ -523,7 +582,7 @@ RULES = [
      "Write the line alone, as [EFFECT IMMUNE: TRAIT(Visual)]: it acts for whoever has the Condition. If the immunity should be "
      "limited or conditional, say how and Claude will propose the word."),
     (r"is not read on a Condition's row yet|on a Condition's row does not take|on a Condition's row yet|a Condition's row takes", "Fix", "Automation cell",
-     "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement) and MUST: <Maneuver>, all of which act for whoever has "
+     "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement), MUST: <Maneuver> and COVER: +<n>, all of which act for whoever has "
      "the Condition. What this line asks for has no word there yet: say what the Condition should do and Claude will propose it, and "
      "mark the cell N/A meanwhile."),
     (r"is a Condition's own value|this Condition takes none", "Fix", "Automation cell",
@@ -644,7 +703,9 @@ def findings_from_step(step):
                       # 0.41.0: the Activity words' failures carry none (the CHECK ones are caught above).
                       or "TRAVEL SPEED block" in s or "INIT OPTION block" in s or "Activity's INIT line" in s
                       # 0.44.0: build_foundry's two LIMIT failures carry none either.
-                      or "LIMIT block" in s)
+                      or "LIMIT block" in s
+                      # 0.46.0: nor does its failure for two Bind lines on one result.
+                      or "set the Bind on a" in s)
         if not is_finding:
             continue
         if s.startswith("granted by a Talent"):

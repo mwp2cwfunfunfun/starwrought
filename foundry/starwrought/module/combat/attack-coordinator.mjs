@@ -33,13 +33,19 @@ import { AttackWorkflow, ACTIONS, TERMINAL_PHASES } from "./attack-workflow.mjs"
 import { renderAttackCard, updateAttackCard, mayControl } from "./attack-card.mjs";
 import { SwCheck } from "../dice/check.mjs";
 import { isLegalAnswer, refusedDefense, postureName, postureBonus, postureZone, postureRule } from "../helpers/answers.mjs";
-import { gapBetween } from "../canvas/geometry.mjs";
+import { gapBetween, tokensBetween } from "../canvas/geometry.mjs";
+// 0.47.0: cover. The arithmetic is cover-rules.mjs's; the grades a Condition adds are read by
+// rules/cover.mjs (`coverStepOf`).
+import { coverRecord, coverOnCard, coverMayApply, isCoverRecord, readCoverPayload, gradeOf, coverZones } from "./cover-rules.mjs";
+import { coverStepOf } from "../rules/cover.mjs";
 import { AttackSocket, SOCKET } from "./attack-socket.mjs";
 import { resolveSource, maneuverFrom, costOf, meleeAnswers, attackThreshold, describe, resolveArgs, rollBlind } from "./attack-source.mjs";
 import { threatContext, writeRuleMarks, sceneContextFor, encounterContext } from "../rules/scene.mjs";
 import { ruleModifiers } from "../rules/engine.mjs";
 // 0.35.0: a defender immune to a trait the attack carries (a Condition's `IMMUNE: TRAIT(...)`).
 import { immunityRecord } from "../rules/prevent.mjs";
+// 0.47.0: an Effect that lasts `UNTIL: attack` ends once an attack's dice are in.
+import { endEventWindows } from "../rules/effects-state.mjs";
 // What an attack does to the Binds around it (0.27.0), pure.
 import { attackBindPlan } from "./bind-rules.mjs";
 
@@ -61,6 +67,9 @@ const REASONS = Object.freeze({
   wrongPhase: "STARWROUGHT.Attack.wrongPhase",
   illegal: "STARWROUGHT.Attack.illegalAnswer",
   gmOnly: "STARWROUGHT.Attack.gmOnly",
+  // 0.47.0: the GM's cover, pressed for a defender whose die is already in.
+  coverLate: "STARWROUGHT.Cover.tooLate",
+  coverGm: "STARWROUGHT.Cover.gmOnly",
   meleeOnly: "STARWROUGHT.Prompt.meleeOnly",
   noTargets: "STARWROUGHT.Attack.noTargets",
   alreadyDeclared: "STARWROUGHT.Attack.alreadyDeclared",
@@ -889,6 +898,8 @@ export class AttackCoordinator {
         case "resetDefenses":
         case "resendPrompts":
           return { ...base, ...(await AttackCoordinator.#gmControl(workflow, message.action, user)) };
+        case "setCover":
+          return { ...base, ...(await AttackCoordinator.#setCover(workflow, message.payload ?? {}, user)) };
         case "requestState":
           return {
             ...base, ok: true, revision: workflow.revision,
@@ -913,7 +924,8 @@ export class AttackCoordinator {
    * being late and are never stale; `requestState` reads only.
    */
   static #revisionCurrent(workflow, expected, action) {
-    if (["requestState", "cancel", "resendPrompts"].includes(action)) return true;
+    // Nor can the GM's cover (0.47.0): it is gated by its own pairing, whose die is not yet in.
+    if (["requestState", "cancel", "resendPrompts", "setCover"].includes(action)) return true;
     if (!Number.isInteger(expected)) return false;
     if (expected > workflow.revision) return false;
     const meta = AttackCoordinator.#metaFor(workflow);
@@ -964,6 +976,10 @@ export class AttackCoordinator {
     // counted here, in either direction: it neither replaces the attacker's own live Blow nor is
     // replaced by it.
     const isReaction = ["intercept", "riposte"].includes(payload.reaction);
+    // COVER the GM had already set on a Blow this declaration replaces is kept for the same
+    // defender (the review of 0.47.0): a second click is the same attack, and the cover the GM
+    // set so the defender could see the numbers would otherwise be lost without a word.
+    const keptCover = new Map();
     for (const live of [...AttackCoordinator.#workflows.values()]) {
       if (isReaction) break;
       if (TERMINAL_PHASES.includes(live.phase) || (live.attacker?.actorUuid !== attacker.uuid)) continue;
@@ -974,6 +990,9 @@ export class AttackCoordinator {
           ok: false, reason: "alreadyDeclared",
           reasonData: { name: attacker.name, targets: live.targets.map(t => t.name).join(", ") }
         };
+      }
+      for (const t of live.targets ?? []) {
+        if (t.cover?.set) keptCover.set(t.tokenUuid || t.actorUuid, coverZones(t.cover.base));
       }
       await AttackCoordinator.#cancel(live, "STARWROUGHT.Attack.replaced");
     }
@@ -1019,6 +1038,16 @@ export class AttackCoordinator {
       // An attack ends with its Combat.
       combatId
     });
+    // COVER (0.47.0; rulings 518 and 527): what the system finds for each defender as the
+    // attack is declared. Never allowed to stop the declaration: with anything amiss the
+    // defender has no cover found, and the GM sets it.
+    if (coverMayApply(workflow.maneuver.threat)) {
+      workflow.targets.forEach((target, index) => {
+        const kept = keptCover.get(target.tokenUuid || target.actorUuid) ?? null;
+        target.cover = AttackCoordinator.#coverFound(attackerToken, targets[index]?.actor ?? null, targets[index]?.tokenDoc ?? null, kept);
+        if (kept) workflow.log.push(format("STARWROUGHT.Cover.logSet", { name: target.name, grade: localize(SW.COVER[gradeOf(target.cover.base)].label) }));
+      });
+    }
     AttackCoordinator.#workflows.set(workflow.id, workflow);
     AttackCoordinator.#meta.set(workflow.id, { phaseRevision: 0 });
 
@@ -1279,6 +1308,115 @@ export class AttackCoordinator {
   }
 
   /* -------------------------------------------- */
+  /*  Cover (0.47.0)                              */
+  /* -------------------------------------------- */
+
+  /**
+   * Does this token give cover by standing in a line (ruling 527)? Never one that is hidden
+   * from the players, or whose creature is Hidden or Undetected: with no GM connected the
+   * attacker's own client reads this, and cover from a creature nobody has found would tell on
+   * it. Never the fallen (Unconscious, Dying, Dead), and never a party's marker.
+   */
+  static #givesCover(doc) {
+    const actor = doc?.actor;
+    if (!actor || doc.hidden || (actor.type === SW.PARTY_TYPE)) return false;
+    if (((actor.system?.dying ?? 0) > 0) || (actor.system?.conscious === false)) return false;
+    const statuses = actor.statuses ?? new Set();
+    return !["unconscious", "dying", "dead", "hidden", "undetected"].some(s => statuses.has(s));
+  }
+
+  /**
+   * WHAT THE SYSTEM FINDS FOR ITSELF (0.47.0; Mike: the GM sets cover "except in cases where it
+   * can be automated"; rulings 518 and 527):
+   *  - a creature standing in the straight line between the two, middle to middle with heights
+   *    counted (canvas/geometry.mjs, `tokensBetween`): Lesser Cover, however many stand there;
+   *  - a raised shield that gives cover (the tower shield: `system.cover`): Cover, against every
+   *    attacker whichever way it faces.
+   * With no token for either fighter there is no line to draw, and only the shield is found.
+   * @returns {Array<{kind: string, name: string}>}
+   */
+  static #coverSources(attackerToken, defender, defenderToken) {
+    const sources = [];
+    try {
+      for (const item of defender?.items ?? []) {
+        if ((item.type === "shield") && item.system?.cover && item.system?.raised && item.system?.held) sources.push({ kind: "shield", name: item.name });
+      }
+    } catch (err) {
+      console.error("STARWROUGHT | a defender's shield could not be read for cover", err);
+    }
+    try {
+      const scene = defenderToken?.parent ?? null;
+      if (attackerToken && defenderToken && scene && (attackerToken.parent === scene) && (attackerToken.id !== defenderToken.id)) {
+        const others = [...scene.tokens].filter(doc => (doc.id !== attackerToken.id) && (doc.id !== defenderToken.id) && AttackCoordinator.#givesCover(doc));
+        for (const doc of tokensBetween(attackerToken, defenderToken, others)) sources.push({ kind: "creature", name: doc.name });
+      }
+    } catch (err) {
+      console.error("STARWROUGHT | the line between two fighters could not be read for cover", err);
+    }
+    return sources;
+  }
+
+  /**
+   * A pairing's cover record: what the system finds, or the Zones the GM set (`set`), with the
+   * grades a Condition adds as the defender stands now (Taking Cover; rules/cover.mjs). Never
+   * throws: with anything amiss the defender has no cover.
+   */
+  static #coverFound(attackerToken, defender, defenderToken, set = null) {
+    try {
+      const step = coverStepOf(defender);
+      return coverRecord({
+        sources: AttackCoordinator.#coverSources(attackerToken, defender, defenderToken),
+        set, step: step.step, by: step.by.map(b => b.name)
+      });
+    } catch (err) {
+      console.error("STARWROUGHT | a pairing's cover could not be read", err);
+      return coverRecord({ set });
+    }
+  }
+
+  /**
+   * The grades a Condition adds, read again as the defender stands now (at the reveal, and as
+   * the pairing resolves): Taking Cover may have gone on or off since the attack was declared.
+   * The base, what the system found or the GM set, is left as it is.
+   */
+  static #refreshCover(target, defender) {
+    if (!isCoverRecord(target?.cover) || !defender) return;
+    try {
+      const step = coverStepOf(defender);
+      target.cover = { ...target.cover, step: step.step, by: step.by.map(b => b.name) };
+    } catch (err) {
+      console.error("STARWROUGHT | the grades a Condition adds to cover could not be read", err);
+    }
+  }
+
+  /**
+   * THE GM SETS A DEFENDER'S COVER (0.47.0; rulings 518 and 531): the Zones covered, or `auto`
+   * for what the system finds (read again, as the tokens stand now). The GM alone, whoever
+   * coordinates: with no GM connected only what the system finds applies. From the declaration
+   * until that defender's die is rolled; nothing about the phase moves, so no commitment and no
+   * die in flight is made stale. The Threshold on the record is free of cover, so there is
+   * nothing to count again: the card and the Combat window read the new bonus.
+   */
+  static async #setCover(workflow, payload, user) {
+    if (!user?.isGM) return { ok: false, reason: "coverGm" };
+    const target = AttackWorkflow.targetOf(workflow, payload.targetId);
+    if (!target || !coverMayApply(workflow.maneuver?.threat)) return { ok: false, reason: "wrongPhase" };
+    if (target.roll || target.outcome) return { ok: false, reason: "coverLate" };
+    const read = readCoverPayload(payload);
+    if (!read.ok) return { ok: false, reason: "wrongPhase" };
+    const defender = resolveActor(target.actorUuid);
+    const attackerToken = resolveTokenDoc(workflow.attacker?.tokenUuid) ?? resolveActor(workflow.attacker?.actorUuid)?.tokenOnScene?.() ?? null;
+    const defenderToken = resolveTokenDoc(target.tokenUuid) ?? defender?.tokenOnScene?.() ?? null;
+    target.cover = AttackCoordinator.#coverFound(attackerToken, defender, defenderToken, read.set);
+    const grade = localize(SW.COVER[gradeOf(target.cover.base)].label);
+    workflow.log.push(format(read.set ? "STARWROUGHT.Cover.logSet" : "STARWROUGHT.Cover.logAuto", { name: target.name, grade }));
+    AttackCoordinator.#bump(workflow);
+    await AttackCoordinator.#persist(workflow);
+    await AttackCoordinator.#broadcast(workflow, "state");
+    return { ok: true, revision: workflow.revision, public: AttackCoordinator.#public(workflow) };
+  }
+
+  /* -------------------------------------------- */
   /*  Commitments                                 */
   /* -------------------------------------------- */
 
@@ -1407,6 +1545,8 @@ export class AttackCoordinator {
         revision: workflow.revision
       };
       target.threshold = reading?.threshold ?? null;
+      // The grades a Condition adds to this defender's cover, as they stand at the reveal (0.47.0).
+      AttackCoordinator.#refreshCover(target, actor);
     }
     await AttackCoordinator.#persist(workflow);
     await AttackCoordinator.#broadcast(workflow, "state");
@@ -1595,7 +1735,11 @@ export class AttackCoordinator {
         defense, reaction: flags.reaction ?? null, posture: flags.posture ?? null
       }, [defense], flags.threat ?? null, resolveActor(flags.actorUuid),
       { conditionShift: Number.isFinite(flags.conditionShift) ? flags.conditionShift : null, frozen: true });
-      return Number.isFinite(reading?.threshold) ? reading.threshold : null;
+      // COVER (0.47.0): the bonus the first die met is on the card, and a reroll meets it again.
+      // Only here, where the hidden number is read afresh from the defender: a Threshold the card
+      // printed already holds it, and a Defense card carries it as a modifier of the pairing.
+      const cover = Number(flags.cover?.bonus) || 0;
+      return Number.isFinite(reading?.threshold) ? (reading.threshold + cover) : null;
     }
     if (flags.kind === "defense") {
       // A Defense card from before 0.5.3 carries no attack row; its number cannot be read again,
@@ -1759,6 +1903,28 @@ export class AttackCoordinator {
     }
   }
 
+  /**
+   * AN ATTACK ENDS WHAT LASTS "UNTIL: attack" ON THE ATTACKER (0.47.0; rulings 520 and 526):
+   * Taking Cover. Called with every die in, beside the Binds, so an attack that was cancelled
+   * ends nothing. Harmless twice: a window that has gone is not there to end. This client is
+   * the GM's, or with no GM the attacker's own, so it may write the attacker; where it may
+   * not, nothing is ended (rules/effects-state.mjs, `endEventWindows`).
+   */
+  static async #endAttackWindows(workflow) {
+    const attacker = resolveActor(workflow.attacker.actorUuid);
+    if (!attacker) return;
+    // The body in the fight as well (the review of 0.47.0): an unlinked adversary attacked
+    // with from its sidebar sheet is its base actor, and Taking Cover sits on its token's own.
+    const body = resolveTokenDoc(workflow.attacker?.tokenUuid)?.actor ?? null;
+    for (const actor of new Set([body, attacker].filter(Boolean))) {
+      try {
+        await endEventWindows(actor, "attack");
+      } catch (err) {
+        console.error(`STARWROUGHT | attack workflow ${workflow.id}: what ${actor.name}'s attack ends could not be ended`, err);
+      }
+    }
+  }
+
   /** The resolution loop itself; #finishResolving sees that only one runs per workflow. */
   static async #finishResolvingNow(workflow) {
     const showPcThresholds = !!setting("attackShowPcThresholds", false);
@@ -1775,7 +1941,10 @@ export class AttackCoordinator {
         await AttackCoordinator.#broadcast(workflow, "state");
       }
       const untouched = !workflow.targets.some(t => t.outcome || t.resolutionMessageId);
-      if (fresh || untouched) await AttackCoordinator.#endPlannedBinds(workflow);
+      if (fresh || untouched) {
+        await AttackCoordinator.#endPlannedBinds(workflow);
+        await AttackCoordinator.#endAttackWindows(workflow);
+      }
     }
     if (workflow.phase !== "resolving") return;
     for (const target of workflow.targets) {
@@ -1827,6 +1996,15 @@ export class AttackCoordinator {
     const rollData = AttackWorkflow.rollDataFor(workflow, target);
     if (!rollData?.roll) throw new Error("the pairing has no roll");
 
+    // COVER (0.47.0; rulings 516 to 532): what this defender has against this attack, read as
+    // the pairing resolves. The base is what the system found or the GM set; the grades a
+    // Condition adds are read again now. It counts against a Blow, and against a Blast answered
+    // with Evade (`coverOnCard` answers null otherwise). What the card keeps is what was really
+    // applied, so its damage card, its note and a reroll all read the same thing.
+    AttackCoordinator.#refreshCover(target, defender);
+    const cover = coverOnCard(target.cover, { threat: maneuver.threat ?? "blow", defense: revealed.defense });
+    const coverBonus = Number(cover?.bonus) || 0;
+
     let kind, threshold, showThreshold, speakerActor;
     let pairingModifiers = [];
     // What a reroll of this pairing's card must meet again (0.33.0, ruling 335).
@@ -1866,6 +2044,11 @@ export class AttackCoordinator {
       threshold = AttackCoordinator.#attackThreshold(attacker, maneuver, { controlled: !!workflow.bind?.controlledAttack, conditions: conditionShift });
       showThreshold = false;
       speakerActor = defender;
+      // The defender rolled: cover is a modifier of the pairing on its Defense roll (0.47.0).
+      // Added here and not in the roll window, which was opened before the GM may have set it;
+      // `resolveAgainst` adds a pairing's modifiers to either die, lists them, and a reroll
+      // hands them back.
+      if (coverBonus) pairingModifiers = [{ label: localize(SW.COVER[cover.grade].label), value: coverBonus, type: "situation", source: "cover" }];
     }
 
     const reaction = (SW.REACTIONS[revealed.reaction]?.kind === "reaction") ? revealed.reaction : null;
@@ -1893,10 +2076,13 @@ export class AttackCoordinator {
       defense: revealed.defense,
       reaction,
       posture: revealed.posture ?? null,
-      threshold,
+      // The attacker rolled: the die meets the Defense with the cover on it (0.47.0). The
+      // record's own Threshold (`target.threshold`) stays free of cover.
+      threshold: (kind === "attack") ? (threshold + coverBonus) : threshold,
       showThreshold,
       speakerActor,
       pairingModifiers,
+      cover,
       // What outlives the Bind for this attack (0.27.0, ruling 276): the Zone the attacker's
       // Control held open on this defender, and whether the attack was made with a Controlled
       // implement. Both ride on the card, since the Bind itself ended before it.

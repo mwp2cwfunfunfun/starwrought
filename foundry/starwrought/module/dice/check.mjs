@@ -33,7 +33,7 @@ import { castOutcomes } from "../combat/attack-source.mjs";
 // the die has landed and written into the card's flags.
 import { ruleGives, ruleApplies } from "../rules/engine.mjs";
 // 0.32.0: which of a Maneuver's APPLY and REMOVE lines stand for a degree and a cost (pure).
-import { linesFor } from "../rules/applied.mjs";
+import { linesFor, bindCardRecord } from "../rules/applied.mjs";
 import { encounterContext, encounterMoment } from "../rules/scene.mjs";
 // Immunity to a trait (0.35.0): a rerolled attack card asks again, as every card does when posted.
 import { immunityRecord } from "../rules/prevent.mjs";
@@ -250,7 +250,17 @@ export class SwCheck {
           // The moment the Maneuver was used (0.39.0; ruling 400), as for a result it gives.
           moment: cfg.moment ?? encounterMoment()
         };
+        // A ROW THAT SETS THE BIND (0.46.0; rulings 503 and 510): its Bind lines as a table, result
+        // by result, with the Bind the use was made in and the side its user holds as the die is
+        // thrown. documents/cards/gain-control.mjs reads the card's degree against it and writes
+        // the Bind; the lines themselves are never put on as Conditions (cards/apply.mjs).
+        const bind = bindCardRecord(cfg.applies.bind ?? null, { userUuid: actor.uuid, lines: asked.lines, cost, live: actor.system?.bind ?? null });
+        if (bind) cfg.applied.bind = bind;
       }
+      // The card that OFFERED this use (a Parry's result card), kept on the roll's card whether
+      // or not a Bind line stood for it (the review of 0.46.0): the offer is used by the roll,
+      // and `answerTo` (documents/cards/gain-control.mjs) finds it by this.
+      if (cfg.applies.bind?.from) cfg.offeredBy = String(cfg.applies.bind.from);
       // A line on Skip is passed over once, by the die it would have stood for.
       const spent = asked.skipped.filter(s => linesFor([s.line], { degree, cost }).length).flatMap(s => s.marks);
       if (spent.length) cfg.ruleMarks = mergeMarks(cfg.ruleMarks, spent);
@@ -398,7 +408,15 @@ export class SwCheck {
     // no damage to roll. NOTHING ELSE CHANGES: the outcome, the Reaction's cost and everything the
     // roll does on the attacker's side (a Zone Exposed on a Miss, a Bind) stand as rolled (Mike:
     // "It stands as rolled").
-    immune = null
+    immune = null,
+    // THE DEFENDER'S COVER AGAINST THIS ATTACK (0.47.0; combat/cover-rules.mjs, `coverOnCard`):
+    // the grade, the Zones a Hit may not land on, the bonus that was added and whether it is
+    // Total Cover. The coordinator worked it out as it resolved the pairing and already put
+    // the bonus where it belongs (on the Threshold the attacker's die meets, or among the
+    // pairing's modifiers of a Defense roll); here it rides to the card, which says it, holds
+    // the damage to it and, under Total Cover, offers no damage and no Expose of the defender.
+    // A FIELD OF ITS OWN, never an immunity: a reroll asks immunity afresh and would lose it.
+    cover = null
   } = {}) {
     if (!rollData) throw new Error("STARWROUGHT | resolveAgainst needs the roll's data.");
     // The roller may have sent its whole submission rather than the bare Roll data.
@@ -566,7 +584,10 @@ export class SwCheck {
       threat: (threat && (typeof threat === "object")) ? threat : null,
       conditionShift: Number.isFinite(conditionShift) ? conditionShift : null,
       // 0.35.0: the defender's immunity to the attack's trait, for the card's note and its flag.
-      immune: (immune && (typeof immune === "object")) ? immune : null
+      immune: (immune && (typeof immune === "object")) ? immune : null,
+      // 0.47.0: the defender's cover against this attack, for the card's note and its flags.
+      cover: (cover && (typeof cover === "object")) ? cover : null,
+      coverName: defenderName
     };
 
     const applied = [...(Array.isArray(modifiers) ? modifiers : []), ...pairing];
@@ -823,7 +844,11 @@ export class SwCheck {
         ? (flags.threat.traits.length
           ? immunityRecord(defender, (isAttack ? targetDoc?.name : own(defender)?.name) ?? flags.immune?.target ?? defender.name, flags.threat.traits, { other: attacker, key: "attack" })
           : null)
-        : ((flags.immune && (typeof flags.immune === "object")) ? { ...flags.immune } : null)
+        : ((flags.immune && (typeof flags.immune === "object")) ? { ...flags.immune } : null),
+      // 0.47.0: COPIED, never worked out again: the cover the first die met stands for a reroll
+      // (the bonus is already in a printed Threshold, in `thresholdForCard`'s answer for a
+      // hidden one, and among a Defense card's pairing modifiers).
+      cover: (flags.cover && (typeof flags.cover === "object")) ? { ...flags.cover } : null
     });
 
     if (message.isAuthor || game.user.isGM) {

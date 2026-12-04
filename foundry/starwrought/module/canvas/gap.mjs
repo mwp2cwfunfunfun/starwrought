@@ -177,3 +177,75 @@ export function centreGap(a, b, grid) {
   const B = centreOf(b, grid);
   return Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z);
 }
+
+/** The box a body fills, in feet: its footprint from the scene's corner, its feet to its head. */
+function boxOf(body, grid) {
+  const g = gridOf(grid);
+  const feet = pixels => (pixels / g.size) * g.distance;
+  const cells = value => ((num(value, 1) > 0) ? num(value, 1) : 1);
+  const span = spanOf(body);
+  const x0 = feet(num(body?.x));
+  const y0 = feet(num(body?.y));
+  return { x0, x1: x0 + (cells(body?.width) * g.distance), y0, y1: y0 + (cells(body?.height) * g.distance), z0: span.z0, z1: span.z1 };
+}
+
+/**
+ * How much of the straight line between two points lies INSIDE a box, in feet (the slab test).
+ * A line that runs along a face, or meets the box at an edge or a corner, has no length inside.
+ */
+function lengthInside(from, to, box) {
+  let t0 = 0;
+  let t1 = 1;
+  for (const [axis, lo, hi] of [["x", box.x0, box.x1], ["y", box.y0, box.y1], ["z", box.z0, box.z1]]) {
+    const d = to[axis] - from[axis];
+    if (Math.abs(d) < 1e-9) {
+      if ((from[axis] <= lo) || (from[axis] >= hi)) return 0;
+      continue;
+    }
+    let a = (lo - from[axis]) / d;
+    let b = (hi - from[axis]) / d;
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, b);
+    if (t1 <= t0) return 0;
+  }
+  return (t1 - t0) * Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+
+/**
+ * THE BODIES BETWEEN TWO OTHERS (0.47.0; cover, rulings 518 and 527; PHB v4.25, Cover: "draw a
+ * line from the center of your space to the center of your foe's"). Which of `others` does the
+ * straight line from the middle of `a` to the middle of `b` pass THROUGH?
+ *
+ *  - "Through" is a real length of the line inside the body's box, more than `clip` feet (half
+ *    a foot, the least a drag must be to count as a move): a line that touches a corner, runs
+ *    along a face or shaves an edge is not blocked, so diagonal neighbours do not cover each
+ *    other.
+ *  - HEIGHTS COUNT (Mike: "taking height into account"): the line runs between the middles of
+ *    the two BODIES, so a creature that stands below it or flies above it is not on it.
+ *  - A body that SHARES A SPACE with one of the two is passed over: it is no obstacle between
+ *    them. Asked of the footprints alone, whatever the heights, so a creature above or below
+ *    one of the two, or a small one inside its space, covers nobody (the review of 0.47.0).
+ *
+ * @param {object} a  A body.
+ * @param {object} b  A body.
+ * @param {object[]} others  The bodies that may stand between.
+ * @param {{size: number, distance: number}} grid
+ * @param {{clip?: number}} [options]
+ * @returns {object[]}  The members of `others` on the line, in the order given.
+ */
+export function bodiesBetween(a, b, others, grid, { clip = 0.5 } = {}) {
+  const from = centreOf(a, grid);
+  const to = centreOf(b, grid);
+  const ends = [boxOf(a, grid), boxOf(b, grid)];
+  const shares = box => ends.some(end => (box.x0 < end.x1) && (box.x1 > end.x0) && (box.y0 < end.y1) && (box.y1 > end.y0));
+  const list = Array.isArray(others) ? others : ((others && (typeof others[Symbol.iterator] === "function")) ? [...others] : []);
+  const out = [];
+  for (const other of list) {
+    if (!other) continue;
+    const box = boxOf(other, grid);
+    if (shares(box)) continue;
+    if (lengthInside(from, to, box) > clip) out.push(other);
+  }
+  return out;
+}

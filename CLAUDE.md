@@ -959,6 +959,283 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.47.0 (Mike, 2026-12-04; rulings 516 to 532): cover: Take Cover in the grammar, and cover on
+an attack.** Mike: "for Take Cover, can we automate through automation grammar walking through the
+cover levels? something like: `[EFFECT APPLY: Taking Cover; UNTIL: movement or attack]` `[EFFECT
+COVER: +1 grade]`", then "Yes, plan it" (`dazzling-floating-simon.md`; his decisions by question:
+Greater and Taking Cover "Becomes Total"; "The GM, except in cases where it can be automated (for
+example, it a token is between you and your target (taking height into account), they should
+automatically have lesser cover"; with no cover "Nothing"; "Any movement, any attack"; "Yes,
+default Zones"; "Blows and Blasts"; "One commit for both"). **One kind is new, `cover`, the
+thirty-third, with NO HOOK, and no hook point is; `UNTIL` reads a third kind of window after
+`APPLY`, one that ends at an EVENT.** **THE EVENT WINDOW**: `UNTIL: movement`, `attack` or
+`movement or attack`, after `APPLY` alone (`readUntil(text, { edges, drops, events })`,
+`UNTIL_EVENTS`, `eventsOf` in `module/rules/operators.mjs`; `GIVE` and an `ALTER` duration refuse
+it by name), stored `until: { who: "event", n: 0, events: [...] }`; the applied window is `{ who:
+"event", edge: null, combatant: null, n: 0, begun: 0, events }`. **FIVE PLACES BRANCH ON A
+WINDOW'S `who` and a new kind of window needs each, or it silently becomes "until the encounter
+ends"**: the shapes a slip is told, `untilWords`, `appliedWindow`, `sameApplication`
+(`module/rules/applied.mjs`) and the words a timed line says (`module/rules/effects-state.mjs`).
+A near miss (`move`, `step`, `crawl`, `leap`, `strike`, `and`, a comma) is told the event's own
+word (`EVENT_WORDS`), and what it is told reads. **NO CLOCK COUNTS IT (`settle` keeps it until
+the encounter ends); IT IS ENDED AT THE DOORS** by `endEventWindows(actor, event, { sink, quiet
+})` in `effects-state.mjs`, which does nothing and says nothing with no such window, so a door may
+call it twice: `chargeMovement` (`module/documents/movement.mjs`, beside `settleBindOnMove`, with
+its exemptions: never a push, an undo, a GM's off-turn drag); `#endAttackWindows` in
+`module/combat/attack-coordinator.mjs` once a declared attack's dice are in, on the attacker AND
+on its body in the fight (the token's actor); a Strike's and a Cast's `beforeRoll` at no target,
+under `!blind` (`documents/actor/attack.mjs`, `cast.mjs`); `LimitsMixin.#count`
+(`documents/actor/limits.mjs`) for a row that carries the Attack trait (`carriesTrait`); and both
+spots of the system's own Gain Control (`documents/actor/bind.mjs`). **A new door through which a
+creature moves by its own will or attacks needs its call, where the act is final: never at a
+blind die, a closed dialog, a Prepare or a cancelled attack.** What ended is said on the move's
+card where there is one, else on a card of its own (`documents/cards/timed.mjs`, "No longer in
+effect"; `Timed.whyMovement`, `whyAttack`). Outside an encounter a line with an event window puts
+nothing on and says so (`Applied.noEncounterEvent`; ruling 525). **THE `cover` KIND**
+(`module/rules/kinds/cover.mjs`; `cover` in `EFFECT_TAGS`, `CONDITION_ROW_TAGS` and
+`EFFECT_KINDS`): `[EFFECT COVER: +1]`, read ON A CONDITION'S ROW ALONE, a whole number 1 to 3
+(`COVER_STEP_MAX`; `+1 grade` reads too), no component; stored `{ kind: "cover", step }`. The
+kind's file imports nothing that reaches the registry; **the reader is `coverStepOf(actor)` in
+`module/rules/cover.mjs`** -> `{ step, by: [{ id, name, step }] }`, in the pattern of `costRaise`
+(a Condition's largest line, Conditions added to the ceiling, one held only "against X" passed
+over). **A Condition a row named "Taking Cover" makes has the id `takingcover`.** **Off a
+Condition's row a COVER line's components are not judged** (`readComponent` in
+`module/rules/effects.mjs` returns early), so the kind's refusal speaks and tells a Maneuver's
+row the line that reads there. **Two rules for every tag, from the review**: a tag a Condition's
+row alone reads (`COST`, `CANNOT`, `MUST`, `COVER`), typed with nothing after it on another row,
+has a line of it that reads on that row asked first (`ROW_ONLY_SAMPLES`, `sampleOf` in
+`module/rules/grammar.mjs`), so "write `[EFFECT COVER: ...]`" is never said where no such line
+reads; and a tag that takes no component says so before a lost colon is offered
+(`noComponentWords` in `effects.mjs`). **THE ARITHMETIC IS ONE PURE MODULE,
+`module/combat/cover-rules.mjs`** (it imports `COVER` from `config/sizes.mjs` alone; the self-test
+drives it): THE COVERED ZONES ARE THE TRUTH and the grade is their count (`COVER_ORDER` legs,
+torso, arms, head; `LANDING_ORDER` arms, head, torso, legs); a pairing's RECORD keeps the BASE
+(what the system found or the GM set) apart from the STEP a Condition adds, `{ base, auto, set,
+sources, step, by }` (`coverRecord`), so a GM's Greater with Taking Cover is Total;
+**`coverFor(cover, { threat, defense })` is THE ONE READING of what stands against an attack**
+(`zones`, `grade`, `baseGrade`, `step` the grades really added, `by`, `applies`, `bonus`,
+`covered`, `total`); `coverApplies` (a Blow for Evade and Guard and before the reveal, a Blast for
+Evade alone, nothing else; `COVER_THREATS`); `gradeBonus` (+1, +2, +4, Total read with +4);
+`coverOnCard` (what a result card keeps: `{ grade, zones, bonus, total, step, by }`, null where
+cover did not count); `landingZone`, `landsOn`, `offeredZones`; `readCoverPayload`. **A creature
+in the line** is `bodiesBetween(a, b, others, grid, { clip = 0.5 })` in `module/canvas/gap.mjs`
+(a real length of the line between the two middles inside a third body's box, heights counted;
+whoever SHARES A SPACE with either end, by footprint alone, is passed over) and
+`tokensBetween` in `module/canvas/geometry.mjs`. **The attack record**: each defender carries
+`target.cover` (`AttackWorkflow.create`, `projectFor`, `TARGET_KEYS` in `attack-card.mjs`;
+`AttackWorkflow.coverOf(workflow, target, { defense })`); found as the attack is declared
+(`#coverFound`, `#coverSources`, `#givesCover`: never a hidden, Hidden, Undetected, Unconscious,
+Dying or Dead creature; a raised, held shield with `system.cover` gives Cover; the stronger
+stands), the step read again at the reveal and as the pairing resolves (`#refreshCover`), and a
+declaration that replaces an unanswered Blow keeps the base the GM had set for the same defender
+(`keptCover`). **The GM's control** is `ACTIONS.setCover` (`{ phases: ["defending", "revealed",
+"rolling"], gm: true }`) and `#setCover`: GM only whoever coordinates (`coverGm`), until that
+defender's die is rolled (`coverLate`), the payload `{ targetId, zones: [...] }` or `{ targetId,
+auto: true }`; it bumps no phase line, so no commitment and no die in flight is made stale. In
+the Combat window it is `#coverRows` (`module/apps/combat-prompt.mjs`) over `coverControls`
+(`module/helpers/cover.mjs`, which also has `coverWords`, `coverBonusFor`, `coverCardNote`).
+**WHERE THE BONUS IS ADDED, ONCE**: the Threshold stored on the record is FREE OF COVER; where
+the attacker rolls, `#resolvePairing` adds the bonus and `thresholdForCard` adds
+`flags.cover.bonus` again when a withheld Threshold is read for a reroll; where the defender
+rolls it is one pairing modifier `{ label, value, type: "situation", source: "cover" }`; the
+Combat window's preview and per-Defense numbers add `coverBonusFor`. **A new reader of a
+pairing's Threshold adds cover the same way.** **TOTAL COVER IS `flags.cover.total`, a field of
+its own** through `SwCheck.resolveAgainst({ cover })`, the card's flags and `rerollCard`
+(`module/dice/check.mjs`, `check/card.mjs`, `check/position.mjs`): no damage buttons, no Expose
+of the defender, and NEVER carried as an immunity (a reroll asks immunity afresh). **The damage
+card** (`module/dice/damage.mjs`, `heldToCover`): for a Hit the covered Zones leave the offer and
+the landing Zone joins it, the card keeps `flags.covered`, its cover note is said only where the
+cover moved the offer; **`applyCard` in `module/documents/cards/damage.mjs`, where both apply
+paths end, holds a Hit to the rule**, for the card's own target alone, never a Critical Hit, a
+Graze or healing; the GM's relay takes a Quick Strike's Zone as the card offered it behind
+cover. **A name on its way into a tooltip is escaped** (`tipName` in `helpers/cover.mjs`:
+Foundry sets `data-tooltip` text as HTML). **The build**: each new message has its `RULES` row
+(above the 0.45.0 rows) and its red-cell hint; `assets/lib/conditions_build.mjs` warns of a
+`COVER` line on a row that takes X and of two on one row; the self-test's hint check names each
+hint's own key (a check that any piece of any hint satisfied could not fail). **What the review
+of 0.47.0 found (two readers, no high finding; one medium, the rest low; all mended but what is
+stated)** is in the changelog; stated and not changed: an Intercept's cover is found where the
+mover's token stands on the coordinator's client during its glide (the GM's Auto reads again);
+an unlinked adversary's Strike at NO target from its sidebar sheet asks the base actor;
+`UNTIL: attacked` is told `attack`. **Live-drive facts**: after a Foundry restart the server
+sits at `/setup` and the world is launched by a POST of `{ action: "launchWorld", world:
+"starwrought-test" }` to `foundry.utils.getRoute("setup")`; an attack is driven with
+`game.starwrought.attacks` (`live()`, `get(id)`, `request(action, { workflowId,
+expectedRevision, payload })`, `rollFor(workflowId, targetId, { dialog: false })`), and **a
+request with no `expectedRevision` after another request answers `stale`**; a Committed Strike
+opens the Strike dialog (it Prepares), so a drive uses `quick` or `deliberate` with `dialog:
+false`; a GM reposition that is not the creature's own movement is `token.update({ x, y }, {
+animate: false, swNoCost: true })`; a Condition's row is given to the registry in memory by
+fetching `/systems/starwrought/content/conditions.json`, appending a row whose `rules` are
+`parseAutomation(cell, { itemType: "condition", itemName, takes, resolve })`'s, then
+`SW.registerConditions(rows)` and `applyConditions()` (gone on reload); **a world Item whose
+cell was parsed while such a row was registered keeps rules that name the Condition after the
+reload: put the fixture back before leaving.** **The release carries the code and the
+records**: the two cells are printed in the 0.47.0 changelog entry and `AUTOMATION_GRAMMAR.md`
+section 5 for Mike to type. **His sheets as saved on 2026-12-04 hold neither** (no Taking Cover
+row; Take Cover's cell is `[VISIBLE not effect Taking Cover]` and `[EFFECT APPLY: Taking
+Cover]`, read, never written), **and his own content run of 10:15 that day built Gain Control's
+finished cell** (0.46.0). **The repository's built files were not rebuilt**: only the Grammar
+journal's source was brought across from a scratch build. His workbooks in progress, the
+Conditions sheet and the handbook among them, were not converted, built, staged or written.
+
+**0.46.0 (Mike, 2026-12-04; rulings 503 to 515): Gain Control from its cell: `APPLY` sets the
+Bind.** Mike, with a draft of the cell: "how about Gain Control? Any opportunity to take that
+out of RESOLVE and instead have something like this:", then "Yes, plan it"
+(`dazzling-floating-simon.md`; his decisions by
+question: an adversary's number "Melee number, attack if blank"; "I will just get rid of my REMOVE
+bind lines"; the Off-Guard "A button, like every row"; and of Close, "I will just keep [RESOLVE
+close] then"). **No kind, tag or hook point is new, and a stored rule keeps its shape.** **A BIND
+LINE** is an `apply` rule with `op: "apply"` whose `effect.condition` is `bound`, `controlling`
+or `controlled` (`BIND_CONDITIONS` in `module/rules/applied.mjs`): `[EFFECT APPLY: controlling;
+IF: RESULT(success)]`. It sets the WHOLE Bind, both sides, through the code Gain Control has
+always used; the status alone would be half a Bind. **Written from the user's side** (no `target`:
+`APPLY: controlling, target` is told `controlled`), **it names its result** (`IF: RESULT(...)`
+required; a line with none is "not read yet") and takes no `UNTIL`; `bound` is the neutral Bind
+(`BIND_STATE`, `BIND_MEANS`, `BIND_AS_READ`); `APPLY: bind, neutral` is told `bound`; **`REMOVE`
+of the three is refused in words of its own** (ruling 505; the other five system-run Conditions
+are refused as before, and `SYSTEM_CONDITIONS` still lists all eight). The pure helpers:
+`isBindLine`, `hasBindLine(rules)`, `bindTable(lines, { cost })` (result to the USER's state
+afterwards: `{ critSuccess: "controlling", fail: "neutral", critFail: "controlled" }`),
+`bindLineProblems(rules)` (two Bind lines for one result and one version; the build stops,
+`assets/build_foundry.mjs`), `bindCardRecord(use, { userUuid, lines, cost, live })`, and
+`bindLineOutcome(degree, { state, table })` in `module/combat/bind-rules.mjs`. **A BIND LINE IS
+NEVER PUT ON AS A STATUS ALONE: the ONE filter is `standing()` in
+`module/documents/cards/apply.mjs`**, which every general write of APPLY lines goes through; the
+Bind is written by the Bind's own code alone. **THE NAME GIVES WAY TO THE CELL (ruling 508)**:
+`cellRunWordOf(item, family)` in `module/rules/native.mjs` answers the word for a row that is
+named for an entry carrying `cell: "bind"` (Gain Control ALONE; a key of `CELL_TESTS`), whose
+rules that READ hold a `check` rule AND at least one Bind line, and which carries no `resolve`
+rule and no unread line that begins `[RESOLVE`. **A CHECK ALONE DOES NOT GIVE WAY, WHICH IS
+NARROWER THAN THE APPROVED PLAN** (the review; **Mike, 2026-12-04, shown both rules: "ok, keep
+it narrow"**, so ruling 508 as narrowed is his): the row as his
+own content run of 2026-12-03 built it carries his draft, a `[CHECK ...]` block that reads and
+eight lines that do not, and under the plan's rule it would have rolled and changed no Bind as
+soon as it was synced. `native.mjs` keeps its own `BIND_LINE_CONDITIONS` (it imports the name
+rules alone), which the self-test holds level with `BIND_CONDITIONS`. `nativeOf` (`module/rules/cost.mjs`) answers null for such a
+row, so every reader of "does the system run this row" follows (the use, `paidElsewhere`,
+`costRoad`, the tab, the censuses, `countUse`); `findNative` and `nativeWordOf` still find it by
+its name, for the doors that look for "the Gain Control row". **A new reader of the word asks
+`nativeOf`, or asks `cellRunWordOf` first** (`assets/lib/limit_build.mjs`,
+`assets/lib/native_census.mjs`). A row with `[RESOLVE gain control]`, or named Gain Control with
+no `[CHECK ...]` block (the stored `system.check` fields are no block) or no Bind line that
+reads, is the system's code as before; **the system's own Gain Control code stays** and still
+runs the compendium's row.
+**Such a row needs its own `[VISIBLE ...]` block** (the `visible` list of `RESOLVERS` goes with
+the code). **THE USE (ruling 509)**: `SwItem##bindUse(actor)` (`module/documents/item.mjs`)
+answers `{ bind, partner, token, warnings }` for a row with a Bind line and a check, or `{
+refuse }` with no Bind or no partner (a warning, nothing spent); **the partner is what the check
+reads and what `target` lines are about, WHATEVER IS TARGETED**, and the road works from the
+partner's ACTOR with its token only where it has one (`how.aim = { actor, token }` into
+`#startCheck` and `#startAdversaryCheck`; `#askTarget({ token, target })`; `#rollPlanned`'s
+`how.target ?? how.token?.actor`; `#applyTarget(actor, bindUse)`; `postCheckRequest({ target,
+attack })`, whose record's `tokenUuid` may be ""; `resumeCheck` resolving `request.targetUuid`).
+**A new step on that road must not assume a targeted token** (found by the second reader of the
+design: a partner with no token crashed the roll after an adversary had paid). The use hands
+`cfg.applies.bind = { id, state, partnerUuid, from }`; `SwCheck.roll` (`module/dice/check.mjs`)
+puts `bindCardRecord(...)` on `cfg.applied.bind`, so **the card carries
+`flags.starwrought.applies.bind = { bindId, userUuid, partnerUuid, state, table, from }`**; the
+built-in keeps `flags.gainControl`. **ONE READER, `recordOf(flags)` in
+`module/documents/cards/gain-control.mjs`**, answers either in one shape (`table: null` for the
+built-in), and `readCard` asks `bindLineOutcome` for a table card and `gainControlOutcome` for
+the built-in's, so the widget, the writer rule, the written-once record (`gainControlApplied` on
+the Bind card), the stale-card guard (`gc.state` against the live Bind, by id), the redraw
+(`registerGainControlCards`) and `answerTo` are the built-in's, shared; a table card never
+carries the built-in's Off-Guard token (`pressed: false`). **WHO WRITES (ruling 511)**:
+`applyGainControl(message, { quiet, ownSideOnly })`; the roll's own client calls it after the
+card is posted (`#rollPlanned`, when `result.config.applied.bind`), **NEVER AWAITED** (the Zone
+picker may stand open and the use is over) and with `ownSideOnly: !actor.hasPlayerOwner`, so
+the user's gain opens the Zone picker at once and a neutral Bind is written at once; the other
+fighter's gain waits for the card's button; **the GM's client posting an adversary's result
+card passes `ownSideOnly: true`, and with it a GM's client writes nothing for a Control that a
+player-owned creature gains** (the GM owns everything, so without it the Zone picker opened on
+the GM's screen for a player's character). **Gain Control's
+Off-Guard is the row's own line** (ruling 506): `[EFFECT APPLY: off-guard, target; UNTIL:
+recipient opportunity start; IF: RESULT(critical success)]`, the general "Apply to Bandit" button,
+offered whether or not the Control was taken. **THE OTHER DOORS**: `SwActor##gainControl`
+(`module/documents/actor/bind.mjs`) finds the row (`#gainControlRow`), and a cell-run row is used
+through `item.use({ actor, partOf?, dialog? })` BEFORE the "already Controlling" refusal (ruling
+513: the row rolls), with `partOf { label, cost: 0, gated: false, note, marks: [], parent: null,
+traits: [], from }` for Parry's free attempt (`gainControlFromCard`), whose `from` rides to
+`applies.bind.from` so `answerTo(parryCardId)` finds the roll; a row the system runs goes to the
+built-in body, never back through `use`; `boundAttack(bind)` is public. **ADVERSARIES (ruling
+504)**: the general 0.34.0 road, with the Bind and the bound attack on the request
+(`checkRequest.applies.bind`, `checkRequest.attack = { id, name }`); the number is
+`bindCheckNumber(typed, { melee, attack })` (pure, `module/rules/check-request.mjs`: the attack's
+Threshold stands in only where the check is Melee and nothing is typed),
+`bindCheckBase(user, slug, attack)` and `checkRequestThreshold` in
+`module/documents/cards/check-request.mjs` (the player's roll; the Conditions' shift added once)
+and `#rollPlanned`'s flat base (the GM's own roll, adversary against adversary); `defendFromCard`
+refuses the Guard roll once the Bind has gone (`bindStands`, at the press and in `beforeRoll`),
+and the waiting request says so; `postManeuverResult` puts `applies.bind` on the adversary's
+result card and calls `applyGainControl(..., { quiet: true, ownSideOnly: true })`. **A reroll**
+(`appliesForReroll`, `module/documents/cards/reroll.mjs`) is read against the Bind as it stands.
+**It is a plain row**: `countUse` counts it (Parry's free attempt too, ruling 515), a Condition's
+`COST` reaches it (Prepared at three), `sayForbidden` is said where it pays, and the Size
+warning is a notice (ruling 514). **A Bind line changes the Bind you are in and never forms one**
+(ruling 512). **The build**: the census (`assets/lib/native_census.mjs`) lists cell-run rows in a
+line that begins `own cell:` (no finding; never a `resolve:` line); a cell that has only begun
+is among the rows run by their name and is told, by the older warning, that its CHECK block is
+read by nothing (the "sets no Bind" warning is GONE with the rule it described); the `RULES`
+rows sit above the 0.44.0 LIMIT rows and `is_finding` knows "set the Bind on a"; the red-cell
+tool has the hints. **The Item window** (`runNotes`): `Rules.runByCell`, `.cellNotYet` (amber,
+IN PLACE OF the plain "run by its name" note, for a row named for a word that gives way whose
+cell carries a check or a Bind line and has not taken over: `cellPending`), `.bindLineUnread` (a
+Bind line on a row the system's code runs), `.bindLineElsewhere` (on a row paid another way),
+`.bindNeedsCheck`, `.bindLineProblem`.
+**What the review of 0.46.0 added (two readers; grammar and build side three findings that
+mattered, five medium, four low; runtime side no high, one medium, ten low; all mended but what
+is stated), and a later change must keep**: **EVERY WAY OF WRITING THE WORD `bind` FIRST AFTER
+`APPLY` OR `REMOVE` IS AN ERROR THAT NAMES THE CONDITION** (`bind neutral` had been stored as a
+named Effect called "bind neutral", in silence; `bind` alone is told the three; `REMOVE: bind`
+is told that nothing ends a Bind yet); a word that only looks like a Bind's state (`neutral`,
+`control`, `bind breaker`, a name that begins with one of the three) reads as a named Effect
+with a WARNING ("is read as a named Effect of its own and sets no Bind", `RULES` row filed
+"Automation", above the older "not the Condition" row); a lost comma on a Bind line
+(`controlling target`) is told the user's side and never the comma, and `REMOVE: bound target`
+and `REMOVE: bound 2` are told that REMOVE is not read (`removeBindWords`, `mirrorWords`,
+`bindNames`, `BIND_NEAR` in `kinds/apply.mjs`); **`bindLineProblems` calls two lines for one
+result a clash only when their OTHER conditions are the same** (two that wait on different ranks
+are alternatives), and says a pair once; **a hint or a `RULES` row never says to write `APPLY:
+<name>` alone**, since a Bind line needs its result (each shows `[EFFECT APPLY: <name>; IF:
+RESULT(success)]`); the red-cell hint for a window on a Bind line is keyed on the three names
+(`APPLY takes no UNTIL beside a Condition with a value` is an older message); `bindCardRecord`
+and `bindLineOutcome` take no list for a Bind or a table, and `bindCheckNumber` takes no blank
+attack. On the runtime side: **A CARD'S PARTNER IS HELD TO THE BIND'S OWN PARTNER** (`standing`
+in `readCard`: the live Bind's id AND its partner; `postManeuverResult` builds the Bind record
+only when the request's named partner is the creature that rolled, `sameBody`);
+**`takeControl({ zone, pressed, applies, id })` takes Control of the Bind a card names and no
+other, and asks the Bind again once the Zone is picked** (`STARWROUGHT.Bind.goneMeanwhile`,
+nothing written); **the card of a roll keeps the offer it answered as
+`flags.starwrought.offeredBy`** (`cfg.offeredBy` in `dice/check.mjs`, `dice/check/card.mjs`),
+with or without a Bind record, and `answerTo` and the redraw read it; `resumeCheck` asks
+`bindStands(request)` (exported from `cards/check-request.mjs`) in its `beforeRoll`, BEFORE the
+cost and the count, and counts a per-target limit for a partner with no token
+(`request.tokenUuid || request.targetUuid` for a Bind request); a replaced result card is
+marked superseded BEFORE the new one's Bind is written; a reroll falls back to `flags.usedOn`
+for the creature it is read against. **Stated and not changed**: a cell whose check names two
+Defenses cannot be Parry's free attempt (the other fighter must answer first: "notAsPart"); the
+Bind's write does not ask `immunityRecord` (the built-in never did; an open decision); a
+whispered or blind Guard roll gives a GM-only result card, so a player's Control waits for the
+GM's button and the GM picks the Zone; two clients picking a Zone at one moment both write; a
+Prepared Bind row whose Bind ended before Finish can only be Abandoned; `IFT: RESULT(...)` reads
+on an APPLY line as `IF:` does (older).
+**Live-drive facts**: a player tab is joined by typing the user name into the join form (a fetch
+POST to `/join` answers `JOIN.ErrorUserDoesNotExist`); both pane tabs share one session cookie,
+so after a player has joined, the GM tab must be sent through `/join` again as the GM before it
+is reloaded; never `await` a call that opens the Zone picker (start it, sleep, then click
+`select[name=zone]` and `button[data-action=ok]`); a pinned die is `CONFIG.Dice.randomUniform =
+() => u` with natural `ceil((1 - u) * 20)`; `Start-Process` of the Foundry executable must be
+its own short command, since a command that then polls for two minutes is moved to the
+background and the process does not stay up. **The release carries the code and the records**:
+Gain Control's cell is printed in the 0.46.0 changelog entry and `AUTOMATION_GRAMMAR.md` section 5.
+**`data/actions_basic.xlsx` as he saved it at 21:28 on 2026-12-03 already holds it on Gain
+Control's row (Attack Maneuvers tab, row 5), character for character** (read, never written),
+and **his own content run of 10:15 on 2026-12-04 built it** (its seven lines read in his built
+files); a world runs the system's own code for the row until its content is synced. **The repository's built files were not rebuilt**: only the Grammar journal's source
+was brought across from a scratch build. His workbooks in progress, the Conditions sheet and the
+handbook among them, were not converted, built, staged or written.
+
 **0.45.0 (Mike, 2026-12-03; rulings 488 to 502): what a Condition forbids: `CANNOT` for movement,
 and `MUST`.** Mike asked "how should Escape be automateD?"; the answer was that Escape's cell can
 be written today but the Conditions it ends do not bite (his sheet's `[EFFECT CANNOT: move]` on
@@ -3494,7 +3771,8 @@ content build writes them again.
   cell also declares the check it rolls, `[CHECK Athletics vs Evade or Guard]`** (0.34.0;
   a row with no block rolls what the build guesses from its Constellation column and Effect),
   **and how often it may be used, `[LIMIT 1 round]`** (0.44.0; a row's Frequency cell is still
-  printed, and counted by nothing where the row has no block);
+  printed, and counted by nothing where the row has no block), **and may set the Bind its user
+  is in, `[EFFECT APPLY: controlling; IF: RESULT(success)]`** (0.46.0);
   **on an Exploration Activity's row it says the Travel Speed, the check, what is offered for
   Initiative and what the Activity gives the party** (0.41.0: `[TRAVEL SPEED half]`, `[CHECK
   Endure]`, `[INIT OPTION Endure]`, `[EFFECT INIT: 1 situation; FOR: allies]`);
@@ -3580,7 +3858,8 @@ content build writes them again.
   TRAIT(Concentrate)]`), and since 0.38.0 `CANNOT` for a Defense taken away (`[EFFECT CANNOT:
   evade]`), since 0.45.0 `CANNOT` for kinds of movement (`[EFFECT CANNOT: movement]`, `[EFFECT
   CANNOT: move, step, rush, leap, squeeze]`) and `MUST` for the only Maneuvers a creature may
-  use (`[EFFECT MUST: escape]`), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
+  use (`[EFFECT MUST: escape]`), since 0.47.0 `COVER` for cover made better while a creature has
+  the Condition (`[EFFECT COVER: +1]` on Taking Cover), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
   own value dropping for each round that passes since it went on, on a row whose Takes is N;
   a row's lines count once on a roll, the stronger (0.36.0); Includes is how
   one Condition counts as another, with
@@ -3780,13 +4059,13 @@ content build writes them again.
   (`config/exchange.mjs`) and its i18n strings.
 - **The next rule kind comes from the next Talent** (`automation-plan.md`, `AUTOMATION_GRAMMAR.md`).
   (0.31.0 added no kind: it gave the grammar a condition, `EFFECT(<name>)`, and `visible` three
-  words.) Thirty-two kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
+  words.) Thirty-three kinds ship (sixteen since 0.16.0, `substitute` since 0.21.0, `give` and `alter` since
   0.22.0, `permit` since 0.24.0, `subordinate` since 0.25.0, `visible` since 0.28.0 (under an older name
   through 0.39.0), `reach` since 0.30.0,
   `apply` since 0.32.0, `check` since 0.34.0, `cost` since 0.37.0, `cannot` since 0.38.0, `resolve` since 0.40.0,
-  `travel` and `initiative` since 0.41.0, `limit` since 0.44.0, `must` since 0.45.0): the effect
+  `travel` and `initiative` since 0.41.0, `limit` since 0.44.0, `must` since 0.45.0, `cover` since 0.47.0): the effect
   kinds `bonus`, `prevent`, `mark`, `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`,
-  `subordinate`, `apply`, `cost`, `cannot`, `must`, the creation kinds `grant` and `aura`,
+  `subordinate`, `apply`, `cost`, `cannot`, `must`, `cover`, the creation kinds `grant` and `aura`,
   the feature kinds `trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`,
   `talent`, `choice`, and `visible`, `check`, `resolve` and `limit`, the blocks on a Maneuver's own row (and,
   for `resolve`, a Reaction Talent's) that the Maneuvers tab, the use and the Combat window read, and
@@ -3929,6 +4208,74 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.47.0 leaves to the table or to Mike** (cover): **the two cells wait for him to type**
+  (the 0.47.0 changelog entry, What to type): a new row in `data/conditions.xlsx` (Condition
+  `Taking Cover`, Takes blank, Automation `[EFFECT COVER: +1]`) and Take Cover's cell in
+  `data/actions_basic.xlsx` (`[VISIBLE not taking cover]` and `[EFFECT APPLY: taking cover;
+  UNTIL: movement or attack]`). As saved, his cell is `[VISIBLE not effect Taking Cover]` and
+  `[EFFECT APPLY: Taking Cover]`: once the row exists both lines find the Condition, but with no
+  `UNTIL` it never ends by itself. Cover on an attack needs no cell and works at once. Rulings
+  524 to 532 are Claude's readings and his to overrule (`assets/open_decisions.json`); the three
+  to know are 526 (Grapple and Feint carry no Attack trait, so they do not end Taking Cover; a
+  defender's Riposte does), 527 (a raised tower shield gives Cover against every attacker,
+  whichever way it faces) and 529 (under Total Cover the attacker still pays, uses its shot and
+  may Expose itself on a Miss). Not built: cover from walls and terrain found by the system;
+  concealment; cover remembered between attacks; Take Cover's Requirements, and Hide's; cover on
+  a Maneuver's own check and on a Strike at no target; a damage card for an adversary's attack;
+  `COVER` on a Talent's or a Maneuver's row, a step downward, and a `COVER` that holds only
+  against the creature X; the Talents that name cover (Clear the Line, Steady Release, Hunter's
+  Aim, Covered Reload, Woven Wall, Living Camouflage); "Total cover works both ways". The roll
+  window's hand-typed Situational modifier still counts, so cover typed there as well counts
+  twice. Not driven live: a Blast (no spell ships enabled), a table with no GM, an Intercept
+  during the glide, a Critical Hit with a Control's Zone behind cover. **`build-report.xlsx` was
+  rewritten by this release's `--check` runs.** The test world was driven on 0.47.0 with a GM
+  tab and a player tab (**Foundry restarted for the manifest**) and left as found (452 messages,
+  his Combat with testpc8 active at round 4 and the game paused, every token where it was, the
+  Bandit Prone), **its pending "Sync content" offer closed and NOT applied** (it is his 4
+  December build's now), and no fixture added: the world's Take Cover fixture (0.32.0) was put
+  back as it was. To try 0.47.0 there: start a Combat with Tess, Wren and the Bandit, put Wren
+  between the other two, target the Bandit and Strike with Tess ("Lesser Cover (+1): Legs
+  covered" on the attack card); as the GM open the Combat window and press Cover or a Zone
+  under Attacks in progress; drag a Tower Shield from the Equipment compendium onto Wren, raise
+  it and attack her.
+- **0.46.0 leaves to the table or to Mike** (Gain Control from its cell): **the cell is in his
+  workbook as saved** (`data/actions_basic.xlsx`, saved 21:28 on 2026-12-03, Attack Maneuvers
+  tab: Gain Control's row holds the release's cell character for character, with no `[RESOLVE
+  gain control]` block, and Close holds `[VISIBLE bind, controlling]` and `[RESOLVE close]`),
+  **and his own content run of 10:15 on 2026-12-04 built it: Sync content in Foundry is what
+  remains**; until then a world runs the system's own code for Gain Control. **The row as his
+  content run of 21:10 the evening before built it held his earlier draft**: its `[VISIBLE ...]` and `[CHECK Melee vs Guard]` blocks
+  read and none of its eight lines does, each told what to write (the `REMOVE` lines go; `bind,
+  control` and `bind, controlled` are `controlling` and `controlled`; a semicolon goes before
+  `IF:`; `TARGET, DURATION: 1 Opportunity` is `target; UNTIL: recipient opportunity start`).
+  With that draft the system's code still runs the row, which is the review's narrowing of
+  ruling 508 and differs from the plan he approved (a check alone was to be enough): **his
+  decision, 2026-12-04, "ok, keep it narrow"**. Rulings 509 to 515 are Claude's readings and
+  his to overrule
+  (`assets/open_decisions.json`); the two to know are 509 (the row is used on the Bind partner
+  whatever is targeted) and 513 (used while already Controlling, the row rolls, and a Failure
+  loses the Control). **Two open points from the review**: whether the Bind's write should ask
+  if the partner is immune to the Maneuver's traits (neither road asks today), and a cell whose
+  check names two Defenses, which cannot be Parry's free attempt. Not built: `REMOVE` of a Bind
+  Condition and a row that ends a Bind (Disarm); a row that forms a Bind where there is none; a
+  Bind line with no result; Close in the grammar and several parts in order (`SUBORDINATE`; his
+  standing word is that multi-part Maneuvers grow that tag and are never hard-coded); the
+  Talents that bend Gain Control (Feeling, Winding); retiring the system's own Gain Control
+  code, which belongs with ending the name fallback. The Off-Guard is no longer tied to the
+  Control (offered on a Critical Success whether or not the Control was taken), and an
+  adversary's attempt posts two cards. Not driven live: a table with no GM, a Prepared row that
+  sets the Bind, two clients picking a Zone at once, a check that names two Defenses.
+  **`build-report.xlsx` was rewritten by this release's `--check` runs.** The test world was
+  driven on 0.46.0 with a GM tab and a player tab (**Foundry was found closed and was started,
+  and restarted once for the manifest**) and left as found (452 messages, his Combat with
+  testpc8 active at round 4 and the game paused, every token where it was, the Bandit Prone),
+  **its pending "Sync content" offer closed and NOT applied**, with one fixture on purpose: a
+  WORLD Maneuver named Gain Control (flagged `testFixture: "0.46.0"`) with the release's cell,
+  which stands over the pack's row there until deleted. To try 0.46.0 there: start a Combat with
+  Tess and the Bandit, target the Bandit and press Form a Bind on Tess's sheet, then use Gain
+  Control from her Maneuvers tab (a Success opens the Zone picker; a Critical Success also
+  offers "Apply to Bandit: Off-Guard"); press Gain Control on the Bind line of the Bandit's
+  sheet to have Tess's player roll Guard.
 - **0.45.0 leaves to the table or to Mike** (what a Condition forbids): **his sheets as saved carry
   the cells, and none is built** (the four Conditions rows, saved 20:05 on 2026-12-03, and Escape's
   cell, saved 20:17): `sync_conditions.cmd`, `sync_content.cmd` and then Sync content are his to
@@ -4698,6 +5045,86 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-04 (cover: Take Cover in the grammar, and cover on an attack, system 0.47.0;
+rulings 516 to 532 in the 0.47.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's
+decisions by question: Greater and Taking Cover becomes Total, the GM sets cover except where it
+can be automated, nothing with no cover, any movement and any attack end it, the default Zones,
+Blows and Blasts, one commit with 0.46.0): his draft of Take Cover's cell, of which neither word
+read, now `UNTIL: movement or attack` after `APPLY`, a window that ends at an event and is
+counted by no clock, and `[EFFECT COVER: +1]` on a Condition's row (the `cover` kind, the
+thirty-third, with no hook); cover itself, a table nothing read with a bonus typed by hand, now
+part of the attack flow: found by the system for each defender (a creature in the line, heights
+counted; a raised tower shield) or set by the GM from the Combat window (grades, Zones, Auto),
+with the default Zones, a Situation bonus on Evade and Guard against a Blow and on Evade against
+a Blast, counted once on both roller shapes and through a reroll; Total Cover resolved as rolled
+with no damage and no Expose; a Hit held off the covered Zones on the damage card and at both
+apply paths; Taking Cover ended, and said, by the creature's own movement and by its attack at
+six doors, and never by a push, a cancelled Strike or a Prepare. Checked by 371 self-test checks,
+`node --check` on every module, `build_all.mjs --check` (handbook drift alone), the style check
+(the em-dash in Dwarf Lore B13 and its copies in his own built files), scratch builds of the
+committed data (the Grammar journal alone moves; the committed Conditions sheet unmoved) and of
+a Taking Cover row with Take Cover's cell (both read, and the row makes the Condition), two
+second readers on the design before the plan was shown (eighteen findings), live in the test
+world with a GM tab and a player tab (one fault found by the drive: a damage card's "lands on
+the Torso" note beside the cover's own), an independent review of the finished change by two
+readers (no high finding; on the grammar side one medium, a `COVER` line with a component on a
+Maneuver's row told to write a line that does not read there, and eleven lower; on the runtime
+side six low; all mended but what is stated) and a second live pass for the mends (the 0.47.0
+changelog entry lists what, and what was not driven). Found on the way and told to him: his own
+content run of 10:15 that day built Gain Control's finished cell (0.46.0), which now waits only
+for Sync content. Not built, and said so: cover from walls and terrain, concealment, cover
+remembered between attacks, cover on a Maneuver's own check, the cover Talents, the handbook
+sync (deferred by Mike until the module is finalized). The release carries the code and the
+records: the two cells are his to type, build and sync, and his workbooks in progress, the
+Conditions sheet and the handbook among them, were not converted, built, staged or written.
+`data/SYNC.json` is untouched. Committed on 2026-12-04 at his word ("OK!"), in one commit with
+0.46.0, and tagged `v0.47.0` alone (no `v0.46.0` tag: the release workflow would package
+0.47.0's files under it). Left out of the commit: his workbooks in progress (the three new actions workbooks,
+`talents_ancestries`, `talents_callings`, `talents_skills`), the Conditions sheet, the deletion of
+the three old actions workbooks, the handbook and his deletion of the older editions, and the
+built files his own content runs left (the web app, the viewer, `trees.json`, `roster.json`,
+`actions.json`, `conditions.json`, the pack sources but the Grammar journal, the system's content
+files, the plates, the build reports, `automation-cells-report.md` and `build/report-seen.json`).
+Not pushed until he says.
+
+Cleared 2026-12-04 (Gain Control from its cell, system 0.46.0; rulings 503 to 515 in the 0.46.0
+changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: an
+adversary's number its Melee number and the bound attack's when blank, the `REMOVE` lines gone,
+the Off-Guard a button like every row, Close kept as `[RESOLVE close]`): his draft of Gain
+Control's cell, which did not read because `APPLY` refused Bound, Controlling and Controlled,
+now three names `APPLY` takes on a Maneuver's own row, each setting the whole Bind, both sides,
+through the code Gain Control has always used, written from the user's side, by its result and
+with no window; a row named Gain Control run by the system's code whatever its cell said, now
+run by its own cell once that cell declares its check and carries a line that sets the Bind,
+with no `RESOLVE` block; the check read against whatever was targeted, now against the Bind
+partner, with or without a token; the Zone of a Control picked by whoever pressed, now by
+whoever gains it (the user at once, the other fighter from a button, a player's character from
+the player's own screen); an adversary's attempt that only the built-in could make, now the
+general road, the player rolling Guard against the adversary's Melee number or the bound
+attack's Threshold; adversary against adversary, by hand, now rolled by the GM; Parry's free
+attempt and the sheet's Bind-line button, now using the row. No kind, tag or hook point is new.
+Checked by 353 self-test checks, `node --check` on every module, `build_all.mjs --check`
+(handbook drift alone), the style check (the em-dash in Dwarf Lore B13 and its copies in his own
+built files), scratch builds of the committed data (the Grammar journal alone moves), of a row
+with the cell, of two lines for one result (the build stops) and of his own draft (the system's
+code keeps the row), a second reader on the design before the plan was shown (fourteen
+findings), live in the test world with a GM tab and a player tab (no fault found by the drive),
+an independent review of the finished change by two readers (on the grammar and build side three
+findings that mattered: a check alone took the row over, which would have broken his own built
+row at its next sync; two lines for one result stopped the build even when each waited on a
+different rank; a lost comma was offered a line that is refused; and `APPLY: bind neutral` was
+stored as a named Effect in silence; on the runtime side no high finding, one medium, a card's
+partner not held to the Bind, and ten low; all mended but what is stated) and a second live pass
+for the mends (the 0.46.0 changelog entry lists what, and what was not driven). **Ruling 508 as
+built is narrower than the plan he approved**; shown both rules, he chose it ("ok, keep it
+narrow"). Not built, and said so: `REMOVE`
+of a Bind Condition, a row that ends or forms a Bind, a Bind line with no result, Close in the
+grammar, the handbook sync (deferred by Mike until the module is finalized). The release carries
+the code and the records: the cell is already in his workbook as saved and is his to build and
+sync, and his workbooks in progress, the Conditions sheet and the handbook among them, were not
+converted, built, staged or written. `data/SYNC.json` is untouched. Committed on 2026-12-04 at
+his word, in one commit with 0.47.0 (tagged `v0.47.0` alone). Not pushed until he says.
 
 Cleared 2026-12-03 (what a Condition forbids, system 0.45.0; rulings 488 to 502 in the 0.45.0
 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question: refuse moves

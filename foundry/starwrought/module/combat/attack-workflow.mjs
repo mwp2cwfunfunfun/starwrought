@@ -17,6 +17,8 @@
  */
 
 import * as SW from "../config.mjs";
+// 0.47.0: a pairing's cover (pure, as this module is).
+import { coverFor, isCoverRecord } from "./cover-rules.mjs";
 
 /* -------------------------------------------- */
 /*  Phases                                      */
@@ -71,6 +73,9 @@ export const ACTIONS = Object.freeze({
   // charged before the Defense roll), only Cancel remains (review, 2026-10-01).
   resetDefenses: Object.freeze({ phases: Object.freeze(["defending", "revealed"]), gm: true }),
   resendPrompts: Object.freeze({ phases: LIVE_PHASES, gm: true }),
+  // 0.47.0 (ruling 531): the GM sets a defender's cover against this attack, from the
+  // declaration until that defender's die is rolled. The coordinator asks for a GM itself.
+  setCover: Object.freeze({ phases: Object.freeze(["defending", "revealed", "rolling"]), gm: true }),
   // No `useStances` since 0.12.0 (ruling 159): nothing answers for a defender but a commitment,
   // the defender's own or the GM's explicit one for them (`gmDefendAbsent`).
   requestState: Object.freeze({ phases: PHASES, gm: false })
@@ -213,6 +218,11 @@ export class AttackWorkflow {
           roll: null,
           outcome: null,
           threshold: null,
+          // COVER (0.47.0; ./cover-rules.mjs): what this defender has against this attack. The
+          // coordinator fills it as the attack is declared (what the system finds) and the GM
+          // may set it. THE THRESHOLD ABOVE STAYS FREE OF IT: the bonus is added wherever the
+          // number is read (`coverOf`), so a change after the reveal needs no recount.
+          cover: isCoverRecord(target.cover) ? clone(target.cover) : null,
           resolutionMessageId: null
         };
       }),
@@ -330,6 +340,22 @@ export class AttackWorkflow {
   /** One target row by its id. */
   static targetOf(workflow, targetId) {
     return workflow?.targets?.find(t => t.id === targetId) ?? null;
+  }
+
+  /**
+   * What a pairing's cover comes to against this attack (0.47.0; ./cover-rules.mjs, `coverFor`):
+   * the Zones covered, the grade, the bonus and whether it counts, by the attack's Threat and
+   * the Defense that answers. The one reading for the coordinator, the card and the Combat
+   * window. `defense` is the revealed one unless another is asked about (a preview).
+   * @param {object} workflow  The record, or its public state.
+   * @param {object} target
+   * @param {{defense?: string|null}} [options]
+   */
+  static coverOf(workflow, target, { defense = undefined } = {}) {
+    return coverFor(target?.cover ?? null, {
+      threat: workflow?.maneuver?.threat ?? "blow",
+      defense: (defense === undefined) ? (target?.revealed?.defense ?? null) : defense
+    });
   }
 
   /** Has every defender committed? (The reveal fires the moment this is true.) */
@@ -524,6 +550,8 @@ export class AttackWorkflow {
         roll: clone(target.roll),
         outcome: target.outcome ?? null,
         threshold: AttackWorkflow.thresholdVisibleTo(workflow, target, user, policy) ? target.threshold : null,
+        // 0.47.0: nothing of a pairing's cover is secret (it is what stands on the map).
+        cover: clone(target.cover ?? null),
         resolutionMessageId: target.resolutionMessageId ?? null
       })),
       attackRoll: clone(workflow.attackRoll),

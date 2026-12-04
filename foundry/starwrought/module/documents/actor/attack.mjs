@@ -14,6 +14,8 @@ import { AttackCoordinator } from "../../combat/attack-coordinator.mjs";
 import { usesBoundImplement, attackBindPlan } from "../../combat/bind-rules.mjs";
 // AMMUNITION (0.29.0), pure: what a Strike does to the shots in a ranged weapon.
 import { shotPlan } from "../../data/items/weapon-traits.mjs";
+// 0.47.0: an Effect that lasts `UNTIL: attack` ends with a Strike at no target.
+import { endEventWindows } from "../../rules/effects-state.mjs";
 
 /**
  * The Strikes in the middle of being declared or rolled, as "<actor uuid>|<weapon id>" (0.29.0; the
@@ -417,6 +419,11 @@ export const AttackMixin = Base => class extends Base {
         // blind die is one pairing of a declared attack, whose Binds the coordinator ends once,
         // for every source and every defender, before the first result card (0.27.0; through
         // 0.26.1 they were ended here, at each die, for a character's weapon alone).
+        // So is what lasts "UNTIL: attack" (0.47.0, ruling 526): Taking Cover ends with a Strike
+        // that is certain, here for one at no target, on the coordinator for a declared one.
+        if (!blind) {
+          await endEventWindows(this, "attack").catch(err => console.error("STARWROUGHT | what a Strike ends could not be ended", err));
+        }
         if (!blind) {
           bindPlan = attackBindPlan({
             attacker: {

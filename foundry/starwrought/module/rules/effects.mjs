@@ -75,7 +75,10 @@ export const EFFECT_TAGS = Object.freeze({
   cannot: "cannot",
   // 0.45.0: `MUST: <Maneuver>[, <Maneuver> ...]` on a Condition's row: a creature that has the
   // Condition may use only those Maneuvers, and Pass (Restrained: `MUST: escape`).
-  must: "must"
+  must: "must",
+  // 0.47.0: `COVER: +<n>` on a Condition's row: the cover a creature has is better by that many
+  // grades while it has the Condition (Taking Cover: `COVER: +1`).
+  cover: "cover"
 });
 
 /** The modifier tags: a value and a bonus type come first. */
@@ -318,6 +321,14 @@ export function splitComponents(line) {
   return parts.map(p => p.trim()).filter(p => p !== "");
 }
 
+/** What a tag that takes no component at all says of anything after a semicolon; null for any other tag. */
+function noComponentWords(tag) {
+  if (tag === "cover") return "COVER takes nothing after a semicolon: it is a number of grades, as in `[EFFECT COVER: +1]`, and it acts for as long as the Condition is on the creature";
+  if (tag === "must") return "MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in `[EFFECT MUST: escape, stand]`";
+  if (tag === "cannot") return "CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in `[EFFECT CANNOT: move, step]`, and a Defense is a line of its own";
+  return null;
+}
+
 /**
  * One component after the tag into `ops`: `IF: ...`, `IFT: ...`, `FOR: ...`, `LIMIT: ...`,
  * `UNTIL: ...` (after GIVE and APPLY, and on a Condition's row after a modifier tag) and
@@ -331,6 +342,11 @@ function readComponent(component, ops, context, tag = "") {
   // 0.39.0: on a CONDITION'S ROW a modifier line may say how that Condition's own value drops as
   // rounds pass (`CHECK: -N condition; UNTIL: each round -1`). The kind decides the rest (bonus.mjs).
   const onRow = context?.itemType === CONDITION_ROW;
+  // COVER off a Condition's row (the review of 0.47.0): the line does not read there whatever
+  // follows it, so its components are not judged and the kind's own refusal speaks, which
+  // tells a Maneuver's row the line that does read (`[EFFECT COVER: +1; UNTIL: movement or
+  // attack]`, the natural merge of the two lines, was told only that COVER takes no UNTIL).
+  if ((tag === "cover") && !onRow) return;
   // A tag that row does not read at all (SPEED, GIVE, APPLY) is refused by its name once the
   // line is read (./grammar.mjs). Its UNTIL is not judged first, or the author would be told
   // where a drop is written when the trouble is the tag (the review of 0.39.0).
@@ -352,7 +368,8 @@ function readComponent(component, ops, context, tag = "") {
     case "UNTIL":
       if (ops.until) throw new RuleSyntaxError("UNTIL is given twice");
       // An APPLY line's window may name its edge (0.32.0); a GIVE's keeps the two it always had.
-      ops.until = readUntil(inside, { edges: tag === "apply", drops: dropsHere });
+      // So may it end on an event (0.47.0): `UNTIL: movement or attack`.
+      ops.until = readUntil(inside, { edges: tag === "apply", drops: dropsHere, events: tag === "apply" });
       return;
     case "VALUE":
       if (ops.set !== null) throw new RuleSyntaxError("VALUE is given twice");
@@ -387,6 +404,11 @@ function readComponent(component, ops, context, tag = "") {
       const bare = component.trim().split(/\s+/)[0].toUpperCase();
       if (!component.includes(":") && COMPONENTS.includes(bare)) {
         const rest = component.trim().slice(bare.length).trim();
+        // A tag that takes no component at all says so before a lost colon is offered (the
+        // review of 0.47.0): "write `UNTIL: movement`" after COVER, CANNOT or MUST offered a
+        // line the tag then refuses.
+        const none = noComponentWords(tag);
+        if (none) throw new RuleSyntaxError(none);
         // LIMIT (the review of 0.44.0): now that a row's own limit is a block, `; LIMIT 1 round`
         // is a likely slip, and "write `LIMIT: 1 round`" offered a line that does not read. The
         // colon is offered only for the two words the component reads, on a row that takes it.
@@ -416,11 +438,9 @@ function readComponent(component, ops, context, tag = "") {
       // not sent looking for a FOR.
       // CANNOT and MUST take no component at all (0.45.0; the review): a semicolon there is most
       // often a comma's slip between kinds of movement or between Maneuvers.
-      if ((tag === "cannot") || (tag === "must")) {
-        throw new RuleSyntaxError((tag === "must")
-          ? "MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in `[EFFECT MUST: escape, stand]`"
-          : "CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in `[EFFECT CANNOT: move, step]`, and a Defense is a line of its own");
-      }
+      // COVER takes none either (0.47.0).
+      const none = noComponentWords(tag);
+      if (none) throw new RuleSyntaxError(none);
       // A Condition's row is told its own two (0.39.0): FOR and LIMIT are refused there.
       const rowLine = (context?.itemType === CONDITION_ROW) && CONDITION_DROP_TAGS.includes(tag);
       throw new RuleSyntaxError(`"${component}" is not a component: after the tag come ${(tag === "give") || (tag === "apply") ? "IF: and UNTIL:" : tag === "remove" ? "IF:" : tag === "alter" ? "VALUE: and IF:" : rowLine ? "IFT: and UNTIL:" : "IF:, IFT:, FOR: and LIMIT:"}${component.includes(":") ? "" : " (descriptors are separated by commas; a semicolon begins a component)"}`);

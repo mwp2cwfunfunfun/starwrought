@@ -26,6 +26,9 @@
 
 import * as SW from "../config.mjs";
 import { describe } from "./attack-source.mjs";
+// 0.47.0: a pairing's cover, in words and as the bonus on the number a card prints.
+import { coverWords } from "../helpers/cover.mjs";
+import { coverFor } from "./cover-rules.mjs";
 
 /** The template every render of the card goes through. */
 export const ATTACK_CARD_TEMPLATE = "systems/starwrought/templates/chat/attack-workflow-card.hbs";
@@ -50,7 +53,7 @@ const PUBLIC_KEYS = Object.freeze([
 ]);
 const TARGET_KEYS = Object.freeze([
   "id", "actorUuid", "tokenUuid", "name", "isPlayer", "controllerUserIds",
-  "committed", "revealed", "roller", "rollType", "roll", "outcome", "threshold", "resolutionMessageId"
+  "committed", "revealed", "roller", "rollType", "roll", "outcome", "threshold", "cover", "resolutionMessageId"
 ]);
 
 /* -------------------------------------------- */
@@ -364,6 +367,11 @@ export function attackCardContext(state, { forUser = null } = {}) {
       : (target.isPlayer && (target.threshold !== null) && (target.threshold !== undefined) && (target.threshold !== "")));
     let button = targetButton(state, target);
     if (button && forUser && !canActFor(forUser, button.ownerUuid)) button = null;
+    // COVER (0.47.0): the stored Threshold is free of it, so the number printed adds the bonus
+    // the revealed Defense gets; and the row says what cover the defender has, and why.
+    const threat = state.maneuver?.threat ?? "blow";
+    const cover = coverWords(target.cover ?? null, { threat, defense: revealed?.defense ?? null });
+    const coverBonus = coverFor(target.cover ?? null, { threat, defense: revealed?.defense ?? null }).bonus;
 
     return {
       id: target.id,
@@ -387,7 +395,8 @@ export function attackCardContext(state, { forUser = null } = {}) {
         })
         : "",
       outcome: target.outcome ? { key: target.outcome, label: L(outcomeLabelKey(target.outcome)) } : null,
-      threshold: showThreshold ? F("STARWROUGHT.Attack.vs", { threshold: target.threshold }) : "",
+      threshold: showThreshold ? F("STARWROUGHT.Attack.vs", { threshold: Number(target.threshold) + coverBonus }) : "",
+      cover: cover ? { label: cover.label, tip: cover.tip, total: cover.total } : null,
       resolutionMessageId: target.resolutionMessageId ?? null,
       button
     };

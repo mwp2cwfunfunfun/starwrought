@@ -26,11 +26,26 @@
  *
  * Nothing here decides a rule: `gainControlOutcome` (combat/bind-rules.mjs, pure and tested) reads
  * the degree, and the Bind's own verbs (`takeControl`, `releaseControl`) write.
+ *
+ * A ROW THAT SETS THE BIND FROM ITS OWN CELL (0.46.0; rulings 503 to 515). Mike: "how about Gain
+ * Control? Any opportunity to take that out of RESOLVE". A row whose cell carries Bind lines
+ * (`[EFFECT APPLY: controlling; IF: RESULT(success)]`) is rolled as any Maneuver's check is
+ * (documents/item.mjs), and its card carries `flags.applies.bind { bindId, userUuid, partnerUuid,
+ * state, table, from }`: the Bind as the roll found it, and the row's lines as a table from
+ * result to Bind state. EVERYTHING BELOW READS EITHER RECORD THROUGH ONE READER, `recordOf`: the
+ * widget, who writes, the written-once record, the stale-card guard, the redraw and `answerTo`
+ * are the same code for both, and a card from before 0.46.0 reads as it did. Two things differ
+ * for a table card: the result is the row's own line (`bindLineOutcome`), and it never carries
+ * the Off-Guard token of the system's own Critical Success, since that Off-Guard is a line of
+ * the row's, applied by the card's button (ruling 506; ./apply.mjs).
  */
 
 import * as SW from "../../config.mjs";
 import { resolveActor } from "./shared.mjs";
-import { gainControlOutcome } from "../../combat/bind-rules.mjs";
+import { gainControlOutcome, bindLineOutcome } from "../../combat/bind-rules.mjs";
+// The kinds of a Maneuver's check request and its answer (0.34.0), pure: a row that sets the
+// Bind may be waiting on one (an adversary's attempt, which its partner's player rolls).
+import { CHECK_REQUEST, CHECK_ANSWER } from "../../rules/check-request.mjs";
 import { attackThreshold } from "../../combat/attack-source.mjs";
 import { SwCheck } from "../../dice/check.mjs";
 // What an adversary's Conditions put on a check of its own (0.33.0).
@@ -46,6 +61,31 @@ const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
 /**
+ * A check card's Bind record, whichever way the card was made (0.46.0): the system's own Gain
+ * Control's (`flags.gainControl`, with no table: `gainControlOutcome` reads its degree), or the
+ * one a row that sets the Bind from its own cell leaves (`flags.applies.bind`, with the row's
+ * Bind lines as a table: `bindLineOutcome` reads it). One shape for every reader below; null for
+ * a card that is neither.
+ * @param {object} flags  A check card's `flags.starwrought`.
+ * @returns {{bindId: string, userUuid: string, partnerUuid: string, state: string, inverted: boolean,
+ *   from: string, table: object|null}|null}
+ */
+export function recordOf(flags) {
+  const own = flags?.gainControl;
+  if (own && (typeof own === "object")) return { ...own, table: null };
+  const bind = flags?.applies?.bind;
+  if (!bind || (typeof bind !== "object")) return null;
+  return {
+    bindId: String(bind.bindId ?? ""), userUuid: String(bind.userUuid ?? ""), partnerUuid: String(bind.partnerUuid ?? ""),
+    state: String(bind.state ?? "neutral"),
+    // The degree on a row's card is the Maneuver's own, an adversary's result card included.
+    inverted: false,
+    from: String(bind.from ?? ""),
+    table: (bind.table && (typeof bind.table === "object")) ? bind.table : {}
+  };
+}
+
+/**
  * What a check card's degree means for the Bind it was rolled for, with the two fighters and the
  * Bind as it stands. Null for a card that is no Gain Control, or whose fighters are gone.
  * @param {object} flags  A check card's `flags.starwrought`.
@@ -53,16 +93,25 @@ const F = (key, data) => game.i18n.format(key, data);
  *   standing: boolean, done: boolean}|null}
  */
 function readCard(flags, messageId = "") {
-  const gc = flags?.gainControl;
+  const gc = recordOf(flags);
   if (!gc || (flags.kind !== "check") || !flags.degree) return null;
   const user = resolveActor(gc.userUuid);
   const partner = resolveActor(gc.partnerUuid);
   if (!user || !partner) return null;
-  const outcome = gainControlOutcome(flags.degree, { state: gc.state, inverted: !!gc.inverted });
+  // A row's own Bind lines say what its result does (0.46.0); the system's own reading stands
+  // for a row it runs. A result the row has no line for changes nothing, and draws nothing.
+  const outcome = gc.table
+    ? bindLineOutcome(flags.degree, { state: gc.state, table: gc.table })
+    : gainControlOutcome(flags.degree, { state: gc.state, inverted: !!gc.inverted });
   if (!outcome) return null;
   const live = user.system?.bind ?? null;
-  // The Bind the roll was made for, still standing: one formed since is another Bind.
-  const standing = !!live?.state && ((live.id ?? "") === (gc.bindId ?? ""));
+  // The Bind the roll was made for, still standing: one formed since is another Bind. AND
+  // BETWEEN THE TWO FIGHTERS THE CARD NAMES (the review of 0.46.0): the partner on a card is
+  // a flag its author wrote, and the write goes to whichever side gains, so a card that names
+  // another creature than the Bind's own partner stands for nothing and offers nothing.
+  const livePartner = live?.partnerUuid ? resolveActor(live.partnerUuid) : null;
+  const standing = !!live?.state && ((live.id ?? "") === (gc.bindId ?? ""))
+    && !!livePartner && ((livePartner === partner) || (livePartner.uuid === partner.uuid));
   // A result is written ONCE (the review of 2026-11-15). A Bind keeps its identity through Take
   // Control and Make neutral, so "the Bind is not in the result's state" cannot be the test: an
   // old Success would offer its button again the moment the Control was lost, a free Control with
@@ -107,6 +156,24 @@ export function gainControlForReroll(gc) {
   return copy;
 }
 
+/**
+ * What a rerolled card carries of its row's lines (0.46.0; documents/cards/reroll.mjs): the first
+ * card's `applies` as it stands (its lines hold every degree), with the Bind's `state` the side
+ * its user holds NOW, as `gainControlForReroll` does for the system's own. Null with no lines.
+ * @param {object|null} applies  The first card's `flags.applies`.
+ * @returns {object|null}
+ */
+export function appliesForReroll(applies) {
+  if (!applies?.lines?.length) return null;
+  const copy = foundry.utils.deepClone(applies);
+  const bind = copy.bind;
+  if (bind && (typeof bind === "object")) {
+    const live = resolveActor(bind.userUuid)?.system?.bind;
+    if (live?.state && ((live.id ?? "") === (bind.bindId ?? ""))) bind.state = live.state;
+  }
+  return copy;
+}
+
 /** The Gain Control cards being written from on this client, so a second press starts nothing. */
 const applying = new Set();
 
@@ -124,7 +191,7 @@ function writerOf({ user, partner, outcome }) {
  * @param {object} flags
  */
 export function drawGainControlWidget(message, html, flags) {
-  if (!flags?.gainControl || flags.superseded) return;
+  if (!recordOf(flags) || flags.superseded) return;
   // A roll this viewer may not read shows nothing: the line would say the degree the card hides.
   if (message.isContentVisible === false) return;
   const read = readCard(flags, message.id);
@@ -183,9 +250,13 @@ export function drawGainControlWidget(message, html, flags) {
  * @param {object} [options]
  * @param {boolean} [options.quiet=false]  The roll's own call: say nothing when this client is not
  *   the one to write, since the card's button waits for whoever is.
+ * @param {boolean} [options.ownSideOnly=false]  A call nobody on this client asked for (0.46.0,
+ *   ruling 511: the GM's client posting an adversary's result card): a Control that a player's
+ *   character gains is that player's to take, with the Zone theirs to pick, so the GM's client
+ *   writes nothing for it and the card's button waits. The GM may still press it.
  * @returns {Promise<object|null>}  The Bind side written, or null.
  */
-export async function applyGainControl(message, { quiet = false } = {}) {
+export async function applyGainControl(message, { quiet = false, ownSideOnly = false } = {}) {
   const flags = message?.flags?.[SW.SYSTEM_ID];
   if (flags?.superseded) return null;
   // A roll this client may not read (a blind roll, to its own roller) is not acted on here: the
@@ -205,6 +276,12 @@ export async function applyGainControl(message, { quiet = false } = {}) {
     if (!quiet) ui.notifications.warn(L("STARWROUGHT.Notify.notOwner"));
     return null;
   }
+  // The Zone is its Controller's to pick (ruling 511): the GM owns every creature, so an unasked
+  // write here would open the Zone picker on the GM's screen for a player's character.
+  if (ownSideOnly && game.user.isGM) {
+    const gains = (outcome.state === "controlling") ? read.user : ((outcome.state === "controlled") ? read.partner : null);
+    if (gains?.hasPlayerOwner) return null;
+  }
   // One write for a card at a time: the roll's own call may still have its Zone picker open when
   // the card's button is pressed.
   if (applying.has(message.id)) return null;
@@ -215,7 +292,8 @@ export async function applyGainControl(message, { quiet = false } = {}) {
     if (outcome.state === "neutral") return await writer.releaseControl({ id: gc.bindId ?? "", applies: message.id });
     // The token is the card's own id: one Off-Guard for one Critical Success, however often pressed.
     const pressed = (outcome.state === "controlling" && outcome.pressed) ? message.id : "";
-    return await writer.takeControl({ pressed, applies: message.id });
+    // `id`: of this Bind and no other (the review of 0.46.0), as Make neutral above.
+    return await writer.takeControl({ pressed, applies: message.id, id: gc.bindId ?? "" });
   } finally {
     applying.delete(message.id);
   }
@@ -231,14 +309,31 @@ export async function applyGainControlFromCard(message) {
 /* -------------------------------------------- */
 
 /**
- * The check card that answered a request, if one has: a request is answered once.
+ * The card that answered a request or an offer, if one has: each is answered once. The system's
+ * own Gain Control names the card it answers on its check card (`gainControl.from`). A row that
+ * sets the Bind from its own cell (0.46.0) names it on its check card too (`applies.bind.from`),
+ * and, when the attempt is an adversary's and waits on its partner's player, on the request that
+ * went out for the roll (`checkRequest.applies.bind.from`): the adversary has paid and the offer
+ * is used, unless that request was withdrawn.
  * @param {string} requestId
  * @returns {ChatMessage|null}
  */
 export function answerTo(requestId) {
   if (!requestId) return null;
-  for (const message of game.messages?.contents ?? []) {
-    if (message.flags?.[SW.SYSTEM_ID]?.gainControl?.from === requestId) return message;
+  const messages = game.messages?.contents ?? [];
+  const withdrawn = id => messages.some(other => {
+    const answer = other.flags?.[SW.SYSTEM_ID];
+    return (answer?.kind === CHECK_ANSWER) && (answer.checkAnswer?.from === id) && (answer.checkAnswer.withdrawn === true);
+  });
+  for (const message of messages) {
+    const own = message.flags?.[SW.SYSTEM_ID];
+    if (own?.gainControl?.from === requestId) return message;
+    if (own?.applies?.bind?.from === requestId) return message;
+    // The offer itself, on the card of the roll it led to (the review of 0.46.0): a use whose
+    // Bind lines did not stand for this roll (switched Off, on Skip, a rank not reached)
+    // carries no Bind record, and has used the offer all the same.
+    if (own?.offeredBy === requestId) return message;
+    if ((own?.kind === CHECK_REQUEST) && (own.checkRequest?.applies?.bind?.from === requestId) && !withdrawn(message.id)) return message;
   }
   return null;
 }
@@ -379,7 +474,11 @@ export function registerGainControlCards() {
   Hooks.on("updateActor", (actor, changes) => {
     if (!foundry.utils.hasProperty(changes ?? {}, "system.bind")) return;
     for (const message of (game.messages?.contents ?? []).slice(-REDRAW_DEPTH)) {
-      const gc = message.flags?.[SW.SYSTEM_ID]?.gainControl;
+      const own = message.flags?.[SW.SYSTEM_ID];
+      // A check card of either kind, or (0.46.0) the request an adversary's attempt waits on,
+      // which says when its Bind has gone.
+      const asked = (own?.kind === CHECK_REQUEST) ? own.checkRequest : null;
+      const gc = recordOf(own) ?? (asked?.applies?.bind ? { userUuid: asked.userUuid, partnerUuid: asked.applies.bind.partnerUuid } : null);
       if (!gc) continue;
       if ((resolveActor(gc.userUuid)?.uuid !== actor.uuid) && (resolveActor(gc.partnerUuid)?.uuid !== actor.uuid)) continue;
       redraw(message);
@@ -389,7 +488,11 @@ export function registerGainControlCards() {
   // Parry's result card that offered the free attempt (its button goes).
   const answered = message => {
     const own = message?.flags?.[SW.SYSTEM_ID];
-    const from = own?.gainControl?.from;
+    // 0.46.0: a row's check card and an adversary's request name the offer too; and a request
+    // withdrawn gives the offer back, so the card its request named is drawn again.
+    const request = own?.checkAnswer?.from ? game.messages.get(own.checkAnswer.from) : null;
+    const from = own?.gainControl?.from || own?.applies?.bind?.from || own?.offeredBy || own?.checkRequest?.applies?.bind?.from
+      || request?.flags?.[SW.SYSTEM_ID]?.checkRequest?.applies?.bind?.from;
     const asked = from ? game.messages.get(from) : null;
     if (asked) redraw(asked);
     // The Bind card that records a result as written: its check card loses the button.

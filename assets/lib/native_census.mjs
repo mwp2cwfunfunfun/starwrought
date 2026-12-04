@@ -23,13 +23,14 @@
  *                - two Basic rows run as one word (ruling 417: the first stands);
  *                - `[RESOLVE posture]` on a Talent that is not filed under Evade or Guard.
  *   lines      the summary, printed as it is: how many rows declare their word, which are still
- *              run by their name, and which words no row is run as.
+ *              run by their name, which are run by their own cell in place of the word they are
+ *              named for (0.46.0, ruling 508), and which words no row is run as.
  */
 
 import * as SW from "../../foundry/starwrought/module/config.mjs";
 import { nativeOf } from "../../foundry/starwrought/module/rules/cost.mjs";
 import { reactionRunBy, postureDefenseOf } from "../../foundry/starwrought/module/helpers/answers.mjs";
-import { MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, nativeEntry, nativeWords, writtenWord } from "../../foundry/starwrought/module/rules/native.mjs";
+import { MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, nativeEntry, nativeWords, writtenWord, cellRunWordOf } from "../../foundry/starwrought/module/rules/native.mjs";
 
 /** The row types of an actions sheet that are not Maneuvers. */
 const NOT_MANEUVERS = Object.freeze({ activity: "An Activity", endeavor: "An Endeavor" });
@@ -54,13 +55,14 @@ function notManeuver(actionType) {
  * @param {{takesUse?: (kind: string) => boolean, constellationName?: (slug: string) => string}} [options]
  *        `takesUse` answers for a kind whose line takes the whole use of a Maneuver (a kind with
  *        a `use` hook); `constellationName` prints a Constellation's slug as the book does.
- * @returns {{errors: string[], warnings: string[], lines: string[], declared: object[], byName: object[], unused: string[]}}
+ * @returns {{errors: string[], warnings: string[], lines: string[], declared: object[], byName: object[], byCell: object[], unused: string[]}}
  */
 export function nativeCensus(rows, { takesUse = () => false, constellationName = slug => String(slug ?? "") } = {}) {
   const errors = [];
   const warnings = [];
   const declared = [];
   const byName = [];
+  const byCell = [];
   const used = new Set();
   const basics = new Map();
 
@@ -81,6 +83,17 @@ export function nativeCensus(rows, { takesUse = () => false, constellationName =
         if (blocks.length) {
           errors.push(`${source}: a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction. ${other} the system runs has no word yet, so take the block out`);
         }
+        continue;
+      }
+      // A row run by its own cell (0.46.0, ruling 508): named for a word the system runs, its
+      // cell declares its own check and sets the Bind, with no RESOLVE block, so the cell is
+      // what runs. The word is spoken for, and the row is listed apart. (A cell with a check
+      // and no line that sets the Bind does NOT take over: the row stays the system's, among
+      // the rows run by their name, and the Effects census says its CHECK block is unread.)
+      const own = cellRunWordOf(item, MANEUVER_FAMILY);
+      if (own) {
+        used.add(own.word);
+        byCell.push({ source, name: row.name, type: row.type, word: own.word, how: "cell" });
         continue;
       }
       const native = nativeOf(item);
@@ -142,6 +155,10 @@ export function nativeCensus(rows, { takesUse = () => false, constellationName =
   } else {
     lines.push("resolve: no shipping row is run by the system's own code");
   }
+  if (byCell.length) {
+    // Not a `resolve:` line: the report files those as things to look at, and this is none.
+    lines.push(`own cell: ${byCell.length} ${byCell.length === 1 ? "row is" : "rows are"} run by ${byCell.length === 1 ? "its" : "their"} own cell in place of the system's code for the name (${byCell.map(entry => entry.name).join(", ")})`);
+  }
   if (unused.length) lines.push(`resolve: no shipping row is run as: ${unused.map(writtenWord).join(", ")}`);
-  return { errors, warnings, lines, declared, byName, unused };
+  return { errors, warnings, lines, declared, byName, byCell, unused };
 }

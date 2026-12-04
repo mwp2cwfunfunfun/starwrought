@@ -30,11 +30,19 @@
  * lasts until something takes it off. A window needs an encounter to count in, so a line with one
  * is not applied outside an encounter (ruling 316).
  *
+ * A BIND LINE (0.46.0; rulings 503 and 508 to 512) is an APPLY of one of the Bind's three
+ * Conditions, Bound, Controlling or Controlled, on a Maneuver's own row. It puts no status on by
+ * itself: each of the three mirrors one side of a Bind record (the partner, both implements, the
+ * Zone), so the line SETS THE BIND its user is in, both sides, through the Bind's own verbs
+ * (documents/actor/bind.mjs; the card is documents/cards/gain-control.mjs). Written from the
+ * user's side, one for each result, and never through the general write below, which would
+ * make half a Bind. Mike, 2026-12-03, of Gain Control's cell: "take that out of RESOLVE".
+ *
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS AT MODULE SCOPE (the build and the self-test import it
  * from Node). It imports ./operators.mjs and ./given.mjs.
  */
 
-import { untilWords, untilEdge, DEGREE_NAMES } from "./operators.mjs";
+import { untilWords, untilEdge, eventsOf, DEGREE_NAMES } from "./operators.mjs";
 import { settle } from "./given.mjs";
 // 0.39.0: the stamp a window counted in rounds is counted from (./clock.mjs, pure).
 import { stampOf } from "./clock.mjs";
@@ -46,12 +54,140 @@ export const APPLY_OPS = Object.freeze(["apply", "remove"]);
 export const APPLY_WHO = Object.freeze(["self", "target"]);
 
 /**
- * The Conditions the system itself runs, which no line may put on or take off: the Bind's three
- * mirror `system.bind`, Wounded and Dying mirror the Zones and `system.dying`, Dead and Spent
- * follow Vigor, Preparing follows a Prepared Maneuver. (An Exposed Zone is refused where a name is
- * read, ./effect-list.mjs.)
+ * The Conditions the system itself runs: the Bind's three mirror `system.bind`, Wounded and
+ * Dying mirror the Zones and `system.dying`, Dead and Spent follow Vigor, Preparing follows a
+ * Prepared Maneuver. No line may take one off, and no line may put one on as a status; since
+ * 0.46.0 an APPLY of one of the Bind's three is read, as a line that sets the Bind itself
+ * (`BIND_CONDITIONS`, below). (An Exposed Zone is refused where a name is read,
+ * ./effect-list.mjs.)
  */
 export const SYSTEM_CONDITIONS = Object.freeze(["bound", "controlling", "controlled", "wounded", "dying", "dead", "spent", "preparing"]);
+
+/**
+ * The Bind's three Conditions (0.46.0): refused after REMOVE as every system-run Condition is, and
+ * read after APPLY on a Maneuver's own row as a BIND LINE (the header).
+ */
+export const BIND_CONDITIONS = Object.freeze(["bound", "controlling", "controlled"]);
+
+/** The state of the USER's side of the Bind that each Condition is the mirror of. */
+export const BIND_STATE = Object.freeze({ bound: "neutral", controlling: "controlling", controlled: "controlled" });
+
+/** What each of the three means, from the user's side, for a message and for As read. */
+export const BIND_MEANS = Object.freeze({
+  bound: "the Bind is neutral",
+  controlling: "you Control the other fighter's weapon",
+  controlled: "the other fighter Controls your weapon"
+});
+
+/** A Bind line as the sheet's As read list says it. */
+const BIND_AS_READ = Object.freeze({
+  bound: "makes the Bind you are in neutral",
+  controlling: "takes Control of the other fighter's weapon in the Bind you are in",
+  controlled: "gives the other fighter Control of your weapon in the Bind you are in"
+});
+
+/**
+ * Is this a Bind line: a line as the roll carries it, or a stored rule, that APPLIES one of the
+ * Bind's three Conditions?
+ * @param {object|null} line
+ * @returns {boolean}
+ */
+export function isBindLine(line) {
+  return !!line && (typeof line === "object") && !line.error && (line.op === "apply")
+    && BIND_CONDITIONS.includes(String(line.effect?.condition ?? ""));
+}
+
+/** Does a row's cell carry a Bind line? Asked of the stored rules. */
+export function hasBindLine(rules) {
+  return (Array.isArray(rules) ? rules : []).some(rule => (rule?.kind === "apply") && isBindLine(rule));
+}
+
+/**
+ * A row's Bind lines as a table, result by result, for the version of the Maneuver that was
+ * used: `{ critSuccess: "controlling", success: "controlling", fail: "neutral", critFail:
+ * "controlled" }` is Gain Control's. Each value is the state of the USER's side afterwards. The
+ * first line for a result is its result (the build refuses a second, `bindLineProblems`); a
+ * result with no line changes nothing.
+ * @param {object[]} lines  The lines as the roll carries them (`ruleApplies`).
+ * @param {{cost?: number|null}} [use]  The version used, for a line that waits on one.
+ * @returns {Record<string, "neutral"|"controlling"|"controlled">}
+ */
+export function bindTable(lines, { cost = null } = {}) {
+  const table = {};
+  for (const line of lines ?? []) {
+    if (!isBindLine(line) || !line.degree) continue;
+    if (!linesFor([line], { degree: line.degree, cost }).length) continue;
+    if (!(line.degree in table)) table[line.degree] = BIND_STATE[line.effect.condition];
+  }
+  return table;
+}
+
+/**
+ * The Bind a check card carries for a row that sets it (0.46.0), kept under `flags.applies.bind`:
+ * the Bind's identity, the two fighters, the side the row's USER holds as the card is made, the
+ * row's Bind lines as a table, and the card that offered the attempt (a Parry's result card).
+ * Null when the use handed over no Bind, or the row's lines set none for the version used.
+ *
+ * `live` is the user's Bind as it stands when the card is made. The roll window may have stood
+ * open since the click, and a reroll's card or an adversary's result card is made later still,
+ * so the side the result is offered against is read then, while the Bind is the same one. A
+ * Bind that has gone, or another formed since, leaves the side as the use found it: the card
+ * then says the Bind is gone and offers nothing (documents/cards/gain-control.mjs).
+ * @param {{id?: string, bindId?: string, state?: string, partnerUuid?: string, from?: string}|null} use
+ *        What the use handed over (`cfg.applies.bind`), or a card's own record.
+ * @param {{userUuid?: string, lines?: object[], cost?: number|null, live?: {id?: string, state?: string}|null}} [facts]
+ * @returns {{bindId: string, userUuid: string, partnerUuid: string, state: string, table: object, from: string}|null}
+ */
+export function bindCardRecord(use, { userUuid = "", lines = [], cost = null, live = null } = {}) {
+  if (!use || (typeof use !== "object") || Array.isArray(use)) return null;
+  const table = bindTable(lines, { cost });
+  if (!Object.keys(table).length) return null;
+  const bindId = String(use.id ?? use.bindId ?? "");
+  const same = !!live?.state && (String(live.id ?? "") === bindId);
+  return {
+    bindId,
+    userUuid: String(userUuid ?? ""),
+    partnerUuid: String(use.partnerUuid ?? ""),
+    state: same ? String(live.state) : String(use.state ?? "neutral"),
+    table,
+    from: String(use.from ?? "")
+  };
+}
+
+/**
+ * What is wrong with a row's Bind lines taken together (ruling 510): two of them for one result
+ * and one version. A Bind has one state at a time, so one result takes one line. Sentences for
+ * the build (which stops) and the Item window (a note); empty when the row is sound.
+ *
+ * Two lines for one result that wait on DIFFERENT things beside it (`IF: RANK(Melee >= expert)`
+ * on one, `IF: RANK(Melee <= trained)` on the other) are alternatives, not a clash: the lines
+ * are asked for the rank in hand and the first that holds is the one read (`bindTable`). Only
+ * two that wait on the same thing are said (the review of 0.46.0, where such a cell read and
+ * worked and stopped the build). One sentence for a pair of states, however many lines repeat it.
+ * @param {object[]} rules  The stored rules of one row.
+ * @returns {string[]}
+ */
+export function bindLineProblems(rules) {
+  const seen = [];
+  const problems = [];
+  for (const rule of Array.isArray(rules) ? rules : []) {
+    if ((rule?.kind !== "apply") || !isBindLine(rule)) continue;
+    const whens = Array.isArray(rule.when) ? rule.when : (rule.when ? [rule.when] : []);
+    const outcome = whens.find(w => w?.outcome);
+    if (!outcome) continue;
+    const cost = ((rule.cost === null) || (rule.cost === undefined)) ? null : Number(rule.cost);
+    const others = JSON.stringify(whens.filter(w => !w?.outcome));
+    const clash = seen.find(s => (s.degree === outcome.outcome) && (s.others === others) && ((s.cost === null) || (cost === null) || (s.cost === cost)));
+    if (clash) {
+      const result = outcome.name ?? DEGREE_NAMES[outcome.outcome] ?? outcome.outcome;
+      const sentence = `two lines set the Bind on a ${result} (${clash.name} and ${String(rule.effect?.name ?? "")}): a Bind has one state at a time, so one result takes one line`;
+      if (!problems.includes(sentence)) problems.push(sentence);
+      continue;
+    }
+    seen.push({ degree: outcome.outcome, cost, others, name: String(rule.effect?.name ?? "") });
+  }
+  return problems;
+}
 
 /** The icon a named Effect is created with. */
 export const APPLIED_ICON = "icons/svg/aura.svg";
@@ -94,6 +230,12 @@ export function needsCost(lines) {
  * the Combat's server stamp as its writer saw it, so the Opportunity that was already running is
  * not counted by a sweep that runs a beat late. Stored only when it is known, so a window made
  * with none is stored as it always was.
+ *
+ * A window that ends on an EVENT (0.47.0; `UNTIL: movement or attack`) stores its events and
+ * every other key, always: a refresh merges onto the record that was there, so `who` alone says
+ * which window it is, and what counts a window never reads a key left over from another kind
+ * (`sameApplication` compares every key, and each of its callers compares a stored record
+ * with itself).
  * @param {{who: string, n: number, edge?: string}|null} until
  * @param {{giverCombatant?: string|null, recipientCombatant?: string|null, moment?: {anchor?: string|null, init?: number|null, round?: number}|null, opened?: number|null}} [who]
  * @returns {{who: string, edge: string|null, combatant: string|null, n: number, begun: number, opened?: number}|null}
@@ -109,6 +251,10 @@ export function appliedWindow(until, { giverCombatant = null, recipientCombatant
       who: "round", edge: null, combatant: null, n: (Number.isInteger(rounds) && (rounds >= 1)) ? rounds : 1, begun: 0,
       anchor: stamp.anchor, init: stamp.init, since: stamp.since
     };
+  }
+  if (until.who === "event") {
+    const events = eventsOf(until);
+    return events.length ? { who: "event", edge: null, combatant: null, n: 0, begun: 0, events } : whole;
   }
   if ((until.who !== "giver") && (until.who !== "recipient")) return whole;
   const combatant = (until.who === "giver") ? giverCombatant : recipientCombatant;
@@ -168,7 +314,8 @@ export function sameApplication(a, b) {
   // window of Opportunities was opened (0.43.0): two Rushes in two Opportunities put on two
   // Off-Guards that every other key calls the same, and the end of the first must not take the
   // second off.
-  const shape = u => (u ? [u.who ?? null, u.edge ?? null, u.combatant ?? null, Number(u.n) || 0, u.anchor ?? null, u.since ?? null, u.opened ?? null] : null);
+  // An event window (0.47.0) is told from another by the events it ends on.
+  const shape = u => (u ? [u.who ?? null, u.edge ?? null, u.combatant ?? null, Number(u.n) || 0, u.anchor ?? null, u.since ?? null, u.opened ?? null, eventsOf(u).join("+")] : null);
   return JSON.stringify(shape(a.until)) === JSON.stringify(shape(b.until));
 }
 
@@ -363,8 +510,10 @@ export function wordsToSay(done) {
 export function ruleWords(rule) {
   const what = effectWords(rule?.effect);
   const whom = (rule?.who === "target") ? "the target" : "you";
-  const bits = [(rule?.op === "remove") ? `takes ${what} off ${whom}` : `puts ${what} on ${whom}`];
-  if ((rule?.op !== "remove") && rule?.until) {
+  // A Bind line (0.46.0) puts no status on by itself: it sets the Bind, and says so.
+  const bind = isBindLine(rule) ? BIND_AS_READ[rule.effect.condition] : null;
+  const bits = [bind ?? ((rule?.op === "remove") ? `takes ${what} off ${whom}` : `puts ${what} on ${whom}`)];
+  if (!bind && (rule?.op !== "remove") && rule?.until) {
     bits[0] += ` ${untilWords(rule.until, { giver: "you", recipient: (rule.who === "target") ? "the target" : "you" })}`;
   }
   const whens = Array.isArray(rule?.when) ? rule.when : (rule?.when ? [rule.when] : []);

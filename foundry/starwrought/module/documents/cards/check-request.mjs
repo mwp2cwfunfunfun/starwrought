@@ -40,7 +40,11 @@ import { SwCheck } from "../../dice/check.mjs";
 import { ruleApplies } from "../../rules/engine.mjs";
 import { immunityRecord } from "../../rules/prevent.mjs";
 import { momentIn } from "../../rules/scene.mjs";
-import { CHECK_REQUEST, CHECK_ANSWER, usableDefenses, validRequest, standingAnswer, requestState, userDegree } from "../../rules/check-request.mjs";
+import { CHECK_REQUEST, CHECK_ANSWER, usableDefenses, validRequest, standingAnswer, requestState, userDegree, bindCheckNumber } from "../../rules/check-request.mjs";
+// 0.46.0: a row that sets the Bind. Its card carries the Bind (rules/applied.mjs), and an
+// adversary with no Melee number typed is read by the attack that holds the Bind (ruling 504).
+import { bindCardRecord } from "../../rules/applied.mjs";
+import { attackThreshold } from "../../combat/attack-source.mjs";
 
 export { CHECK_REQUEST, CHECK_ANSWER };
 
@@ -66,14 +70,19 @@ const PRESSING = new Set();
  * @param {"answer"|"roll"} args.mode
  * @param {Actor} args.user            Who is using the Maneuver.
  * @param {Item} args.item             The Maneuver.
- * @param {TokenDocument} args.token   The one creature targeted.
+ * @param {TokenDocument|null} args.token  The token of the one creature it is used on.
+ * @param {Actor|null} [args.target]   That creature, where the caller knows it apart from a token
+ *                                     (0.46.0: a Bind partner, who may have no token on the scene).
+ * @param {{id: string|null, name: string}|null} [args.attack]  For an adversary's row that sets
+ *                                     the Bind: the attack that holds the Bind (ruling 504).
  * @param {{slug: string, name: string}} args.rolled  What is rolled (the user's pick is made).
  * @param {string} [args.line]         The roll card's subtitle.
  * @param {string[]} args.defenses     The Defenses the row names.
  * @param {number} [args.cost]         What the roll will pay (0 when it is paid already).
  * @param {string} [args.label]        The spend's label.
  * @param {"none"|"turn"|"permit"} [args.gate]  How the roll passes the Opportunity gate.
- * @param {{cost: number|null, target: object|null}|null} [args.applies]  For the row's APPLY lines.
+ * @param {{cost: number|null, target: object|null, bind?: object}|null} [args.applies]  For the
+ *                                     row's APPLY lines; `bind` for a row that sets the Bind.
  * @param {{uuid: string, name: string}|null} [args.ally]
  * @param {boolean} [args.prepared]    A Prepared Maneuver, being finished.
  * @param {number|null} [args.paid]    The cost it was Prepared at.
@@ -82,12 +91,19 @@ const PRESSING = new Set();
  *                                     when a Condition raised it (0.37.0).
  * @returns {Promise<{pending: true, message: ChatMessage}|null>}
  */
-export async function postCheckRequest({ mode, user, item, token, rolled, line = "", defenses = [], cost = 0, label = "", gate = "none", applies = null, ally = null, prepared = false, paid = null, dialog, traits = null, glyph = null, tallied = false } = {}) {
-  const target = token?.actor ?? null;
+export async function postCheckRequest({ mode, user, item, token, rolled, line = "", defenses = [], cost = 0, label = "", gate = "none", applies = null, ally = null, prepared = false, paid = null, dialog, traits = null, glyph = null, target: aimed = null, attack = null, tallied = false } = {}) {
+  const target = aimed ?? token?.actor ?? null;
   if (!user || !item || !target || !rolled?.slug) return null;
   const userToken = user.tokenOnScene?.() ?? null;
   const userName = userToken?.name ?? user.name;
-  const targetName = token.name ?? target.name;
+  const targetName = token?.name ?? target.name;
+  // The Bind a row that sets one was used in (0.46.0): its identity, the side its user held,
+  // the partner, and the card that offered the attempt. The roll or the result that follows
+  // carries it on to its card (`SwItem#resumeCheck`, `postManeuverResult`).
+  const bind = (applies?.bind && (typeof applies.bind === "object")) ? {
+    id: String(applies.bind.id ?? ""), state: String(applies.bind.state ?? "neutral"),
+    partnerUuid: String(applies.bind.partnerUuid ?? ""), from: String(applies.bind.from ?? "")
+  } : null;
   // The Combat the user is fighting in, by membership and never by what this client views (the
   // GM may have another Combat on screen): the one a request lapses with.
   const combat = fightOf(user);
@@ -99,12 +115,13 @@ export async function postCheckRequest({ mode, user, item, token, rolled, line =
     // With the traits of a Maneuver it is performed as part of, when its caller hands them over
     // (the review of 0.35.0: an adversary's subordinate lost its parent's on the way to a request).
     traits: [...new Set([...(item.system?.traits ?? []), ...(Array.isArray(traits) ? traits : [])])],
-    tokenUuid: token.uuid, targetUuid: target.uuid, targetName,
+    tokenUuid: token?.uuid ?? "", targetUuid: target.uuid, targetName,
     rolled: { slug: String(rolled.slug), name: String(rolled.name || rolled.slug) },
     line: String(line ?? ""),
     defenses: [...defenses],
     cost: Number(cost) || 0, label: String(label ?? ""), gate,
-    applies: applies ? { cost: applies.cost ?? null, target: applies.target ?? null } : null,
+    applies: applies ? { cost: applies.cost ?? null, target: applies.target ?? null, ...(bind ? { bind } : {}) } : null,
+    ...(attack ? { attack: { id: attack.id ?? null, name: String(attack.name ?? "") } } : {}),
     ally: ally ?? null,
     prepared: prepared === true,
     paid: Number.isInteger(paid) ? paid : null,
@@ -309,11 +326,53 @@ function usableNow(request) {
   return usableDefenses(request.defenses, key => target?.system?.defenses?.[key]?.unavailable);
 }
 
-/** An adversary's number for the Constellation its Maneuver rolls, in effect (ruling 341). */
+/**
+ * An adversary's number for the Constellation its Maneuver rolls, in effect (ruling 341).
+ * For a row that sets the Bind (0.46.0; `check.attack`), with no number typed for Melee: the
+ * Threshold of the attack that holds the Bind, moved by what its Conditions put on a check.
+ */
 export function checkRequestThreshold(check) {
   const user = resolveActor(check?.userUuid);
-  const number = user?.system?.checkNumber?.(check?.slug ?? "");
-  return Number.isFinite(number?.threshold) ? number.threshold : null;
+  const slug = check?.slug ?? "";
+  const number = user?.system?.checkNumber?.(slug);
+  if (!Number.isFinite(number?.threshold)) return null;
+  const base = check?.attack ? bindCheckBase(user, slug, check.attack) : null;
+  return (base === null) ? number.threshold : (base + (Number(number.shift) || 0));
+}
+
+/**
+ * An adversary's TYPED number for the check of a row that sets the Bind (0.46.0; ruling 504;
+ * Mike: "Melee number, attack if blank"). The number typed on its sheet for the Constellation
+ * stands; where the check is Melee and nothing is typed for it, the number is the Threshold of
+ * the attack that holds the Bind, as the system's own Gain Control has always read it (never the
+ * Controlled implement's -2: ruling 280). No Conditions here: the caller adds what the
+ * creature's Conditions put on a CHECK (a player's roll), or leaves the die to add them (the
+ * GM's own roll for it).
+ * @param {Actor|null} user  The adversary.
+ * @param {string} slug      The Constellation its Maneuver rolls.
+ * @param {{id?: string|null, name?: string}|null} attack  The attack that holds the Bind.
+ * @returns {number|null}  Null when the general number stands (a number is typed, the check is
+ *   not Melee, there is no attack, or the creature is a character).
+ */
+export function bindCheckBase(user, slug, attack) {
+  if (!user || (user.type === "character") || !attack || (slug !== SW.MELEE_SLUG)) return null;
+  // The rule itself is pure (rules/check-request.mjs, `bindCheckNumber`); this reads the sheet.
+  return bindCheckNumber(user.system?.checks?.[slug], {
+    melee: true,
+    attack: attackThreshold(user, { attackId: attack.id ?? null, weaponName: attack.name ?? "" }, { controlled: false, conditions: 0 })
+  });
+}
+
+/**
+ * Is the Bind a request was made in still standing: the same Bind, on the Maneuver's user?
+ * True for a request that names no Bind. Asked by both roads to the die: the player's Guard
+ * roll here, and the user's own roll once its target has answered (`SwItem#resumeCheck`).
+ */
+export function bindStands(request) {
+  const bind = request?.applies?.bind;
+  if (!bind) return true;
+  const live = resolveActor(request.userUuid)?.system?.bind;
+  return !!live?.state && ((live.id ?? "") === (bind.id ?? ""));
 }
 
 /* -------------------------------------------- */
@@ -463,9 +522,16 @@ export async function defendFromCard(message, flags, button) {
     if (!defense) return null;
     const user = resolveActor(request.userUuid);
     if (!user) return void ui.notifications.warn(L("STARWROUGHT.Notify.noActor"));
+    // A row that sets the Bind (0.46.0): the Bind the adversary contested must still be the one
+    // standing, as for the system's own Gain Control, whose Guard roll is refused the same way.
+    if (!bindStands(request)) return void ui.notifications.warn(L("STARWROUGHT.GainControl.bindGone"));
     let item = null;
     try { item = await fromUuid(request.itemUuid); } catch { item = null; }
-    const check = { from: message.id, inverted: true, defense, userUuid: request.userUuid, itemUuid: request.itemUuid, slug: request.rolled.slug };
+    const check = {
+      from: message.id, inverted: true, defense, userUuid: request.userUuid, itemUuid: request.itemUuid, slug: request.rolled.slug,
+      // The attack that holds the Bind (ruling 504), for the number this roll and a reroll meet.
+      ...(request.attack ? { attack: { id: request.attack.id ?? null, name: String(request.attack.name ?? "") } } : {})
+    };
     const threshold = checkRequestThreshold(check) ?? 10;
     const userToken = resolveTokenDoc(request.userTokenUuid) ?? user.tokenOnScene?.() ?? null;
     const userName = userToken?.name ?? request.userName ?? user.name;
@@ -507,7 +573,13 @@ export async function defendFromCard(message, flags, button) {
       checkRequest: check,
       // Once more as the die is thrown: another client of this player may have rolled meanwhile,
       // or the GM withdrawn the request, or its Combat ended.
-      beforeRoll: () => requestStillWaits(message.id, { mode: "roll" })
+      beforeRoll: () => {
+        if (!requestStillWaits(message.id, { mode: "roll" })) return false;
+        // The Bind may have ended while the roll window stood open (0.46.0).
+        if (bindStands(request)) return true;
+        ui.notifications.warn(L("STARWROUGHT.GainControl.bindGone"));
+        return false;
+      }
     });
   });
 }
@@ -570,6 +642,19 @@ export async function postManeuverResult(rollCard) {
           combat: request.combat ?? null,
           moment: request.moment ?? null
         };
+        // A row that sets the Bind (0.46.0): the Bind the request was made in, with the row's
+        // Bind lines as a table and the side the adversary holds NOW. This card is made after
+        // the player's roll, and a reroll's is made later still, so the result is offered
+        // against the Bind as it stands (./gain-control.mjs).
+        // Only for the creature that rolled (the review of 0.46.0): the partner a request names
+        // is a field its author wrote, and this card is posted and acted on unasked.
+        const named = request.applies.bind?.partnerUuid ? resolveActor(request.applies.bind.partnerUuid) : null;
+        const bind = (named && target && sameBody(named, target))
+          ? bindCardRecord(request.applies.bind, {
+            userUuid: user.uuid, lines: asked.lines, cost: request.applies.cost ?? null, live: user.system?.bind ?? null
+          })
+          : null;
+        if (bind) applied.bind = bind;
       }
     }
     // A reroll of the player's roll: the result it replaces.
@@ -606,9 +691,22 @@ export async function postManeuverResult(rollCard) {
       config: cfg
     };
     await SwCheck.postResult(result);
+    // The result this one replaces is marked FIRST (the review of 0.46.0): the write below may
+    // sit on a Zone picker, and the old card's button must not be live meanwhile.
     if (previous && !previous.flags?.[SYS]?.superseded) {
       await previous.update({ [`flags.${SYS}.superseded`]: { by: result.message?.id ?? null, reason: flags.rerollReason ?? "" } })
         .catch(err => console.error("STARWROUGHT | the replaced result card could not be marked", err));
+    }
+    // A ROW THAT SETS THE BIND (0.46.0; ruling 511): the adversary's own side of the result is
+    // written here, where it is owned. A Control that a player's character gains is left to
+    // that player, with the Zone theirs to pick: the card's button waits for them.
+    if (applied?.bind && result.message) {
+      try {
+        const { applyGainControl } = await import("./gain-control.mjs");
+        await applyGainControl(result.message, { quiet: true, ownSideOnly: true });
+      } catch (error) {
+        console.error("STARWROUGHT | the Bind's result could not be written", error);
+      }
     }
     return result;
   });
@@ -690,6 +788,9 @@ function drawRequest(message, card) {
     const immune = target ? immunityRecord(target, request.targetName, request.traits, { other: resolveActor(request.userUuid) }) : null;
     if (immune) note(card, immune.note, true);
   }
+  // A row that sets the Bind (0.46.0): the Bind it was used in has ended or been formed anew, so
+  // the roll this waits on would decide nothing. Said while the request still waits.
+  if (["open", "answered"].includes(state) && !bindStands(request)) note(card, L("STARWROUGHT.GainControl.bindGone"), true);
   if (state === "open") {
     const usable = usableNow(request);
     for (const button of card.querySelectorAll("[data-defense]")) {

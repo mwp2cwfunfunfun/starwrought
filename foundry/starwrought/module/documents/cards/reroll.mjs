@@ -15,7 +15,7 @@ import { SwCheck } from "../../dice/check.mjs";
 import { AttackCoordinator } from "../../combat/attack-coordinator.mjs";
 import { resolveActor, SOCKET, replyTo } from "./shared.mjs";
 // An adversary's Gain Control, rolled as its partner's Guard (0.27.0): the Threshold to read again.
-import { gainControlThreshold, gainControlForReroll } from "./gain-control.mjs";
+import { gainControlThreshold, gainControlForReroll, appliesForReroll } from "./gain-control.mjs";
 // 0.34.0: an adversary's number for a check, which a player's roll for its Maneuver was read against.
 import { checkRequestThreshold } from "./check-request.mjs";
 
@@ -157,9 +157,14 @@ export async function rerollCheck(message, flags, { roll, reason = "", rule = nu
   let threshold = Number.isNumeric(flags.threshold) ? Number(flags.threshold) : null;
   let thresholdLabel = "";
   let withhold = false;
-  if ((threshold === null) && flags.withheldThreshold && flags.targetDefense && flags.targetUuid) {
-    const target = fromUuidSync(flags.targetUuid);
-    const actor = target?.actor ?? null;
+  // The creature the first die was read against: its token, or (0.46.0) the Bind partner of a row
+  // that sets the Bind, who may have no token on the scene.
+  // (The review: a card whose Bind lines did not stand carries no Bind record; the creature
+  // the Maneuver was used on is on every such card, `usedOn`.)
+  const partnerUuid = flags.applies?.bind?.partnerUuid || flags.usedOn?.uuid || "";
+  if ((threshold === null) && flags.withheldThreshold && flags.targetDefense && (flags.targetUuid || partnerUuid)) {
+    const target = flags.targetUuid ? fromUuidSync(flags.targetUuid) : null;
+    const actor = target?.actor ?? (partnerUuid ? resolveActor(partnerUuid) : null);
     if (actor && (typeof actor.defenseThresholdFor === "function")) {
       try {
         const read = actor.defenseThresholdFor({
@@ -174,7 +179,7 @@ export async function rerollCheck(message, flags, { roll, reason = "", rule = nu
         if (Number.isFinite(Number(read?.threshold))) {
           threshold = Number(read.threshold);
           withhold = (actor.type !== "character") && !game.user.isGM;
-          thresholdLabel = `${target.name ?? actor.name} ${game.i18n.localize(SW.DEFENSES[read.key ?? flags.targetDefense].label)}`;
+          thresholdLabel = `${target?.name ?? actor.name} ${game.i18n.localize(SW.DEFENSES[read.key ?? flags.targetDefense].label)}`;
         }
       } catch (err) {
         console.warn("STARWROUGHT | the target's Threshold could not be read again", err);
@@ -239,7 +244,9 @@ export async function rerollCheck(message, flags, { roll, reason = "", rule = nu
     // What the Maneuver puts on a creature (0.32.0): the first card's lines hold every degree, so
     // the new card carries them as they stand. `postResult` then takes back what the first die put
     // on the roller and lands the new degree's (cards/apply.mjs, `applyOwnFromCard`).
-    applied: flags.applies?.lines?.length ? foundry.utils.deepClone(flags.applies) : null,
+    // A row that sets the Bind (0.46.0): the Bind's `state` on the new card is the side its user
+    // holds NOW, as for the system's own Gain Control below.
+    applied: appliesForReroll(flags.applies ?? null),
     // A Gain Control's record (0.27.0): the new card's degree is read for the same Bind.
     // Its `state` is the side its user holds NOW: the first card's result may be written already,
     // and the new die's is offered against the Bind as it stands.

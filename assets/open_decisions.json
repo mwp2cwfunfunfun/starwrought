@@ -1,5 +1,95 @@
 [
   {
+    "id": "0.47.0-cover-cells",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Data",
+    "where": "data/conditions.xlsx (a new Taking Cover row); data/actions_basic.xlsx (Take Cover, Defense & Recovery Maneuvers tab); foundry/starwrought/CHANGELOG.md (0.47.0), What to type; AUTOMATION_GRAMMAR.md section 5, Cover",
+    "question": "Since 0.47.0 Take Cover is written in the grammar, in two cells. As saved on 2026-12-04 neither is there: data/conditions.xlsx has no Taking Cover row, and Take Cover's cell is [VISIBLE not effect Taking Cover] and [EFFECT APPLY: Taking Cover], which puts on a named Effect that no COVER line reads. Cover on an attack itself (found by the system, set by the GM) works with no cell.",
+    "recommendation": "Add a row to data/conditions.xlsx: Condition 'Taking Cover', Takes blank, Automation [EFFECT COVER: +1], Description and Effect yours. Change Take Cover's cell to [VISIBLE not taking cover] and [EFFECT APPLY: taking cover; UNTIL: movement or attack] (the VISIBLE line as it is also finds the Condition once the row exists; the APPLY line needs the window, or the Condition never ends by itself). Then sync_content.cmd and Sync content in Foundry.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.47.0-claudes-readings",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.47.0, rulings 524 to 532",
+    "question": "Readings 0.47.0 made so that cover could be built. 524: Taking Cover is a Condition a row makes, and COVER is read on a Condition's row alone. 525: an event window needs an encounter. 526: an attack is a Strike or a Cast once its dice are in (a Reaction Strike included) or a Maneuver with the Attack trait when its use is final; Preparing is not one. 527: the system finds a creature in the line (never one that is hidden, Hidden, Undetected, Unconscious, Dying or Dead, nor one sharing a space with either of the two) and a raised tower shield, against every attacker whichever way it faces; the stronger stands. 528: a step covers the next uncovered Zone in the order Legs, Torso, Arms, Head. 529: under Total Cover the die is read with Greater's +4 and the attacker's own side stands as rolled. 530: with Arms and Head both covered below Total a Hit lands on the Torso, else the Legs; a Graze is not moved. 531: the GM alone sets cover; Reset defenses leaves it; with no GM connected only what the system finds applies. 532: cover is read on attacks in the attack flow only.",
+    "recommendation": "Leave them unless play says otherwise. The three most likely to be argued: 526 (Grapple and Feint carry no Attack trait, so they do not end Taking Cover, while a defender's Riposte does: add the trait to a row to make it an attack), 527 (a raised tower shield gives Cover against an attacker behind its bearer too) and 529 (an attacker who Strikes at Total Cover still pays, uses its shot and may Expose itself on a Miss).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.47.0-cover-against-x",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Automation",
+    "where": "assets/lib/conditions_build.mjs; module/rules/cover.mjs (coverStepOf)",
+    "question": "A COVER line on a Condition that takes X makes cover better against every attacker, not against X alone: the line has no 'against X'. The Conditions build warns of such a row. (A Condition held only through 'Includes ... against X' is passed over.)",
+    "recommendation": "Nothing to do for Taking Cover, which takes nothing. Say if a Condition should make cover better against one creature only, and the word is planned.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.47.0-not-built",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/combat/cover-rules.mjs; foundry/starwrought/CHANGELOG.md (0.47.0), What it leaves to the table or to Mike",
+    "question": "Not built by 0.47.0: cover from walls and terrain found by the system; concealment; cover remembered between attacks; Take Cover's Requirements, and Hide's; cover on a Maneuver's own check (Trip, Shove) and on a Strike at no target; a damage card for an adversary's attack; COVER on a Talent's or a Maneuver's row, and a step downward; the Talents that name cover (Clear the Line, Steady Release, Hunter's Aim, Covered Reload, Woven Wall, Living Camouflage); 'Total cover works both ways' as a check on the one behind it. Not driven live: a Blast (no spell ships enabled), a table with no GM, an Intercept during the glide.",
+    "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are cover from walls (Foundry's walls have no height, so it would be a flat line of sight test) and the cover Talents.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.46.0-gain-control-cell",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx (Gain Control); foundry/starwrought/CHANGELOG.md (0.46.0), What to type; AUTOMATION_GRAMMAR.md section 5, Setting the Bind",
+    "question": "Since 0.46.0 Gain Control can run from its own cell: APPLY takes bound, controlling and controlled on a Maneuver's row and sets the whole Bind. His content run of 10:15 on 2026-12-04 built the finished cell: Gain Control's row in the built files carries all seven lines, each reading, with no [RESOLVE gain control] block. A world still runs the system's own code for the row until its content is synced.",
+    "recommendation": "Nothing to type or build. Run Sync content in Foundry: the row is then run by its own cell.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.46.0-claudes-readings",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.46.0, rulings 509 to 515",
+    "question": "Readings 0.46.0 made so that the cell could be built. 509: a row that sets the Bind is used on the Bind partner, whatever is targeted. 510: a Bind line is written from the user's side and names its result; two for one result stop the build, unless each waits on a different rank. 511: whoever gains Control writes it and picks the Zone (the user at once, the other fighter from a button). 512: a Bind line changes the Bind you are in and does not form one. 513: used while already Controlling, the row rolls. 514: the warning for a partner more than one Size larger stays, as a notice. 515: Parry's free attempt counts against the row's own LIMIT block.",
+    "recommendation": "Leave them unless play says otherwise. The two most likely to be argued are 513 (the system's own code refuses a Gain Control from a fighter who already Controls; the row rolls, and a Failure there loses the Control) and 515 (a LIMIT block of once a round on the row makes Parry's free attempt the second use, said with a Past its limit card and never refused).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.46.0-bind-write-and-immunity",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "module/documents/cards/gain-control.mjs (applyGainControl); module/rules/prevent.mjs (immunityRecord)",
+    "question": "A row's other APPLY lines ask whether the creature they land on is immune to the Maneuver's traits (0.35.0). The write that sets the Bind does not ask, for the cell's road or for the system's own Gain Control, which never did. A Maneuver with the Visual trait that sets the Bind would take Control of a Blinded fighter's weapon.",
+    "recommendation": "Leave it: Gain Control carries no trait an immunity names, and a Bind is between two weapons. Say if a row that sets the Bind should be stopped by an immunity, and the Bind's write asks immunityRecord before it writes.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.46.0-two-defenses-and-parry",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/documents/item.mjs (#startCheck, partOf); foundry/starwrought/CHANGELOG.md (0.46.0), What the review added",
+    "question": "A Gain Control cell whose check names two Defenses, [CHECK Melee vs Evade or Guard], asks the other fighter which one answers. Such a row cannot be Parry's free attempt or any Maneuver performed as part of another: the attempt is refused with a notice, since a subordinate's check that waits on its target is not built (0.34.0).",
+    "recommendation": "Keep the cell at [CHECK Melee vs Guard], as the book has it. A subordinate whose check asks its target is a step of its own if a row ever needs it.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.46.0-not-built",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/rules/kinds/apply.mjs; foundry/starwrought/CHANGELOG.md (0.46.0), What it leaves to the table or to Mike",
+    "question": "Not built by 0.46.0, each refused or left to the table: REMOVE of bound, controlling or controlled, and a row that ends a Bind (Disarm); a row that forms a Bind where there is none; a Bind line with no result (one that lands when the Maneuver is merely used); Close in the grammar, which keeps [RESOLVE close]; several parts in order (SUBORDINATE); the Talents that bend Gain Control (Feeling, Winding); retiring the system's own Gain Control code.",
+    "recommendation": "One word at a time, from the row that wants it. The likeliest next is a row that ends a Bind, for Disarm.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.45.0-condition-cells",
     "since": "2026-12-03",
     "status": "open",

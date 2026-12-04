@@ -40,7 +40,9 @@ import { cardHtml, postCard, tableFor } from "../../helpers/cards.mjs";
 // 0.45.0: the only Maneuvers a Condition allows (a `MUST`), and the word a row is run by.
 import { onlyManeuvers, mustAllows } from "../../rules/cannot.mjs";
 import { onlyNames } from "../../rules/kinds/must.mjs";
-import { nativeOf } from "../../rules/cost.mjs";
+import { nativeOf, carriesTrait } from "../../rules/cost.mjs";
+// 0.47.0: an Effect that lasts `UNTIL: attack` ends with a Maneuver that carries the Attack trait.
+import { endEventWindows } from "../../rules/effects-state.mjs";
 
 /** The one creature this user has targeted, as a limit counted for each target names it. */
 function targetedNow() {
@@ -121,6 +123,15 @@ export const LimitsMixin = Base => class extends Base {
 
   async #count(item, { target, moment, quiet }) {
     if (!item) return null;
+    // A MANEUVER WITH THE ATTACK TRAIT IS AN ATTACK (0.47.0; rulings 520 and 526), and this is
+    // where its use becomes final: what lasts "UNTIL: attack" on this creature ends (Taking
+    // Cover). First thing, whatever is counted and whoever is told: on the actor that was
+    // used, and again on the body in the fight when the count is handed on to it below. With
+    // no such window on the creature it does nothing, so a parent and its subordinate that
+    // both carry the trait are one ending. A Strike and a Cast have doors of their own.
+    if (carriesTrait(item.system?.traits, "attack")) {
+      await endEventWindows(this, "attack").catch(error => console.error(`STARWROUGHT | ${this.name}: what ${item.name} ends could not be ended`, error));
+    }
     const fight = fightOf(this);
     const body = this.#countedOn(fight);
     if (!body) return null;

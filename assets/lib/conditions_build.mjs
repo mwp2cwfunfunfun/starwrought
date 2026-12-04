@@ -468,6 +468,21 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     }
   }
 
+  // 3b2. COVER (0.47.0; the review). Two things said of what is written, neither of which stops
+  //      the build: a COVER line on a Condition that takes X makes cover better against every
+  //      attacker (the line has no "against X"), and of two COVER lines on one row the largest
+  //      alone counts.
+  for (const p of parsedRows) {
+    const covers = p.rules.filter(rule => rule?.kind === "cover");
+    if (!covers.length) continue;
+    if (p.takes === "x") {
+      warnings.push(`${p.where}: a COVER line on a Condition that takes X makes cover better against every attacker, not against X alone (which has no word yet)`);
+    }
+    if (covers.length > 1) {
+      warnings.push(`${p.where}: ${covers.length} COVER lines on one row: the largest alone counts (+${Math.max(...covers.map(rule => Number(rule.step) || 0))}), so the others can go`);
+    }
+  }
+
   // 3c. WHAT A CONDITION FORBIDS (0.45.0; ruling 495). Through 0.44.0 the system's own code
   //     stopped a Prone creature's every movement but a Crawl, and a Supine creature's every
   //     movement. A sheet that says ANY such thing (a `CANNOT` line with kinds of movement, or a

@@ -17,6 +17,10 @@ import {
 import { SwCheck } from "../../dice/check.mjs";
 import { readTargetThreshold } from "../../helpers/threshold-read.mjs";
 import { setting } from "../../helpers/settings.mjs";
+// 0.46.0: a Gain Control row that declares its own check is run by its cell, never by the name.
+import { cellRunWordOf, MANEUVER_FAMILY } from "../../rules/native.mjs";
+// 0.47.0: the system's own Gain Control is an attack, for what lasts `UNTIL: attack`.
+import { endEventWindows } from "../../rules/effects-state.mjs";
 
 /** The fighters with a Gain Control under way on this client, by uuid: one at a time each. */
 const GAINING = new Set();
@@ -201,14 +205,16 @@ export const BindMixin = Base => class extends Base {
    * @param {string} [options.pressed]  A Critical Success on Gain Control (0.27.0): the one-shot
    *   token that leaves the partner Off-Guard until its next Opportunity.
    * @param {string} [options.applies]  The Gain Control check card this Control was won on.
+   * @param {string} [options.id]  Only the Bind of this identity (0.46.0), as `releaseControl`.
    * @returns {Promise<object|null>}  This side of the Bind, or null when nothing was done.
    */
-  async takeControl({ zone = "", pressed = "", applies = "" } = {}) {
+  async takeControl({ zone = "", pressed = "", applies = "", id = "" } = {}) {
     const bind = this.system.bind;
     if (!bind?.state) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Bind.noBindToControl", { name: this.name }));
       return null;
     }
+    if (id && ((bind.id ?? "") !== id)) return null;
     if (bind.state === "controlling") {
       ui.notifications.info(game.i18n.format("STARWROUGHT.Bind.alreadyControlling", { name: this.name }));
       return bind;
@@ -224,6 +230,15 @@ export const BindMixin = Base => class extends Base {
         text: game.i18n.format("STARWROUGHT.Bind.exposePrompt", { partner: partner.name })
       });
       if (!zone) return null;
+      // THE PICKER MAY HAVE STOOD OPEN A WHILE (the review of 0.46.0: since a row's result
+      // opens it unasked, more often than before). The Control is taken of the Bind that was
+      // asked about, as it still stands, or of none: a Bind that ended meanwhile is not formed
+      // again, and one another hand already settled is left as it is.
+      const now = this.system.bind;
+      if (!now?.state || ((now.id ?? "") !== (bind.id ?? "")) || (now.state !== bind.state)) {
+        ui.notifications.warn(game.i18n.localize("STARWROUGHT.Bind.goneMeanwhile"));
+        return null;
+      }
     }
     return this.formBind(partner, { state: "controlling", mine: bind.mine, theirs: bind.theirs, id: bind.id, zone, pressed, applies });
   }
@@ -250,6 +265,15 @@ export const BindMixin = Base => class extends Base {
    * `free` is a Gain Control made as part of another Maneuver (ruling 271: Parry's "you may
    * immediately attempt to Gain Control", at no further cost by the Subordinate Maneuver rule): no
    * gate and no cost, since the Parry was both.
+   *
+   * A ROW RUN BY ITS OWN CELL (0.46.0; ruling 508; Mike: "take that out of RESOLVE"). The Bind
+   * line's button, an adversary's sheet and Parry's free attempt all come here with no row in
+   * hand, so the row is found first (`findNative`, by its name). One that declares its own
+   * `[CHECK ...]` block and no RESOLVE block is USED, through `SwItem#use`: its cell says the
+   * check and what each result does to the Bind, and none of what follows here runs. A free
+   * attempt is handed over as a Maneuver performed as part of another (`partOf`: no gate, no
+   * cost, the note, and the card that offered it). A row the system runs never comes back
+   * through `use` from here: `use` itself sends such a row to this method.
    * @param {object} [options]
    * @param {Item|null} [options.item]   The Gain Control row, when the use came from it.
    * @param {boolean} [options.free]     Performed as part of another Maneuver.
@@ -280,6 +304,24 @@ export const BindMixin = Base => class extends Base {
       ui.notifications.warn(F("STARWROUGHT.GainControl.noBind", { name: this.name }));
       return null;
     }
+    // The row itself: the one the use came from, else this actor's own or the Basic one.
+    item ??= await this.#gainControlRow();
+    // A row run by its own cell (0.46.0, ruling 508) is used as any Maneuver's row is. It is
+    // asked before the refusal below, which is the system's own rule: a row's cell rolls even
+    // for a fighter who already Controls (ruling 513).
+    if (item && (typeof item.use === "function") && cellRunWordOf(item, MANEUVER_FAMILY)) {
+      const row = SW.plainName(item.name);
+      return item.use({
+        actor: this,
+        ...(free ? {
+          partOf: {
+            label: `${row} ${SW.ACTION_GLYPHS[0]}`, cost: 0, gated: false, note: String(note ?? ""),
+            marks: [], parent: null, traits: [], from: String(from ?? "")
+          }
+        } : {}),
+        ...((dialog === undefined) ? {} : { dialog })
+      });
+    }
     if (bind.state === "controlling") {
       ui.notifications.info(F("STARWROUGHT.Bind.alreadyControlling", { name: this.name }));
       return null;
@@ -290,8 +332,8 @@ export const BindMixin = Base => class extends Base {
       return null;
     }
 
-    // The row itself, for the card's text, when the use came from the Bind line or a card.
-    item ??= await this.#gainControlRow();
+    // The row is in hand (found above when the use came from the Bind line or a card): its
+    // name and text are the card's.
     const plain = item ? SW.plainName(item.name) : L("STARWROUGHT.GainControl.label");
     const counted = this.inEncounter && !!this.system.actions && setting("trackActions", true);
     const cost = (free || !counted) ? 0 : 1;
@@ -315,7 +357,9 @@ export const BindMixin = Base => class extends Base {
       // A Gain Control this creature's Condition forbids is said, and goes on (0.45.0): beside
       // the payment and not inside it, so a free one and one outside an encounter are said too.
       await this.sayForbidden?.({ item, word: "gain-control", name: plain });
-      const attack = this.#boundAttack(bind);
+      // Gain Control carries the Attack trait: what lasts "UNTIL: attack" ends (0.47.0).
+      await endEventWindows(this, "attack").catch(err => console.error("STARWROUGHT | what Gain Control ends could not be ended", err));
+      const attack = this.boundAttack(bind);
       const { postGainControlRequest } = await import("../cards/gain-control.mjs");
       return postGainControlRequest(this, partner, {
         ...record, from: from ?? "", free: !!free, attackId: attack?.id ?? null, attackName: attack?.name ?? bind.mine ?? ""
@@ -343,6 +387,7 @@ export const BindMixin = Base => class extends Base {
         if (gated && !(await this.mayActNow({ label }))) return false;
         if (cost) await this.spendActions(cost, { label });
         await this.sayForbidden?.({ item, word: "gain-control", name: plain });
+        await endEventWindows(this, "attack").catch(err => console.error("STARWROUGHT | what Gain Control ends could not be ended", err));
         return true;
       }
     });
@@ -421,11 +466,13 @@ export const BindMixin = Base => class extends Base {
 
   /**
    * The attack an adversary's Bind holds, for its Attack Threshold: the attack Item or row named
-   * as the Bind's `mine`, else the adversary's first.
-   * @param {object} bind
+   * as the Bind's `mine`, else the adversary's first. Public since 0.46.0: a row that sets the
+   * Bind reads it for the adversary's number when none is typed for Melee (ruling 504;
+   * documents/item.mjs, documents/cards/check-request.mjs).
+   * @param {object} [bind]  The Bind to read; this actor's own as it stands when not given.
    * @returns {{id: string, name: string}|null}
    */
-  #boundAttack(bind) {
+  boundAttack(bind = this.system.bind) {
     const attacks = [
       ...this.items.filter(i => (i.type === "action") && i.system.attack?.enabled).map(i => ({ id: i.id, name: i.name })),
       ...(this.system.attacks ?? []).map(row => ({ id: row.id, name: row.name }))

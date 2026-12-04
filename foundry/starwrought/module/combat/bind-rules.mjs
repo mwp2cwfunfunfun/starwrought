@@ -15,6 +15,8 @@
  *  - `bindOffer`: what a Stopped Blow offers the defender on the card (dice/check/position.mjs);
  *  - `gainControlOutcome`: who holds the line after a Gain Control (documents/actor/bind.mjs,
  *    documents/cards/gain-control.mjs);
+ *  - `bindLineOutcome`: the same question for a row that sets the Bind from its own cell
+ *    (0.46.0), answered by the row's Bind lines;
  *  - `sizeGap`, `momentaryFor`, `momentaryStep`: Size and Binds.
  *
  * PURE: no `game`, `CONFIG`, `foundry` or `ui` anywhere, and no Actor either. Every argument is a
@@ -216,6 +218,28 @@ export function gainControlOutcome(degree, { state = "neutral", inverted = false
   const after = { critSuccess: "controlling", success: "controlling", fail: "neutral", critFail: "controlled" }[read];
   if (!after) return null;
   return { degree: read, state: after, pressed: read === "critSuccess", changed: after !== state };
+}
+
+/**
+ * Who holds the line after the check of a row that sets the Bind from its own cell (0.46.0;
+ * rulings 503 and 510). The row's Bind lines say it, result by result (`bindTable`,
+ * rules/applied.mjs: `{ success: "controlling", fail: "neutral", ... }`), where
+ * `gainControlOutcome` above is the system's own reading for a row it runs.
+ *
+ * The degree is the Maneuver's own: an adversary's result card carries it already read from the
+ * other side. Never `pressed`: the Off-Guard of such a row's Critical Success is a line of its
+ * own, applied by the card's button (ruling 506). Null when the row has no line for this result,
+ * which then changes nothing.
+ * @param {string} degree  critSuccess | success | fail | critFail.
+ * @param {{state?: string, table?: object|null}} [options]  `state` is the side of the one who
+ *   USED the Maneuver, as the card was made.
+ * @returns {{degree: string, state: "controlling"|"neutral"|"controlled", pressed: false,
+ *   changed: boolean}|null}  `state` is that same fighter's side afterwards.
+ */
+export function bindLineOutcome(degree, { state = "neutral", table = null } = {}) {
+  const after = (table && (typeof table === "object") && !Array.isArray(table)) ? table[degree] : null;
+  if (!["controlling", "neutral", "controlled"].includes(after)) return null;
+  return { degree, state: after, pressed: false, changed: after !== state };
 }
 
 /**

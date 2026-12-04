@@ -63,6 +63,8 @@ import {
 } from "../rules/move-kinds.mjs";
 // What the mover cannot do (0.45.0): the kinds of movement its Conditions forbid, by their rows.
 import { forbiddenMoves, cannotWalk } from "../rules/cannot.mjs";
+// 0.47.0: an Effect that lasts `UNTIL: movement` ends with the creature's own drag.
+import { endEventWindows } from "../rules/effects-state.mjs";
 
 // The ruler reads the classifier and the cap from here, as it always has.
 export { classifyMove, moveCapped };
@@ -666,6 +668,16 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
   const bound = await settleBindOnMove({ token, movement, actor, move, announce: !tracking || !actor.announcesSpends })
     .catch(err => { console.error("STARWROUGHT | the Bind could not be settled for a move", err); return null; });
 
+  // WHAT LASTS "UNTIL: movement" ENDS HERE (0.47.0; rulings 520 and 526): Taking Cover, by the
+  // Bind's own rule for what a creature's own movement is, since both are reached only for a
+  // drag the system counts as that (never a push, an undo, a GM's off-turn repositioning). It
+  // runs BEFORE the row's own lines land below, so a movement row that puts such an Effect on
+  // does not end it with the same drag. Said on the move's card where that card is the table's,
+  // as the Bind's ending is; on a card of its own otherwise.
+  const onMoveCard = tracking && !!actor.announcesSpends;
+  const ended = await endEventWindows(actor, "movement", { quiet: onMoveCard })
+    .catch(err => { console.error("STARWROUGHT | what a move ends could not be ended", err); return []; });
+
   // The move has been allowed to happen. spendActions announces an overspend in chat rather than
   // refusing: the token is where the player put it, and the arithmetic reports rather than rules.
   // The `trackActions` world setting switches off the spending and its card, nothing else.
@@ -700,7 +712,9 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
   if (tracking) {
     game.combat?.registerAction?.(combatant);
     const said = maneuverNotes(token, movement, held);
-    const notes = bound?.note ? { notes: [...(said?.notes ?? []), bound.note], paid: said?.paid === true } : said;
+    // What the move ended (the Bind, 0.27.0; what lasted until movement, 0.47.0).
+    const more = [...(bound?.note ? [bound.note] : []), ...(onMoveCard ? ended.map(text => escapeHTML(text)) : [])];
+    const notes = more.length ? { notes: [...(said?.notes ?? []), ...more], paid: said?.paid === true } : said;
     await announceMove(actor, move, measured, numbers, notes, { close: bound?.close === true, applied, dropped });
   } else if (applied.words.length) {
     // With no move card to carry them, what the row put on is said on a small card of its own.

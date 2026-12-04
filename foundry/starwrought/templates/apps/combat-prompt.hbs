@@ -86,6 +86,12 @@
     </div>
     {{/if}}
 
+    {{#if task.cover}}
+    {{!-- The cover the defender has against this attack (0.47.0): found by the system or set by
+          the GM, made better by Taking Cover. The numbers beside the Defenses include it. --}}
+    <p class="sw-note sw-prompt-cover-note{{#if task.cover.total}} sw-warn{{/if}}"{{#if task.cover.tip}} data-tooltip="{{task.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{task.cover.label}}</p>
+    {{/if}}
+
     {{#if task.preview}}
     {{!-- The Threshold with the answer folded in, from actor.defenseThresholdFor; the coordinator
           computes the real one at resolution and never trusts this number. --}}
@@ -163,6 +169,28 @@
         <i class="fa-solid fa-ban"></i> {{localize "STARWROUGHT.Prompt.watchCancel"}}
       </button>
     </div>
+    {{!-- The GM's cover for each defender of this attack (0.47.0): buttons alone, since this
+          window is rebuilt as the attack moves on. A grade sets its default Zones; a Zone
+          covers or uncovers one; Auto goes back to what the system finds. --}}
+    {{#each row.covers as |c|}}
+    <div class="sw-prompt-cover" data-target-id="{{c.targetId}}">
+      <p class="sw-prompt-cover-line"{{#if c.tip}} data-tooltip="{{c.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> <strong>{{c.name}}</strong> {{c.line}}</p>
+      <div class="sw-prompt-cover-buttons" data-tooltip="{{c.hint}}">
+        {{#each c.controls.grades as |g|}}
+        <button type="button" class="sw-cover-button{{#if g.active}} sw-active{{/if}}" data-action="setCover" data-workflow-id="{{row.workflowId}}"
+                data-target-id="{{c.targetId}}" data-zones="{{g.zones}}" data-tooltip="{{g.tip}}" {{#if c.disabled}}disabled{{/if}}>{{g.label}}</button>
+        {{/each}}
+        <button type="button" class="sw-cover-button sw-cover-auto{{#if c.controls.auto.active}} sw-active{{/if}}" data-action="setCover" data-workflow-id="{{row.workflowId}}"
+                data-target-id="{{c.targetId}}" data-auto="1" data-tooltip="{{c.controls.auto.tip}}" {{#if c.disabled}}disabled{{/if}}>{{c.controls.auto.label}}</button>
+      </div>
+      <div class="sw-prompt-cover-buttons sw-prompt-cover-zones">
+        {{#each c.controls.zones as |z|}}
+        <button type="button" class="sw-cover-button sw-cover-zone{{#if z.active}} sw-active{{/if}}" data-action="setCover" data-workflow-id="{{row.workflowId}}"
+                data-target-id="{{c.targetId}}" data-zones="{{z.zones}}" data-tooltip="{{z.tip}}" {{#if c.disabled}}disabled{{/if}}>{{z.label}}</button>
+        {{/each}}
+      </div>
+    </div>
+    {{/each}}
     {{/each}}
   </section>
   {{/if}}

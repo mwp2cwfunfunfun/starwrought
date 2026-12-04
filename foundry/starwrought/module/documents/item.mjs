@@ -24,6 +24,10 @@ import { immunityRecord } from "../rules/prevent.mjs";
 import { planOf } from "../rules/check.mjs";
 import { usableDefenses } from "../rules/check-request.mjs";
 import { actorFromUuid } from "../helpers/cards.mjs";
+// 0.46.0: a row that sets the Bind (`[EFFECT APPLY: controlling; IF: RESULT(success)]`) is used on
+// the Bind partner (rules/applied.mjs, `hasBindLine`); the Size notice is the Bind's own rule.
+import { hasBindLine } from "../rules/applied.mjs";
+import { sizeGap, isLarger } from "../combat/bind-rules.mjs";
 
 // `paidElsewhere(item)`, which lived here through 0.36.0, is rules/cost.mjs's since 0.37.0: the
 // Maneuvers tab and the build ask the same question of a row.
@@ -208,6 +212,12 @@ export class SwItem extends Item {
     // Talent's `[MANEUVER Oathbound]`) is paid and run as a Talent with such rules is.
     const byRule = !!actor && !!this.actor && usableByRule(this);
     const elsewhere = paidElsewhere(this);
+    // A ROW THAT SETS THE BIND (0.46.0; rulings 509 and 512) is used on the Bind partner, whatever
+    // is targeted: its check is read against the partner, and its `target` lines are about the
+    // partner. It changes the Bind its user is in and forms none, so with no Bind, or no partner
+    // to be found, it stops here: before anything is asked, gated or paid.
+    const bindUse = (actor && !byRule && !elsewhere) ? await this.#bindUse(actor) : null;
+    if (bindUse?.refuse) return void ui.notifications.warn(bindUse.refuse);
     // HOW OFTEN (0.44.0; rules/limit.mjs, documents/actor/limits.mjs): a use is counted against
     // the row's `[LIMIT ...]` where it becomes FINAL, and once. The latch is this call's own: a
     // Reaction is counted where it pays, at the click, and the roll or the card that follows
@@ -218,6 +228,8 @@ export class SwItem extends Item {
     // target is counted for the creature the Maneuver was used on, and the roll dialog that stands
     // between here and the count may see the target changed or cleared.
     const aimed = (() => {
+      // A row that sets the Bind is aimed at the Bind partner, whatever is targeted (0.46.0).
+      if (bindUse) return bindUse.token?.uuid ?? bindUse.partner.uuid;
       const targets = [...(game.user?.targets ?? [])];
       return (targets.length === 1) ? (targets[0]?.document?.uuid ?? null) : null;
     })();
@@ -308,7 +320,7 @@ export class SwItem extends Item {
     if ((plan.n >= SW.PREPARED_THRESHOLD) && !partOf) {
       return actor.prepare({
         kind: "maneuver", label: plain, cost: plan.n, itemUuid: this.uuid,
-        targetUuid: SwCheck.currentTarget()?.document?.uuid ?? "",
+        targetUuid: bindUse ? (bindUse.token?.uuid ?? "") : (SwCheck.currentTarget()?.document?.uuid ?? ""),
         ...(Number.isInteger(plan.listed) ? { listed: plan.listed } : {}),
         ...(why ? { note: raisedLine(plan) } : {})
       });
@@ -352,23 +364,41 @@ export class SwItem extends Item {
     // What the roll hands the check engine for the row's APPLY and REMOVE lines (0.32.0): the cost
     // paid and the one creature targeted. The engine reads the lines after the die and the card
     // carries them (dice/check.mjs; documents/cards/apply.mjs).
-    const applies = applying ? { applies: { cost: applyCost, target: this.#applyTarget(actor) } } : {};
+    const applies = applying ? {
+      applies: {
+        cost: applyCost, target: this.#applyTarget(actor, bindUse),
+        // The Bind as this use found it (0.46.0): its identity, the side its user holds, the
+        // partner, and the card that offered the attempt (a Parry's result card). The check's
+        // card keeps it beside the row's Bind lines as a table (dice/check.mjs), and
+        // documents/cards/gain-control.mjs writes the result from there.
+        ...(bindUse ? { bind: { id: String(bindUse.bind.id ?? ""), state: String(bindUse.bind.state), partnerUuid: bindUse.partner.uuid, from: String(partOf?.from ?? "") } } : {})
+      }
+    } : {};
     // The check (0.34.0): what is rolled is the user's pick where the row names a choice, what
     // it is read against is the target's; `#startCheck` settles both and rolls, or posts the
     // request the target answers first (documents/cards/check-request.mjs).
     if (rolls) {
       // A subordinate's roll carries its parent's traits (0.35.0), in the roll's own config.
       if (Array.isArray(partOf?.traits) && partOf.traits.length) config.partOfTraits = [...partOf.traits];
+      // A row that sets the Bind (0.46.0): the notice the system's own Gain Control gives for a
+      // partner more than one Size larger (ruling 514), said as the check begins. Never a refusal.
+      for (const warning of bindUse?.warnings ?? []) ui.notifications.warn(warning);
       return this.#startCheck(actor, {
         check, config, subtitle, note: partOf?.note ? String(partOf.note) : "", applies,
         cost: plan.n, label, prepared, paid, partOf,
+        // The creature the check is read against when it is not the one targeted (0.46.0, ruling
+        // 509): the Bind partner, with its token where it has one on the scene.
+        ...(bindUse ? { aim: { actor: bindUse.partner, token: bindUse.token } } : {}),
         // Whether this use is counted against the row's limit already (0.44.0): a Reaction is, at
         // its click, and a row paid another way never is. A road that makes no roll of this
         // client's own asks it (a request card), or counts through `tally` (an adversary's
         // Maneuver the player rolls against).
         tallied: tallied || !!elsewhere, tally,
-        // What a request card's head prints when the cost was raised (0.37.0).
-        ...((why || (finishedAt !== null)) ? { glyph: paidGlyph } : {}),
+        // What a request card's head prints when the cost was raised (0.37.0), or when the
+        // Maneuver is performed as part of another, whose cost is the one paid (0.46.0: a free
+        // attempt's request printed the row's own cost).
+        ...((why || (finishedAt !== null)) ? { glyph: paidGlyph }
+          : (partOf ? { glyph: SW.ACTION_GLYPHS[plan.n] ?? this.system.glyph } : {})),
         // How the resumed roll passes the gate: not at all when this use has passed it already
         // (or needs none); else at the roll, as a use with no request does.
         gate: atRoll ? "roll" : "none"
@@ -443,14 +473,46 @@ export class SwItem extends Item {
    * Any creature, an adversary too. Null with no target or several; the card's button then reads
    * the presser's target when it is pressed.
    * @param {Actor} actor  Who is using the Maneuver.
+   * @param {object|null} [bindUse]  For a row that sets the Bind (0.46.0): `#bindUse`'s answer.
    * @returns {{uuid: string, name: string}|null}
    */
-  #applyTarget(actor) {
+  #applyTarget(actor, bindUse = null) {
+    // A row that sets the Bind is about the Bind partner, whatever is targeted (ruling 509).
+    if (bindUse?.partner) return { uuid: bindUse.partner.uuid, name: bindUse.token?.name ?? bindUse.partner.name };
     const token = SwCheck.currentTarget();
     const target = token?.actor;
     if (!target || (target.uuid === actor?.uuid)) return null;
     if ((target.id === actor?.id) && !(target.isToken && actor?.isToken)) return null;
     return { uuid: target.uuid, name: token.name };
+  }
+
+  /**
+   * A row that sets the Bind (0.46.0; rulings 509, 512 and 514): what its use needs to know of
+   * the Bind its user is in. Null for a row with no Bind line (`[EFFECT APPLY: controlling; IF:
+   * RESULT(success)]`), or with no check to carry one: such a row is used as it always was.
+   *
+   * A Bind line changes the Bind its user is in and forms none. So with no Bind, or with a
+   * partner who cannot be found, the answer is the sentence to say, and the use stops before
+   * anything is paid. Otherwise: the Bind as it stands, the partner, the partner's token where it
+   * has one on the scene (it may have none: the check is then read from the creature itself),
+   * and the notice the system's own Gain Control gives for a partner more than one Size larger.
+   * @param {Actor} actor  Who is using the Maneuver.
+   * @returns {Promise<null|{refuse: string}|{bind: object, partner: Actor, token: TokenDocument|null, warnings: string[]}>}
+   */
+  async #bindUse(actor) {
+    if (!actor || !hasBindLine(this.system.rules)) return null;
+    const check = this.system.checkPlan ?? planOf(this.system.rules, this.system.check);
+    if (!check.enabled) return null;
+    const bind = actor.system?.bind;
+    if (!bind?.state) return { refuse: game.i18n.format("STARWROUGHT.GainControl.noBind", { name: actor.name }) };
+    let partner = null;
+    try { partner = await actorFromUuid(bind.partnerUuid); } catch { partner = null; }
+    if (!partner || (partner.documentName !== "Actor")) return { refuse: game.i18n.localize("STARWROUGHT.Bind.notFormed") };
+    const warnings = (isLarger(partner.system?.size, actor.system?.size)
+      && (sizeGap(partner.system?.size, actor.system?.size) > SW.GAIN_CONTROL_SIZE_GAP))
+      ? [game.i18n.format("STARWROUGHT.GainControl.sizeWarn", { partner: partner.name })]
+      : [];
+    return { bind, partner, token: partner.tokenOnScene?.() ?? null, warnings };
   }
 
   /**
@@ -798,8 +860,12 @@ export class SwItem extends Item {
     if (!actor.isOwner) return void ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.notOwner"));
     if (actor.type !== "character") return this.#startAdversaryCheck(actor, how);
     const { check, config, subtitle, note, applies } = how;
-    const token = SwCheck.currentTarget();
-    const target = token?.actor ?? null;
+    // The creature the check is read against: the one token targeted, or (0.46.0, ruling 509: a
+    // row that sets the Bind) the Bind partner, who may have no token on this scene.
+    const aim = how.aim ?? null;
+    const token = aim ? null : SwCheck.currentTarget();
+    const target = aim ? aim.actor : (token?.actor ?? null);
+    const tokenDoc = aim ? (aim.token ?? null) : (token?.document ?? null);
     const facing = !!target && (check.defenses.length > 0);
 
     // The user's own pick.
@@ -836,10 +902,10 @@ export class SwItem extends Item {
       const usable = usableDefenses(check.defenses, key => target.system?.defenses?.[key]?.unavailable);
       if (check.defenses.length === 1) defense = check.defenses[0];
       else if (usable.length === 1) defense = usable[0];
-      else return this.#askTarget(actor, how, { token: token.document, rolled, line: said });
+      else return this.#askTarget(actor, how, { token: tokenDoc, target, rolled, line: said });
     }
     return this.#rollPlanned(actor, {
-      rolled, defense, permitted: check.defenses, token: token?.document ?? null,
+      rolled, defense, permitted: check.defenses, token: tokenDoc, ...(aim ? { target } : {}),
       threshold: typed, typed: typedInPicker, subtitle: said, applies, ally: this.#allyFor(actor), config
     });
   }
@@ -850,7 +916,7 @@ export class SwItem extends Item {
    * creature no player owns), and the roll follows the answer (`resumeCheck`).
    * @returns {Promise<{pending: true, message: ChatMessage}|null>}
    */
-  async #askTarget(actor, how, { token, rolled, line }) {
+  async #askTarget(actor, how, { token, target = null, rolled, line }) {
     // A Maneuver performed as part of another hands over marks to file when the roll is made
     // (the parent's LIMIT, the Effect it spends): a roll that waits on another player's answer
     // is the most intricate road for those, and no row needs it yet.
@@ -861,6 +927,8 @@ export class SwItem extends Item {
     const { postCheckRequest } = await import("./cards/check-request.mjs");
     return postCheckRequest({
       mode: "answer", user: actor, item: this, token, rolled, line,
+      // The creature asked, where it is not the token's (0.46.0: a Bind partner with no token).
+      ...(target ? { target } : {}),
       defenses: how.check.defenses,
       cost: how.cost, label: how.label, glyph: how.glyph,
       // Where the gate is still to be passed (a Maneuver that rolls passes it at the roll): begun
@@ -888,7 +956,9 @@ export class SwItem extends Item {
    * @param {{slug: string, name: string}} how.rolled
    * @param {string|null} [how.defense]     The Defense read, a key of SW.DEFENSES.
    * @param {string[]} [how.permitted]      The Defenses the row names.
-   * @param {TokenDocument|null} [how.token]  The target.
+   * @param {TokenDocument|null} [how.token]  The target's token.
+   * @param {Actor|null} [how.target]       The target itself, where the caller knows it apart
+   *   from a token (0.46.0: a Bind partner, who may have no token on the scene).
    * @param {number|null} [how.threshold]   A Threshold to open on, when no Defense is read.
    * @param {string} [how.subtitle]
    * @param {object} [how.applies]          `{ applies: { cost, target } }`, or `{}`.
@@ -904,10 +974,12 @@ export class SwItem extends Item {
     // performed as part of one (`partOf.traits`, which the roll's own `beforeRoll` closure knows
     // nothing of, so they ride in the caller's config).
     const traits = [...(this.system.traits ?? []), ...(Array.isArray(how.config?.partOfTraits) ? how.config.partOfTraits : [])];
-    const read = (how.defense && how.token?.actor)
+    // The creature this is used on: the one the caller names, else the token's.
+    const targeted = how.target ?? how.token?.actor ?? null;
+    const read = (how.defense && targeted)
       // The read itself is shared with Gain Control since 0.27.0 (helpers/threshold-read.mjs).
       ? readTargetThreshold({
-        roller: actor, token: how.token, defense: how.defense,
+        roller: actor, target: targeted, token: how.token ?? null, defense: how.defense,
         permitted: how.permitted ?? [how.defense],
         answered: how.answered === true,
         check: how.rolled.slug, traits
@@ -919,11 +991,10 @@ export class SwItem extends Item {
     // to make and to pay for. The card asks again for itself as it is posted (dice/check/card.mjs).
     // Its own token targeted is no other creature: one body, whether it is rolled from the token
     // or from the sidebar sheet of an unlinked creature (the review of 0.35.0).
-    const targeted = how.token?.actor ?? null;
     const oneBody = !!targeted && ((targeted === actor) || (targeted.uuid === actor.uuid) || ((targeted.id === actor.id) && !(targeted.isToken && actor.isToken)));
     const facedActor = oneBody ? null : targeted;
     const immune = (facedActor && traits.length)
-      ? immunityRecord(facedActor, how.token.name ?? facedActor.name, traits, { other: actor })
+      ? immunityRecord(facedActor, how.token?.name ?? facedActor.name, traits, { other: actor })
       : null;
     const typed = (!read && Number.isFinite(how.threshold)) ? { threshold: Number(how.threshold) } : {};
     // An adversary rolls flat (dice/check/modifiers.mjs): its typed number for this Constellation
@@ -932,10 +1003,18 @@ export class SwItem extends Item {
     // table: another adversary's Threshold is never printed on it, though the GM is the one
     // rolling (the attack flow's rule, kept here). Here, so every road to an adversary's own roll
     // has them (the GM's window, and a request its target's player answered).
+    // A row that sets the Bind (0.46.0; ruling 504, Mike: "Melee number, attack if blank"): with
+    // no number typed for Melee, the adversary's number is the Threshold of the attack that holds
+    // the Bind, as its own Gain Control always read it (documents/cards/check-request.mjs).
+    let flatBase = (actor.type !== "character") ? (actor.system.checkBase?.(how.rolled.slug) ?? 10) : 10;
+    if ((actor.type !== "character") && how.applies?.applies?.bind) {
+      const { bindCheckBase } = await import("./cards/check-request.mjs");
+      flatBase = bindCheckBase(actor, how.rolled.slug, actor.boundAttack?.() ?? null) ?? flatBase;
+    }
     const flat = (actor.type !== "character") ? {
-      flatBonus: (actor.system.checkBase?.(how.rolled.slug) ?? 10) - 10,
+      flatBonus: flatBase - 10,
       flatLabel: how.rolled.name || SW.getConstellation(how.rolled.slug)?.name || how.rolled.slug,
-      ...((read && (how.token.actor.type !== "character")) ? { withholdThreshold: true } : {})
+      ...((read && (targeted.type !== "character")) ? { withholdThreshold: true } : {})
     } : {};
     const cfg = foundry.utils.mergeObject({
       actor,
@@ -953,7 +1032,7 @@ export class SwItem extends Item {
       ...(immune ? { immuneNote: immune.note } : {}),
       // The one creature this is used on (the token targeted), whether or not a Defense of its is
       // read or a line of the row names it: the card asks that creature's immunity (0.35.0).
-      ...(facedActor ? { usedOn: { uuid: how.token.uuid, name: how.token.name ?? facedActor.name } } : {}),
+      ...(facedActor ? { usedOn: { uuid: how.token?.uuid ?? facedActor.uuid, name: how.token?.name ?? facedActor.name } } : {}),
       // With a parent's traits beside its own, the card is told the whole list (it would read the
       // Item's alone); a Maneuver used by itself needs nothing said.
       ...((traits.length > (this.system.traits ?? []).length) ? { itemTraits: traits } : {}),
@@ -964,7 +1043,25 @@ export class SwItem extends Item {
     // declared, and a Threshold typed in this use's picker (the review of 0.34.0).
     cfg.slug = how.rolled.slug;
     if (how.typed && typed.threshold !== undefined) cfg.threshold = typed.threshold;
-    return SwCheck.roll(cfg);
+    const result = await SwCheck.roll(cfg);
+    // A ROW THAT SETS THE BIND (0.46.0; ruling 511): the roller's own side of the result is
+    // written at once, as the system's own Gain Control writes it. A result that takes Control
+    // opens the Zone picker, one that loses it makes the Bind neutral; what is another's to
+    // write waits on the card's button (documents/cards/gain-control.mjs). Never from a roll
+    // this client may not read, and a failure here is logged and never costs the roll.
+    //
+    // NOT AWAITED (the review of 0.46.0): the write may sit on a Zone picker, and what follows
+    // the roll (a Prepared Maneuver being settled, the use's own latch) must not wait on it.
+    // And when the roller is a creature no player owns (the GM's roll for an adversary), a
+    // Control that a player's creature gains is left to that player, as on an adversary's
+    // result card (`ownSideOnly`): the Zone is theirs to pick, on their screen.
+    if (result?.message && result.config?.applied?.bind) {
+      const said = error => console.error(`STARWROUGHT | ${this.name}: the Bind's result could not be written:`, error);
+      import("./cards/gain-control.mjs")
+        .then(({ applyGainControl }) => applyGainControl(result.message, { quiet: true, ownSideOnly: !actor.hasPlayerOwner }))
+        .catch(said);
+    }
+    return result;
   }
 
   /**
@@ -990,14 +1087,25 @@ export class SwItem extends Item {
     if (USING.has(key)) return null;
     USING.add(key);
     try {
-      const { requestStillWaits } = await import("./cards/check-request.mjs");
+      const { requestStillWaits, bindStands } = await import("./cards/check-request.mjs");
       let token = null;
       try { token = request.tokenUuid ? fromUuidSync(request.tokenUuid) : null; } catch { token = null; }
       const label = String(request.label ?? SW.plainName(this.name));
+      // A row that sets the Bind names its partner, who may have no token (0.46.0).
+      let aimed = null;
+      if (!token?.actor && request.applies?.bind && request.targetUuid) {
+        try { aimed = await actorFromUuid(request.targetUuid); } catch { aimed = null; }
+      }
       const beforeRoll = async () => {
         // One request gives one roll, and only while its answer stands: it may have been rolled
         // from another client, or its Combat ended, while this window stood open.
         if (!requestStillWaits(requestId, { mode: "answer", defense })) return false;
+        // A row that sets the Bind (0.46.0; the review): the Bind the request was made in must
+        // still stand, as a direct use asks (`#bindUse`), before anything is paid or counted.
+        if (!bindStands(request)) {
+          ui.notifications.warn(game.i18n.localize("STARWROUGHT.GainControl.bindGone"));
+          return false;
+        }
         // A Prepared Maneuver must still be standing when the die is thrown, as at Finish, and
         // this must be the request THAT preparation posted (`finishPrepared` writes its id on
         // the preparation): a card left over from an earlier one finishes nothing.
@@ -1016,7 +1124,10 @@ export class SwItem extends Item {
         // creature the request named, however long the answer took. QUIET for a Prepared Maneuver
         // (the review of 0.45.0): what its Condition forbids was said where it was Prepared, and a
         // Finish that waited on the target's answer would have said it a second time here.
-        if (request.tallied !== true) await actor.countUse?.(this, { moment: request.moment ?? null, target: request.tokenUuid || null, quiet: request.prepared === true });
+        // (0.46.0, the review: a row that sets the Bind names its partner, who may have no token;
+        // the direct road counts that partner, so this one does.)
+        const counted = request.tokenUuid || (request.applies?.bind ? request.targetUuid : null) || null;
+        if (request.tallied !== true) await actor.countUse?.(this, { moment: request.moment ?? null, target: counted, quiet: request.prepared === true });
         return true;
       };
       const result = await this.#rollPlanned(actor, {
@@ -1027,6 +1138,7 @@ export class SwItem extends Item {
         permitted: [defense],
         answered: true,
         token: token?.actor ? token : null,
+        ...((aimed && (aimed.documentName === "Actor")) ? { target: aimed } : {}),
         subtitle: request.line ?? "",
         applies: request.applies ? { applies: request.applies } : {},
         ally: request.ally ? { ally: request.ally } : {},
@@ -1062,8 +1174,12 @@ export class SwItem extends Item {
    */
   async #startAdversaryCheck(actor, how) {
     const { check, config, subtitle, applies } = how;
-    const token = SwCheck.currentTarget();
-    const target = token?.actor ?? null;
+    // The creature it is used on: the one token targeted, or (0.46.0, ruling 509) the Bind
+    // partner of a row that sets the Bind, who may have no token on this scene.
+    const aim = how.aim ?? null;
+    const token = aim ? null : SwCheck.currentTarget();
+    const target = aim ? aim.actor : (token?.actor ?? null);
+    const tokenDoc = aim ? (aim.token ?? null) : (token?.document ?? null);
     const facing = !!target && (check.defenses.length > 0);
     const playerRolls = facing && (target.type === "character");
     const usable = facing ? usableDefenses(check.defenses, key => target.system?.defenses?.[key]?.unavailable) : [];
@@ -1081,7 +1197,7 @@ export class SwItem extends Item {
         name: SW.plainName(this.name),
         rolls: needRoll ? (check.relevant ? null : check.rolls) : undefined,
         defenses: needDefense ? usable : undefined,
-        targetName: token?.name ?? target?.name ?? ""
+        targetName: tokenDoc?.name ?? token?.name ?? target?.name ?? ""
       });
       if (!picked) return null;
       if (picked.rolled) rolled = picked.rolled;
@@ -1104,7 +1220,10 @@ export class SwItem extends Item {
       await how.tally?.();
       const { postCheckRequest } = await import("./cards/check-request.mjs");
       const posted = await postCheckRequest({
-        mode: "roll", user: actor, item: this, token: token.document,
+        mode: "roll", user: actor, item: this, token: tokenDoc, target,
+        // A row that sets the Bind (0.46.0, ruling 504): the attack that holds the Bind, whose
+        // Threshold is the adversary's number when none is typed for Melee.
+        ...(applies?.applies?.bind ? { attack: actor.boundAttack?.() ?? null } : {}),
         rolled, line: said,
         defenses: check.defenses,
         cost: 0, label: how.label, glyph: how.glyph, gate: "none",
@@ -1120,11 +1239,11 @@ export class SwItem extends Item {
       if (posted && how.prepared) await actor.settlePreparation?.();
       return posted;
     }
-    if (twoWays && !needDefense) return this.#askTarget(actor, how, { token: token.document, rolled, line: said });
+    if (twoWays && !needDefense) return this.#askTarget(actor, how, { token: tokenDoc, target, rolled, line: said });
     // One Defense named is the one read; of two, the one the target can use (ruling 344).
     if (facing && !defense) defense = (check.defenses.length === 1) ? check.defenses[0] : (usable[0] ?? null);
     return this.#rollPlanned(actor, {
-      rolled, defense, permitted: check.defenses, token: token?.document ?? null,
+      rolled, defense, permitted: check.defenses, token: tokenDoc, ...(aim ? { target } : {}),
       threshold: check.threshold, subtitle: said, applies, ally: {}, config
     });
   }

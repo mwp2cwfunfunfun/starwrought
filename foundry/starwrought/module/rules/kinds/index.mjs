@@ -229,6 +229,13 @@ registerKind(cannot);
 import must from "./must.mjs";
 registerKind(must);
 
+// 0.47.0: Taking Cover's `COVER: +1` on a Condition's row: the cover a creature has is better
+// by that many grades while it has the Condition. `cover` has no hook point either: the attack
+// coordinator asks `coverStepOf` in ../cover.mjs for a defender, and the arithmetic of cover is
+// ../../combat/cover-rules.mjs's. The kind's own file imports nothing that reaches this registry.
+import cover from "./cover.mjs";
+registerKind(cover);
+
 // 0.40.0: `[RESOLVE strike]` on a Maneuver's own row, `[RESOLVE parry]` on a Talent's: the row is
 // run by the system's own code, said in the cell where through 0.39.0 the row's NAME said it.
 // `resolve` has no hook, as `check` has none: the use reads the word off the Item (../native.mjs,

@@ -47,7 +47,7 @@ import { kindOf } from "./kinds/index.mjs";
 import { rulesOfKind, isConditionCarrier } from "./engine.mjs";
 import { COST_RAISE_MAX } from "./kinds/cost.mjs";
 import { traitGroups, traitKeysOf } from "./immunity.mjs";
-import { MANEUVER_FAMILY, nativeWordOf } from "./native.mjs";
+import { MANEUVER_FAMILY, nativeWordOf, cellRunWordOf } from "./native.mjs";
 import { RESOLVERS, resolverOf } from "../documents/maneuvers.mjs";
 
 /**
@@ -66,8 +66,14 @@ import { RESOLVERS, resolverOf } from "../documents/maneuvers.mjs";
  * @returns {{word: string, name: string, declared: boolean, resolver: object, runs: boolean, elsewhere: string|null}|null}
  *          `runs`: the system does the Maneuver itself and pays there; `elsewhere`: the i18n key of
  *          the line a row says when the drag or the spell pays for it.
+ *
+ * THE NAME GIVES WAY TO THE CELL (0.46.0; ruling 508): a row named Gain Control that declares
+ * its own `[CHECK ...]` block and no RESOLVE block is run by its cell (./native.mjs,
+ * `cellRunWordOf`), so this answers null for it and it is a plain row to every reader here: it
+ * is charged, raised, counted and listed as any Maneuver used from its own row.
  */
 export function nativeOf(item, { actorType = "character" } = {}) {
+  if (cellRunWordOf(item, MANEUVER_FAMILY)) return null;
   const found = nativeWordOf(item, MANEUVER_FAMILY);
   const resolver = found ? resolverOf(found.word) : null;
   if (!resolver) return null;

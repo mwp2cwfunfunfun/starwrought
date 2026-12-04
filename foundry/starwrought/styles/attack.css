@@ -12,7 +12,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-attack: "0.45.0"; }
+:root { --sw-css-version-attack: "0.47.0"; }
 
 /* --------------------------------------------------------------------------
    The attack flow (0.5.0): the Combat Prompt window and the attack card.
@@ -227,6 +227,34 @@
   gap: 0.4rem;
 }
 .starwrought .sw-prompt-watch-text { flex: 1; min-width: 0; }
+/* The GM's cover for one defender (0.47.0): a line, the grades and Auto, then the four Zones. */
+.starwrought .sw-prompt-cover {
+  margin: 0.15rem 0 0.4rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 2px solid var(--sw-edge);
+}
+.starwrought .sw-prompt-cover-line { margin: 0 0 0.25rem; font-size: 0.78rem; }
+.starwrought .sw-prompt-cover-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+.starwrought .sw-prompt-cover-buttons .sw-cover-button {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 0;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.starwrought .sw-prompt-cover-buttons .sw-cover-button.sw-active {
+  border-color: var(--sw-gold);
+  background: rgba(227, 178, 60, 0.12);
+  font-weight: 600;
+}
+.starwrought .sw-prompt-cover-zones .sw-cover-button { font-style: italic; }
 .starwrought .sw-prompt-watch-text p { margin: 0; font-size: 0.78rem; }
 .starwrought .sw-prompt-watch-row button {
   flex: 0 0 auto;

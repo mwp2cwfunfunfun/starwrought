@@ -41,6 +41,9 @@ import { mayControl, statusLine } from "../combat/attack-card.mjs";
 import { legalAnswers, describeAnswer, postureNeedsZone, refusedDefense, unusableReason } from "../helpers/answers.mjs";
 import { describe, meleeAnswers } from "../combat/attack-source.mjs";
 import { threatContext } from "../rules/scene.mjs";
+// 0.47.0: a pairing's cover, in words, as a bonus on the numbers shown, and as the GM's control.
+import { coverWords, coverBonusFor, coverControls, gradeName } from "../helpers/cover.mjs";
+import { coverMayApply } from "../combat/cover-rules.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -102,7 +105,8 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       commit: SwCombatPrompt.#onCommit,
       roll: SwCombatPrompt.#onRoll,
       choose: SwCombatPrompt.#onChoose,
-      cancelAttack: SwCombatPrompt.#onCancelAttack
+      cancelAttack: SwCombatPrompt.#onCancelAttack,
+      setCover: SwCombatPrompt.#onSetCover
     }
   };
 
@@ -387,7 +391,38 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
         workflowId: wf.id,
         text: this.#defendText(wf, names),
         status,
-        disabled: this.#busy.has(taskKey(wf.id, "cancel", ""))
+        disabled: this.#busy.has(taskKey(wf.id, "cancel", "")),
+        covers: this.#coverRows(wf)
+      });
+    }
+    return rows;
+  }
+
+  /**
+   * THE GM'S COVER CONTROL (0.47.0; rulings 518 and 531): one row for each defender of an attack
+   * cover can count against, while that defender's die is not yet rolled. BUTTONS ALONE, on
+   * purpose (the second reader of the design): this window is rebuilt on every attack event,
+   * which would close an open select, and Enter outside a button presses the first task's
+   * Commit. A grade button sets the Zones that grade covers by default; a Zone button covers
+   * or uncovers one; Auto goes back to what the system finds. Each sends the whole set.
+   */
+  #coverRows(wf) {
+    if (!game.user.isGM || !coverMayApply(wf.maneuver?.threat)) return [];
+    if (!["defending", "revealed", "rolling"].includes(wf.phase)) return [];
+    const threat = wf.maneuver?.threat ?? "blow";
+    const rows = [];
+    for (const target of wf.targets ?? []) {
+      if (target.roll || target.outcome) continue;
+      const words = coverWords(target.cover ?? null, { threat, defense: target.revealed?.defense ?? null });
+      rows.push({
+        targetId: target.id,
+        name: target.name ?? "",
+        line: words?.label ?? gradeName("none"),
+        tip: words?.tip ?? "",
+        // A tooltip is set as HTML, so the name is escaped on its way in (the review of 0.47.0).
+        hint: game.i18n.format("STARWROUGHT.Cover.setHint", { name: foundry.utils.escapeHTML(String(target.name ?? "")) }),
+        controls: coverControls(target.cover ?? null),
+        disabled: this.#busy.has(taskKey(wf.id, "cover", target.id))
       });
     }
     return rows;
@@ -463,14 +498,16 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** The Threshold preview through the one helper that folds an answer in (actor.defenseThresholdFor). */
-  #preview(actor, defense, reaction, posture, permitted, threat = null, attacker = null) {
+  #preview(actor, defense, reaction, posture, permitted, threat = null, attacker = null, cover = 0) {
     if (typeof actor.defenseThresholdFor !== "function") return null;
     try {
       const read = actor.defenseThresholdFor({ defense, reaction, posture, permitted, threat, attacker });
       if (!read || !Number.isFinite(read.threshold)) return null;
+      // The defender's cover against this attack is no part of the Defense's own number: the
+      // coordinator adds it for the pairing, and the preview adds it the same way (0.47.0).
       return {
-        threshold: read.threshold,
-        text: game.i18n.format("STARWROUGHT.Prompt.preview", { threshold: read.threshold }),
+        threshold: read.threshold + cover,
+        text: game.i18n.format("STARWROUGHT.Prompt.preview", { threshold: read.threshold + cover }),
         notes: [read.unavailable, read.note].filter(Boolean)
       };
     } catch (err) {
@@ -480,15 +517,15 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** The basic Threshold of a Defense, for the radio: the same helper, no answer folded in. */
-  #basicThreshold(actor, defense, permitted, threat = null, attacker = null) {
+  #basicThreshold(actor, defense, permitted, threat = null, attacker = null, cover = 0) {
     if (typeof actor.defenseThresholdFor === "function") {
       try {
         const read = actor.defenseThresholdFor({ defense, permitted, threat, attacker });
-        if (Number.isFinite(read?.threshold)) return read.threshold;
+        if (Number.isFinite(read?.threshold)) return read.threshold + cover;
       } catch { /* fall through to the data model */ }
     }
     const threshold = actor.system?.defenses?.[defense]?.threshold;
-    return Number.isFinite(threshold) ? threshold : null;
+    return Number.isFinite(threshold) ? (threshold + cover) : null;
   }
 
   /** The defend, gm and absent modes. */
@@ -556,7 +593,8 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
           : game.i18n.localize(def.hint),
         // Its OWN number: with the whole pair permitted the read moved off an unusable Defense
         // and the option printed the other one's Threshold.
-        threshold: showThresholds ? this.#basicThreshold(actor, d, [d], answered, attackerRef) : null,
+        // With the cover this Defense would get against this attack (0.47.0).
+        threshold: showThresholds ? this.#basicThreshold(actor, d, [d], answered, attackerRef, coverBonusFor(target?.cover ?? null, wf.maneuver?.threat ?? "blow", d)) : null,
         active: d === draft.defense,
         unavailable: blocked,
         disabled
@@ -642,7 +680,12 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
           names: legal.reactions.filter(r => SW.REACTIONS[r]?.melee).map(r => game.i18n.localize(SW.REACTIONS[r].label)).join(", ")
         })
         : null,
-      preview: (showThresholds && chosen) ? this.#preview(actor, draft.defense, reaction, posture, permitted, answered, attackerRef) : null,
+      preview: (showThresholds && chosen)
+        ? this.#preview(actor, draft.defense, reaction, posture, permitted, answered, attackerRef, coverBonusFor(target?.cover ?? null, wf.maneuver?.threat ?? "blow", draft.defense))
+        : null,
+      // What cover the defender has against this attack, and why (0.47.0): by the Defense picked
+      // once one is, since against a Blast it counts for Evade alone.
+      cover: coverWords(target?.cover ?? null, { threat: wf.maneuver?.threat ?? "blow", defense: draft.defense ?? null }),
       // Nothing is pre-selected (0.12.0): Commit waits for a Defense. A Posture Exposes "a Zone of
       // the defender's choice" (PHB v4.21): the choice is theirs to make, so nothing is pre-picked
       // and Commit waits for it too; a Posture that names its Zone or none waits for nothing.
@@ -987,6 +1030,35 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       await AttackCoordinator.request("cancel", { workflowId, expectedRevision: wf.revision, payload: {} });
     } catch (err) {
       console.error("STARWROUGHT | the attack could not be cancelled", err);
+      ui.notifications.error(err.message);
+    } finally {
+      this.#busy.delete(key);
+      if (this.rendered) this.render();
+    }
+  }
+
+  /**
+   * The GM sets a defender's cover against an attack (0.47.0; ruling 531), from the row under
+   * Attacks in progress: the Zones the button names, or what the system finds. Sent through the
+   * coordinator like every other change, which refuses it for anyone but a GM and once that
+   * defender's die is in, and says so.
+   */
+  static async #onSetCover(event, button) {
+    const workflowId = button.dataset.workflowId;
+    const targetId = button.dataset.targetId;
+    const wf = this.#workflows().find(w => w.id === workflowId);
+    if (!wf || !targetId) return;
+    if (!game.user.isGM) return void ui.notifications.warn(game.i18n.localize("STARWROUGHT.Cover.gmOnly"));
+    const key = taskKey(workflowId, "cover", targetId);
+    if (this.#busy.has(key)) return;
+    this.#busy.add(key);
+    try {
+      const payload = (button.dataset.auto === "1")
+        ? { targetId, auto: true }
+        : { targetId, zones: String(button.dataset.zones ?? "").split(",").filter(Boolean) };
+      await AttackCoordinator.request("setCover", { workflowId, expectedRevision: wf.revision, payload });
+    } catch (err) {
+      console.error("STARWROUGHT | the cover could not be set", err);
       ui.notifications.error(err.message);
     } finally {
       this.#busy.delete(key);

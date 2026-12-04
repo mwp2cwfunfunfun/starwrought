@@ -142,3 +142,21 @@ export function adversaryCheck(typed, shift = 0) {
   const moved = Number.isFinite(Number(shift)) ? Number(shift) : 0;
   return { base, threshold: base + moved, shift: moved };
 }
+
+/**
+ * An adversary's TYPED number for the check of a row that sets the Bind (0.46.0; ruling 504;
+ * Mike: "Melee number, attack if blank"). The number typed on its sheet for the Constellation
+ * stands. Where the check is Melee and nothing is typed for it (the same reading of "nothing
+ * typed" as `adversaryCheck`, which would give 10), the number is the Threshold of the attack
+ * that holds the Bind, as the system's own Gain Control has always read an adversary.
+ * @param {number|string|null|undefined} typed  What is typed for the Constellation.
+ * @param {{melee?: boolean, attack?: number|null}} [facts]  Whether the check is Melee, and the
+ *        Threshold of the attack that holds the Bind (null when the adversary has no attack).
+ * @returns {number|null}  The attack's Threshold where it stands in; null where the general
+ *          number stands (`adversaryCheck`).
+ */
+export function bindCheckNumber(typed, { melee = false, attack = null } = {}) {
+  const blank = (typed === null) || (typed === undefined) || (typed === "") || !Number.isFinite(Number(typed));
+  if (!blank || !melee || (attack === null) || (attack === undefined) || (attack === "") || !Number.isFinite(Number(attack))) return null;
+  return Math.trunc(Number(attack));
+}

@@ -41,6 +41,9 @@
              all, so there is nothing here to prune for one. --}}
         {{#if t.threshold}}<span class="sw-attack-vs" data-sw-threshold-for="{{t.actorUuid}}">{{t.threshold}}</span>{{/if}}
       </div>
+      {{!-- The cover this defender has against this attack (0.47.0): found by the system or set
+           by the GM, and made better by Taking Cover. --}}
+      {{#if t.cover}}<p class="sw-card-note sw-attack-cover{{#if t.cover.total}} sw-warn{{/if}}"{{#if t.cover.tip}} data-tooltip="{{t.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{t.cover.label}}</p>{{/if}}
       {{#if t.answer}}<p class="sw-card-note sw-attack-answer">{{t.answer}}</p>{{/if}}
       {{!-- Why the answer is not the one committed (0.38.0): the Defense could not be used. --}}
       {{#if t.note}}<p class="sw-card-note sw-attack-answer-note"><i class="fa-solid fa-triangle-exclamation"></i> {{t.note}}</p>{{/if}}

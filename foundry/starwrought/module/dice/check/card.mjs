@@ -12,6 +12,8 @@ import { strikeCanCrit } from "./strike.mjs";
 import { position as settlePosition } from "./position.mjs";
 import { substitutionLine } from "./modifiers.mjs";
 import { immunityRecord } from "../../rules/prevent.mjs";
+// 0.47.0: what a result card says of the defender's cover.
+import { coverCardNote } from "../../helpers/cover.mjs";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -149,7 +151,9 @@ export async function cardContext(result, position) {
   const spellDamages = isSpell && !!item?.system?.spell?.die;
   // A defender immune to the attack's trait takes no damage from it (0.35.0, ruling 355): the
   // outcome stands as rolled, and the card offers no damage to roll.
-  const canDamage = !!result.outcome?.damage && (!!cfg.weaponId || spellDamages) && !cfg.immunity;
+  // Nor does one behind Total Cover (0.47.0): it cannot be targeted, so nothing is rolled at it.
+  const totalCover = isExchange && !!cfg.cover?.total;
+  const canDamage = !!result.outcome?.damage && (!!cfg.weaponId || spellDamages) && !cfg.immunity && !totalCover;
   const damageButtons = canDamage ? ["critical", "hit", "graze"]
     .filter(key => (key !== "critical") || strikeCanCrit(cfg.strike, item))
     .filter(key => (key !== "graze") || !isSpell || !!castKind?.grazeDie)
@@ -203,7 +207,14 @@ export async function cardContext(result, position) {
     rangeNote: cfg.rangeNote ?? "",
     // The Zone the attacker's Control held open (0.27.0): the Bind ended as the attack resolved,
     // and this attack's damage may still be placed there.
-    controlZoneNote: (isExchange && cfg.controlZone && result.outcome?.damage && !cfg.immunity)
+    // The defender's cover against this attack (0.47.0): the grade and its bonus, the Zones a
+    // Hit may not land on and where it lands instead; or that Total Cover lets nothing through.
+    coverNote: (isExchange && cfg.cover) ? coverCardNote(cfg.cover, { name: cfg.coverName ?? "", damage: !!result.outcome?.damage }) : "",
+    coverTotal: totalCover,
+    // Not promised where the Zone is covered, or behind Total Cover (0.47.0). A Critical Hit
+    // chooses freely, so there the note stands though the Zone is covered (the review).
+    controlZoneNote: (isExchange && cfg.controlZone && result.outcome?.damage && !cfg.immunity
+      && !totalCover && ((result.outcome?.key === "critical") || !(cfg.cover?.zones ?? []).includes(cfg.controlZone)))
       ? game.i18n.format("STARWROUGHT.Bind.controlZoneNote", {
         name: cfg.controlZoneName ?? "", zone: game.i18n.localize(SW.ZONES[cfg.controlZone].label)
       })
@@ -302,6 +313,9 @@ export function cardFlags(result, position) {
     // adversary's Threshold with it). Always written, so a reroll can tell "no" from "not said".
     flags.controlZone = cfg.controlZone ?? null;
     flags.controlledAttack = !!cfg.controlledAttack;
+    // The defender's cover against this attack (0.47.0): what the damage card holds a Hit to,
+    // and what a reroll meets again. Written only when cover counted.
+    if (cfg.cover && (typeof cfg.cover === "object")) flags.cover = { ...cfg.cover, zones: [...(cfg.cover.zones ?? [])], by: [...(cfg.cover.by ?? [])] };
     // What a reroll must meet again (0.33.0, ruling 335): the Threat answered, and the total the
     // Conditions of the adversary on the other side put on the Threshold the die was read against.
     if (cfg.threat && (typeof cfg.threat === "object")) {
@@ -333,6 +347,8 @@ export function cardFlags(result, position) {
     if (itemTraits.length) flags.itemTraits = itemTraits;
     // The creature the Maneuver was used on (0.35.0), for a reroll's card to ask about again.
     if (cfg.usedOn?.uuid) flags.usedOn = { uuid: String(cfg.usedOn.uuid), name: String(cfg.usedOn.name ?? "") };
+    // The card that offered this roll (0.46.0: Parry's free attempt at a row that sets the Bind).
+    if (cfg.offeredBy) flags.offeredBy = String(cfg.offeredBy);
     // A Gain Control (0.27.0): the Bind it was rolled for, the two fighters, the side of the one
     // who used it before the roll, and whether the degree is read from the other side (an
     // adversary's, rolled as the partner's Guard). documents/cards/gain-control.mjs draws the

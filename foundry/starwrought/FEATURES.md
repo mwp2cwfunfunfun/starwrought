@@ -12,11 +12,12 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
-469, the 0.44.0 entry 470 to 487 and the 0.45.0 entry 488 to 502). Since
+469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
+515 and the 0.47.0 entry 516 to 532). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.45.0**.
+too (section 5). System version **0.47.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -259,7 +260,8 @@ plus that (plus Size, for Evade and Guard). Folded in automatically:
 - the first Torso Wound as Off-Guard, and the first Arms Wound as −2 Situation to Guard;
 - a Parry weapon in hand (+1 Gear to Guard) and a raised shield (its Gear bonus to Guard), two
   pieces of gear that both count (ruling 125). A tower shield gives Cover instead of a number and
-  is left out of the sum;
+  is left out of the sum (since 0.47.0 the attack flow counts that Cover while it is raised:
+  Cover on an attack, below);
 - a lowered visor (−1 Gear) on Awareness and on Initiative, read off the Visored trait of the Head
   piece worn (PHB v4.21; the helm penalties by name of v4.10 to v4.15 are gone).
 
@@ -1761,6 +1763,69 @@ is still as it stood at the roll, so an old card cannot hand out a second Contro
 Control at a time for a fighter. Outside an encounter the Off-Guard is not put on, since there is
 no Opportunity to end it at; a blind roll's result waits for the GM's button.
 
+**Gain Control from its cell** (0.46.0; rulings 503 to 515; Mike drafted the cell in the
+grammar). Everything above is the system's own code, which still runs the compendium's row,
+any row with `[RESOLVE gain control]`, and any row named Gain Control whose cell has no
+`[CHECK ...]` block or no line that sets the Bind. A row named Gain Control whose cell both
+declares its own check and carries a line that sets the Bind, with no `RESOLVE` block, is
+run by its cell instead:
+
+```
+[VISIBLE bind, neutral or bind, controlled]
+[CHECK Melee vs Guard]
+[EFFECT APPLY: controlling; IF: RESULT(critical success)]
+[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]
+[EFFECT APPLY: controlling; IF: RESULT(success)]
+[EFFECT APPLY: bound; IF: RESULT(failure)]
+[EFFECT APPLY: controlled; IF: RESULT(critical failure)]
+```
+
+- **`APPLY` sets the Bind.** `controlling`: you Control the other fighter's weapon. `bound`:
+  the Bind becomes neutral. `controlled`: the other fighter Controls yours. Each such line is
+  written from the user's side, names its result, and takes no `UNTIL`. `REMOVE` of the three
+  is not read (Mike: "I will just get rid of my REMOVE bind lines").
+- **The same roll for a character**: Melee against the Bind partner's Guard, with nothing
+  targeted (the row is used on the Bind partner whatever is targeted), ❶ paid when the roll is
+  made. A Success opens the Zone picker at once; a Failure makes the Bind neutral at once; a
+  Critical Failure leaves a "Take Control for Bandit" button for the other side. A result is
+  written once, and only while the Bind is as the roll found it.
+- **The Off-Guard is a button** (Mike: "A button, like every row"): on a Critical Success the
+  card offers "Apply to Bandit: Off-Guard until Bandit's next Opportunity", as Trip's card
+  offers Prone. It is offered whether or not the Control was taken.
+- **An adversary's attempt against a player's character** is the 0.34.0 road: the adversary
+  pays, the player rolls Guard, and the adversary's own result card follows, so there are two
+  cards where the system's own Gain Control has one. The number the player's roll meets is
+  the adversary's Melee number, or the Threshold of the attack that holds the Bind when no
+  Melee number is typed (Mike: "Melee number, attack if blank"). When the result gives the
+  player's character the Control, the player takes it from a button on the result card and
+  picks the Zone on their own screen. The player's roll is refused once the Bind has ended.
+- **Adversary against adversary** is rolled by the GM, where the system's own Gain Control
+  leaves that contest to the table.
+- **The Bind line's button and Parry's free attempt use the row**, at no cost and with no
+  Opportunity gate for Parry's.
+- **It is a plain row now.** A `[LIMIT ...]` block counts it, Parry's free attempt included. A
+  Condition's `COST` line reaches it, and raised to three it is Prepared. Used while its user
+  already Controls (from Show every Maneuver) it rolls, and a Failure there loses the Control,
+  where the system's own code refuses that use. With no Bind it is a warning and nothing is
+  spent. The warning for a partner more than one Size larger is a notice.
+- **A Bind line changes the Bind you are in and never forms one**, and a row that sets the
+  Bind needs its own `[VISIBLE ...]` block: the system's own conditions for Gain Control go
+  with the code.
+- **A cell that is half written keeps the system's code.** A `[CHECK ...]` block alone, or
+  lines that do not read yet, do not take the row over, so a row never rolls and then changes
+  no Bind. The cell takes over with the first line that sets the Bind and reads.
+- **The Item window says which way a row is run** under its As read list (in amber while a
+  cell has begun and has not taken over), and the build lists the rows run by their own
+  cell. Two Bind lines for one result stop the build, unless each waits on a different rank.
+- **A result is written for the Bind it was rolled in, and for no other.** A card whose
+  partner is not the Bind's own offers nothing; a Bind that ends or changes while the Zone
+  is being picked is left alone, with a notice; and a roll that waited on the other
+  fighter's answer is refused, before anything is paid, once the Bind has gone.
+
+Not built: `REMOVE` of a Bind Condition and a row that ends a Bind (Disarm); a row that forms
+a Bind; a Bind line with no result; Close in the grammar, which keeps `[RESOLVE close]`; the
+Talents that bend Gain Control (Feeling, Winding).
+
 **Parry** (ruling 271): a Miss hands Control to any Guard with a rigid implement. Where a Parry's
 Stop leaves a neutral Bind (a Graze, or a Quick Strike's Miss) the card adds **Gain Control ⓿**:
 it forms the neutral Bind if the button beside it has not, then rolls at no cost and with no
@@ -1773,6 +1838,57 @@ Opportunity ends. "After its first benefit is used" is the table's, with Make ne
 
 **Form a Bind** (ruling 279): on both sheets, in an encounter, while in no Bind. Target the one
 token, press, and name both implements; the dialog suggests what each fighter has in hand.
+
+### Cover on an attack (0.47.0; rulings 516 to 532)
+
+Through 0.46.0 the cover grades were a table nothing read, and a cover bonus was typed by hand
+into the roll window. Since 0.47.0 every defender of a Blow or a Blast has its cover against
+that attack, shown as one line on the attack card, in the defender's Combat window and, for the
+GM, under Attacks in progress: "Lesser Cover (+1): Legs covered", with the reason on hover.
+
+- **Found by the system** (Mike: "The GM, except in cases where it can be automated"): a
+  creature standing in the straight line between attacker and defender, middle to middle with
+  heights counted, gives Lesser Cover; a raised tower shield gives Cover. The stronger stands,
+  and they do not add. A creature that is hidden, Hidden, Undetected, Unconscious, Dying or
+  Dead gives none, and neither does one that shares a space with either of the two. A line
+  that only touches a corner is not blocked.
+- **Set by the GM**: buttons for None, Lesser, Cover, Greater and Total, an Auto button to go
+  back to what the system found, and four toggles for which Zones are covered. Lesser covers
+  the Legs by default, Cover the Legs and Torso, Greater the Legs, Torso and Arms. The GM alone
+  sets it, from the declaration until that defender's die is rolled, and for each attack:
+  nothing is remembered from one attack to the next, though a second click that replaces an
+  unanswered attack keeps what was set. With no GM connected only what the system finds applies.
+- **Taking Cover** makes the cover a defender has one grade better (Mike: Greater "Becomes
+  Total"). With no cover against that attacker it gives nothing.
+- **The bonus** is +1, +2 or +4 Situation: on Evade and Guard against a Blow, and on Evade
+  against a Blast. A Blast answered with Endure, a Blight and a Beguilement get none. The
+  defender sees it in the Combat window's numbers before committing. Where the attacker rolls
+  it is added to the Threshold the die meets, and a reroll meets the same cover; where the
+  defender rolls it is one line of the roll, "Cover +2".
+- **Total Cover**: the attack resolves as rolled, read with Greater's +4, and the card says
+  the defender cannot be targeted. No damage is offered and the defender is not Exposed. The
+  attacker's own side stands: it pays, uses its shot, and may Expose itself on a Miss. Nothing
+  is refused.
+- **Where a Hit lands**: covered Zones are not offered on the damage card. If the Zone a Hit
+  would land on is covered, it lands on the Arms, or on the Head if the Arms are covered too
+  (the Torso, else the Legs, when a GM has covered both below Total). A Critical Hit chooses
+  freely and a Graze is the defender's to place. Applying holds to the rule on both paths. An
+  adversary's attack has no damage card: its result card says which Zones are covered and
+  where a Hit lands.
+- **Not read**: walls and terrain, concealment, cover on a Maneuver's own check (Trip, Shove)
+  and on a Strike at no target, and the Talents that name cover. The roll window's hand-typed
+  Situational modifier still works, so cover typed there as well would count twice.
+
+**Take Cover** is written in the grammar (Mike's draft; rulings 516 and 524). The Maneuver's
+row puts a Condition on, `[EFFECT APPLY: taking cover; UNTIL: movement or attack]`, and the
+Condition's own row in `data/conditions.xlsx` carries `[EFFECT COVER: +1]`. Used in an
+encounter, Taking Cover goes on and shows on the token, and ends, said in chat, when the
+creature moves by its own drag (Move, Step, Crawl, Rush, Leap, Squeeze) or attacks: a Strike or
+a Cast once its dice are in, a Reaction Strike included, or a Maneuver with the Attack trait
+when it is used. A push, a GM's repositioning, a cancelled Strike and a Prepared one that is
+not yet Finished do not end it. It ends with the encounter; outside one Take Cover puts
+nothing on, and says so. Until the two cells are built and synced, Take Cover puts on the named
+Effect it always did, which nothing reads.
 
 ### Exposed on the token
 
@@ -2864,23 +2980,23 @@ Without it, a stale stylesheet looks exactly like a bug in the new one.
 
 ---
 
-## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty-two kinds
+## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty-three kinds
 
 **What it is, and what it is not** (0.9.0 to 0.16.0, 0.21.0 for the seventeenth kind, 0.22.0 for
 the eighteenth and nineteenth, 0.24.0 for the twentieth, 0.25.0 for the twenty-first, 0.28.0
 for the twenty-second, 0.30.0 for the twenty-third, 0.32.0 for the twenty-fourth, 0.34.0 for
 the twenty-fifth, 0.37.0 for the twenty-sixth, 0.38.0 for the twenty-seventh, 0.40.0 for the
-twenty-eighth, 0.41.0 for the twenty-ninth and thirtieth, 0.44.0 for the thirty-first and 0.45.0
-for the thirty-second;
+twenty-eighth, 0.41.0 for the twenty-ninth and thirtieth, 0.44.0 for the thirty-first, 0.45.0
+for the thirty-second and 0.47.0 for the thirty-third;
 rulings 118
 to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 349, 375 to 392,
-403 to 419, 429 to 440, 470 to 502). Since
+403 to 419, 429 to 440, 470 to 532). Since
 0.9.0 every
 Talent sheet in `data/*.xlsx` may carry an
 **Automation** column, as the action sheets already did, and the system has a framework for
 reading it: the column is parsed, stored on the Item, indexed on the Actor and shown on the Item
-sheet. Thirty-two kinds read it: fourteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
-`reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`, `must`), two creation kinds
+sheet. Thirty-three kinds read it: fifteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
+`reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`, `must`, `cover`), two creation kinds
 (`grant`, `aura`), ten feature kinds
 (`trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`, `talent`, `choice`) that say
 what owning the Talent does to the character, and `visible` (0.28.0; its keyword is `VISIBLE`
@@ -3096,7 +3212,7 @@ The Effect is a Condition (`prone`, `off-guard`, `frightened 2`) or a name of yo
 becomes a named Effect. What a player and a GM see:
 
 - **A Maneuver with no check** (Stand's `[EFFECT REMOVE: prone]`, Drop Prone's `[EFFECT APPLY:
-  prone]`, Take Cover's `[EFFECT APPLY: Taking Cover]`) applies as it is used, once its cost is
+  prone]`, Take Cover's `[EFFECT APPLY: taking cover; UNTIL: movement or attack]`) applies as it is used, once its cost is
   paid, and its own card says so: "Tess is no longer Prone." Your own act is never prevented:
   Dropping Prone by choice is not stopped by an `IMMUNE` line and does not use it up.
 - **A Maneuver with a check** applies by the degree rolled. What lands on the roller lands at
@@ -3118,6 +3234,10 @@ becomes a named Effect. What a player and a GM see:
   opportunity end` through its end, `recipient opportunity` through the end of the next
   Opportunity of the creature the Effect is on, `recipient opportunity start` until it begins,
   `encounter` until the encounter ends; with none the Effect stays until something takes it off.
+  Since 0.47.0 a window may end at an EVENT: `UNTIL: movement or attack` (or `movement`, or
+  `attack`, alone) ends the Effect when the creature it is on moves by its own drag or attacks.
+  No clock counts such a window; chat says when it ends ("Tess is no longer Taking Cover: ended
+  by their own movement.").
   The count rides on the Effect and closes on the turn change it names, with no card. A window
   is counted in an encounter the user or the recipient is fighting in, whatever Combat or scene
   the GM has on screen, so outside one such a line is not applied and the card says why. Every
@@ -3235,8 +3355,9 @@ build lists those rows once. What a player and a GM see:
 - **The Maneuver's window** shows the declared check in words, and locks the three check fields
   while a block declares it.
 
-The build warns when `CHECK` sits on a row the system runs itself (Strike, Gain Control,
-Recenter, Reload, Pass, Raise a Shield) or beside a line that takes the whole use (`MARK`,
+The build warns when `CHECK` sits on a row the system runs itself (Strike, Recenter, Reload,
+Pass, Raise a Shield, and Gain Control where the row carries `[RESOLVE gain control]`; since
+0.46.0 a Gain Control row whose cell has its own block and a line that sets the Bind, with no `RESOLVE`, is run by its cell) or beside a line that takes the whole use (`MARK`,
 `PERMIT`, `SUBORDINATE`), and when the block names a Constellation or a Defense other than the
 one the row's Constellation column and Effect read as; it refuses the block on an Activity or
 an Endeavor, whose own columns stay the source, and refuses two blocks on one row. A row the
@@ -3516,6 +3637,13 @@ narrow meaning meanwhile.
   Pass)". A forbidden drag is refused; a forbidden use is said and goes on; a `MUST` also takes
   Reactions and Postures away (section 5). A Defense and a kind of movement on one line, a word
   that is no kind, a name that is no Maneuver and a Constellation are each told what to write.
+- **A Condition may make cover better** (0.47.0; rulings 516 and 524). On a Condition's row
+  alone: `[EFFECT COVER: +1]` (the `cover` kind, the thirty-third, with no hook), a whole
+  number of grades, 1 to 3, with nothing after it. As read: "the cover the creature has is 1
+  grade better". It raises cover the creature has against an attacker and makes none (section
+  2, Cover on an attack). On a Maneuver's row the line is told where it is read, and the line
+  that puts the Condition on; a grade by its name, a step of 0, a step downward and a
+  component after it are each told what to write.
 - **Each roll takes an every-roll line once.** It is folded into each Defense's number on the
   sheet, so a Defense roll, a Defense rolled as a check (the Wind roll, a Recovery) and an
   Initiative rolled with Awareness carry it through that number and never again. This settles
@@ -3903,7 +4031,7 @@ nothing reads it; the `bonus` entries are what the hook point reads.
 its word, its aliases, `parse` (its argument syntax and validation, with a message a game designer
 can act on), `summary` (its line for the sheet) and `hooks` (the engine points it speaks at,
 defined with the kind and not before), registered in `module/rules/kinds/index.mjs`, which
-registers the thirty-two. `module/rules/README.md` is the
+registers the thirty-three. `module/rules/README.md` is the
 recipe for adding one, and `assets/test_rules.mjs` is the framework's self-test, run by every
 step-running mode (`--check` builds nothing) of `build_all.mjs` before the Foundry build; it asserts
 the list of shipped kinds, so a kind cannot ship unannounced.
@@ -4307,8 +4435,9 @@ before; the sources and the index are.
   against a player's character is two cards (the player's roll, then its result), and the
   result waits for a GM's client; with no GM connected a request to an adversary waits for
   one; a request made outside an encounter never lapses (Withdraw closes it, or nobody
-  rolls); Gain Control, Strike, Recenter, Reload and the other Maneuvers the system runs itself
-  stay code, and a `CHECK` block on one is read by nothing; a Reaction pays at the click, as it
+  rolls); Strike, Recenter, Reload and the other Maneuvers the system runs itself
+  stay code, and a `CHECK` block on one is read by nothing (Gain Control may be written in its
+  own cell since 0.46.0); a Reaction pays at the click, as it
   always has, so one whose check waits on its target has paid before the request and a
   Withdraw returns nothing; the degree on a player's own roll card is taken as the card says
   it, as a player's own roll always is; an adversary's result card cannot be thrown again (the
@@ -4435,8 +4564,11 @@ before; the sources and the index are.
   Reach of the target; whether it is actually threatening is the GM's to say.
 - **The Intercept card fires when the drag lands**, not before the movement, and never blocks it.
   Whether the Quick Strike lands before the last step is the table's call.
-- **Cover, Concealment and detection are reference, not automation.** They need a judgement about a
-  line between two tokens, which is the standing risk the working agreement names.
+- **Concealment and detection are reference, not automation.** They need a judgement about a
+  line between two tokens, which is the standing risk the working agreement names. Cover is
+  found or set on each attack since 0.47.0 (section 2, Cover on an attack): a creature in the
+  line and a raised tower shield by the system, everything else by the GM's buttons. Walls and
+  terrain are not read for it.
 - **Levelling is manual.** Change the level field; everything recomputes. There is no level-up
   wizard yet.
 - **Talent effects are prose the sheet displays**, not rules the system acts on, except where a

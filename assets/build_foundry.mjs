@@ -84,7 +84,7 @@ import { splitTraits } from "../foundry/starwrought/module/data/items/weapon-tra
 // The Effects census (0.32.0): pure. Which Maneuvers the system runs another way is asked of the
 // row itself since 0.40.0 (`nativeOf`: its `[RESOLVE <word>]` block, else its name), never of a
 // table keyed by a name.
-import { effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
+import { effectCensus, bindLineProblems } from "../foundry/starwrought/module/rules/applied.mjs";
 import { MOVEMENT_ROWS } from "../foundry/starwrought/module/rules/move-kinds.mjs";
 // 0.37.0: what a `COST` line reaches, and what it does not.
 import { costCensus, builtInTraitNotes, nativeOf } from "../foundry/starwrought/module/rules/cost.mjs";
@@ -1451,6 +1451,10 @@ for (const a of shippedSheetActions) {
   });
   if (limited.errors.length) fail(limited.errors.join("\n  "));
   limitNotes.warnings.push(...limited.warnings);
+  // A row that sets the Bind (0.46.0; ruling 510): a Bind has one state at a time, so two Bind
+  // lines for one result and one version stop the build, before a source is written.
+  const bindProblems = bindLineProblems(rowRules(a));
+  if (bindProblems.length) fail(bindProblems.map(problem => `${actionSource(a)} / ${actionGroup(a)} / ${a.name}: ${problem}`).join("\n  "));
   const actionDoc = item("actions", {
     key: actionKey(a),
     name: a.name,

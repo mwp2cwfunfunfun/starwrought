@@ -12,6 +12,40 @@
 
 import * as SW from "../config.mjs";
 import { SwCheck } from "./check.mjs";
+// 0.47.0: a Hit may not be placed on a Zone the defender's cover is in front of.
+import { coveredOn, offeredZones, landingZone } from "../combat/cover-rules.mjs";
+
+/**
+ * THE ZONE RULE OF COVER (0.47.0; PHB v4.25, Cover; rulings 521 and 530): "An attacker cannot
+ * place a blow on a covered Zone. If a Hit would land on one, it lands on your Arms instead, or
+ * on your Head if the Arms are covered too. A Critical Hit ignores this and chooses freely."
+ * For a HIT, the covered Zones leave the Zones a damage card offers and the Zone a Hit lands
+ * on instead joins them. A Critical Hit chooses freely and a Graze is the defender's to place,
+ * so neither is asked. The card keeps the covered Zones, and the Apply holds to them
+ * (documents/cards/damage.mjs).
+ * @param {string[]} offered  What the card would offer with no cover.
+ * @param {object|null} cover  The attack card's `flags.cover`.
+ * @param {{graze: boolean, critical: boolean}} outcome
+ * @returns {{offered: string[], covered: string[], note: string}}
+ */
+function heldToCover(offered, cover, { graze, critical }) {
+  const covered = (graze || critical) ? [] : coveredOn(cover);
+  if (!covered.length) return { offered, covered: [], note: "" };
+  const open = offeredZones(offered, covered);
+  const landing = landingZone(covered);
+  // Every Zone covered is Total Cover, which offers no damage at all: left as it was.
+  if (!open.length || !landing) return { offered, covered: [], note: "" };
+  const names = zones => zones.map(z => game.i18n.localize(SW.ZONES[z].label)).join(", ");
+  // The note is said only where the cover MOVED the offer (the review of 0.47.0): a Hit that
+  // lands on an uncovered Torso was told, under "lands on the Torso", where a Hit on the
+  // covered Legs would land. The covered Zones are kept on the card either way, for the Apply.
+  const moved = open.join() !== (offered ?? []).join();
+  return {
+    offered: open,
+    covered,
+    note: moved ? game.i18n.format("STARWROUGHT.Cover.damageNote", { zones: names(covered), landing: game.i18n.localize(SW.ZONES[landing].label) }) : ""
+  };
+}
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -40,7 +74,10 @@ export class SwDamage {
     slug = "", thrown = false, rank = null,
     // The Zone the attacker's Control held open on the target, from the attack card (0.27.0,
     // ruling 276): the Bind ended as the attack resolved, and this damage may still go there.
-    controlZone = null
+    controlZone = null,
+    // The defender's cover against the attack, from the attack card (0.47.0): the Zones a Hit
+    // may not be placed on.
+    cover = null
   } = {}) {
     const sys = actor.system;
     const kind = SW.STRIKE_KINDS[strike] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
@@ -117,10 +154,20 @@ export class SwDamage {
       zoneLocked = true;
       zoneNote = "STARWROUGHT.Damage.zoneQuick";
     }
+    // COVER (0.47.0): a Hit is not placed on a covered Zone. An Exposed Zone behind the cover,
+    // and the Zone a Control held open, leave the offer with the rest; what is left is the
+    // uncovered Zones the Strike may reach and the one a Hit lands on instead.
+    const held = heldToCover(offered, cover, { graze, critical });
+    // Where the cover moved the offer, the note that says "lands on the Torso" no longer says
+    // where this Hit lands: the cover's own note does (found by the live drive).
+    if (held.offered.join() !== offered.join()) zoneNote = "";
+    offered = held.offered;
+    if (held.covered.length) zoneLocked = offered.length <= 1;
     // A Critical Hit with a full Strike on an Exposed Zone Wounds it, so that is where it opens.
-    const defaultZone = (critical && kind.ignoresExposedProtection && exposedZones.length)
+    const wanted = (critical && kind.ignoresExposedProtection && exposedZones.length)
       ? exposedZones[0]
       : SW.DEFAULT_ZONE;
+    const defaultZone = offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
 
     const content = await renderTemplate("systems/starwrought/templates/chat/damage-card.hbs", {
       actor,
@@ -145,6 +192,7 @@ export class SwDamage {
       zones: offered.map(key => ({ key, label: SW.ZONES[key].label, exposed: exposedZones.includes(key) })),
       zoneLocked,
       zoneNote,
+      coverNote: held.note,
       defaultZone,
       targetUuid,
       targetName: target?.name ?? ""
@@ -171,7 +219,9 @@ export class SwDamage {
           actorUuid: actor.uuid,
           weaponId: weapon.id,
           // 0.27.0: the Zone the attacker's Control held open, for the Apply to read as Exposed.
-          controlZone: remembered
+          controlZone: remembered,
+          // 0.47.0: the Zones the target's cover keeps this Hit off, for the Apply to hold to.
+          covered: held.covered
         }
       }
     };
@@ -198,7 +248,7 @@ export class SwDamage {
    * @param {string} [config.targetUuid]
    * @returns {Promise<ChatMessage|null>}
    */
-  static async rollSpell({ actor, talent, outcome = "hit", cast = SW.DEFAULT_CAST, targetUuid = "" } = {}) {
+  static async rollSpell({ actor, talent, outcome = "hit", cast = SW.DEFAULT_CAST, targetUuid = "", cover = null } = {}) {
     const spell = talent?.system?.spell;
     if (!spell?.die) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Cast.noDie", { name: talent?.name ?? "" }));
@@ -217,8 +267,14 @@ export class SwDamage {
 
     const target = targetUuid ? (fromUuidSync(targetUuid)?.actor ?? null) : null;
     const exposedZones = Object.keys(SW.ZONES).filter(z => target?.system?.zones?.[z]?.exposed);
-    const offered = pervasive ? [SW.DEFAULT_ZONE] : [SW.DEFAULT_ZONE, ...exposedZones.filter(z => z !== SW.DEFAULT_ZONE)];
+    const plain = pervasive ? [SW.DEFAULT_ZONE] : [SW.DEFAULT_ZONE, ...exposedZones.filter(z => z !== SW.DEFAULT_ZONE)];
+    // COVER (0.47.0): a Blast answered with Evade met the target's cover, and its Zoned damage
+    // is held to it as a Strike's is. Pervasive damage is placed on no Zone, so it is not.
+    const held = pervasive ? { offered: plain, covered: [], note: "" } : heldToCover(plain, cover, { graze, critical });
+    const offered = held.offered;
+    // Where the cover moved the offer, its own note says where the Hit lands.
     const zoneNote = pervasive ? "STARWROUGHT.Cast.zonePervasive"
+      : (held.offered.join() !== plain.join()) ? ""
       : graze ? "STARWROUGHT.Damage.zoneDefender"
       : critical ? "STARWROUGHT.Damage.zoneAttacker"
       : (exposedZones.length ? "STARWROUGHT.Damage.zoneExposedChoice" : "STARWROUGHT.Damage.zoneTorso");
@@ -244,9 +300,10 @@ export class SwDamage {
       massive: false,
       targetName: target?.name ?? "",
       zones: offered.map(z => ({ key: z, label: SW.ZONES[z].label, exposed: exposedZones.includes(z) })),
-      defaultZone: SW.DEFAULT_ZONE,
-      zoneLocked: pervasive || (!graze && !critical && !exposedZones.length),
-      zoneNote
+      defaultZone: offered.includes(SW.DEFAULT_ZONE) ? SW.DEFAULT_ZONE : (offered[0] ?? SW.DEFAULT_ZONE),
+      zoneLocked: pervasive || (held.covered.length ? (offered.length <= 1) : (!graze && !critical && !exposedZones.length)),
+      zoneNote,
+      coverNote: held.note
     });
     const messageData = {
       speaker: ChatMessage.getSpeaker({ actor }),
@@ -270,7 +327,9 @@ export class SwDamage {
           actorUuid: actor.uuid,
           weaponId: null,
           spellId: talent.id,
-          cast
+          cast,
+          // 0.47.0: the Zones the target's cover keeps this Hit off.
+          covered: held.covered
         }
       }
     };

@@ -46,6 +46,8 @@
       </select>
     </label>
     {{#if zoneNote}}<p class="sw-card-note">{{localize zoneNote}}</p>{{/if}}
+    {{!-- The target's cover (0.47.0): which Zones this Hit may not be placed on. --}}
+    {{#if coverNote}}<p class="sw-card-note sw-cover-note"><i class="fa-solid fa-chess-rook"></i> {{coverNote}}</p>{{/if}}
     <div class="sw-card-buttons">
       <button type="button" data-sw-action="applyDamage" data-multiplier="1"
               data-tooltip="STARWROUGHT.Sheet.applyHint">

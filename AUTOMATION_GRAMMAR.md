@@ -46,7 +46,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[AURA 15 allies]` | a ring on the map, preview-only until shown | 2 |
 | `[AURA 15 allies; DEF: 1 situation; IF: SEEN]` | a ring that carries its effect: the ring is the effect's FOR | 2 |
 | `[VISIBLE prone or supine]` | on a Maneuver's own row: when the Maneuvers tab lists the row. It is listed only while every `VISIBLE` block on it holds, and nothing is ever refused by it | 2 |
-| `[VISIBLE effect Taking Cover]` | ... you have a named Effect, anything on you that is no Condition (0.31.0) | 2 |
+| `[VISIBLE effect Blessed]` | ... you have a named Effect, anything on you that is no Condition (0.31.0) | 2 |
 | `[VISIBLE bind, neutral]` | ... you are in a Bind in that state: `neutral`, `controlling`, `controlled` (0.31.0) | 2 |
 | `[VISIBLE creature adjacent with dying]` | ... a creature that near has a Condition, or `with effect <Name>` a named Effect (0.31.0) | 2 |
 | `[VISIBLE bind or exposed or critically hit]` | ... one of your Zones is Exposed, or carries a Critical Hit effect; `exposed legs` and `critically hit arms` for one Zone (0.40.1). Recenter's cell | 2 |
@@ -78,14 +78,17 @@ Every block the cell reads, one example each. Case never matters.
 | `[EFFECT SUBORDINATE: Aid; LIMIT: encounter]` | on a Maneuver's own row: using it performs that Maneuver as part of it, at this row's own cost and never the other's (the Subordinate Maneuver rule) | 3 |
 | `[EFFECT APPLY: prone, target; IF: RESULT(success)]` | on a Maneuver's own row: that result of its check puts a Condition or a named Effect on the creature it was used on, by a button on the card (0.32.0) | 3 |
 | `[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]` | ... or on yourself, at once, for a time | 3 |
-| `[EFFECT APPLY: Taking Cover]` | ... or whenever the Maneuver is used, when no result is named | 3 |
+| `[EFFECT APPLY: taking cover; UNTIL: movement or attack]` | ... or whenever the Maneuver is used, when no result is named; here until the creature moves or attacks (Take Cover; 0.47.0) | 3 |
 | `[EFFECT REMOVE: prone]` | on a Maneuver's own row: using it takes the Condition or the named Effect off (0.32.0) | 3 |
-| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0), `CANNOT` (0.38.0) and `MUST` (0.45.0) | 11 |
+| `[EFFECT APPLY: controlling; IF: RESULT(success)]` | on a Maneuver's own row: that result of its check sets the Bind its user is in, both sides. `controlling`: you Control the other fighter's weapon. `bound`: the Bind is neutral. `controlled`: the other fighter Controls yours (Gain Control; 0.46.0) | 3 |
+| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0), `CANNOT` (0.38.0), `MUST` (0.45.0) and `COVER` (0.47.0) | 11 |
 | `[EFFECT COST: 1; IF: TRAIT(Concentrate)]` | on a **Condition's own row**: while a creature has the Condition, what it uses that carries the trait costs that many more actions (Heedless; 0.37.0) | 3 |
 | `[EFFECT CANNOT: evade]` | on a **Condition's own row**: while a creature has the Condition it cannot answer an attack, or a Maneuver's check, with that Defense (Grabbed; 0.38.0) | 3 |
 | `[EFFECT CANNOT: move, step]` | ... or it cannot make those kinds of movement: `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or `movement` for all six. A drag of a forbidden kind is refused (Grabbed, Prone, Supine; 0.45.0) | 3 |
 | `[EFFECT MUST: escape]` | on a **Condition's own row**: while a creature has the Condition it may use only the Maneuvers named, and Pass. Anything else leaves its Maneuvers tab and is said when used anyway (Restrained; 0.45.0) | 3 |
+| `[EFFECT COVER: +1]` | on a **Condition's own row**: while a creature has the Condition, the cover it has against an attacker is that many grades better: Lesser to Cover, Cover to Greater, Greater to Total. With no cover it gives nothing (Taking Cover; 0.47.0) | 3, 4 |
 | `; UNTIL: recipient opportunity 2` | ... a GIVE's window: `giver opportunity` (the default), `recipient opportunity <N>`, `<N> rounds`, `encounter`. After APPLY, how long the Effect lasts, with `end` or `start` for the edge | 3 |
+| `; UNTIL: movement or attack` | ... after APPLY alone: until the creature the Effect is on moves or attacks; `movement` or `attack` alone read too (0.47.0) | 3 |
 | `; UNTIL: 2 rounds` | ... a duration in ROUNDS, counted from when the thing goes on (0.39.0) | 3 |
 | `[EFFECT CHECK: -N condition; UNTIL: each round -1]` | on a **Condition's own row**: the Condition's value drops by 1 for each round that passes since it went on (Frightened; 0.39.0) | 11 |
 | `; VALUE: nothing` | ... what an ALTER's property becomes | 3 |
@@ -218,9 +221,10 @@ The **tag** names what is modified. A **modifier tag** (`CHECK`, `SKILL`, `ATK`,
 `SPEED`, `GIVE`) takes a signed whole number and a bonus type (`situation`, `condition` or `gear`, the
 book's three; FG's `[bonus]`), then at most one descriptor after a comma (`GIVE` exactly one). The
 other tags (`IMMUNE`, `MARK`, `REROLL`, `IGNORE`, `USE`, `ALTER`, `PERMIT`, `SUBORDINATE`, `APPLY`,
-`REMOVE`, `COST`, `CANNOT`, `MUST`) take descriptors alone; `USE` takes exactly three, `ALTER`, `PERMIT`,
+`REMOVE`, `COST`, `CANNOT`, `MUST`, `COVER`) take descriptors alone; `USE` takes exactly three, `ALTER`, `PERMIT`,
 `SUBORDINATE` and `COST` exactly one (`COST`'s is its number of extra actions), `CANNOT` one
-Defense or a list of kinds of movement, `MUST` a list of Maneuvers, `APPLY` and `REMOVE` one or two,
+Defense or a list of kinds of movement, `MUST` a list of Maneuvers, `COVER` one (its number of
+grades), `APPLY` and `REMOVE` one or two,
 and never a value or a type. No bonus is untyped.
 
 | tag | modifies | descriptor | stored kind |
@@ -245,6 +249,7 @@ and never a value or a type. No bonus is untyped.
 | `COST: 1` | while a creature has this Condition, what it uses costs that many MORE actions: `COST: <n>; IF: TRAIT(<Trait>)`. A whole number from 1 to 6, and the one condition it takes, the trait of the thing being used. Written on a Condition's own row and nowhere else yet (0.37.0; Heedless). Not the condition `COST(<n>)` below, which asks which version of a Maneuver was used | the number of extra actions | `cost` |
 | `CANNOT: evade` | while a creature has this Condition it cannot use that Defense to answer an attack, or a Maneuver's check read against it: `CANNOT: <Defense>`, one of Evade, Guard, Endure, Awareness (0.38.0; Grabbed). Or it cannot make those kinds of movement: `CANNOT: move, step`, any of `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or `movement` for all six (0.45.0; Grabbed, Prone, Supine). A Defense and a kind of movement are separate lines. No component follows it. Written on a Condition's own row and nowhere else yet | one Defense, or kinds of movement | `cannot` |
 | `MUST: escape` | while a creature has this Condition it may use only the Maneuvers named, and Pass: `MUST: <Maneuver>[, <Maneuver> ...]`. Every other row leaves its Maneuvers tab and is said when used anyway, every kind of movement the line does not name is refused, and its Reactions and Postures are taken away. No component follows it. Written on a Condition's own row and nowhere else yet (0.45.0; Restrained) | the Maneuvers, by name | `must` |
+| `COVER: +1` | while a creature has this Condition, the cover it has against an attacker is better by that many grades: `COVER: +<n>`, a whole number from 1 to 3 (`+1 grade` reads too). Lesser becomes Cover, Cover Greater, Greater Total; with no cover against an attacker it gives nothing. What cover a creature has is found or set on each attack, never written in a cell. No component follows it. Written on a Condition's own row and nowhere else yet (0.47.0; Taking Cover) | the number of grades | `cover` |
 
 **The Subordinate Maneuver rule** (Mike, 2026-11-15; ruling 245). When a Maneuver says to perform
 another Maneuver as part of it, the other is done at the first Maneuver's listed cost: it costs no
@@ -271,7 +276,7 @@ default when the swapped total is strictly higher (rulings 218 and 219; section 
 | `LIMIT: round` | the first time it would apply to each recipient in a round, and not again until the next round |
 | `LIMIT: encounter` | the first time in an encounter, and not again until the next. Outside an encounter either applies every time, said on the card |
 | `LIMIT: round` after `PERMIT` or `SUBORDINATE` | the Maneuver's own Frequency, the older way of writing it: read as the row's limit, as `[LIMIT 1 round]` is, counted on the user and never refused (0.44.0; section 4, `limit`) |
-| `UNTIL: recipient opportunity 2` | after `GIVE`: the window in which the result may be used (the Window vocabulary below); with none, `giver opportunity`. After `APPLY` (0.32.0): how long the Effect stays, where the window may also name its edge (`giver opportunity end`, `recipient opportunity start`); with none the Effect stays until something takes it off. Either may be counted in rounds, `UNTIL: 2 rounds` (0.39.0). On a **Condition's own row** a `CHECK`, `SKILL`, `ATK`, `DEF` or `INIT` line may say `UNTIL: each round -1`, which is the Condition's own value dropping (section 11). Every other tag refuses it by name, `REMOVE` included |
+| `UNTIL: recipient opportunity 2` | after `GIVE`: the window in which the result may be used (the Window vocabulary below); with none, `giver opportunity`. After `APPLY` (0.32.0): how long the Effect stays, where the window may also name its edge (`giver opportunity end`, `recipient opportunity start`); with none the Effect stays until something takes it off. Either may be counted in rounds, `UNTIL: 2 rounds` (0.39.0). After `APPLY` alone the window may end at an event, `UNTIL: movement or attack` (0.47.0; Events, below). On a **Condition's own row** a `CHECK`, `SKILL`, `ATK`, `DEF` or `INIT` line may say `UNTIL: each round -1`, which is the Condition's own value dropping (section 11). Every other tag refuses it by name, `REMOVE` included |
 | `VALUE: nothing` | after `ALTER` alone: what the property becomes, `nothing` for a result and a window for a duration (`VALUE: recipient opportunity 2`). Every other tag refuses it by name |
 
 Both `IF:` and `IFT:` accept every condition (FG's own users mix them); the idiomatic prefix is the
@@ -345,6 +350,32 @@ creature, and the window may name its edge, which a `GIVE` window never does:
 An Opportunity already running when the Effect is applied is never the one counted. A window is
 counted in an encounter, so a line with `UNTIL:` is not applied outside one, and its card says so
 (ruling 316). `start` may also be written `begin`.
+
+**Events** (0.47.0; rulings 516, 520, 525 and 526). After `UNTIL:` on an `APPLY` line, and nowhere
+else, a window may end when the creature the Effect is on does something:
+
+| window | the Effect stays |
+|---|---|
+| `movement or attack` | until that creature moves or attacks, whichever comes first (Take Cover) |
+| `movement` | until it moves |
+| `attack` | until it attacks |
+
+- **Movement is any movement of the creature's own**: a Move, a Step, a Crawl, a Rush, a Leap or
+  a Squeeze, by its own drag in an encounter. Being pushed does not end it, nor does a drag the
+  GM makes outside the creature's Opportunity, an undo, or a drag with Unconstrained Movement
+  on. This is the rule a Bind uses.
+- **An attack is** a Strike or a Cast once its dice are in, a Reaction's Strike included, or a
+  Maneuver with the Attack trait once its use is final (Trip, Shove, Disarm, Reposition, Bull
+  Rush, Gain Control). A Strike that is cancelled ends nothing, and neither does Preparing one:
+  the Finish does.
+- **The words are these two.** `move`, `step`, `strike`, `you Move, Step or Attack`, `movement
+  and attack` and the like are told what to write. One kind of movement alone has no word.
+- **Counted by no clock**: no turn change and no round ends it. It also ends with the
+  encounter. Outside an encounter the line is not applied, and its card says so (ruling 525).
+- **`GIVE` and an `ALTER` of a duration refuse it** by name, and so does `APPLY` beside a
+  Condition with a value.
+- **Said in chat when it ends**: on the move's own card where there is one, else on a small
+  card headed "No longer in effect".
 
 **Rounds** (0.39.0; rulings 393, 394 and 397). Mike, 2026-11-19: "durations like opportunities
 and rounds are always counted when it was applied. So if someone was 3rd in initiative, and the
@@ -930,8 +961,9 @@ another creature is a button on the card).
 [EFFECT APPLY: prone, target; IF: RESULT(success)]                                  Trip
 [EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]   an overcommit
 [EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]     Demoralize ❶
-[EFFECT APPLY: Taking Cover]                                                        Take Cover
+[EFFECT APPLY: taking cover; UNTIL: movement or attack]                             Take Cover (0.47.0)
 [EFFECT REMOVE: prone]                                                              Stand
+[EFFECT APPLY: controlling; IF: RESULT(success)]                                    Gain Control (0.46.0)
 ```
 
 - **The Effect** is a Condition by its name, or any other name, which is a named Effect (section 3,
@@ -946,14 +978,16 @@ another creature is a button on the card).
 - **`IF: COST(<n>)`**: only when that version of the Maneuver was used, by its listed cost (a
   price a Condition raised is never the version: the `cost` kind, below).
 - **`UNTIL:`** on an APPLY line: how long (section 3, Window). With none, until something takes
-  it off.
+  it off. Since 0.47.0 it may end at an event, `UNTIL: movement or attack` (section 3, Events).
 - **`IF: RANK(...)`** reads the owner's rank, and `RANK(roll ...)` the rank rolled.
 
 Written on a Maneuver's own row and nowhere else, as `GIVE` is. Refused, each by its message:
 
-- **The Conditions the system itself runs**: `bound`, `controlling`, `controlled`, `wounded`,
-  `dying`, `dead`, `spent`, `preparing`, an Exposed Zone and (0.40.1) a Critically Hit Zone. They
-  follow what happens to the creature.
+- **The Conditions the system itself runs**: `wounded`, `dying`, `dead`, `spent`, `preparing`,
+  an Exposed Zone and (0.40.1) a Critically Hit Zone. They follow what happens to the creature.
+  The Bind's three, `bound`, `controlling` and `controlled`, were among them through 0.45.0;
+  since 0.46.0 `APPLY` reads them and sets the Bind (Setting the Bind, below). `REMOVE` of the
+  three is still refused.
 - **`UNTIL:` beside a Condition with a value** (ruling 317): Frightened and the like move by
   their own rule. And `UNTIL:` after `REMOVE`.
 - **A `target` line with no `IF: RESULT(...)`** (ruling 321): a target's Effect lands from the
@@ -1034,11 +1068,72 @@ In play:
 - **On / Skip / Off** on the Effects tab, for a copy of the Maneuver the character owns: Off, the
   line applies nothing; Skip, it is passed over once, by the use it would have stood for.
 
+**Setting the Bind (0.46.0; rulings 503 to 515).** Mike wanted Gain Control written in the
+grammar, so that rows which change a Bind are not hard-coded one by one. Bound, Controlling
+and Controlled are Conditions, but each mirrors a Bind record that holds the partner, both
+implements and the Zone, so the status alone would be half a Bind. After `APPLY` each of the
+three sets the whole Bind, both sides, through the code Gain Control has always used.
+
+```
+[EFFECT APPLY: controlling; IF: RESULT(<degree>)]    you Control the other fighter's weapon, and pick the Zone
+[EFFECT APPLY: bound; IF: RESULT(<degree>)]          the Bind becomes neutral
+[EFFECT APPLY: controlled; IF: RESULT(<degree>)]     the other fighter Controls your weapon, and picks the Zone
+```
+
+- **Written from the user's side** (ruling 510), so with no `target`: `APPLY: controlling,
+  target` is told that from the user's side this is `controlled`.
+- **It names its result**: one `IF: RESULT(...)` on every Bind line, since the Zone a Control
+  holds open is picked from the card of the Maneuver's check. Two Bind lines for one result
+  (and one version of the Maneuver) stop the build. Two that wait on different things beside
+  the result, a rank each, are alternatives: the first that holds for the roll is the one read.
+- **No `UNTIL`**: a Bind lasts until something ends it or changes its state.
+- **The name is the Condition's**: `bound`, never `bind, neutral`. After `APPLY` a comma
+  separates the Effect from `self` or `target`; `bind, neutral` is how a `[VISIBLE ...]` block
+  asks for the state. Every way of writing the word `bind` first is told the Condition's
+  name (`bind neutral`, `bind-neutral`, `bind, control`), and `bind` alone is told the three.
+- **A name that only looks like one is a named Effect, and the build says so**: `neutral`,
+  `control`, `bind` with other words, or a name that begins with one of the three (`Bound
+  Hands`) reads as an Effect of its own and sets no Bind. It is a warning, never an error.
+- **`REMOVE` of the three is not read** (ruling 505). A Bind has one state at a time, so the
+  line that applies the new state replaces the old one. A row that ENDS a Bind has no word yet.
+- **As read:** `takes Control of the other fighter's weapon in the Bind you are in, on a Success`;
+  `makes the Bind you are in neutral, on a Failure`; `gives the other fighter Control of your
+  weapon in the Bind you are in, on a Critical Failure`.
+
+In play:
+
+- **The row is used on the Bind partner, whatever is targeted** (ruling 509). The check reads
+  the partner's Defense, and the row's `target` lines are about the partner. With no Bind the
+  use is a warning and nothing is spent.
+- **A Bind line changes the Bind you are in. It does not form one** (ruling 512).
+- **Whoever gains the Control writes it and picks the Zone** (ruling 511). The user's own gain
+  lands as the card is posted, and the Zone picker opens for them. A neutral Bind is written
+  at once too. The other fighter's gain waits for a button on the card, "Take Control for
+  Bandit", for that fighter's owner or the GM. A Control that a player's character gains from
+  an adversary's attempt is a button on the adversary's result card, on the player's screen.
+- **Written once, and only while the Bind is as the roll found it.** The Bind card the write
+  posts names the check's card; a card whose Bind has since changed or ended offers nothing.
+- **A Bind line is never put on as a status alone.** The general `APPLY` button and the roll's
+  own write pass it over; only the Bind's own write reads it.
+- **A reroll** is read against the Bind as it stands then.
+- **Other lines of the row work as on any row.** Gain Control's Off-Guard on a Critical
+  Success is `[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF:
+  RESULT(critical success)]`, a button on the card (ruling 506), offered whether or not the
+  Control was taken.
+- **An adversary's number** (ruling 504). When an adversary uses a row that sets the Bind, its
+  number for a Melee check is the one typed for Melee on its sheet; with none typed, the
+  Threshold of the attack that holds the Bind, where every other check would read 10.
+- **The row is a plain row** (rulings 513 and 515): a `[LIMIT ...]` block counts it, Parry's
+  free attempt included; a Condition's `COST` line reaches it; and used while its user already
+  Controls, it rolls, so a Failure there loses the Control.
+
+Which rows this is, for Gain Control: `resolve`, below ("The name gives way to the cell").
+
 What this version does not do:
 
 - **A row the system runs another way applies nothing** (ruling 321): a built-in (Strike,
-  Recenter, Raise a Shield, Reload, Pass, Gain Control) and a row another act pays for (Cast,
-  Close). The build warns about such a line.
+  Recenter, Raise a Shield, Reload, Pass, and Gain Control while the system's own code runs
+  it) and a row another act pays for (Cast, Close). The build warns about such a line.
 - **A movement row is used by its drag** (0.43.0; ruling 456): Move, Step, Crawl, Rush, Leap and
   Squeeze. When a drag lands in an encounter, the row it was read as is used: that row's `APPLY`
   and `REMOVE` lines about the mover that wait on no result are applied, once the cost is paid
@@ -1052,13 +1147,16 @@ What this version does not do:
   no `IF: RESULT` apply. **A row with a `SUBORDINATE` line applies none of its own**: its use IS
   the other Maneuver's, so the lines belong on that Maneuver's row.
 - **A row that rolls no check** never meets an `IF: RESULT`. The build warns about such a line.
-- **Ends that are events** are by hand: "until you Move, Step or Attack" (Take Cover), "until they
-  Interact" (Disarm), Sustained, minutes. Write no `UNTIL:` and the Effect stays until removed.
-- **An adversary's row applies nothing by degree**: an adversary rolls flat. An APPLY can put
-  Effects ON an adversary, and `IFT:` and `with` read them.
-- **Trip and Grapple know their result only when a Threshold is given.** Their rows say "vs. Evade
-  or Guard", and the system reads a target's Threshold by itself only when a row names one Defense
-  (Demoralize against Guard); otherwise type the Threshold in the roll dialog.
+- **Two ends that are events are read** (0.47.0): the creature's own movement and its attack,
+  `UNTIL: movement or attack` (Take Cover; section 3, Events). **The others are by hand**: "until
+  they Interact" (Disarm), Sustained, minutes. Write no `UNTIL:` and the Effect stays until removed.
+- **An adversary's row applies by degree from its own result card** (0.34.0): used on a
+  player's character, the player rolls the Defense and the adversary's result card follows
+  with the buttons; used on another adversary, the GM rolls it. An adversary's own Talents and
+  bonuses are not read.
+- **Trip and Grapple know their result when the row declares its check** (0.34.0): `[CHECK
+  Athletics vs Evade or Guard]` asks the target which Defense. A row with no `[CHECK ...]`
+  block reads the one Defense the build guesses from its prose.
 - **A Basic Maneuver's row cannot carry a reading line for everyone.** "It takes -2 to its next
   Attack against you" needs a line on the creature that reads the Effect; such a line lives on a
   Talent or on a Maneuver a character owns. An Effect that carries its own lines is not built.
@@ -1096,7 +1194,7 @@ The words:
 | `supine` | the character is Supine: the Condition its row of the Conditions workbook makes (0.33.0; section 11), which a row puts on with `[EFFECT APPLY: Supine]` (Drop Supine) and the token palette toggles. Through 0.32.1 the word read a named Effect called Supine, and it still reads one beside the Condition, for a world where the workbook could not be read |
 | `bind` | the character is in a Bind, of any kind (`bound` is the neutral Bind alone) |
 | `bind, neutral`, `bind, controlling`, `bind, controlled` | the character is in a Bind in that state (0.31.0). The comma may be left out, and it is the one comma a block reads. The same as the Conditions `bound`, `controlling` and `controlled`, read off the Bind's own record |
-| `effect <Name>` | the character has a named Effect (0.31.0): anything on it that is no Condition, by its name (`effect Taking Cover`; section 3, the Effects list). The word in front keeps a bare word a Condition or one of these words, so a mistyped word is still an error. `effect prone` is the Condition |
+| `effect <Name>` | the character has a named Effect (0.31.0): anything on it that is no Condition, by its name (`effect Blessed`; section 3, the Effects list). The word in front keeps a bare word a Condition or one of these words, so a mistyped word is still an error. `effect prone` is the Condition |
 | `spell` | the character owns a spell |
 | `shield`, `shield raised` | a shield is in hand; it is in hand and Raised |
 | `rigid` | a rigid implement is in hand: a weapon that is neither Flexible nor a natural weapon, or a shield |
@@ -1252,8 +1350,10 @@ Item carries the plan every reader asks (`system.checkPlan`): the block when the
 the three fields the build has always written. The Maneuver's own window shows a declared check
 in its check panel.
 
-**The build says so** when a block is on a row the system runs itself (Strike, Gain Control,
-Recenter, Reload, Pass, Raise a Shield: nothing reads it) or beside a line that takes the whole
+**The build says so** when a block is on a row the system runs itself (Strike, Recenter,
+Reload, Pass, Raise a Shield, and Gain Control where the row carries `[RESOLVE gain control]`:
+nothing reads it; a row NAMED Gain Control with its own block and no `RESOLVE` block is run by
+its cell since 0.46.0, so there the block is the check it rolls) or beside a line that takes the whole
 use (`MARK`, `PERMIT`, `SUBORDINATE`: the check is never rolled), and it refuses one on an
 Endeavor, which rolls nothing through the system. (Through 0.40.1 it refused one on an Activity
 too, whose check was a column of the sheet; since 0.41.0 the block is how an Activity says it.) A row the system only PAYS for another way (Move, whose cost is the drag's)
@@ -1499,6 +1599,80 @@ No hook point: the readers are `onlyManeuvers`, `mustAllows` and `forbiddenMoves
 one creature. An adversary's sheet does not filter its Maneuvers (the card says it), and the
 Token HUD's Rush, Leap and Squeeze buttons are not greyed out (the click says why).
 
+### `cover`
+
+The cover a creature has is better by some grades while it has a Condition (0.47.0; rulings
+516 to 532). Mike's draft of Take Cover's cell, 2026-12-04: "can we automate through
+automation grammar walking through the cover levels? something like: `[EFFECT APPLY: Taking
+Cover; UNTIL: movement or attack]` `[EFFECT COVER: +1 grade]`". Both words are read. The
+`COVER` line goes on the Condition's row, and the Maneuver puts the Condition on.
+
+```
+[EFFECT COVER: +<n>]
+
+[EFFECT COVER: +1]                                                          Taking Cover
+```
+
+- **`<n>`** is a whole number of grades, 1 to 3. `+1 grade` and `2 grades` read too.
+- **It raises cover the creature has** (ruling 517; Mike: "Becomes Total"): Lesser becomes
+  Cover, Cover becomes Greater, Greater becomes Total. Each grade covers the next uncovered
+  Zone in the order Legs, Torso, Arms, Head (ruling 528).
+- **With no cover against an attacker it gives nothing** (ruling 519; Mike: "Nothing"). The
+  line raises cover; it makes none.
+- **Nothing follows it**: no `IF:`, `IFT:`, `FOR:`, `LIMIT:` or `UNTIL:`. It acts for as long as
+  the Condition is on the creature, so how long is the `UNTIL:` of the `APPLY` line that puts
+  the Condition on.
+- **Read on a Condition's row alone** (ruling 524). On a Maneuver's row it is told the line
+  that puts the Condition on, whatever follows it (`[EFFECT COVER: +1; UNTIL: movement or
+  attack]`, the two lines merged, is told the same); on a Talent or a custom effect it is told
+  it is not read yet.
+- **Refused, each in its own words**: 0, a number below 0 (cover made worse has no word yet), a
+  number above 3, a grade by its name (`COVER: greater`), a second number after a comma.
+- **One Condition counts once**, its largest line. Two Conditions that each carry a `COVER`
+  line add, to three grades. A Condition held only against one creature is passed over.
+
+Stored `{ kind: "cover", step }`. As read: `the cover the creature has is 1 grade better`. No
+hook point: the reader is `coverStepOf`, in `module/rules/cover.mjs`, and the arithmetic is
+`module/combat/cover-rules.mjs`.
+
+**Cover on an attack.** "+1 grade" needs a grade to step from, so this release also reads
+cover itself, where an attack is declared (Mike: "The GM, except in cases where it can be
+automated"; "Yes, default Zones"; "Blows and Blasts").
+
+- **Each defender of an attack has a cover line**: on the attack card, in the defender's
+  Combat window, and for the GM under Attacks in progress.
+- **Found by the system** (ruling 527): a creature standing in the straight line between the
+  two, from the middle of one body to the middle of the other, heights counted, gives Lesser
+  Cover. A raised tower shield gives Cover. The stronger stands; they do not add. A creature
+  that is hidden, Hidden, Undetected, Unconscious, Dying or Dead gives none, and neither does
+  one that shares a space with either of the two.
+- **Set by the GM** (ruling 531): buttons for None, Lesser, Cover, Greater and Total, an Auto
+  button that goes back to what the system found, and a toggle for each Zone. The GM alone
+  sets it, until that defender's die is rolled. Nothing is remembered from one attack to the
+  next, though a second click that replaces an attack nobody has answered keeps what was set.
+- **The Zones by default** (ruling 521): Lesser covers the Legs; Cover the Legs and Torso;
+  Greater the Legs, Torso and Arms; Total all four.
+- **A Condition's `COVER` line rides on top** of what was found or set, read as the pairing
+  resolves.
+- **The bonus** is +1, +2 or +4 Situation to the Defense that answers: Evade or Guard against
+  a Blow, and Evade against a Blast (ruling 522). A Blast answered with Endure, a Blight and
+  a Beguilement get nothing. The defender sees it in the numbers before committing.
+- **Total Cover** (ruling 529): the attack resolves as rolled, read with Greater's +4, and the
+  card says the defender cannot be targeted. No damage is offered and the defender is not
+  Exposed. The attacker's own side stands as rolled. Nothing is refused.
+- **Where a Hit lands** (rulings 521 and 530): a covered Zone is not offered on the damage
+  card. A Hit that would land on one lands on the Arms, or on the Head if the Arms are covered
+  too; with both covered below Total, on the Torso, else the Legs. A Critical Hit chooses
+  freely. A Graze is the defender's to place and is not moved.
+- **A reroll meets the same cover**: the result card keeps it.
+
+**What it does not do.** Cover is read on an attack in the attack flow alone (ruling 532): a
+Strike at no target gets none, and neither does a Maneuver's own check (Trip, Shove). Walls and
+terrain are not found by the system: the GM sets that cover. Concealment is not read. An
+adversary's attack has no damage card, so its result card says which Zones are covered and
+where a Hit lands. A bonus typed by hand in the roll window still counts, so cover typed
+there as well would count twice.
+
 ### `resolve`
 
 What the system's own code runs (0.40.0; rulings 407, 408 and 416 to 419). Mike: "for native
@@ -1531,6 +1705,19 @@ that the Automation cell does not otherwise fully say.
   shipped and Mike says to end that (ruling 416). The build lists every such row, and the row's
   own window says so under its As read list, with the block to write. `posture` is the one word
   that is never read from a name.
+- **The name gives way to the cell, for Gain Control alone** (0.46.0; ruling 508). A row named
+  Gain Control whose cell BOTH declares its own check with a `[CHECK ...]` block AND carries
+  at least one line that sets the Bind and reads, with no `RESOLVE` block, is run by its
+  cell: its check, and its `APPLY` lines that set the Bind (`apply`, above). With `[RESOLVE
+  gain control]`, with no `[CHECK ...]` block, or with no line that sets the Bind, the
+  system's own code runs it as before. **A check alone does not take over**: a cell that is
+  half written (a `[CHECK ...]` block, and lines that do not read yet) keeps the system's
+  code, so a row never rolls and then changes no Bind. A `RESOLVE` block that is mistyped
+  keeps the system's code too. The row's own window says which under its As read list (in
+  amber while a cell has begun and has not taken over), and the build lists the rows run by
+  their own cell. The Bind line's Gain Control button on a sheet and Parry's free attempt find
+  the row by its name either way, and use it as it is run. Such a row needs its own
+  `[VISIBLE ...]` block: the system's own conditions for Gain Control go with the code.
 - **A Talent keeps the Reaction's own name on screen.** A Talent renamed "Turn Aside" with
   `[RESOLVE parry]` is offered as "Parry" in the Combat window.
 - **A spell needs no block** (ruling 418). Its spell columns (Threat, Delivery and the rest)
@@ -1550,7 +1737,7 @@ The words on a **Maneuver's own row**:
 | `[RESOLVE close]` | nothing is run from the row: the Controller's Step that ends nearer the Bind partner is the Close, and the drag pays. Listed while Controlling |
 | `[RESOLVE recenter]` | closes every Exposed Zone, ends the Bind and ends the Critical Hit effects. The one such row whose cost a Condition's `COST` line can raise (Heedless) |
 | `[RESOLVE pass]` | the character's Pass. Listed in an encounter |
-| `[RESOLVE gain control]` | the Melee check against the Bind partner's Guard, and what its result does to the Bind. Listed while in a Bind and not Controlling |
+| `[RESOLVE gain control]` | the Melee check against the Bind partner's Guard, and what its result does to the Bind. Listed while in a Bind and not Controlling. A row can say all of this in its own cell instead, with no `RESOLVE` block (0.46.0) |
 | `[RESOLVE reload]` | loads the weapon in hand at that weapon's own Reload cost, taking ammunition. A character's alone: on an adversary the row is a plain Maneuver. Listed while a weapon in hand is not full |
 | `[RESOLVE raise a shield]` | raises the shield in hand. Listed while a shield is in hand |
 | `[RESOLVE lower the visor]`, `[RESOLVE raise the visor]` | lowers, or raises, the Visored helm that is worn, at the Maneuver's cost |
@@ -2043,6 +2230,8 @@ Critical Hit effect (through 0.40.0 the row carried no `VISIBLE` block and was a
   Gain Control ❶       [VISIBLE bind]
                        [VISIBLE not controlling]
                        [RESOLVE gain control]
+                       (or the whole of it written in the cell, with no RESOLVE block:
+                       "Setting the Bind (0.46.0)", below)
 
   Reload               [VISIBLE weapon unloaded]
                        [RESOLVE reload]
@@ -2139,8 +2328,10 @@ Automation cell, beside any `[VISIBLE ...]` block the row has.
                    takes the other state off, so a creature is never both, and Dropping Prone while
                    Supine turns it over)
 
-  Take Cover ❶     [EFFECT APPLY: Taking Cover]
-                   (its end, "until you Move, Step or Attack", is an event: take it off by hand)
+  Take Cover ❶     [VISIBLE not taking cover]
+                   [EFFECT APPLY: taking cover; UNTIL: movement or attack]
+                   (0.47.0: Taking Cover is a Condition, made by its row of data/conditions.xlsx,
+                   and it ends when the creature moves or attacks; Cover, below)
 
   Trip ❶ to ❷      [EFFECT APPLY: prone, target; IF: RESULT(critical success)]
                    [EFFECT APPLY: prone, target; IF: RESULT(success)]
@@ -2359,6 +2550,80 @@ one-action version leaves the creature Restrained for a round:
 
 `[VISIBLE grabbed]` lists Escape for a Restrained creature too, since Restrained counts as
 Grabbed.
+
+### Setting the Bind (0.46.0)
+
+Gain Control, written in its own cell. With a check of its own, a line that sets the Bind
+and no `[RESOLVE gain control]` block, the row is run by these lines and not by the system's
+own code:
+
+```
+[VISIBLE bind, neutral or bind, controlled]
+[CHECK Melee vs Guard]
+[EFFECT APPLY: controlling; IF: RESULT(critical success)]
+[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]
+[EFFECT APPLY: controlling; IF: RESULT(success)]
+[EFFECT APPLY: bound; IF: RESULT(failure)]
+[EFFECT APPLY: controlled; IF: RESULT(critical failure)]
+```
+
+- No `REMOVE` lines: a Bind has one state at a time, so the new one replaces the old.
+- After `APPLY` the name is the Condition's, `bound`, `controlling`, `controlled`, and never
+  `bind, neutral`.
+- A semicolon goes before `IF:`, the window is `UNTIL:`, and `target` is lower case.
+- The row needs the `[VISIBLE ...]` block: without `RESOLVE` the system's own conditions for
+  Gain Control are not read.
+- Until the row carries the cell and is built and synced, the system's own code runs it, as it
+  runs any row with `[RESOLVE gain control]`, with no `[CHECK ...]` block, or with no line
+  that sets the Bind and reads. A cell that is half mended is therefore safe to build: the
+  lines that do not read are listed, and the system's code runs the row until one that sets
+  the Bind does.
+
+Close stays the system's (Mike: "I will just keep [RESOLVE close] then"; ruling 507):
+
+```
+[VISIBLE bind, controlling]
+[RESOLVE close]
+```
+
+What a line cannot say yet: a row that ends a Bind (Disarm), a row that forms one where there
+is none, a Bind line with no result, several parts in order (Close's step, then its strike),
+and the Talents that bend Gain Control (Feeling, Winding).
+
+### Cover (0.47.0)
+
+Take Cover, written in the grammar. Two cells, built together: the Condition's row carries the
+`COVER` line, and the Maneuver's row puts the Condition on.
+
+A new row of `data/conditions.xlsx`. Condition `Taking Cover`, Takes blank, and in its
+Automation cell:
+
+```
+[EFFECT COVER: +1]
+```
+
+Take Cover's row of `data/actions_basic.xlsx`:
+
+```
+[VISIBLE not taking cover]
+[EFFECT APPLY: taking cover; UNTIL: movement or attack]
+```
+
+- Against Mike's draft: `UNTIL: movement or attack` reads as he wrote it; the `COVER` line
+  moves to the Condition's row, where `+1 grade` reads too; and Taking Cover is a Condition,
+  so its name follows `APPLY` and `VISIBLE` with no `effect` in front.
+- Until the Conditions sheet has the row, `taking cover` after `APPLY` is a named Effect that
+  no `COVER` line reads, and `[VISIBLE not taking cover]` does not read. `sync_content.cmd`
+  builds the two in the right order.
+- Used outside an encounter, Take Cover puts nothing on and says so: the window is read in an
+  encounter alone.
+- An older cell that reads Taking Cover keeps reading: `IF: EFFECT(Taking Cover)` and `[VISIBLE
+  effect Taking Cover]` both find the Condition.
+
+What a line cannot say yet: cover from a wall or from terrain, found by the system; cover
+remembered between attacks; Take Cover's own Requirements; cover made worse; a `COVER` line on
+a Talent (Woven Wall, Living Camouflage) or one that asks about the attacker (Clear the Line,
+Hunter's Aim).
 
 ## 6. Character Effects
 
@@ -2657,6 +2922,12 @@ written on the Maneuver's row.
   what stops a creature using Reactions alone, or acting at all; a grab that ends when the
   two move apart; and the `[VISIBLE ...]` blocks typed on a movement row, which still hide it
   by name.
+- **A Condition may make cover better, and cover counts on an attack** (0.47.0; the `cover`
+  kind). Each defender of an attack has cover that the system found (a creature in the line, a
+  raised tower shield) or the GM set, raised a grade by Taking Cover where there is any. It is
+  a Situation bonus to the Defense that answers a Blow, or a Blast met with Evade, and a Hit
+  may not be placed on a covered Zone. Still the table's: cover from walls and terrain unless
+  the GM sets it, concealment, and cover on a Maneuver's own check.
 - **Nothing reads a Talent's Effect text.** What the cell does not say, the system does not do:
   every clause with no line for it is the table's.
 - **Adversaries.** A rule on an adversary's Item is indexed but no adversary roll asks for
@@ -2674,7 +2945,7 @@ written on the Maneuver's row.
 | `after the ring, an AURA block carries one effect, \`[AURA <N> <who>; <tag>: ...]\`` | what follows the ring's semicolon is no effect line |
 | `EFFECT wraps an effect line, \`[EFFECT <tag>: ...]\`: CHECK, SKILL, ATK, ...` | the word after EFFECT is no tag |
 | `"<TAG>" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT <TAG>: ...]\`` | a tag in a block of its own, `[SKILL 1 situation]`, `[IMMUNE prone]` (0.36.0). The tag alone, `[MUST]`, is shown the shape and told to write nothing: `..., as in \`[EFFECT MUST: ...]\`` (0.45.0) |
-| `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so; `SPEED`, which is a keyword too, is told so since 0.45.0 when a bonus follows it: `[EFFECT SPEED 5 situation]`) |
+| `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so; `SPEED`, which is a keyword too, is told so since 0.45.0 when a bonus follows it: `[EFFECT SPEED 5 situation]`). A tag that a Condition's row alone reads (`COST`, `CANNOT`, `MUST`, `COVER`), typed with nothing after it on another row, is told `<TAG> is an effect tag and takes a colon: that is \`[EFFECT <TAG>: ...]\`, which still does not read: <why>` (0.47.0) |
 | `<TAG>: a comma with nothing after it; name the target after the comma, or take the comma out` | `[EFFECT CHECK: 1 situation, ]`: a target was deleted and its comma left. Refused, since with no target the line would mean every roll (0.36.0) |
 | `EFFECT is written \`[EFFECT <tag>: ...]\`, as in \`[EFFECT IMMUNE: prone; LIMIT: encounter]\`` | an empty `[EFFECT]` |
 | `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, LIMIT, AURA, TRAVEL, INIT, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
@@ -2711,7 +2982,7 @@ written on the Maneuver's row.
 | `<row>: the row has 2 CHECK blocks; a Maneuver rolls one check, and a choice is written with \`or\` inside the one block` | two `[CHECK ...]` blocks on one row; the build stops |
 | `<row>: a CHECK block is written on an Endeavor's row. An Endeavor rolls no check through the system; take the block out` | a `[CHECK ...]` block on an Endeavor; the build stops. On an Activity's row the block is read since 0.41.0 |
 | WARNING: `<row>: the CHECK block says "<check>" and the row's Constellation column and Effect read as "<check>"; the block is the one read, so mend whichever is wrong` | a block names a Constellation or a Defense other than the one the row's column and Effect read as |
-| WARNING: `<row>: the system runs this Maneuver itself (its own button or method), so its CHECK block is read by nothing` | a block on Strike, Gain Control, Recenter, Reload, Pass or Raise a Shield |
+| WARNING: `<row>: the system runs this Maneuver itself (its own button or method), so its CHECK block is read by nothing` | a block on Strike, Recenter, Reload, Pass or Raise a Shield, or on a Gain Control row the system's code still runs: one with `[RESOLVE gain control]`, or one whose cell has no line that sets the Bind and reads (0.46.0: with a check of its own, such a line and no `RESOLVE` block, a row named Gain Control is run by its cell, and its block is read) |
 | WARNING: `<row>: a PERMIT line takes the whole use of this Maneuver, so the check its CHECK block declares is never rolled` | a block beside a `MARK`, `PERMIT` or `SUBORDINATE` line |
 | `TRAVEL is written \`[TRAVEL SPEED <full \| double \| half>]\`, as in \`[TRAVEL SPEED half]\`` | an empty `[TRAVEL]` or `[TRAVEL SPEED]` (0.41.0) |
 | `TRAVEL has SPEED after it: write \`[TRAVEL SPEED half]\`` | `[TRAVEL half]` |
@@ -2781,7 +3052,18 @@ written on the Maneuver's row.
 | WARNING: `EFFECT(<Name>): no Maneuver applies an Effect of that name (read by ...); ...` | a named Effect that a line reads and no row's `APPLY` puts on |
 | `APPLY on a target lands from the card of the Maneuver's check, so it names the result: add \`IF: RESULT(<degree>)\`, as in ...` | `APPLY: ..., target` with no degree (ruling 321) |
 | `APPLY takes one \`IF: RESULT(...)\` (2 given): write one line for each degree` | two degrees on one line |
-| `APPLY cannot put on Bound: the system runs that Condition itself (the Bind, Wounds, Dying, Spent and Preparing follow what happens to the creature)` | `bound`, `controlling`, `controlled`, `wounded`, `dying`, `dead`, `spent`, `preparing` after APPLY or REMOVE |
+| `APPLY cannot put on Wounded: the system runs that Condition itself (Wounds, Dying, Spent and Preparing follow what happens to the creature)` | `wounded`, `dying`, `dead`, `spent`, `preparing` after APPLY or REMOVE. Through 0.45.0 the Bind's three were refused here too |
+| `APPLY: bound sets the Bind from the card of the Maneuver's check, so it names the result: add \`IF: RESULT(<degree>)\`, as in \`APPLY: controlling; IF: RESULT(success)\` (a line that sets the Bind when the Maneuver is merely used is not read yet)` | `bound`, `controlling` or `controlled` after APPLY with no degree (0.46.0; ruling 510) |
+| `"controlling, target": a line that sets the Bind is written from the side of the creature using the Maneuver, with no \`target\`. Seen from that side this is \`controlled\` (the other fighter Controls your weapon)` | a Bind line with `target`. The state is named as the other fighter's side would see it: `controlled, target` is told `controlling`, and `bound, target` is told `bound`. The same is said when the comma before `target` was left out (`controlling target`), where the comma alone would not make the line read |
+| `APPLY takes no UNTIL beside Controlling: a Bind lasts until something ends it or changes its state` | `UNTIL:` on a Bind line |
+| `"bind, neutral": after APPLY a Bind's state is named by its Condition, \`bound\` (the Bind is neutral); the comma here goes before \`self\` or \`target\`` | `APPLY: bind, neutral`, the way a `[VISIBLE ...]` block asks for the state. `bind, control` and `bind, controlling` are told `controlling`, and `bind, controlled` is told `controlled`. With the comma left out (`bind neutral`, `bind-neutral`) the same is said without the last clause |
+| `"bind": after APPLY a Bind's state is named by its Condition: \`bound\` (the Bind is neutral), \`controlling\` (you Control the other fighter's weapon), \`controlled\` (the other fighter Controls your weapon). A row that forms a Bind where there is none is not read yet` | `APPLY: bind` with no state, `bind, target`, `bind target` |
+| `REMOVE does not take Controlled off: a Bind has one state at a time, so the line that APPLIES the new state replaces the old one, and this line can go (a row that ends a Bind is not read yet)` | `REMOVE: bound`, `controlling` or `controlled` (ruling 505); with the comma lost (`REMOVE: bound target`) or a number after it (`REMOVE: bound 2`) too |
+| `"bind, neutral": REMOVE does not take a Bind's state off. A Bind has one state at a time, so the line that APPLIES the new state replaces the old one, and this line can go` | `REMOVE: bind, neutral` and its like, with the comma or without |
+| `"bind": REMOVE does not end a Bind, and does not take its state off. A row that ends a Bind is not read yet; a Bind's state changes by the line that APPLIES the new one` | `REMOVE: bind` |
+| WARNING: `"neutral" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named \`bound\` (the Bind is neutral)` | `neutral`, `control`, `bind` with other words (`bind breaker`), or a name that begins with one of the three (`Bound Hands`). The line reads, as a named Effect; it is said in case a Bind's state was meant |
+| `<row>: two lines set the Bind on a Success (Controlling and Bound): a Bind has one state at a time, so one result takes one line` | two Bind lines for one result and one version of the Maneuver, waiting on nothing else or on the same thing; the build stops. Two that wait on different ranks are alternatives and are sound |
+| `own cell: 1 row is run by its own cell in place of the system's code for the name (Gain Control)` | not a finding: the build's count of the rows that the name gives way for |
 | `"prone 2": Prone carries no value; write \`prone\`` | a number after a Condition that has none |
 | `REMOVE takes a Condition off whole: write \`REMOVE: frightened\`` | a number after `REMOVE` |
 | `APPLY takes no UNTIL beside a Condition with a value: Frightened 2 moves by its own rule` | `UNTIL:` on a numeric Condition (ruling 317) |
@@ -2811,6 +3093,11 @@ written on the Maneuver's row.
 | `"but" is not read: CANNOT has no word for "all but". List each kind the creature cannot make (move, step, crawl, rush, leap, squeeze, or \`movement\` for all six), as in \`[EFFECT CANNOT: move, step, rush, leap, squeeze]\`, which is every kind but a Crawl` | an excepting word: `all but crawl`, `only crawl`, `crawl only`, `movement except crawl`, `move, step, not crawl` (0.45.0). The word is named and never dropped, since the line without it would forbid the opposite |
 | `"moves" is not a kind of movement CANNOT reads: every kind at once is \`[EFFECT CANNOT: movement]\`, and single kinds are listed (move, step, crawl, rush, leap, squeeze), as in \`[EFFECT CANNOT: move, step]\`` | a near word for movement: `all moves`, `moving`, `all movements` |
 | `CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in \`[EFFECT CANNOT: move, step]\`, and a Defense is a line of its own` / `MUST takes nothing after a semicolon: Maneuvers are separated by commas, as in \`[EFFECT MUST: escape, stand]\`` | a semicolon where a comma belongs: `CANNOT: move; step`, `MUST: Escape; Stand` |
+| `` `COVER:` makes the cover a creature has better and is read on a Condition's row for now (the Conditions sheet, as Taking Cover's `[EFFECT COVER: +1]`): it lasts as long as the Condition does. A Maneuver puts that Condition on, as in `[EFFECT APPLY: taking cover; UNTIL: movement or attack]` `` | a `COVER` line on a Maneuver's row (0.47.0), whatever follows it (`COVER: +1; UNTIL: movement or attack` is told the same). On a Talent the message ends "a Talent's own cover is not read yet", on a custom effect "a custom effect's own cover is not read yet" |
+| `COVER is written \`COVER: +<n>\`, as in \`[EFFECT COVER: +1]\`: the number of grades the creature's cover is better by` / `...: a whole number of grades, not "<text>"` | a `COVER` with nothing after it, or with something that is no whole number (`one`, `1.5`, `+1 step`, `N`) |
+| `"<grade>": COVER takes a number of grades, as in \`[EFFECT COVER: +1]\`. A grade given outright is not read yet: what cover a creature has against an attacker is found or set on the attack` | a grade by its name: `COVER: lesser`, `greater`, `total`, `half` |
+| `cover made better by 0 grades does nothing` / `cover made worse is not read yet: COVER takes a whole number above 0, the grades the cover is better by` / `COVER makes cover better by 1 to 3 grades: from Lesser, three reach Total` | `COVER: 0`, `COVER: -1`, `COVER: 4` |
+| `COVER takes one number and nothing after a comma, as in \`[EFFECT COVER: +1]\`` / `COVER: a comma with nothing beside it; COVER takes one number, as in \`[EFFECT COVER: +1]\`, so take the comma out` / `COVER takes nothing after a semicolon: it is a number of grades, as in \`[EFFECT COVER: +1]\`, and it acts for as long as the Condition is on the creature` / `COVER does not take <component>` | `COVER: +1, +2`; `COVER: +1,`; `COVER: +1; greater`, and a component word with its colon lost (`COVER: +1; UNTIL movement`: a tag that takes no component says so before a colon is offered, as `CANNOT` and `MUST` do); or `IF:`, `IFT:`, `FOR:`, `LIMIT:`, `UNTIL:` after a `COVER`. All of these on a Condition's row: off it the line is told where it is read |
 | `` `MUST:` names the only Maneuvers a creature may use and is read on a Condition's row for now (the Conditions sheet, as Restrained's `[EFFECT MUST: escape]`); a Talent's or a Maneuver's own is not read yet `` | a `MUST` line on a Talent, a Maneuver or a custom effect (0.45.0) |
 | `MUST is written \`MUST: <Maneuver>[, <Maneuver> ...]\`, as in \`[EFFECT MUST: escape]\`: name the Maneuver the creature may still use` / `MUST: a comma with nothing beside it; take the comma out, as in \`[EFFECT MUST: escape]\`` / `MUST does not take <component>` | a `MUST` with nothing after it, with an empty place in its list, or with `IF:`, `IFT:`, `FOR:`, `LIMIT:` or `UNTIL:` after it |
 | `"<name>" names no Maneuver: MUST names the only Maneuvers the creature may use, by the name each row prints, as in \`[EFFECT MUST: escape]\` (a Reaction Talent or a Posture is no row of a sheet of actions and cannot be named: a creature under a MUST has none)` / `"<Name>" is a Constellation: MUST names the only Maneuvers the creature may use, ...` | a name no row of a sheet of actions has (a Reaction Talent among them), or a Constellation or a Defense |
@@ -2858,7 +3145,9 @@ written on the Maneuver's row.
 | `UNTIL is a component, not a line of its own: it follows an effect after a semicolon, as in ... A row with no such line to carry it cannot say how its value drops yet` / `<WORD> is a component, not a line of its own: ...` | `[EFFECT UNTIL: each round -1]` or `[UNTIL each round -1]`; any of `IF`, `IFT`, `FOR`, `VALUE` written the same way (0.39.0). `LIMIT` written so is a row's own limit since 0.44.0, and has rows of its own above |
 | `<WORD> is a component and takes a colon: write \`<WORD>: ...\`` | `; UNTIL each round -1`: a component with its colon lost. For `LIMIT` the colon is offered only when the word after it is `round` or `encounter` (0.44.0) |
 | `UNTIL is given twice` / `VALUE is given twice` | one window, one value |
-| `a window is written \`giver opportunity\`, \`recipient opportunity <N>\`, \`<N> rounds\` or \`encounter\`, not "<text>"` | the words after `UNTIL:`, or after `VALUE:` on an `ALTER` of a duration |
+| `a window is written \`giver opportunity\`, \`recipient opportunity <N>\`, \`<N> rounds\` or \`encounter\`, not "<text>"` | the words after `UNTIL:` on a `GIVE` line, or after `VALUE:` on an `ALTER` of a duration. After `APPLY` the list is longer: `giver opportunity`, `giver opportunity end`, `recipient opportunity`, `recipient opportunity start`, `<N> rounds`, `movement or attack` or `encounter` (0.47.0) |
+| `"<text>": write \`UNTIL: movement or attack\`. \`movement\` is any movement of the creature's own (a Step, a Crawl and a Rush included) and \`attack\` any attack it makes` | a near miss of the event window after `APPLY` (0.47.0): `move or attack`, `you Move, Step or Attack`, `movement and attack`, `movement, attack`. One event alone is told `UNTIL: movement` (`move`, `step`, `moving`, and the other kinds of a creature's own movement: `crawl`, `rush`, `leap`, `squeeze`) or `UNTIL: attack` (`strike`) |
+| `"<text>": a window that ends when the creature moves or attacks is read after APPLY alone, as in \`APPLY: taking cover; UNTIL: movement or attack\`` | the event window after `GIVE`, or as an `ALTER`'s duration (0.47.0) |
 | `"<text>": a round is counted from when the effect goes on, never from the round's start or end: write how many rounds it lasts, as in \`1 round\`` | `round end`, `end of the round`, `round start`, `next round` (0.39.0; rulings 393 and 394) |
 | `"<text>": on a Condition's row write \`each round -1\`: its value drops for each round that passes since it went on, never at a round's start or end` | the same on a Condition's own row |
 | `"<word>" is not a count of rounds: write a whole number from 1 to 99, as in \`2 rounds\`` / `"<text>" does not say how many: write \`1 round\` or \`2 rounds\`` / `a duration in rounds is written \`<N> rounds\`, as in \`2 rounds\`, not "<text>"` | a count of rounds that is 0, above 99 or missing; anything else with the word `round` in it |
@@ -2944,7 +3233,7 @@ written on the Maneuver's row.
 | `[AURA ... visible]: every ring is preview-only and the Auras window shows one; drop the word` | drop `visible` |
 | `"N" is a Condition's own value and is written on that Condition's row of the Conditions workbook, as in \`DEF: -N condition\` on Frightened; here write a whole number` | `-N` on a Talent, a Maneuver or a custom effect (0.33.0) |
 | `\`-N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number` | `-N` on a row of the Conditions workbook whose Takes is not N |
-| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST); this block is not read on a Condition's row yet` | another tag, or a feature block, on a Condition's row |
+| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER); this block is not read on a Condition's row yet` | another tag, or a feature block, on a Condition's row |
 | `SKILL takes no descriptor: to name a Constellation or a Maneuver write \`CHECK: 1 situation, stealth\`` | a target after `SKILL` (0.36.0) |
 | `for checks that are no attack and no Defense write the tag: \`SKILL: 1 situation\`` | `skill` or `skill checks` written as the target of a `CHECK` |
 | `"<word>" is a scope word; CHECK takes a Constellation or a Maneuver, or no descriptor for every roll and Threshold (SKILL, ATK, DEF and INIT are the narrower tags)` | `rolls`, `checks`, `attacks`, `defenses` or `initiative` as the target of a `CHECK` |
@@ -3278,6 +3567,43 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   nest; and the build of the pack sources holds each `MUST` name to the sheets of actions
   as they are now.
 
+- **0.46.0** (2026-12-04): Gain Control from its cell (rulings 503 to 515). Mike drafted
+  Gain Control's cell in the grammar, and it did not read for one reason that mattered:
+  `APPLY` refused Bound, Controlling and Controlled. **`APPLY` now reads the three on a
+  Maneuver's own row and sets the whole Bind**, both sides: a Bind line is written from the
+  user's side, names its result and takes no `UNTIL`; `REMOVE` of the three stays unread
+  (505). **The name gives way to the cell** (508): a row named Gain Control whose cell
+  declares its own `[CHECK ...]` and carries a line that sets the Bind, with no `RESOLVE`
+  block, is run by its cell, on its Bind partner whatever is targeted (509). Whoever gains
+  the Control writes it and picks the Zone (511). An adversary's number for such a row is
+  its Melee number, the bound attack's Threshold when none is typed (504). No kind, tag or
+  hook point is new, and a stored rule keeps its shape. Close keeps `[RESOLVE close]` (507).
+  The review narrowed 508 (a check alone had been enough, and the row as Mike's last content
+  run built it already carried a draft `[CHECK ...]` block with no line that read), made
+  every way of writing `bind` after `APPLY` or `REMOVE` an error that says what reads (`bind
+  neutral` had been stored as a named Effect in silence), told a lost comma on a Bind line
+  what reads, and let two lines for one result stand when they wait on different ranks.
+
+- **0.47.0** (2026-12-04): cover (rulings 516 to 532). Mike drafted Take Cover's cell: "`[EFFECT
+  APPLY: Taking Cover; UNTIL: movement or attack]` `[EFFECT COVER: +1 grade]`". Both words are
+  read. **A window may end at an event**, after `APPLY` alone: `UNTIL: movement or attack`,
+  `movement`, `attack`, counted by no clock and ended where the event is known (any movement of
+  the creature's own; a Strike or a Cast once its dice are in; a Maneuver with the Attack trait
+  once its use is final). One kind is new, the thirty-third, with no hook, read on a
+  Condition's row: **`cover`** (`[EFFECT COVER: +1]`), the cover a creature has made better by
+  some grades. And because a grade needs something to step from, **cover itself is read on an
+  attack**: found by the system (a creature in the line, a raised tower shield) or set by the
+  GM for each defender, with default Zones, a Situation bonus to the Defense that answers a
+  Blow or a Blast met with Evade, Total Cover as a field of its own on the result card, and a
+  Hit held off the covered Zones on the damage card. Taking Cover is a Condition a row makes
+  (524), so the Maneuver's row carries the `APPLY` line and the Condition's row the `COVER`
+  line. **The review** (two readers, no high finding): a `COVER` line off a Condition's row is
+  told where it is read whatever follows it; a tag with nothing after it is never told to
+  write a line that does not read on that row; every kind of a creature's own movement
+  (`crawl`, `rush`, `leap`, `squeeze`) is told `movement`; against a Blow cover counts for
+  Evade and Guard; and the Conditions build warns of a `COVER` line on a row that takes X and
+  of two on one row.
+
 ## 11. The Conditions workbook
 
 `data/conditions.xlsx` is the only source for what a Condition says and does (0.33.0; Mike,
@@ -3301,7 +3627,8 @@ follows. One sheet, `Conditions`, one row for each Condition:
 **A row's lines act for whoever has the Condition**, a character or an adversary. So a row reads
 the five modifier tags (`CHECK`, `SKILL`, `ATK`, `DEF`, `INIT`), `IMMUNE: TRAIT(...)` (0.35.0),
 `COST: <n>; IF: TRAIT(...)` (0.37.0), `CANNOT: <Defense>` (0.38.0), `CANNOT` with kinds of
-movement and `MUST: <Maneuver>` (0.45.0), and nothing that asks about an owner:
+movement and `MUST: <Maneuver>` (0.45.0), `COVER: +<n>` (0.47.0), and nothing that asks about an
+owner:
 
 ```
 [EFFECT DEF: -2 situation, evade]              Off-Guard
@@ -3315,6 +3642,7 @@ movement and `MUST: <Maneuver>` (0.45.0), and nothing that asks about an owner:
 [EFFECT CANNOT: movement]                      Grabbed: no drag of any kind (0.45.0)
 [EFFECT CANNOT: move, step, rush, leap, squeeze]   Prone: a Crawl and nothing else (0.45.0)
 [EFFECT MUST: escape]                          Restrained: only Escape, and Pass (0.45.0)
+[EFFECT COVER: +1]                             Taking Cover: the cover you have is a grade better (0.47.0)
 [EFFECT CHECK: -N condition; UNTIL: each round -1]   Frightened, with its value dropping (0.39.0)
 ```
 
@@ -3333,6 +3661,7 @@ movement and `MUST: <Maneuver>` (0.45.0), and nothing that asks about an owner:
   `COST` takes a whole number from 1 to 6 and one `IF: TRAIT(...)` (section 4, `cost`).
   `CANNOT` takes one Defense, or a list of kinds of movement, and nothing after it (section 4,
   `cannot`). `MUST` takes a list of Maneuvers and nothing after it (section 4, `must`).
+  `COVER` takes a whole number of grades, 1 to 3, and nothing after it (section 4, `cover`).
   What stops a creature using Reactions alone, or acting at all, has no word yet.
 - **A line that cannot be read does not stop the Conditions build** (0.45.0; ruling 492). In
   the Conditions build (`sync_conditions.cmd`) and the content loop such a line is stored on

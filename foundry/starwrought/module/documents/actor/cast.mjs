@@ -21,6 +21,8 @@ import * as SW from "../../config.mjs";
 import { SwCheck } from "../../dice/check.mjs";
 import { AttackCoordinator } from "../../combat/attack-coordinator.mjs";
 import { castOutcomes } from "../../combat/attack-source.mjs";
+// 0.47.0: an Effect that lasts `UNTIL: attack` ends with a Cast at no target.
+import { endEventWindows } from "../../rules/effects-state.mjs";
 
 /** @param {typeof Actor} Base */
 export const CastMixin = Base => class extends Base {
@@ -152,6 +154,8 @@ export const CastMixin = Base => class extends Base {
         // declared Cast's Binds are the coordinator's, decided once for the whole attack; this is
         // the Cast with no defender behind it.
         if (!blind && this.system.bind?.state) await this.endBind({ id: this.system.bind.id ?? "", reason: "cast" });
+        // And what lasts "UNTIL: attack" ends with it (0.47.0, ruling 526).
+        if (!blind) await endEventWindows(this, "attack").catch(err => console.error("STARWROUGHT | what a Cast ends could not be ended", err));
         return true;
       }
     }, rest, { inplace: false });

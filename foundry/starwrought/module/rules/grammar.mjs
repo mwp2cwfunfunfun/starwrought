@@ -47,6 +47,13 @@ import { isBonusShape } from "./check.mjs";
 import { noColon, notAnEffect, inBrackets, offRow, LIMIT_SLIP_OPENS } from "./limit.mjs";
 
 /**
+ * A line that READS on a Condition's row, for each tag that row alone reads. Asked of another
+ * carrier when the tag was typed with nothing after it, so "write `[EFFECT COVER: ...]`" is
+ * never said of a row where no such line reads (the review of 0.47.0).
+ */
+const ROW_ONLY_SAMPLES = Object.freeze({ cost: "1; IF: TRAIT(Concentrate)", cannot: "evade", must: "escape", cover: "+1" });
+
+/**
  * The kind words of the 0.13.0 form (`kind: arg, arg, OP(...)`) that have no tag of their own in
  * the 0.16.0 shape. A line beginning with one, or a `mark:`, `reroll:` or `ignore:` line carrying
  * an operator call (`, IF(...)`, `, SEEN`), is the retired form, refused since 0.17.0 with
@@ -175,6 +182,14 @@ export function parseAutomation(text, context = {}) {
       const why = effectText ? whyNot(effectText) : null;
       return why ? `${lead}: that is ${cell}, which still does not read: ${why}` : `${lead}: write ${cell}${tail}`;
     };
+    // A TAG WITH NOTHING AFTER IT (`[EFFECT COVER]`) has no line to read first, and was told to
+    // write `[EFFECT COVER: ...]` on a row where no COVER line reads (the review of 0.47.0). For
+    // the tags a Condition's row alone reads, a line of the tag that does read there is asked
+    // of this carrier in its place, so a Maneuver's or a Talent's row is told why not.
+    const sampleOf = tag => {
+      const key = String(tag ?? "").toLowerCase();
+      return (!onConditionRow && Object.hasOwn(ROW_ONLY_SAMPLES, key)) ? `${key.toUpperCase()}: ${ROW_ONLY_SAMPLES[key]}` : null;
+    };
     // A feature keyword wrapped in EFFECT is told its own block, read first as any offered line is.
     const asBlock = (keyword, args) => {
       const data = String(args ?? "").replace(/^:\s*/, "").trim();
@@ -290,7 +305,7 @@ export function parseAutomation(text, context = {}) {
                 : keyword
                   ? asBlock(keyword, inner.args)
                   : tagWord
-                    ? offer(`${tagWord} is an effect tag and takes a colon`, `\`[EFFECT ${tagWord}: ${inner.args || "..."}]\``, inner.args ? `${tagWord}: ${inner.args}` : null)
+                    ? offer(`${tagWord} is an effect tag and takes a colon`, `\`[EFFECT ${tagWord}: ${inner.args || "..."}]\``, inner.args ? `${tagWord}: ${inner.args}` : sampleOf(tagWord))
                     : `EFFECT wraps an effect line, \`[EFFECT <tag>: ...]\`: ${tagList()}`
             });
           } else if (looksLegacy(splitLine(block.data).args)) {
@@ -388,7 +403,7 @@ export function parseAutomation(text, context = {}) {
       errors.push({
         line, text: trimmed,
         message: offer(tagWord ? `${TAG} is an effect tag and takes a colon` : `"${word}" is the kind's name, and its tag is ${TAG}`,
-          written, args ? `${TAG}: ${args}` : null)
+          written, args ? `${TAG}: ${args}` : sampleOf(TAG))
       });
       return;
     }

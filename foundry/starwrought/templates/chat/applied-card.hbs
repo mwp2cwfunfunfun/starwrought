@@ -27,6 +27,9 @@
   </ul>
   {{/if}}
 
+  {{#if coverNote}}
+  <p class="sw-card-note sw-cover-note"><i class="fa-solid fa-chess-rook"></i> {{coverNote}}</p>
+  {{/if}}
   {{#if critEffect}}
   <p class="sw-card-note sw-warn">{{localize "STARWROUGHT.Damage.critEffect"}} {{critEffect}}</p>
   {{/if}}

@@ -108,9 +108,27 @@ export function readBonusType(word) {
 /** The shapes a window is written in, for messages. */
 const UNTIL_SHAPES = "`giver opportunity`, `recipient opportunity <N>`, `<N> rounds` or `encounter`";
 /** The same where a last word may name the edge (an APPLY line's window, 0.32.0). */
-const UNTIL_EDGE_SHAPES = "`giver opportunity`, `giver opportunity end`, `recipient opportunity`, `recipient opportunity start`, `<N> rounds` or `encounter`";
+const UNTIL_EDGE_SHAPES = "`giver opportunity`, `giver opportunity end`, `recipient opportunity`, `recipient opportunity start`, `<N> rounds`, `movement or attack` or `encounter`";
 /** The last word of a window with edges, to the edge it names. */
 const UNTIL_EDGES = Object.freeze({ end: "end", start: "begin", begin: "begin" });
+/**
+ * THE EVENTS A WINDOW MAY END ON (0.47.0; rulings 516 and 520), in the order they are stored
+ * and said. `movement` is any movement of the creature's own (a Step, a Crawl and a Rush
+ * included, as `CANNOT`'s word), `attack` any attack it makes. Read after APPLY alone.
+ */
+export const UNTIL_EVENTS = Object.freeze(["movement", "attack"]);
+/** The words an author may reach for, to the event each means. Only the event's own name READS. */
+const EVENT_WORDS = Object.freeze({
+  movement: "movement", movements: "movement", move: "movement", moves: "movement", moving: "movement", moved: "movement",
+  step: "movement", steps: "movement", stepping: "movement",
+  // The other kinds of a creature's own movement (the review of 0.47.0: `UNTIL: crawl` was told
+  // the list of windows, where `step` was told `movement`).
+  crawl: "movement", crawls: "movement", crawling: "movement", rush: "movement", rushes: "movement", rushing: "movement",
+  leap: "movement", leaps: "movement", leaping: "movement", squeeze: "movement", squeezes: "movement", squeezing: "movement",
+  attack: "attack", attacks: "attack", attacking: "attack", attacked: "attack", strike: "attack", strikes: "attack"
+});
+/** What an author's sentence carries around the events, let through when the words are judged. */
+const EVENT_FILLER = Object.freeze(["or", "and", "you", "your", "they", "their", "it", "its", "own", "any", "a", "an", "the", "next", "first"]);
 /** The most rounds a duration may count, and the most a Condition's value may drop at once (0.39.0). */
 export const UNTIL_ROUNDS_MAX = 99;
 export const UNTIL_DROP_MAX = 9;
@@ -195,6 +213,45 @@ function readRounds(words, { drops = false } = {}) {
 }
 
 /**
+ * A window that ends on an EVENT (0.47.0; Mike, 2026-12-04, of Take Cover: `UNTIL: movement or
+ * attack`): `movement`, `attack` or `movement or attack`, read after APPLY alone (`events`).
+ * Null when the words are not about an event at all, so the other readings go on. Words that
+ * ARE about one and are not written that way are told what to write: the book's own "until you
+ * Move, Step or Attack" is `movement or attack`, and `move` is never read as the one narrow
+ * kind of movement that `CANNOT` means by it.
+ * @param {string[]} words  The window's words, lower-cased.
+ * @param {string} text     As written, for the message.
+ * @param {{events?: boolean, drops?: boolean}} options
+ * @returns {{who: "event", n: 0, events: string[]}|null}
+ */
+function readEvents(words, text, { events = false, drops = false } = {}) {
+  const tokens = words.join(" ").split(/[\s,]+/).filter(Boolean);
+  const named = tokens.filter(w => Object.hasOwn(EVENT_WORDS, w));
+  if (!named.length || tokens.some(w => !Object.hasOwn(EVENT_WORDS, w) && !EVENT_FILLER.includes(w))) return null;
+  // A Condition's own row is told its one shape by the caller.
+  if (drops) return null;
+  const written = String(text ?? "").trim();
+  if (!events) {
+    throw new RuleSyntaxError(`"${written}": a window that ends when the creature moves or attacks is read after APPLY alone, as in \`APPLY: taking cover; UNTIL: movement or attack\``);
+  }
+  const meant = UNTIL_EVENTS.filter(event => named.some(w => EVENT_WORDS[w] === event));
+  const isEvent = w => UNTIL_EVENTS.includes(w);
+  const exact = !words.join(" ").includes(",") && (((tokens.length === 1) && isEvent(tokens[0]))
+    || ((tokens.length === 3) && (tokens[1] === "or") && isEvent(tokens[0]) && isEvent(tokens[2]) && (tokens[0] !== tokens[2])));
+  if (!exact) {
+    throw new RuleSyntaxError(`"${written}": write \`UNTIL: ${meant.join(" or ")}\`. \`movement\` is any movement of the creature's own (a Step, a Crawl and a Rush included) and \`attack\` any attack it makes`);
+  }
+  return { who: "event", n: 0, events: meant };
+}
+
+/** The events a window ends on: none unless it IS an event window (the stored `who` decides). */
+export function eventsOf(until) {
+  if (until?.who !== "event") return [];
+  const stored = Array.isArray(until.events) ? until.events : [];
+  return UNTIL_EVENTS.filter(event => stored.includes(event));
+}
+
+/**
  * A window (0.22.0): how long a result a Maneuver GIVES stays pending on its recipient. Written
  * after `UNTIL:` on a GIVE line and after `VALUE:` on an ALTER line that changes a duration.
  *
@@ -220,15 +277,21 @@ function readRounds(words, { drops = false } = {}) {
  * A WINDOW IN ROUNDS (0.39.0) is read wherever a window is: `<N> rounds`, counted from when the
  * thing goes on (./clock.mjs says when a round has passed). WITH `drops` (a Condition's own row
  * alone asks for it) the words may instead say how that Condition's value falls: `each round -1`.
+ *
+ * A WINDOW THAT ENDS ON AN EVENT (0.47.0) is read WITH `events` (an APPLY line alone asks):
+ * `movement or attack`, stored `{ who: "event", n: 0, events }`. No clock counts it: it ends
+ * where the event is known (./effects-state.mjs, `endEventWindows`), and with the encounter.
  * @param {string} text
- * @param {{edges?: boolean, drops?: boolean}} [options]
- * @returns {{who: "giver"|"recipient"|"encounter"|"round", n: number, edge?: "begin"|"end", step?: number, each?: true}}
+ * @param {{edges?: boolean, drops?: boolean, events?: boolean}} [options]
+ * @returns {{who: "giver"|"recipient"|"encounter"|"round"|"event", n: number, edge?: "begin"|"end", step?: number, each?: true, events?: string[]}}
  */
-export function readUntil(text, { edges = false, drops = false } = {}) {
+export function readUntil(text, { edges = false, drops = false, events = false } = {}) {
   const words = String(text ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
   if ((words.length === 1) && (words[0] === "encounter")) return { who: "encounter", n: 0 };
   const rounds = readRounds(words, { drops });
   if (rounds) return rounds;
+  const event = readEvents(words, text, { events, drops });
+  if (event) return event;
   if (!drops) return readOpportunities(words, text, edges);
   // A CONDITION'S ROW: a window of Opportunities that reads is handed on, and the kind says such
   // a window is not read on a row yet (ruling 402). Anything that does not read is told the one
@@ -293,6 +356,12 @@ export function untilWords(until, { giver = "the giver", recipient = "the recipi
       return n === 1 ? `its value drops by ${step} each round` : `its value drops by ${step} every ${n} rounds`;
     }
     return n === 1 ? "for 1 round" : `for ${n} rounds`;
+  }
+  // 0.47.0: a window that ends on an event, said of whoever carries the Effect.
+  if (until?.who === "event") {
+    const plain = (recipient === "you") || (recipient === "they");
+    const verbs = eventsOf(until).map(event => ((event === "movement") ? (plain ? "move" : "moves") : (plain ? "attack" : "attacks")));
+    if (verbs.length) return `until ${recipient} ${verbs.join(" or ")}`;
   }
   if (!until || (until.who === "giver") || (until.who === "recipient")) {
     const whose = possessive((until?.who === "recipient") ? recipient : giver);

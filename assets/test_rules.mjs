@@ -36,6 +36,8 @@ import { TRAIT as TRAIT_IMMUNITY } from "../foundry/starwrought/module/rules/kin
 import { collectRules, rulesOfKind, ruleModifiers, rulePreventers, ruleUses, ruleCardOffers, ruleSubstitutions, ruleGives, ruleApplies, givenResults, ruleStateKey, usableByRule, alterationsOf, RULE_ITEM_TYPES } from "../foundry/starwrought/module/rules/engine.mjs";
 // 0.32.0: what a Maneuver puts on a creature. The lines, the record, the window and the build's census are pure.
 import { linesFor, needsCost, appliedWindow, appliedRecord, isAppliedRecord, sameApplication, settleApplied, appliedBy, effectWords, lineWords, wordsToSay, effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
+// 0.46.0: a row that sets the Bind (`[EFFECT APPLY: controlling; IF: RESULT(success)]`).
+import { BIND_CONDITIONS, BIND_STATE, isBindLine, hasBindLine, bindTable, bindLineProblems, bindCardRecord } from "../foundry/starwrought/module/rules/applied.mjs";
 // 0.24.0: the Move made as part of a Maneuver, pure, shared by the charge and the ruler.
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, MOVE_USED_KEPT, moveRecord, recordLive, moveRoleFor, asManeuverMove, usedNonces, withUsed } from "../foundry/starwrought/module/rules/maneuver-move.mjs";
 // 0.43.0: what a drag is, with nothing selected and with a Rush, a Leap or a Squeeze selected.
@@ -82,14 +84,14 @@ import { AttackWorkflow, ACTIONS, OUTSTANDING_KINDS } from "../foundry/starwroug
 import { legalAnswers, isLegalAnswer, unusableReason, usableAnswers, refusedDefense, reactionKeyOf, isGenericPostureFor, ownedReactions, postureRule, reactionRunBy, postureDefenseOf } from "../foundry/starwrought/module/helpers/answers.mjs";
 // The Bind's rules (0.27.0): pure, so every decision the callers write is checked here.
 import {
-  usesBoundImplement, attackBindPlan, movementBindPlan, bindOffer, gainControlOutcome,
+  usesBoundImplement, attackBindPlan, movementBindPlan, bindOffer, gainControlOutcome, bindLineOutcome,
   sizeGap, isLarger, momentaryFor, momentaryStep, BIND_END_REASONS
 } from "../foundry/starwrought/module/combat/bind-rules.mjs";
 // The Maneuvers the system implements and the ones it pays for elsewhere (0.23.0): the module
 // imports nothing, which this import is the check of.
 import { RESOLVERS, resolverOf } from "../foundry/starwrought/module/documents/maneuvers.mjs";
 // 0.40.0: the words of `[RESOLVE <word>]`, and what a row or a Talent is run by.
-import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, nativeWordOf, nativeEntry, writtenWord } from "../foundry/starwrought/module/rules/native.mjs";
+import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, nativeWordOf, nativeEntry, writtenWord, cellRunWordOf } from "../foundry/starwrought/module/rules/native.mjs";
 import { readVisible, visibleWords, termWords, checkCondition, availability, visibleFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES, reloadable as weaponReloadable, reloadCosts, costsFor } from "../foundry/starwrought/module/rules/visible.mjs";
 import { effectList, effectsOn, readEffectName, listHas, namedEffects, namedEffectOf, effectSlug, conditionTitle } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // 0.29.0: what a ranged weapon holds to shoot, and what a Strike does to it.
@@ -107,7 +109,7 @@ import {
 import { CONDITION_ROW, CONDITION_ROW_TAGS, splitAlternatives } from "../foundry/starwrought/module/rules/syntax.mjs";
 // 0.34.0: the check a Maneuver rolls, declared (the `check` kind and its plan).
 import { readCheck, checkWords, checkSummary, planOf, storedCheck, userPicks, targetPicks, defenseKeyOf, defenseNames, RELEVANT, BONUS_FORM, isBonusShape } from "../foundry/starwrought/module/rules/check.mjs";
-import { CHECK_REQUEST, CHECK_ANSWER, REQUEST_MODES, usableDefenses, validRequest, validAnswer, standingAnswer, requestState, userDegree, adversaryCheck } from "../foundry/starwrought/module/rules/check-request.mjs";
+import { CHECK_REQUEST, CHECK_ANSWER, REQUEST_MODES, usableDefenses, validRequest, validAnswer, standingAnswer, requestState, userDegree, adversaryCheck, bindCheckNumber } from "../foundry/starwrought/module/rules/check-request.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 // 0.37.0: a cost raised by a Condition.
@@ -157,6 +159,17 @@ import {
   sameLimit, frequencyAsLimit, rowLimitOf, limitsWritten, usesKey, useRecord, recordsOf, allRecords, limitCounts, standingUses, limitStatus, sweepUses
 } from "../foundry/starwrought/module/rules/limit.mjs";
 import { readRowLimit } from "./lib/limit_build.mjs";
+// 0.47.0: cover. The window that ends at an event, the `cover` kind and its reader, the pure
+// cover rules, and the line between two bodies (gap.mjs, which still imports nothing).
+import { UNTIL_EVENTS, eventsOf } from "../foundry/starwrought/module/rules/operators.mjs";
+import {
+  COVER_ORDER, LANDING_ORDER, COVER_GRADES, SOURCE_GRADES, COVER_THREATS, coverZones, gradeOf, defaultZones, stepZones, strongestSource, coverRecord,
+  isCoverRecord, coverApplies, coverMayApply, gradeBonus, coverFor, coverOnCard, coveredOn, landingZone, landsOn, offeredZones, readCoverPayload
+} from "../foundry/starwrought/module/combat/cover-rules.mjs";
+import { bodiesBetween } from "../foundry/starwrought/module/canvas/gap.mjs";
+import { coverStepOf } from "../foundry/starwrought/module/rules/cover.mjs";
+import { COVER_STEP_MAX } from "../foundry/starwrought/module/rules/kinds/cover.mjs";
+import { COVER as COVER_TABLE } from "../foundry/starwrought/module/config.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -168,7 +181,7 @@ Number.isNumeric ??= n => (typeof n === "number") && !Number.isNaN(n);
  * since 0.10.0, Mike's first (Humanity's "+1 Condition bonus on checks to Aid"), with its own
  * checks below. Each kind that lands adds its id here and its section of checks.
  */
-const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "limit", "maneuver", "mark", "must", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
+const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "cover", "give", "grant", "ignore", "initiative", "language", "limit", "maneuver", "mark", "must", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
 
 /**
  * The word every "unknown kind" check uses. Reserved: no kind may ever register it, and the check
@@ -818,7 +831,7 @@ check("effects: readEffectLine sorts the tag, the value and type, the descriptor
   throws(() => readEffectLine("CHECK: 1 situation; IF: SEEN(yes)"), /SEEN takes nothing in parentheses/, "a flag with contents");
   throws(() => readEffectLine("CHECK: 1 situation; IF:"), /IF: names a condition/, "an empty IF");
   throws(() => readEffectLine("CHECK: 1 situation; DEF: 1 situation"), /"DEF" is a tag and begins its own line/, "a second tag on the line");
-  throws(() => readEffectLine("FOO: 1 situation"), /"FOO" is not an effect tag: write CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST$/, "a bad tag");
+  throws(() => readEffectLine("FOO: 1 situation"), /"FOO" is not an effect tag: write CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST, COVER$/, "a bad tag");
   throws(() => readEffectLine("CHECK: 1 condition aid"), /the value and its type, then a comma before any descriptor/, "three words before the comma");
   throws(() => readEffectLine("CHECK: 1 condition, (aid"), /a \( has no closing \)/, "an unclosed parenthesis");
 });
@@ -2532,7 +2545,7 @@ check("0.17.0: the 0.13.0 operator form is one error naming the retirement, what
 check("0.17.0: the EFFECT block's own refusals, the keyword list, and blocks of both layers on one line", () => {
   const err = cell => { const p = parseAutomation(cell, { resolve }); must((p.rules.length === 0) && (p.errors.length === 1), `"${cell}" should be one error`); return p.errors[0]; };
   const nonsense = err("[EFFECT nonsense: 1]");
-  must(nonsense.message === "EFFECT wraps an effect line, `[EFFECT <tag>: ...]`: CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST", `a word that is no tag: "${nonsense.message}"`);
+  must(nonsense.message === "EFFECT wraps an effect line, `[EFFECT <tag>: ...]`: CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, MARK, REROLL, IGNORE, USE, GIVE, ALTER, PERMIT, SUBORDINATE, APPLY, REMOVE, COST, CANNOT, MUST, COVER", `a word that is no tag: "${nonsense.message}"`);
   must(nonsense.text === "[EFFECT nonsense: 1]", "under the block's text");
   must(err("[EFFECT]").message === "EFFECT is written `[EFFECT <tag>: ...]`, as in `[EFFECT IMMUNE: prone; LIMIT: encounter]`", "an empty EFFECT");
   // A tag with its colon lost is told the colon (0.36.0, the review), not the list of tags.
@@ -4793,8 +4806,12 @@ check("apply: the refusals, each by its message (rulings 317 and 321)", () => {
   must(/not 3 descriptors/.test(applyError("[EFFECT APPLY: prone, target, self; IF: RESULT(success)]")), "two descriptors at most");
   must(/APPLY on a target lands from the card of the Maneuver's check/.test(applyError("[EFFECT APPLY: prone, target]")), "a target line names its result (ruling 321)");
   must(/takes one `IF: RESULT\(\.\.\.\)` \(2 given\)/.test(applyError("[EFFECT APPLY: prone, target; IF: RESULT(success); IF: RESULT(critical success)]")), "one degree to a line");
-  for (const id of ["bound", "controlling", "controlled", "wounded", "dying", "dead", "spent", "preparing"]) {
+  for (const id of ["wounded", "dying", "dead", "spent", "preparing"]) {
     must(/the system runs that Condition itself/.test(applyError(`[EFFECT APPLY: ${id}]`)), `${id} is the system's own`);
+  }
+  // The Bind's three are read after APPLY since 0.46.0 (ruling 503), and name their result.
+  for (const id of ["bound", "controlling", "controlled"]) {
+    must(/sets the Bind from the card of the Maneuver's check, so it names the result/.test(applyError(`[EFFECT APPLY: ${id}]`)), `${id} sets the Bind, by a result`);
   }
   must(/Exposed Zone/.test(applyError("[EFFECT APPLY: exposed head]")), "an Exposed Zone is the Zone's own");
   must(/Prone carries no value/.test(applyError("[EFFECT APPLY: prone 2]")), "a number after a Condition with no value");
@@ -5209,7 +5226,7 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
 });
 
 check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` for its own value (ruling 326)", () => {
-  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0; MUST since 0.45.0)");
+  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must", "cover"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0; MUST since 0.45.0; COVER since 0.47.0)");
   const frightened = conditionCell("Frightened", "n", "[EFFECT DEF: -N condition]\n[EFFECT CHECK: -N condition]\n[EFFECT ATK: -N condition]\n[EFFECT INIT: N situation]");
   same(frightened.map(r => [r.kind, r.value, r.scale, r.type, r.to.slug]), [["bonus", -1, "N", "condition", "defenses"], ["bonus", -1, "N", "condition", "rolls"], ["bonus", -1, "N", "condition", "attacks"], ["bonus", 1, "N", "situation", "initiative"]], "N is stored as a sign and a scale");
   same(frightened.map(summarize), ["-N Condition penalty to Defenses", "-N Condition penalty to every roll and Threshold", "-N Condition penalty to Attacks", "+N Situation bonus to Initiative"], "and said as N");
@@ -5232,7 +5249,7 @@ check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` f
     const message = conditionRowError(cell);
     must(/on a Condition's row does not take/.test(message) && message.includes(what), `${what} is refused on a Condition's row: ${message}`);
   }
-  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
+  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
   // IMMUNE on a Condition's row (0.35.0): a trait, alone.
   const immune = conditionCell("Blinded", "", "[EFFECT IMMUNE: TRAIT(Visual)]");
   same(immune, [{ effect: "trait", trait: "visual", name: "Visual", kind: "prevent", line: 1, text: "[EFFECT IMMUNE: TRAIT(Visual)]" }], "the stored rule: the trait's key and its name as written");
@@ -6721,9 +6738,11 @@ check("timed: who sees what the clock changed is whoever saw the thing go on (ru
 check("timed: every string the cards format exists, with the placeholders the code passes, and the report's rows meet the messages", () => {
   const lang = JSON.parse(readFileSync(fileURLToPath(new URL("../foundry/starwrought/lang/en.json", import.meta.url)), "utf8"));
   const wants = {
-    title: [], titleEncounter: [], dropped: ["name", "to", "from", "why"], gone: ["name", "effect", "why"], goneStill: ["name", "effect", "why"],
+    title: [], titleEncounter: [], titleEvent: [], dropped: ["name", "to", "from", "why"], gone: ["name", "effect", "why"], goneStill: ["name", "effect", "why"],
     lost: ["name", "effect", "why"], resultOver: ["label", "amount", "why"], rowOver: ["name", "label"], rowOverText: ["name", "text"], zoneClosed: ["name", "zone"],
-    whyDrop: [], whyDropped: [], whyRounds: [], whyWindow: [], whyEncounter: []
+    whyDrop: [], whyDropped: [], whyRounds: [], whyWindow: [], whyEncounter: [],
+    // 0.47.0: a window that ends at an event (`UNTIL: movement or attack`).
+    whyMovement: [], whyAttack: []
   };
   for (const [key, holes] of Object.entries(wants)) {
     const text = lang[`STARWROUGHT.Timed.${key}`];
@@ -8254,7 +8273,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   const item = code(text("module/documents/item.mjs"));
   // The latch: one count for one use, never for a row that only shows its card.
   // The creature aimed at is read where the latch is made, before any dialog (the review of 0.44.0).
-  must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click (and, 0.45.0, quiet at a Finish, which was said where it was Prepared)");
+  must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*if \(bindUse\) return bindUse\.token\?\.uuid \?\? bindUse\.partner\.uuid;\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click (and, 0.45.0, quiet at a Finish, which was said where it was Prepared; 0.46.0, the Bind partner for a row that sets the Bind)");
   // A Reaction is counted where it pays, whatever it cost.
   must(/if \(n\) \{\s*await actor\.spendActions\(n, \{ label: `\$\{plain\} \$\{this\.system\.glyph \?\? ""\}`\.trim\(\) \}\);\s*\}\s*await tally\(\);/.test(item), "a Reaction, at its click, outside the payment");
   // Every rolled use is wrapped, and the count is the last thing before the die.
@@ -8272,7 +8291,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   must(/if \(partOf\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);/.test(withRules), "and its parent when it is itself a subordinate (quiet since 0.45.0)");
   // A request: counted at the resumed roll unless the click counted it (a Reaction).
   must(/tallied: tallied \|\| !!elsewhere, tally,/.test(item) && /tallied: how\.tallied === true,/.test(item), "the request is told whether the click counted the use");
-  must(/if \(request\.tallied !== true\) await actor\.countUse\?\.\(this, \{ moment: request\.moment \?\? null, target: request\.tokenUuid \|\| null, quiet: request\.prepared === true \}\);/.test(item), "and the resumed roll counts it from the moment of the use, on the creature the request names (quiet for a Prepared Maneuver, which was said where it was Prepared: 0.45.0)");
+  must(/const counted = request\.tokenUuid \|\| \(request\.applies\?\.bind \? request\.targetUuid : null\) \|\| null;\s*if \(request\.tallied !== true\) await actor\.countUse\?\.\(this, \{ moment: request\.moment \?\? null, target: counted, quiet: request\.prepared === true \}\);/.test(item), "and the resumed roll counts it from the moment of the use, on the creature the request names (quiet for a Prepared Maneuver, which was said where it was Prepared: 0.45.0)");
   must(/if \(how\.partOf\) await this\.#subordinateStood\(actor, how\.partOf\);\s*await how\.tally\?\.\(\);/.test(item), "an adversary's Maneuver the player rolls against is counted as the adversary pays");
   const request = code(text("module/documents/cards/check-request.mjs"));
   must(/tallied = false \} = \{\}\) \{/.test(request) && /tallied: tallied === true,/.test(request), "the request's record keeps it");
@@ -8588,7 +8607,7 @@ check("forbid: a message says \"write\" only of a line that reads where it stand
   same(bonusError("[EFFECT SPEED -N situation; UNTIL: each round -1]", onForbidRow("Slowed", "n")),
     "SPEED is an effect tag and takes a colon: that is `[EFFECT SPEED: -N situation; UNTIL: each round -1]`, which still does not read: SPEED is not read on a Condition's row yet", "Slowed's line as the sheet has it");
   same(forbidError("[EFFECT VISIBLE prone]"),
-    "VISIBLE is a block of its own, not an effect: that is `[VISIBLE prone]`, which still does not read: a Condition's row takes `[EFFECT ...]` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST); this block is not read on a Condition's row yet", "a keyword wrapped in EFFECT");
+    "VISIBLE is a block of its own, not an effect: that is `[VISIBLE prone]`, which still does not read: a Condition's row takes `[EFFECT ...]` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER); this block is not read on a Condition's row yet", "a keyword wrapped in EFFECT");
   // Square brackets do not nest (`APPLY: wrong-footed [actor]` on the sheet as saved).
   same([forbidError("[EFFECT APPLY: wrong-footed [actor]]"), bonusError("[EFFECT CHECK: 1 situation, [aid]]", { resolve, itemType: "talent" })], [
     "square brackets do not nest: \"[actor]\" stands inside another block. A block is `[KEYWORD data]` or `[EFFECT <tag>: ...]`, with no brackets inside it",
@@ -8979,7 +8998,7 @@ check("forbid: what Node cannot drive is held to its source, and every string ex
   must(/await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);/.test(item), "and its Finish is quiet");
   same((item.match(/countUse\?\.\(partOf\.parent, \{ quiet: true \}\)/g) ?? []).length, 2, "a subordinate's parent is quiet in both places it is counted: the subordinate's own use is the one said");
   // The review: a Prepared Maneuver whose check waited on a request card was said twice.
-  must(/target: request\.tokenUuid \|\| null, quiet: request\.prepared === true \}\);/.test(item) && /prepared: prepared === true,/.test(code(text("module/documents/cards/check-request.mjs"))),
+  must(/target: counted, quiet: request\.prepared === true \}\);/.test(item) && /prepared: prepared === true,/.test(code(text("module/documents/cards/check-request.mjs"))),
     "and so is the resumed roll of a Prepared Maneuver that waited on a request, which the request records");
   // The review: Move Together would let a Grabbed ally be named with nothing said.
   must(/const cannotOf = who => Object\.fromEntries\(Object\.entries\(forbiddenMoves\(who\)\)/.test(item) && /cannot: cannotOf\(targetToken\.actor\)/.test(item) && /nonce: foundry\.utils\.randomID\(\), cannot: cannotOf\(actor\) \}\);/.test(item),
@@ -9067,6 +9086,924 @@ check("forbid: the two kinds' files, the readers' and the build's may each be th
     const source = readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source), `${path} touches no Foundry global`);
   }
+});
+
+/* -------------------------------------------- */
+
+console.log("\nGain Control from its cell: `APPLY` sets the Bind (0.46.0)");
+
+/** The resolver of the rows above, with Melee, which Gain Control's check rolls. */
+const bindResolve = name => ((slugify(plainName(name)) === "melee")
+  ? { type: "constellation", slug: "melee", name: "Melee", category: "Martial" }
+  : groupResolve(name));
+const onBindRow = { resolve: bindResolve, itemType: "action", itemName: "Gain Control" };
+const bindError = (cell, context = onBindRow) => bonusError(cell, context);
+/** The cell the release prints for Gain Control: no RESOLVE block, and a line for each result. */
+const GAIN_CONTROL_CELL = [
+  "[VISIBLE bind, neutral or bind, controlled]",
+  "[CHECK Melee vs Guard]",
+  "[EFFECT APPLY: controlling; IF: RESULT(critical success)]",
+  "[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]",
+  "[EFFECT APPLY: controlling; IF: RESULT(success)]",
+  "[EFFECT APPLY: bound; IF: RESULT(failure)]",
+  "[EFFECT APPLY: controlled; IF: RESULT(critical failure)]"
+].join("\n");
+/** A row of a sheet of actions with that cell, as the build and the running system hold it. */
+function bindRow(name, cell, system = {}) {
+  const parsed = parseAutomation(cell, { ...onBindRow, itemName: name });
+  must(parsed.errors.length === 0, `"${name}" should parse, got: ${parsed.errors.map(e => e.message).join("; ")}`);
+  return { name, type: "action", system: { cost: "1", traits: [], rules: parsed.rules, ...system } };
+}
+/** The lines a row's check card carries (`ruleApplies`), for a user with no rank. */
+const bindLinesOf = row => ruleApplies(rulesActor([]), { item: row, rank: "untrained" }).lines;
+
+check("bind: APPLY takes Bound, Controlling and Controlled on a Maneuver's own row, as a table of results (rulings 503, 510)", () => {
+  const row = bindRow("Gain Control", GAIN_CONTROL_CELL);
+  same(row.system.rules.map(r => r.kind), ["visible", "check", "apply", "apply", "apply", "apply", "apply"], "the release's cell reads, line for line");
+  must(hasBindLine(row.system.rules) && !hasBindLine(bindRow("Trip", "[CHECK Melee vs Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]").system.rules), "the cell carries a Bind line, and Trip's carries none");
+  const taking = row.system.rules[4];
+  same([taking.op, taking.effect.condition, taking.who, taking.until, taking.when], ["apply", "controlling", "self", null, [{ outcome: "success", name: "Success" }]], "a Bind line is stored as any APPLY line: about the user, by its result, with no window");
+  must(isBindLine(taking) && !isBindLine(row.system.rules[3]), "the Off-Guard line beside it is no Bind line");
+  must(!isBindLine({ op: "remove", effect: { condition: "bound" } }) && !isBindLine({ error: "x", op: "apply", effect: { condition: "bound" } }) && !isBindLine(null), "nor is a REMOVE, an unread line or nothing");
+  must(/takes Control of the other fighter's weapon in the Bind you are in/.test(summarize(taking))
+    && /makes the Bind you are in neutral/.test(summarize(row.system.rules[5]))
+    && /gives the other fighter Control of your weapon in the Bind you are in/.test(summarize(row.system.rules[6])), "As read says what each does to the Bind");
+  const lines = bindLinesOf(row);
+  same(lines.length, 5, "every line reaches the card, the Bind lines among them");
+  same(bindTable(lines), { critSuccess: "controlling", success: "controlling", fail: "neutral", critFail: "controlled" }, "the Bind lines as a table from result to the user's side of the Bind");
+  same([BIND_CONDITIONS, BIND_STATE], [["bound", "controlling", "controlled"], { bound: "neutral", controlling: "controlling", controlled: "controlled" }], "Bound is a neutral Bind");
+  same(bindLineProblems(row.system.rules), [], "the release's cell is sound");
+  // A version of the Maneuver: a line that waits on the cost stands only for that version.
+  const byCost = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success); IF: COST(2)]", "[EFFECT APPLY: bound; IF: RESULT(success); IF: COST(1)]"].join("\n"), { costMax: "2" });
+  same([bindTable(bindLinesOf(byCost), { cost: 2 }), bindTable(bindLinesOf(byCost), { cost: 1 }), bindTable(bindLinesOf(byCost))], [{ success: "controlling" }, { success: "neutral" }, {}], "a table for the version used, and none while the version is not known");
+  same(bindLineProblems(byCost.system.rules), [], "two lines for one result and two versions are sound");
+  // Two for one result: the first stands in the table, and the build refuses the row.
+  const twice = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success)]", "[EFFECT APPLY: bound; IF: RESULT(success)]"].join("\n"));
+  same(bindTable(bindLinesOf(twice)), { success: "controlling" }, "the first line for a result is its result");
+  same(bindLineProblems(twice.system.rules), ["two lines set the Bind on a Success (Controlling and Bound): a Bind has one state at a time, so one result takes one line"], "and the second is a problem (ruling 510)");
+  const mixed = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success)]", "[EFFECT APPLY: bound; IF: RESULT(success); IF: COST(2)]"].join("\n"), { costMax: "2" });
+  same(bindLineProblems(mixed.system.rules).length, 1, "a line for every version beside a line for one version is two for that version");
+});
+
+check("bind: every slip is told what to write, and what it is told reads (rulings 505, 510, 512)", () => {
+  const reads = cell => parseAutomation(cell, onBindRow).errors.length === 0;
+  // A Bind's state as a [VISIBLE ...] block asks it: after APPLY it is the Condition's name.
+  const named = bindError("[EFFECT APPLY: bind, neutral; IF: RESULT(failure)]");
+  must(/after APPLY a Bind's state is named by its Condition, `bound` \(the Bind is neutral\)/.test(named), `bind, neutral is bound: ${named}`);
+  must(/`controlling`/.test(bindError("[EFFECT APPLY: bind, control; IF: RESULT(success)]")) && /`controlled`/.test(bindError("[EFFECT APPLY: bind, controlled; IF: RESULT(critical failure)]")), "bind, control is controlling, and bind, controlled is controlled");
+  for (const condition of ["bound", "controlling", "controlled"]) must(reads(`[EFFECT APPLY: ${condition}; IF: RESULT(success)]`), `what it is told reads: APPLY: ${condition}`);
+  // Written from the other side.
+  const mirrored = bindError("[EFFECT APPLY: controlling, target; IF: RESULT(success)]");
+  must(/a line that sets the Bind is written from the side of the creature using the Maneuver, with no `target`\. Seen from that side this is `controlled`/.test(mirrored), `controlling on the target is controlled: ${mirrored}`);
+  must(/this is `controlling`/.test(bindError("[EFFECT APPLY: controlled, target; IF: RESULT(success)]")) && /this is `bound`/.test(bindError("[EFFECT APPLY: bound, target; IF: RESULT(failure)]")), "and the other two, seen from the user's side");
+  must(reads("[EFFECT APPLY: controlling, self; IF: RESULT(success)]"), "`self` may be written");
+  // No window, and a result is needed (ruling 512: a line that forms or sets a Bind on use is not read).
+  must(/APPLY takes no UNTIL beside Controlling: a Bind lasts until something ends it or changes its state/.test(bindError("[EFFECT APPLY: controlling; UNTIL: giver opportunity; IF: RESULT(success)]")), "a Bind line takes no UNTIL");
+  const bare = bindError("[EFFECT APPLY: bound]");
+  must(/APPLY: bound sets the Bind from the card of the Maneuver's check, so it names the result: add `IF: RESULT\(<degree>\)`, as in `APPLY: controlling; IF: RESULT\(success\)`/.test(bare), `a Bind line names its result: ${bare}`);
+  must(reads("[EFFECT APPLY: controlling; IF: RESULT(success)]"), "and the line it shows reads");
+  // REMOVE of the three is not read (ruling 505): the line can go.
+  must(/REMOVE does not take Controlled off: a Bind has one state at a time, so the line that APPLIES the new state replaces the old one, and this line can go/.test(bindError("[EFFECT REMOVE: controlled; IF: RESULT(failure)]")), "REMOVE of a Bind's Condition");
+  must(/REMOVE does not take a Bind's state off/.test(bindError("[EFFECT REMOVE: bind, neutral; IF: RESULT(critical success)]")), "and of a state written as VISIBLE asks it");
+  // The other Conditions the system runs are still its own.
+  for (const id of ["wounded", "dying", "dead", "spent", "preparing"]) {
+    must(/the system runs that Condition itself/.test(bindError(`[EFFECT APPLY: ${id}; IF: RESULT(success)]`)), `${id} is still the system's own`);
+  }
+  // Only on a Maneuver's own row, as every APPLY.
+  must(/APPLY is written on the Maneuver's own row/.test(bindError("[EFFECT APPLY: controlling; IF: RESULT(success)]", { resolve: bindResolve, itemType: "talent" })), "never on a Talent");
+  must(/carries no value/.test(bindError("[EFFECT APPLY: bound 2; IF: RESULT(success)]")), "a Bind's Condition takes no number");
+});
+
+check("bind: a slip is never stored as a named Effect in silence, and a lost comma is told what reads (the review of 0.46.0)", () => {
+  const read = cell => parseAutomation(cell, onBindRow);
+  const reads = cell => read(cell).errors.length === 0;
+  const warned = cell => { const p = read(cell); must(p.errors.length === 0, `"${cell}" should read, got: ${p.errors.map(e => e.message).join("; ")}`); return (p.warnings ?? []).map(w => String(w?.message ?? w)).join(" | "); };
+  // The word `bind` first, however it is written: a [VISIBLE ...] block reads it without its comma.
+  for (const typed of ["bind neutral", "bind-neutral", "bind neutral target"]) {
+    const said = bindError(`[EFFECT APPLY: ${typed}; IF: RESULT(failure)]`);
+    must(/after APPLY a Bind's state is named by its Condition, `bound` \(the Bind is neutral\)$/.test(said), `${typed} is bound, with no word about a comma that was not typed: ${said}`);
+  }
+  for (const typed of ["bind", "bind, target", "bind target"]) {
+    const said = bindError(`[EFFECT APPLY: ${typed}; IF: RESULT(failure)]`);
+    must(/after APPLY a Bind's state is named by its Condition: `bound` \(the Bind is neutral\), `controlling` \(you Control the other fighter's weapon\), `controlled` \(the other fighter Controls your weapon\)\. A row that forms a Bind where there is none is not read yet/.test(said), `${typed} names no state: ${said}`);
+  }
+  must(/REMOVE does not end a Bind, and does not take its state off\. A row that ends a Bind is not read yet/.test(bindError("[EFFECT REMOVE: bind]")), "REMOVE: bind ends no Bind");
+  must(/REMOVE does not take a Bind's state off/.test(bindError("[EFFECT REMOVE: bind neutral]")), "REMOVE: bind neutral, with no comma");
+  // A word that reads as an Effect of its own where a Bind's state may be meant: it reads, and is said.
+  must(/"neutral" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named `bound`/.test(warned("[EFFECT APPLY: neutral; IF: RESULT(failure)]")), "neutral is a named Effect, and said");
+  must(/"control" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named `controlling`/.test(warned("[EFFECT APPLY: control; IF: RESULT(success)]")), "so is control");
+  must(/"bind breaker" is read as a named Effect of its own and sets no Bind/.test(warned("[EFFECT APPLY: bind breaker; IF: RESULT(success)]")), "and bind with other words");
+  const hands = warned("[EFFECT APPLY: Bound Hands; IF: RESULT(success)]");
+  must(/"Bound Hands" is read as a named Effect of its own and sets no Bind; a Bind's state after APPLY is named `bound` alone/.test(hands) && !/for the Condition write/.test(hands), `a name that begins with one of the three is not told to write the Condition: ${hands}`);
+  must(/for the Condition write `frightened`, with a whole number for its value/.test(warned("[EFFECT APPLY: frightened two; IF: RESULT(success)]")), "where any other Condition's name is, as before");
+  same(warned("[EFFECT APPLY: controlling; IF: RESULT(success)]"), "", "and a Bind line itself draws no warning");
+  // The comma lost before `self` or `target`: the comma alone would not make a Bind line read.
+  const lost = bindError("[EFFECT APPLY: controlling target; IF: RESULT(success)]");
+  must(/"controlling target": a line that sets the Bind is written from the side of the creature using the Maneuver, with no `target`\. Seen from that side this is `controlled`/.test(lost) && !/a comma goes before/.test(lost), `controlling target is told the user's side, not the comma: ${lost}`);
+  must(/this is `bound`/.test(bindError("[EFFECT APPLY: bound target; IF: RESULT(failure)]")), "and bound target");
+  must(/REMOVE does not take Bound off/.test(bindError("[EFFECT REMOVE: bound target; IF: RESULT(success)]")) && /REMOVE does not take Bound off/.test(bindError("[EFFECT REMOVE: bound 2]")), "REMOVE with a lost comma, or with a number, is told that REMOVE is not read");
+  const selfLost = bindError("[EFFECT APPLY: controlling self; IF: RESULT(success)]");
+  must(/a comma goes before `self`, as in `APPLY: controlling, self`/.test(selfLost) && reads("[EFFECT APPLY: controlling, self; IF: RESULT(success)]"), "with `self` the comma is the mend, and the line it shows reads");
+  must(/a comma goes before `target`, as in `APPLY: prone, target`/.test(bindError("[EFFECT APPLY: prone target; IF: RESULT(success)]")) && reads("[EFFECT APPLY: prone, target; IF: RESULT(success)]"), "as for any other Condition");
+  // A MESSAGE SAYS "WRITE" ONLY OF A LINE THAT READS: what each slip is told, with the line's own result, reads.
+  const mended = [
+    ["[EFFECT APPLY: bind neutral; IF: RESULT(failure)]", "[EFFECT APPLY: bound; IF: RESULT(failure)]"],
+    ["[EFFECT APPLY: bind, control; IF: RESULT(success)]", "[EFFECT APPLY: controlling; IF: RESULT(success)]"],
+    ["[EFFECT APPLY: bind, controlled; IF: RESULT(critical failure)]", "[EFFECT APPLY: controlled; IF: RESULT(critical failure)]"],
+    ["[EFFECT APPLY: controlling target; IF: RESULT(success)]", "[EFFECT APPLY: controlled; IF: RESULT(success)]"],
+    ["[EFFECT APPLY: controlled, target; IF: RESULT(success)]", "[EFFECT APPLY: controlling; IF: RESULT(success)]"],
+    ["[EFFECT APPLY: controlling; UNTIL: giver opportunity; IF: RESULT(success)]", "[EFFECT APPLY: controlling; IF: RESULT(success)]"],
+    ["[EFFECT APPLY: bound]", "[EFFECT APPLY: bound; IF: RESULT(failure)]"],
+    ["[EFFECT APPLY: bound 2; IF: RESULT(success)]", "[EFFECT APPLY: bound; IF: RESULT(success)]"]
+  ];
+  for (const [slip, line] of mended) must(!reads(slip) && reads(line), `${slip} does not read, and what it is told does: ${line}`);
+});
+
+check("bind: two lines for one result are a clash only when they wait on the same thing (the review of 0.46.0)", () => {
+  const ranked = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success); IF: RANK(roll >= expert)]", "[EFFECT APPLY: bound; IF: RESULT(success); IF: RANK(roll <= trained)]"].join("\n"));
+  same(bindLineProblems(ranked.system.rules), [], "one line for each rank is sound: the first that holds for the rank in hand is read");
+  const lines = rank => ruleApplies(rulesActor([]), { item: ranked, rank }).lines;
+  same([bindTable(lines("expert")), bindTable(lines("trained"))], [{ success: "controlling" }, { success: "neutral" }], "and the table follows the rank rolled");
+  const sameRank = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success); IF: RANK(Melee >= expert)]", "[EFFECT APPLY: bound; IF: RESULT(success); IF: RANK(Melee >= expert)]"].join("\n"));
+  same(bindLineProblems(sameRank.system.rules).length, 1, "two that wait on the same rank are still two for one result");
+  const thrice = bindRow("Wrest", ["[CHECK Melee vs Guard]", "[EFFECT APPLY: controlling; IF: RESULT(success)]", "[EFFECT APPLY: bound; IF: RESULT(success)]", "[EFFECT APPLY: bound; IF: RESULT(success)]"].join("\n"));
+  same(bindLineProblems(thrice.system.rules).length, 1, "and one sentence says it, however many lines repeat it");
+  // The guards of the pure helpers.
+  same([bindCardRecord([], { userUuid: "Actor.tess", lines: bindLinesOf(bindRow("Gain Control", GAIN_CONTROL_CELL)) }), bindLineOutcome("success", { state: "neutral", table: ["controlling"] }), bindCheckNumber("", { melee: true, attack: "" })],
+    [null, null, null], "a list is no Bind and no table, and an attack with no Threshold typed is no number");
+});
+
+check("bind: the name gives way to the cell, for a row named Gain Control that declares its check and sets the Bind (ruling 508)", () => {
+  const byCell = bindRow("Gain Control", GAIN_CONTROL_CELL);
+  const byName = { name: "Gain Control", type: "action", system: { cost: "1", traits: [], rules: [] } };
+  const declared = bindRow("Gain Control", "[CHECK Melee vs Guard]\n[RESOLVE gain control]");
+  same([cellRunWordOf(byCell, MANEUVER_FAMILY)?.word, cellRunWordOf(byName, MANEUVER_FAMILY), cellRunWordOf(declared, MANEUVER_FAMILY), cellRunWordOf(null)],
+    ["gain-control", null, null, null], "run by its cell only with a check of its own, a line that sets the Bind and no RESOLVE block");
+  same([nativeOf(byCell), nativeOf(byName)?.runs, nativeOf(declared)?.declared], [null, true, true], "and then the system's own code does not run it; the two older ways are untouched");
+  same(nativeWordOf(byCell, MANEUVER_FAMILY)?.word, "gain-control", "the row is still FOUND by its name (the Bind line's button, Parry's free attempt)");
+  same(cellRunWordOf(byCell, REACTION_FAMILY), null, "a Maneuver's word, asked of the Reactions, is none");
+  // Only a word that says so gives way.
+  const strike = bindRow("Strike", "[CHECK Melee vs Guard]");
+  same([cellRunWordOf(strike, MANEUVER_FAMILY), nativeOf(strike)?.word], [null, "strike"], "Strike with a check block is still Strike");
+  same(cellRunWordOf(bindRow("Wrest", GAIN_CONTROL_CELL), MANEUVER_FAMILY), null, "and a row of another name is no word at all");
+  same(NATIVE_WORDS.filter(entry => entry.cell).map(entry => [entry.word, entry.cell]), [["gain-control", "bind"]], "Gain Control alone gives way, to a cell that declares its check and sets the Bind");
+  // A CHECK ALONE DOES NOT GIVE WAY (the review of 0.46.0): Mike's own built row carried his draft,
+  // a [CHECK ...] block and lines that did not read yet, and would have rolled and changed no Bind.
+  const withErrors = (name, cell) => {
+    const parsed = parseAutomation(cell, { ...onBindRow, itemName: name });
+    return { name, type: "action", system: { cost: "1", traits: [], rules: [...parsed.rules, ...parsed.errors.map(e => ({ error: e.message, line: e.line, text: e.text }))] } };
+  };
+  const draft = withErrors("Gain Control", [
+    "[VISIBLE bind, neutral or bind, controlled]",
+    "[CHECK Melee vs Guard]",
+    "[EFFECT REMOVE: bind, neutral; IF: RESULT(critical success)]",
+    "[EFFECT APPLY: bind, control, IF: RESULT(critical success)]",
+    "[EFFECT APPLY: off-guard, TARGET, DURATION: 1 Opportunity, IF: RESULT(critical success)]",
+    "[EFFECT APPLY: bind, controlled; IF: RESULT(critical failure)]"
+  ].join("\n"));
+  same([draft.system.rules.filter(r => !r.error).map(r => r.kind), draft.system.rules.filter(r => r.error).length], [["visible", "check"], 4], "the draft: its VISIBLE and CHECK blocks read, and no line of it does");
+  same([cellRunWordOf(draft, MANEUVER_FAMILY), nativeOf(draft)?.runs, nativeOf(draft)?.declared], [null, true, false], "so the system's own code still runs it, by its name");
+  const checkOnly = bindRow("Gain Control", "[CHECK Melee vs Guard]");
+  const lineOnly = bindRow("Gain Control", "[EFFECT APPLY: controlling; IF: RESULT(success)]");
+  const both = bindRow("Gain Control", "[CHECK Melee vs Guard]\n[EFFECT APPLY: controlling; IF: RESULT(success)]");
+  const otherLine = bindRow("Gain Control", "[CHECK Melee vs Guard]\n[EFFECT APPLY: off-guard, target; IF: RESULT(success)]");
+  same([cellRunWordOf(checkOnly, MANEUVER_FAMILY), cellRunWordOf(lineOnly, MANEUVER_FAMILY), cellRunWordOf(otherLine, MANEUVER_FAMILY), cellRunWordOf(both, MANEUVER_FAMILY)?.word],
+    [null, null, null, "gain-control"], "a check alone, a Bind line alone, or a check beside another APPLY line is still the system's; a check and one Bind line that reads is the cell's");
+  // A RESOLVE block that did not read still says the system's code was meant.
+  const mistyped = withErrors("Gain Control", "[CHECK Melee vs Guard]\n[EFFECT APPLY: controlling; IF: RESULT(success)]\n[RESOLVE gain controll]");
+  same([mistyped.system.rules.filter(r => r.error).length, cellRunWordOf(mistyped, MANEUVER_FAMILY), nativeOf(mistyped)?.runs], [1, null, true], "a mistyped RESOLVE block keeps the system's own code");
+  // The three names are the Bind's three, kept level with rules/applied.mjs.
+  const nativeSource = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/rules/native.mjs", import.meta.url)), "utf8");
+  const listed = nativeSource.match(/const BIND_LINE_CONDITIONS = Object\.freeze\((\[[^\]]*\])\);/);
+  must(!!listed, "rules/native.mjs lists the Conditions of a line that sets the Bind");
+  same(JSON.parse(listed[1]), [...BIND_CONDITIONS], "and they are rules/applied.mjs's three");
+  // Every reader of "does the system run this row" follows.
+  same([costRoad(byCell).road, costRoad(byName).road], ["row", "builtin"], "it is charged from its own row, so a Condition's COST reaches it");
+  const limited = cell => readRowLimit({ source: "Sheet / Gain Control", mode: null, name: "Gain Control", rules: bindRow("Gain Control", cell).system.rules, frequency: "" });
+  same([limited(`${GAIN_CONTROL_CELL}\n[LIMIT 1 round]`).warnings.length, limited("[LIMIT 1 round]").warnings.length], [0, 1], "its LIMIT block is counted, where the system-run row's is not yet");
+  // The build's census: listed apart, never as run by its name, and its word is spoken for.
+  const rowOfSheet = (row, source) => ({ source, name: row.name, type: "action", actionType: "Maneuver", basic: true, system: row.system });
+  const census = nativeCensus([rowOfSheet(byCell, "Basic Actions / Gain Control")]);
+  same([census.byCell.map(e => [e.name, e.word, e.how]), census.byName.length, census.declared.length, census.unused.includes("gain-control")], [[["Gain Control", "gain-control", "cell"]], 0, 0, false], "the census files it under its own cell");
+  must(census.lines.some(line => line === "own cell: 1 row is run by its own cell in place of the system's code for the name (Gain Control)"), `and says so in a line of its own: ${census.lines.join(" | ")}`);
+  must(!census.lines.some(line => line.startsWith("resolve: ") && /Gain Control/.test(line)), "which is no `resolve:` line (the report files those as things to look at)");
+  same(census.warnings, [], "and a cell that sets the Bind draws no warning");
+  // A cell that has only begun (a check of its own, no line that sets the Bind): the row is
+  // still the system's, listed among the rows run by their name, with nothing new said here.
+  const begun = nativeCensus([rowOfSheet(draft, "Basic Actions / Gain Control")]);
+  same([begun.byCell.length, begun.byName.map(e => [e.name, e.word]), begun.warnings], [0, [["Gain Control", "gain-control"]], []], "the draft is filed as run by its name");
+  must(!begun.lines.some(line => line.startsWith("own cell:")), "and no `own cell:` line names it");
+  // The Effects census: its lines are read, so nothing is said of them.
+  const runsElsewhere = (slug, carrier) => !!nativeOf({ name: carrier?.name ?? "", type: "action", system: { rules: carrier?.rules ?? [] } });
+  const said = (row, rolls = true) => effectCensus([{ source: "Basic Actions / Gain Control", name: row.name, type: "action", rules: row.system.rules, rolls }], { runsElsewhere, slugOf: name => slugify(plainName(name)) });
+  must(said(draft).some(w => /the system runs this Maneuver itself \(its own button or method\), so its CHECK block is read by nothing/.test(w)), "where the draft's CHECK block is said to be unread, which is what is wrong with it");
+  same(said(byCell).filter(w => /run by the system another way/.test(w)), [], "its APPLY lines are not called unread");
+  must(said({ name: "Gain Control", system: { rules: bindRow("Wrest", "[EFFECT APPLY: prone, target; IF: RESULT(success)]").system.rules } }).some(w => /run by the system another way/.test(w)), "where a Gain Control with no check of its own is still the system's, and its lines are");
+});
+
+check("bind: the card reads the row's own lines, and the Bind as it stands (rulings 506, 510, 511)", () => {
+  const table = bindTable(bindLinesOf(bindRow("Gain Control", GAIN_CONTROL_CELL)));
+  same(bindLineOutcome("success", { state: "neutral", table }), { degree: "success", state: "controlling", pressed: false, changed: true }, "a Success: the row's line says Control");
+  same(bindLineOutcome("critSuccess", { state: "controlled", table }), { degree: "critSuccess", state: "controlling", pressed: false, changed: true }, "a Critical Success never carries the Off-Guard token: that is a line of the row's (ruling 506)");
+  same(gainControlOutcome("critSuccess", { state: "controlled" }).pressed, true, "where the system's own reading still does");
+  same([bindLineOutcome("fail", { state: "controlled", table }).state, bindLineOutcome("fail", { state: "neutral", table }).changed, bindLineOutcome("critFail", { state: "neutral", table }).state], ["neutral", false, "controlled"], "a Failure, a Failure that changes nothing, a Critical Failure");
+  same(bindLineOutcome("fail", { state: "controlling", table }), { degree: "fail", state: "neutral", pressed: false, changed: true }, "used while already Controlling, a Failure loses the Control (ruling 513)");
+  same([bindLineOutcome("success", { state: "neutral", table: { fail: "neutral" } }), bindLineOutcome("success", { state: "neutral", table: null }), bindLineOutcome("success", { state: "neutral", table: { success: "prone" } }), bindLineOutcome("nonsense", { table })],
+    [null, null, null, null], "a result the row has no line for changes nothing");
+  // The record a card carries.
+  const lines = bindLinesOf(bindRow("Gain Control", GAIN_CONTROL_CELL));
+  const use = { id: "b1", state: "neutral", partnerUuid: "Actor.bandit", from: "card9" };
+  same(bindCardRecord(use, { userUuid: "Actor.tess", lines, cost: 1, live: { id: "b1", state: "neutral" } }),
+    { bindId: "b1", userUuid: "Actor.tess", partnerUuid: "Actor.bandit", state: "neutral", table, from: "card9" }, "the Bind, the two fighters, the user's side, the table, and the card that offered the attempt");
+  same(bindCardRecord(use, { userUuid: "Actor.tess", lines, live: { id: "b1", state: "controlled" } }).state, "controlled", "the side is read as the card is made: the roll window may have stood open, and a reroll is later still");
+  same([bindCardRecord(use, { userUuid: "Actor.tess", lines, live: { id: "b2", state: "controlling" } }).state, bindCardRecord(use, { userUuid: "Actor.tess", lines, live: null }).state, bindCardRecord(use, { userUuid: "Actor.tess", lines, live: { id: "b1", state: "" } }).state],
+    ["neutral", "neutral", "neutral"], "another Bind formed since, or none, leaves the side as the use found it (the card then says the Bind is gone)");
+  same(bindCardRecord({ bindId: "b1", state: "neutral", partnerUuid: "Actor.bandit" }, { userUuid: "Actor.tess", lines }).bindId, "b1", "a card's own record is read back the same way");
+  same([bindCardRecord(null, { lines }), bindCardRecord(use, { lines: [] }), bindCardRecord(use, { lines: bindLinesOf(bindRow("Trip", "[CHECK Melee vs Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]")) })], [null, null, null], "no Bind handed over, or no line that sets one, is no record");
+});
+
+check("bind: an adversary's number is its Melee number, the bound attack's Threshold when none is typed (ruling 504)", () => {
+  same([bindCheckNumber("", { melee: true, attack: 15 }), bindCheckNumber(null, { melee: true, attack: 15 }), bindCheckNumber(undefined, { melee: true, attack: 15 }), bindCheckNumber("x", { melee: true, attack: 15 })],
+    [15, 15, 15, 15], "nothing typed for Melee: the Threshold of the attack that holds the Bind");
+  same([bindCheckNumber(14, { melee: true, attack: 15 }), bindCheckNumber("14", { melee: true, attack: 15 }), bindCheckNumber(0, { melee: true, attack: 15 })], [null, null, null], "a number typed for Melee stands, nought among them");
+  same([bindCheckNumber("", { melee: false, attack: 15 }), bindCheckNumber("", { melee: true, attack: null }), bindCheckNumber("", { melee: true }), bindCheckNumber("")], [null, null, null, null], "another Constellation, or no attack, leaves the general number");
+  same(adversaryCheck("").base, 10, "which is 10 when nothing is typed");
+});
+
+check("bind: each new message meets a hint of the red-cell tool, and its row of the build report", () => {
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8");
+  const pieces = [
+    ...tool.matchAll(/"((?:[^"\\]|\\.)+)" in (?:low|message)\b/g),
+    ...tool.matchAll(/(?:low|message\.lower\(\))\.startswith\("((?:[^"\\]|\\.)+)"\)/g)
+  ].map(m => m[1].replace(/\\(.)/g, "$1").toLowerCase());
+  const messages = [
+    [bindError("[EFFECT REMOVE: bind, neutral; IF: RESULT(critical success)]"), "REMOVE does not take a Bind's state off", "remove does not take a bind's state off"],
+    [bindError("[EFFECT REMOVE: controlled; IF: RESULT(failure)]"), "REMOVE does not take (Bound|Controlling|Controlled) off", "a bind has one state at a time"],
+    [bindError("[EFFECT APPLY: bind, neutral; IF: RESULT(failure)]"), "after APPLY a Bind's state is named by its Condition", "after apply a bind's state is named by its condition"],
+    [bindError("[EFFECT APPLY: controlling, target; IF: RESULT(success)]"), "a line that sets the Bind is written from the side of the creature using the Maneuver", "a line that sets the bind is written from the side of the creature using the maneuver"],
+    [bindError("[EFFECT REMOVE: bind]"), "REMOVE does not end a Bind", "remove does not end a bind"],
+    [bindError("[EFFECT APPLY: bind; IF: RESULT(failure)]"), "after APPLY a Bind's state is named by its Condition: ", "after apply a bind's state is named by its condition"],
+    [bindError("[EFFECT APPLY: bound]"), "sets the Bind from the card of the Maneuver's check, so it names the result", "sets the bind from the card of the maneuver's check"]
+  ];
+  for (const [message, row, piece] of messages) {
+    must(report.includes(row), `build_report.py has a row for: ${row}`);
+    must(new RegExp(row).test(message), `and the row's words meet the message: ${message}`);
+    must(pieces.includes(piece) && message.toLowerCase().includes(piece), `highlight_automation.py has a hint that meets: ${message}`);
+  }
+  // The UNTIL message is keyed on the Bind's three names (the review): "APPLY takes no UNTIL
+  // beside a Condition with a value" is an older message with a reason of its own.
+  const untilHint = tool.match(/re\.search\(r"(apply takes no until beside \(bound\|controlling\|controlled\)\\b)", low\)/);
+  must(!!untilHint && report.includes("APPLY takes no UNTIL beside (Bound|Controlling|Controlled)"), "the UNTIL message has its hint and its row");
+  const untilRead = new RegExp(untilHint[1]);
+  must(untilRead.test(bindError("[EFFECT APPLY: controlling; UNTIL: giver opportunity; IF: RESULT(success)]").toLowerCase())
+    && !untilRead.test(bindError("[EFFECT APPLY: frightened 2; UNTIL: giver opportunity; IF: RESULT(success)]").toLowerCase()), "which meets a Bind line's message and not a valued Condition's");
+  // What a hint or a row says to write is a line that reads: never the bare name, which needs its result.
+  must(!/write `APPLY: \{/.test(tool) && !/"Write APPLY: \{1\}\./.test(report), "no hint or row says to write `APPLY: <name>` alone");
+  must(/as in \[EFFECT APPLY: \{1\}; IF: RESULT\(success\)\]/.test(report) && /`\[EFFECT APPLY: \{named\.group\(1\)\}; IF: RESULT\(success\)\]`/.test(tool), "each shows the line with a result");
+  // The build's own: the failure carries no WARNING in front, so the report is told to read it;
+  // the parse's warning has a row that is never filed under "Automation cell".
+  for (const words of ["two lines set the Bind on a", "is read as a named Effect of its own and sets no Bind"]) {
+    must(report.includes(words), `build_report.py has a row for: ${words}`);
+  }
+  must(/\(r"is read as a named Effect of its own and sets no Bind", "Fix", "Automation",/.test(report), "the warning's row is filed where the report shows it");
+  must(report.indexOf("is read as a named Effect of its own and sets no Bind") < report.indexOf("is read as a named Effect of its own, not the Condition"), "above the older row for a name that begins with a Condition's");
+  must(!report.includes("no line of the cell sets the Bind"), "and the row for a cell that sets no Bind is gone with its warning");
+  must(/"set the Bind on a" in s/.test(report), "and the failure is read as a finding");
+  must(bindLineProblems(bindRow("Wrest", "[CHECK Melee vs Guard]\n[EFFECT APPLY: controlling; IF: RESULT(success)]\n[EFFECT APPLY: bound; IF: RESULT(success)]").system.rules)[0].includes("two lines set the Bind on a"), "in the words the build prints");
+  const build = readFileSync(fileURLToPath(new URL("./build_foundry.mjs", import.meta.url)), "utf8");
+  must(/const bindProblems = bindLineProblems\(rowRules\(a\)\);\s*if \(bindProblems\.length\) fail\(/.test(build), "the build stops on it, before a source is written");
+});
+
+check("bind: what Node cannot drive is held to its source, and every string exists (rulings 508, 509, 511, 512, 515)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const item = code(text("module/documents/item.mjs"));
+  // The use: the Bind is asked before anything is asked, gated or paid, and a refusal stops it.
+  must(/const elsewhere = paidElsewhere\(this\);\s*const bindUse = \(actor && !byRule && !elsewhere\) \? await this\.#bindUse\(actor\) : null;\s*if \(bindUse\?\.refuse\) return void ui\.notifications\.warn\(bindUse\.refuse\);\s*let tallied = false;/.test(item), "a row that sets the Bind is asked about its Bind first, and stops with no Bind (ruling 512)");
+  must(item.indexOf("if (bindUse?.refuse) return void") < item.indexOf(": await this.#chargePlan(actor, elsewhere);"), "before the cost is asked");
+  must(/async #bindUse\(actor\) \{\s*if \(!actor \|\| !hasBindLine\(this\.system\.rules\)\) return null;/.test(item) && /if \(!check\.enabled\) return null;\s*const bind = actor\.system\?\.bind;\s*if \(!bind\?\.state\) return \{ refuse: game\.i18n\.format\("STARWROUGHT\.GainControl\.noBind"/.test(item), "only a row with a Bind line and a check, and only in a Bind");
+  must(/return \{ bind, partner, token: partner\.tokenOnScene\?\.\(\) \?\? null, warnings \};/.test(item), "the partner, with its token where it has one");
+  // The partner is the target, whatever is targeted (ruling 509).
+  must(/if \(bindUse\?\.partner\) return \{ uuid: bindUse\.partner\.uuid, name: bindUse\.token\?\.name \?\? bindUse\.partner\.name \};/.test(item), "the row's `target` lines are about the partner");
+  must(/\.\.\.\(bindUse \? \{ aim: \{ actor: bindUse\.partner, token: bindUse\.token \} \} : \{\}\),/.test(item), "and its check is read against the partner");
+  must((item.match(/const aim = how\.aim \?\? null;\s*const token = aim \? null : SwCheck\.currentTarget\(\);\s*const target = aim \? aim\.actor : \(token\?\.actor \?\? null\);\s*const tokenDoc = aim \? \(aim\.token \?\? null\) : \(token\?\.document \?\? null\);/g) ?? []).length === 2, "for a character's check and an adversary's");
+  must(/const targeted = how\.target \?\? how\.token\?\.actor \?\? null;\s*const read = \(how\.defense && targeted\)/.test(item) && /roller: actor, target: targeted, token: how\.token \?\? null, defense: how\.defense,/.test(item), "a partner with no token on the scene is read from the creature itself");
+  must(!/how\.token\.(name|uuid|actor)/.test(item), "and nothing in the roll assumes a token");
+  must(/\.\.\.\(bindUse \? \{ bind: \{ id: String\(bindUse\.bind\.id \?\? ""\), state: String\(bindUse\.bind\.state\), partnerUuid: bindUse\.partner\.uuid, from: String\(partOf\?\.from \?\? ""\) \} \} : \{\}\)/.test(item), "the roll is handed the Bind as the use found it, and the card that offered the attempt");
+  // The roller's own side of the result is written at once (ruling 511).
+  must(/const result = await SwCheck\.roll\(cfg\);\s*if \(result\?\.message && result\.config\?\.applied\?\.bind\) \{/.test(item)
+    && /import\("\.\/cards\/gain-control\.mjs"\)\s*\.then\(\(\{ applyGainControl \}\) => applyGainControl\(result\.message, \{ quiet: true, ownSideOnly: !actor\.hasPlayerOwner \}\)\)\s*\.catch\(said\);/.test(item), "the roll writes its own side of the result at once");
+  must(!/await applyGainControl\(/.test(item), "and never waits on it: the Zone picker may stand open, and the use is over (the review of 0.46.0)");
+  must(/if \(!bindStands\(request\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.localize\("STARWROUGHT\.GainControl\.bindGone"\)\);\s*return false;\s*\}/.test(item), "a resumed roll is refused once the Bind has gone, before anything is paid or counted");
+  must(item.indexOf("if (!bindStands(request)) {") < item.indexOf("if (request.cost) await actor.spendActions(request.cost, { label });"), "which is asked before the cost");
+  // An adversary's number (ruling 504), where the GM rolls for it and where a player rolls against it.
+  must(/flatBase = bindCheckBase\(actor, how\.rolled\.slug, actor\.boundAttack\?\.\(\) \?\? null\) \?\? flatBase;/.test(item) && /\.\.\.\(applies\?\.applies\?\.bind \? \{ attack: actor\.boundAttack\?\.\(\) \?\? null \} : \{\}\),/.test(item), "the adversary's number reads the attack that holds the Bind, on both roads");
+  // A free attempt's request prints what is paid, and is counted against the row's own limit (ruling 515).
+  must(/: \(partOf \? \{ glyph: SW\.ACTION_GLYPHS\[plan\.n\] \?\? this\.system\.glyph \} : \{\}\)\),/.test(item), "a Maneuver performed as part of another prints the cost paid on a request");
+
+  const request = code(text("module/documents/cards/check-request.mjs"));
+  must(/glyph = null, target: aimed = null, attack = null, tallied = false \} = \{\}\) \{\s*const target = aimed \?\? token\?\.actor \?\? null;/.test(request) && /tokenUuid: token\?\.uuid \?\? "", targetUuid: target\.uuid, targetName,/.test(request), "a request may name a creature with no token");
+  must(/applies: applies \? \{ cost: applies\.cost \?\? null, target: applies\.target \?\? null, \.\.\.\(bind \? \{ bind \} : \{\}\) \} : null,/.test(request), "and carries the Bind on to the roll or the result that follows");
+  must(/const base = check\?\.attack \? bindCheckBase\(user, slug, check\.attack\) : null;\s*return \(base === null\) \? number\.threshold : \(base \+ \(Number\(number\.shift\) \|\| 0\)\);/.test(request), "the number a player rolls against, and a reroll meets again");
+  must(/if \(!bindStands\(request\)\) return void ui\.notifications\.warn\(L\("STARWROUGHT\.GainControl\.bindGone"\)\);/.test(request) && /if \(bindStands\(request\)\) return true;/.test(request), "the player's roll is refused once the Bind has gone, at the press and as the die is thrown");
+  must(/const named = request\.applies\.bind\?\.partnerUuid \? resolveActor\(request\.applies\.bind\.partnerUuid\) : null;\s*const bind = \(named && target && sameBody\(named, target\)\)\s*\? bindCardRecord\(request\.applies\.bind, \{\s*userUuid: user\.uuid, lines: asked\.lines, cost: request\.applies\.cost \?\? null, live: user\.system\?\.bind \?\? null\s*\}\)\s*: null;\s*if \(bind\) applied\.bind = bind;/.test(request), "the adversary's result card carries the Bind as it stands then, and only for the creature that rolled against it (the review of 0.46.0)");
+  must(/export function bindStands\(request\) \{/.test(request), "the one test of a request's Bind is shared with the resumed roll");
+  must(request.indexOf("await previous.update({ [`flags.${SYS}.superseded`]") < request.indexOf("await applyGainControl(result.message, { quiet: true, ownSideOnly: true });"), "a replaced result is marked before the new one's Bind is written");
+  must(/await applyGainControl\(result\.message, \{ quiet: true, ownSideOnly: true \}\);/.test(request), "and the GM's client never takes a Control that a player's character gains (ruling 511)");
+
+  const card = code(text("module/documents/cards/gain-control.mjs"));
+  must(/export function recordOf\(flags\) \{\s*const own = flags\?\.gainControl;\s*if \(own && \(typeof own === "object"\)\) return \{ \.\.\.own, table: null \};\s*const bind = flags\?\.applies\?\.bind;/.test(card), "one reader of either record");
+  must(/const gc = recordOf\(flags\);/.test(card) && /if \(!recordOf\(flags\) \|\| flags\.superseded\) return;/.test(card), "and the widget and the write both ask it");
+  must(/const outcome = gc\.table\s*\? bindLineOutcome\(flags\.degree, \{ state: gc\.state, table: gc\.table \}\)\s*: gainControlOutcome\(flags\.degree, \{ state: gc\.state, inverted: !!gc\.inverted \}\);/.test(card), "the row's lines say its result, the system's own reading a row it runs");
+  must(/if \(ownSideOnly && game\.user\.isGM\) \{\s*const gains = \(outcome\.state === "controlling"\) \? read\.user : \(\(outcome\.state === "controlled"\) \? read\.partner : null\);\s*if \(gains\?\.hasPlayerOwner\) return null;/.test(card), "an unasked write leaves a player's Control to the player");
+  must(/const livePartner = live\?\.partnerUuid \? resolveActor\(live\.partnerUuid\) : null;\s*const standing = !!live\?\.state && \(\(live\.id \?\? ""\) === \(gc\.bindId \?\? ""\)\)\s*&& !!livePartner && \(\(livePartner === partner\) \|\| \(livePartner\.uuid === partner\.uuid\)\);/.test(card), "a card's partner is held to the Bind's own partner (the review of 0.46.0)");
+  must(/return await writer\.takeControl\(\{ pressed, applies: message\.id, id: gc\.bindId \?\? "" \}\);/.test(card), "and Control is taken of that Bind and no other");
+  must(/if \(own\?\.gainControl\?\.from === requestId\) return message;\s*if \(own\?\.applies\?\.bind\?\.from === requestId\) return message;\s*if \(own\?\.offeredBy === requestId\) return message;\s*if \(\(own\?\.kind === CHECK_REQUEST\) && \(own\.checkRequest\?\.applies\?\.bind\?\.from === requestId\) && !withdrawn\(message\.id\)\) return message;/.test(card), "a free attempt is one for a card, whichever way it was made, unless its request was withdrawn");
+  must(/export function appliesForReroll\(applies\) \{\s*if \(!applies\?\.lines\?\.length\) return null;/.test(card), "a reroll's card carries the lines with the Bind's side as it stands");
+
+  const apply = code(text("module/documents/cards/apply.mjs"));
+  must(/const side = \(flags\?\.applies\?\.lines \?\? \[\]\)\.filter\(line => !isBindLine\(line\) && /.test(apply), "a Bind line is never put on as a status alone: the one filter of the general write");
+  const engine = code(text("module/dice/check.mjs"));
+  must(/const bind = bindCardRecord\(cfg\.applies\.bind \?\? null, \{ userUuid: actor\.uuid, lines: asked\.lines, cost, live: actor\.system\?\.bind \?\? null \}\);\s*if \(bind\) cfg\.applied\.bind = bind;/.test(engine), "the check's card is given the table and the Bind as the die is thrown");
+  const reroll = code(text("module/documents/cards/reroll.mjs"));
+  must(/applied: appliesForReroll\(flags\.applies \?\? null\),/.test(reroll) && /const actor = target\?\.actor \?\? \(partnerUuid \? resolveActor\(partnerUuid\) : null\);/.test(reroll), "a reroll reads the Bind as it stands, and a partner with no token");
+  must(/const partnerUuid = flags\.applies\?\.bind\?\.partnerUuid \|\| flags\.usedOn\?\.uuid \|\| "";/.test(reroll), "whose card names the creature even where its Bind lines did not stand");
+  // The offer a free attempt came from rides on the card of the roll, with or without a Bind record.
+  must(/if \(cfg\.applies\.bind\?\.from\) cfg\.offeredBy = String\(cfg\.applies\.bind\.from\);/.test(engine) && /if \(cfg\.offeredBy\) flags\.offeredBy = String\(cfg\.offeredBy\);/.test(code(text("module/dice/check/card.mjs"))), "the card keeps the offer it answered");
+
+  // The other doors (the Bind line's button, an adversary's sheet, Parry's free attempt).
+  const bind = code(text("module/documents/actor/bind.mjs"));
+  const body = bind.slice(bind.indexOf("async #gainControl("));
+  must(/item \?\?= await this\.#gainControlRow\(\);\s*if \(item && \(typeof item\.use === "function"\) && cellRunWordOf\(item, MANEUVER_FAMILY\)\) \{/.test(body), "the row is found first, and one run by its cell is used");
+  must(body.indexOf("cellRunWordOf(item, MANEUVER_FAMILY)") < body.indexOf("STARWROUGHT.Bind.alreadyControlling"), "before the system's own refusal for a fighter who Controls (ruling 513)");
+  must(body.indexOf("STARWROUGHT.GainControl.noBind") < body.indexOf("cellRunWordOf(item, MANEUVER_FAMILY)"), "and after the refusal for no Bind");
+  must(/label: `\$\{row\} \$\{SW\.ACTION_GLYPHS\[0\]\}`, cost: 0, gated: false, note: String\(note \?\? ""\),\s*marks: \[\], parent: null, traits: \[\], from: String\(from \?\? ""\)/.test(body), "a free attempt is a Maneuver performed as part of another: no gate, no cost, the note, the card that offered it");
+  must(/boundAttack\(bind = this\.system\.bind\) \{/.test(bind) && !/#boundAttack/.test(bind), "the bound attack can be asked from outside");
+  // Taking Control: of the Bind named, and only if it still stands once the Zone is picked.
+  const taking = bind.slice(bind.indexOf("async takeControl("));
+  must(/async takeControl\(\{ zone = "", pressed = "", applies = "", id = "" \} = \{\}\) \{/.test(taking) && /if \(id && \(\(bind\.id \?\? ""\) !== id\)\) return null;/.test(taking), "Control is taken of the Bind a card names");
+  must(/const now = this\.system\.bind;\s*if \(!now\?\.state \|\| \(\(now\.id \?\? ""\) !== \(bind\.id \?\? ""\)\) \|\| \(now\.state !== bind\.state\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.localize\("STARWROUGHT\.Bind\.goneMeanwhile"\)\);\s*return null;/.test(taking), "and nothing is written when the Bind ended or changed while the Zone was being picked");
+
+  // The Item window says which, and every string exists.
+  const sheet = code(text("module/apps/item-sheet.mjs"));
+  must(/const byCell = cellRunWordOf\(item, MANEUVER_FAMILY\);/.test(sheet) && /"STARWROUGHT\.Rules\.runByCell"/.test(sheet), "the Item window says a row is run by its cell");
+  must(/const cellPending = \(item\.type === "action"\) && !!native && !native\.declared && !!nativeEntry\(native\.word\)\?\.cell\s*&& \(readRules\.some\(rule => rule\.kind === "check"\) \|\| \(bindLines\.length > 0\)\);/.test(sheet)
+    && /if \(runBy && \(runBy\.how !== "declared"\) && !cellPending\) \{/.test(sheet) && /if \(cellPending\) \{\s*runNotes\.push\(\{ key: "STARWROUGHT\.Rules\.cellNotYet"/.test(sheet), "and says, in place of the plain note, when a cell has begun and has not taken over (the review of 0.46.0)");
+  must(/\} else if \(paidElsewhere\(item\)\) \{\s*runNotes\.push\(\{ key: "STARWROUGHT\.Rules\.bindLineElsewhere"/.test(sheet), "and when a row with Bind lines is paid for another way");
+  const lang = JSON.parse(text("lang/en.json"));
+  const holds = (key, ...fields) => {
+    const value = lang[`STARWROUGHT.${key}`];
+    must(typeof value === "string" && value.length > 0, `the string exists: ${key}`);
+    for (const field of fields) must(value.includes(`{${field}}`), `${key} names {${field}}`);
+    must(![0x2013, 0x2014].some(code => value.includes(String.fromCharCode(code))), `${key} has no long dash`);
+  };
+  holds("Rules.runByCell", "name", "block");
+  holds("Rules.cellNotYet", "name", "block");
+  holds("Rules.bindLineElsewhere", "block");
+  must(!("STARWROUGHT.Rules.cellSetsNoBind" in lang), "the note for a cell that sets no Bind went with the rule it described");
+  holds("Rules.bindLineUnread", "block", "name");
+  holds("Rules.bindNeedsCheck", "block");
+  holds("Rules.bindLineProblem", "name");
+  for (const key of ["runByCell", "cellNotYet", "bindLineUnread", "bindLineElsewhere", "bindNeedsCheck", "bindLineProblem"]) must(sheet.includes(`STARWROUGHT.Rules.${key}`), `and the window asks for it: ${key}`);
+  for (const key of ["GainControl.noBind", "GainControl.sizeWarn", "GainControl.bindGone", "Bind.notFormed", "Bind.goneMeanwhile"]) holds(key);
+});
+
+check("bind: the pure modules and the build's readers may each be the first module imported", () => {
+  const url = path => new URL(path, import.meta.url).href;
+  const first = path => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url(path))}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  for (const path of ["../foundry/starwrought/module/rules/applied.mjs", "../foundry/starwrought/module/rules/kinds/apply.mjs", "../foundry/starwrought/module/rules/native.mjs", "../foundry/starwrought/module/rules/cost.mjs", "../foundry/starwrought/module/combat/bind-rules.mjs", "../foundry/starwrought/module/rules/check-request.mjs", "./lib/native_census.mjs", "./lib/limit_build.mjs"]) {
+    const ran = first(path);
+    must(ran.status === 0, `${path} imports alone: ${String(ran.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + ran.status}`);
+  }
+  for (const name of ["bindCardRecord", "bindTable", "bindLineProblems", "hasBindLine", "isBindLine"]) must(first("../foundry/starwrought/module/rules/applied.mjs").stdout.includes(name), `rules/applied.mjs exports ${name}`);
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  for (const path of ["module/rules/applied.mjs", "module/rules/native.mjs", "module/combat/bind-rules.mjs", "module/rules/check-request.mjs"]) {
+    const source = readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source), `${path} touches no Foundry global`);
+  }
+});
+
+/* -------------------------------------------- */
+/*  Cover (0.47.0)                              */
+/* -------------------------------------------- */
+
+console.log("\nCover: Take Cover in the grammar, and cover on an attack (0.47.0)");
+
+const EVENT_WINDOW = Object.freeze({ who: "event", n: 0, events: ["movement", "attack"] });
+const TAKE_COVER_LINE = "[EFFECT APPLY: Taking Cover; UNTIL: movement or attack]";
+const COVER_CELL = "[EFFECT COVER: +1]";
+const COVER_OFF_ROW = "`COVER:` makes the cover a creature has better and is read on a Condition's row for now (the Conditions sheet, as Taking Cover's `[EFFECT COVER: +1]`): it lasts as long as the Condition does";
+const EVENT_SAYS = "`movement` is any movement of the creature's own (a Step, a Crawl and a Rush included) and `attack` any attack it makes";
+/** The seed sheet with the Taking Cover row the release has Mike type. */
+const coverRows = (extra = []) => [...seedRows(), { name: "Taking Cover", rules: conditionCell("Taking Cover", "", COVER_CELL) }, ...extra];
+
+check("cover: `UNTIL: movement or attack` is a window that ends at an event, read after APPLY alone (rulings 516 and 520)", () => {
+  same(UNTIL_EVENTS, ["movement", "attack"], "the two events, in the order they are stored");
+  const rule = applyRule(TAKE_COVER_LINE);
+  same([rule.op, rule.effect.name, rule.who, rule.until], ["apply", "Taking Cover", "self", EVENT_WINDOW], "Take Cover's line");
+  same(summarize(rule), "puts Taking Cover on you until you move or attack", "As read");
+  same(["attack or movement", "movement", "attack"].map(words => applyRule(`[EFFECT APPLY: Taking Cover; UNTIL: ${words}]`).until.events),
+    [["movement", "attack"], ["movement"], ["attack"]], "either order is stored in one; one event alone reads");
+  same(summarize(applyRule("[EFFECT APPLY: prone, target; UNTIL: movement; IF: RESULT(success)]")), "puts Prone on the target until the target moves, on a Success", "on a target");
+  same([readUntil("movement or attack", { edges: true, events: true }), readUntil("Attack  OR  Movement", { events: true })], [EVENT_WINDOW, EVENT_WINDOW], "the reader itself, in any case and order");
+  same([eventsOf(EVENT_WINDOW), eventsOf({ who: "event", events: ["attack", "movement", "x"] }), eventsOf({ who: "event" }), eventsOf({ who: "giver", n: 1 }), eventsOf(null)],
+    [["movement", "attack"], ["movement", "attack"], [], [], []], "the events of a window, tidy; none for any other window");
+  same([untilWords(EVENT_WINDOW), untilWords({ who: "event", n: 0, events: ["attack"] }, { recipient: "you" }), untilWords(EVENT_WINDOW, { recipient: "they" }), untilWords({ who: "event", n: 0, events: ["movement"] }, { recipient: "Bandit" })],
+    ["until the recipient moves or attacks", "until you attack", "until they move or attack", "until Bandit moves"], "the words");
+  // Off APPLY the window is refused by name, and on a Condition's row UNTIL is the drop alone.
+  throws(() => readUntil("movement or attack"), /^"movement or attack": a window that ends when the creature moves or attacks is read after APPLY alone, as in `APPLY: taking cover; UNTIL: movement or attack`$/, "the reader with events off");
+  throws(() => readUntil("movement or attack", { edges: true }), /is read after APPLY alone/, "and with edges alone");
+  must(/is read after APPLY alone/.test(applyError("[EFFECT GIVE: 1 situation, chosen; UNTIL: movement or attack; IF: RESULT(success)]")), "after GIVE");
+  must(/is read after APPLY alone/.test(bonusError("[EFFECT ALTER: Aid.duration; VALUE: movement or attack]", { resolve, itemType: "talent" })), "as an ALTER's duration");
+  same(applyError("[EFFECT REMOVE: prone; UNTIL: movement]"), "REMOVE does not take UNTIL", "after REMOVE");
+  must(/^APPLY takes no UNTIL beside a Condition with a value/.test(applyError("[EFFECT APPLY: frightened 2; UNTIL: movement or attack]")), "beside a Condition with a value");
+  must(/^on a Condition's row UNTIL says how its value drops as rounds pass/.test(conditionRowError("[EFFECT CHECK: -1 condition; UNTIL: movement or attack]")), "on a Condition's row");
+});
+
+check("cover: every near miss of the window is told what to write, and what it is told reads", () => {
+  const told = words => applyError(`[EFFECT APPLY: Taking Cover; UNTIL: ${words}]`);
+  const expect = {
+    "movement or attack": ["move or attack", "attack or move", "you Move, Step or Attack", "movement and attack", "movement, attack", "moving or attacking", "you move or attack", "your next move or attack", "movement or strike", "movement attack"],
+    movement: ["move", "moves", "moving", "step", "any movement", "movement or", "crawl", "leap", "rush", "squeeze"],
+    attack: ["strike", "or attack"]
+  };
+  let shown = 0;
+  for (const [write, slips] of Object.entries(expect)) {
+    for (const words of slips) {
+      same(told(words), `"${words}": write \`UNTIL: ${write}\`. ${EVENT_SAYS}`, `"${words}"`);
+      // What it is told to write reads, on the row it was typed on.
+      same(applyRule(`[EFFECT APPLY: Taking Cover; UNTIL: ${write}]`).until.who, "event", `and \`UNTIL: ${write}\` reads`);
+      shown += 1;
+    }
+  }
+  must(shown === 22, `every near miss was read back (${shown})`);
+  // A word that is no event is told the shapes, the new one among them.
+  for (const words of ["flee", "movement or attack 2", "end of movement", "movement or reaction", "movement or attack or encounter"]) {
+    same(told(words), `a window is written \`giver opportunity\`, \`giver opportunity end\`, \`recipient opportunity\`, \`recipient opportunity start\`, \`<N> rounds\`, \`movement or attack\` or \`encounter\`, not "${words}"`, `"${words}" is no event`);
+  }
+});
+
+check("cover: an event window is counted by no clock, and is an application of its own (ruling 525)", () => {
+  const who = { giverCombatant: "cTess", recipientCombatant: "cBandit" };
+  const window = appliedWindow(EVENT_WINDOW, who);
+  same(window, { who: "event", edge: null, combatant: null, n: 0, begun: 0, events: ["movement", "attack"] }, "the stored window");
+  same([appliedWindow({ who: "event", n: 0, events: ["attack"] }, {}), appliedWindow({ who: "event", n: 0, events: [] }, who)],
+    [{ who: "event", edge: null, combatant: null, n: 0, begun: 0, events: ["attack"] }, { who: "encounter", edge: null, combatant: null, n: 0, begun: 0 }], "it needs no Combatant; with no event it lasts the encounter");
+  const record = until => appliedRecord({ effect: { name: "Taking Cover", slug: "takingcover", condition: "takingcover" }, maneuver: { slug: "take-cover", name: "Take Cover" }, giver: { uuid: "Actor.tess", name: "Tess" }, combat: "c1", until, from: "msg1" });
+  const base = record(window);
+  same([{ ended: "cTess" }, { began: "cTess" }, { began: "cBandit" }, { roundEnded: true }, { began: "cTess", round: 9 }].map(change => settleApplied(base, { combat: "c1", ...change })),
+    ["keep", "keep", "keep", "keep", "keep"], "no turn change and no round ends it: the event does, and the encounter's end");
+  same([sameApplication(base, record(appliedWindow(EVENT_WINDOW, who))), sameApplication(base, record(appliedWindow({ who: "event", n: 0, events: ["movement"] }, who))), sameApplication(base, record(appliedWindow({ who: "encounter", n: 0 }, who))), sameApplication(base, record(null))],
+    [true, false, false, false], "the same events are the same application; other events, the encounter's window and none are not");
+});
+
+check("cover: the kind is registered with no hook and read on a Condition's row (rulings 516 and 524)", () => {
+  const kind = KINDS.get("cover");
+  must(!!kind && (Object.keys(kind.hooks ?? {}).length === 0), "registered, with no hook: the attack coordinator asks `coverStepOf`");
+  same([EFFECT_TAGS.cover, CONDITION_ROW_TAGS.includes("cover"), EFFECT_KINDS.includes("cover"), COVER_STEP_MAX], ["cover", true, true, 3], "the tag, on a Condition's row; three grades at most");
+  const rule = conditionCell("Taking Cover", "", COVER_CELL)[0];
+  same(rule, { step: 1, kind: "cover", line: 1, text: COVER_CELL }, "Taking Cover's line, stored flat: the whole rule");
+  same(summarize(rule), "the cover the creature has is 1 grade better", "As read");
+  same(["+1 grade", "1", "2 grades", "+1 grades", "3"].map(words => conditionCell("Row", "", `[EFFECT COVER: ${words}]`)[0].step), [1, 1, 2, 1, 3], "Mike's `+1 grade`, a bare number, more grades");
+  same(summarize(conditionCell("Row", "", "[EFFECT COVER: 2 grades]")[0]), "the cover the creature has is 2 grades better", "and the plural");
+});
+
+check("cover: every slip of a COVER line is told what to write, and what it is told reads where it stands", () => {
+  const row = cell => conditionRowError(cell);
+  same(row("[EFFECT COVER: ]"), "COVER is written `COVER: +<n>`, as in `[EFFECT COVER: +1]`: the number of grades the creature's cover is better by", "no number");
+  for (const words of ["one", "1.5", "+1 step", "N", "+N"]) {
+    same(row(`[EFFECT COVER: ${words}]`), `COVER is written \`COVER: +<n>\`, as in \`[EFFECT COVER: +1]\`: a whole number of grades, not "${words}"`, `"${words}" is no whole number`);
+  }
+  for (const words of ["lesser", "greater", "total", "half"]) {
+    same(row(`[EFFECT COVER: ${words}]`), `"${words}": COVER takes a number of grades, as in \`[EFFECT COVER: +1]\`. A grade given outright is not read yet: what cover a creature has against an attacker is found or set on the attack`, `a grade by its name: "${words}"`);
+  }
+  same([row("[EFFECT COVER: 0]"), row("[EFFECT COVER: -1]"), row("[EFFECT COVER: 4]")],
+    ["cover made better by 0 grades does nothing", "cover made worse is not read yet: COVER takes a whole number above 0, the grades the cover is better by", "COVER makes cover better by 1 to 3 grades: from Lesser, three reach Total"], "nothing, worse, too far");
+  same([row("[EFFECT COVER: +1, +2]"), row("[EFFECT COVER: +1,]")],
+    ["COVER takes one number and nothing after a comma, as in `[EFFECT COVER: +1]`", "COVER: a comma with nothing beside it; COVER takes one number, as in `[EFFECT COVER: +1]`, so take the comma out"], "a comma");
+  same(["[EFFECT COVER: +1; IF: TRAIT(Visual)]", "[EFFECT COVER: +1; UNTIL: movement]", "[EFFECT COVER: +1; LIMIT: round]", "[EFFECT COVER: +1; FOR: allies 10]", "[EFFECT COVER: +1; VALUE: 2]", "[EFFECT COVER: +1; IFT: BLOW]"].map(row),
+    ["COVER does not take IF", "COVER does not take UNTIL", "COVER does not take LIMIT", "COVER does not take FOR", "COVER does not take VALUE", "COVER does not take IFT: <Threat>"], "a component is refused by its name");
+  for (const words of ["greater", "grade"]) {
+    same(row(`[EFFECT COVER: +1; ${words}]`), "COVER takes nothing after a semicolon: it is a number of grades, as in `[EFFECT COVER: +1]`, and it acts for as long as the Condition is on the creature", `"; ${words}" after the number`);
+  }
+  must(parseAutomation("[AURA 10 allies; COVER: +1]", onConditionRow("Taking Cover")).errors.length === 1, "an aura cannot carry it");
+
+  // A MESSAGE SAYS "WRITE" ONLY OF A LINE THAT READS WHERE IT STANDS.
+  const written = message => [...message.matchAll(/write (`|")(\[[^`"]*\])\1/g)].map(m => m[2]).filter(cell => !/<|\.\.\./.test(cell));
+  // On a Condition's row the tag written another way is told the line, which reads there.
+  for (const slip of ["[COVER +1]", "[EFFECT COVER +1]", "[COVER: +1]", "COVER: +1", "cover: +1"]) {
+    const message = bonusError(slip, onConditionRow("Taking Cover"));
+    const cells = written(message);
+    must(cells.length === 1, `"${slip}" is told one cell to write: ${message}`);
+    same(conditionCell("Taking Cover", "", cells[0]).map(r => [r.kind, r.step]), [["cover", 1]], `"${slip}" is told ${cells[0]}, which reads on a Condition's row`);
+  }
+  // Off a Condition's row the tag does not read, so no form of the slip is told to write it.
+  for (const itemType of ["action", "talent"]) {
+    for (const slip of ["[COVER +1]", "[EFFECT COVER +1]", "[COVER: +1]", "COVER: +1", "cover +1", COVER_CELL, "[EFFECT COVER: +1 grade]"]) {
+      const message = bonusError(slip, { resolve, itemName: "Thing", itemType });
+      must(message.includes(COVER_OFF_ROW), `on a ${itemType}, "${slip}": ${message}`);
+      same(written(message), [], `and it is not told to write anything: ${message}`);
+    }
+  }
+  // On a Maneuver's row the message shows the line that puts the Condition on, and that line reads there.
+  const onManeuver = bonusError(COVER_CELL, { resolve, itemName: "Take Cover", itemType: "action" });
+  same(onManeuver, `${COVER_OFF_ROW}. A Maneuver puts that Condition on, as in \`[EFFECT APPLY: taking cover; UNTIL: movement or attack]\``, "Mike's draft, on Take Cover's row");
+  same(applyRule(onManeuver.match(/as in `(\[EFFECT APPLY: [^`]+\])`$/)[1]).until, EVENT_WINDOW, "and the line it shows reads on a Maneuver's row");
+  same([bonusError(COVER_CELL, { resolve, itemType: "talent" }), bonusError("COVER: +1", { resolve, itemType: "effect" })],
+    [`${COVER_OFF_ROW}; a Talent's own cover is not read yet`, `${COVER_OFF_ROW}; a custom effect's own cover is not read yet`], "a Talent and a custom effect are each told for what they are");
+});
+
+check("cover: the grades, the default Zones, and a step that raises cover and makes none (rulings 517, 519, 521, 528)", () => {
+  same([COVER_ORDER, LANDING_ORDER, COVER_GRADES, COVER_THREATS, SOURCE_GRADES],
+    [["legs", "torso", "arms", "head"], ["arms", "head", "torso", "legs"], ["none", "lesser", "standard", "greater", "total"], ["blow", "blast"], { creature: "lesser", shield: "standard" }], "the lists");
+  same(COVER_GRADES.map(grade => [COVER_TABLE[grade].zones, COVER_TABLE[grade].bonus]), [[0, 0], [1, 1], [2, 2], [3, 4], [4, null]], "the table the rules read: the Zones covered and the bonus, grade by grade");
+  same(COVER_GRADES.map(grade => defaultZones(grade)), [[], ["legs"], ["legs", "torso"], ["legs", "torso", "arms"], ["legs", "torso", "arms", "head"]], "the Zones each grade covers by default");
+  same([[], ["legs"], ["head", "legs"], ["arms", "legs", "torso"], ["legs", "torso", "arms", "head"], ["wing", "LEGS", "legs"]].map(zones => gradeOf(zones)), ["none", "lesser", "standard", "greater", "total", "lesser"], "the grade is the count of the covered Zones");
+  same([coverZones(["head", "legs", "legs", "tail"]), coverZones(null), coverZones("legs")], [["legs", "head"], [], []], "covered Zones, tidy");
+  same([stepZones([], 1), stepZones(["legs"], 1), stepZones(["legs", "torso"], 1), stepZones(["legs", "torso", "arms"], 1), stepZones(["torso"], 1), stepZones(["head"], 2), stepZones(["legs"], 9), stepZones(["legs"], 0), stepZones(["legs"], -1)],
+    [[], ["legs", "torso"], ["legs", "torso", "arms"], ["legs", "torso", "arms", "head"], ["legs", "torso"], ["legs", "torso", "head"], ["legs", "torso", "arms", "head"], ["legs"], ["legs"]],
+    "a step covers the next uncovered Zone from the ground up; with no cover it gives nothing; Greater becomes Total");
+  same(["none", "lesser", "standard", "greater", "total", "bogus"].map(grade => gradeBonus(grade)), [0, 1, 2, 4, 4, 0], "the bonus; under Total the die is read with Greater's +4 (ruling 529)");
+});
+
+check("cover: what stands against an attack: a Blow, and a Blast answered with Evade (rulings 522 and 529)", () => {
+  same([["blow", null], ["blow", "guard"], ["blast", "evade"], ["blast", "endure"], ["blast", null], ["blight", "endure"], ["beguilement", "guard"], [null, "evade"]].map(([threat, defense]) => coverApplies({ threat, defense })),
+    [true, true, true, false, false, false, false, false], "a Blow always; a Blast only for Evade; never a Blight or a Beguilement");
+  same(["blow", "blast", "blight", "beguilement", null].map(threat => coverMayApply(threat)), [true, true, false, false, false], "the Threats a card shows cover for at all");
+  const record = coverRecord({ sources: [{ kind: "creature", name: "Bandit" }, { kind: "creature", name: "Wren" }], step: 1, by: ["Taking Cover"] });
+  const blow = coverFor(record, { threat: "blow", defense: "guard" });
+  same([blow.zones, blow.grade, blow.baseGrade, blow.step, blow.by, blow.applies, blow.bonus, blow.covered, blow.total],
+    [["legs", "torso"], "standard", "lesser", 1, ["Taking Cover"], true, 2, ["legs", "torso"], false], "two creatures in the line are Lesser, and Taking Cover makes it Cover");
+  const endure = coverFor(record, { threat: "blast", defense: "endure" });
+  same([endure.zones, endure.grade, endure.applies, endure.bonus, endure.covered, endure.total], [["legs", "torso"], "standard", false, 0, [], false], "against a Blast answered with Endure the cover is there and counts for nothing");
+  same([coverFor(record, { threat: "blast", defense: "evade" }).bonus, coverFor(record, { threat: "beguilement", defense: "guard" }).applies, coverFor(record, { threat: "blast" }).applies], [2, false, false],
+    "a Blast answered with Evade; a Beguilement answered with Guard; a Blast not yet answered");
+  // Mike's "Becomes Total": the GM sets Greater for a defender who is Taking Cover.
+  const total = coverFor(coverRecord({ set: ["legs", "torso", "arms"], step: 1, by: ["Taking Cover"] }), { threat: "blow", defense: "evade" });
+  same([total.grade, total.baseGrade, total.zones, total.bonus, total.total, total.set], ["total", "greater", ["legs", "torso", "arms", "head"], 4, true, true], "Greater and Taking Cover is Total, read with +4");
+  // Mike's "Nothing": Taking Cover with no cover against this attacker.
+  const none = coverFor(coverRecord({ step: 1, by: ["Taking Cover"] }), { threat: "blow", defense: "guard" });
+  same([none.zones, none.grade, none.step, none.by, none.applies, none.bonus], [[], "none", 0, [], false, 0], "with no cover Taking Cover gives nothing, and is not named");
+  same(coverFor(null, { threat: "blow", defense: "guard" }), { zones: [], grade: "none", baseGrade: "none", step: 0, by: [], set: false, sources: [], applies: false, bonus: 0, covered: [], total: false }, "no record is no cover: every key");
+  same(coverFor("greater", { threat: "blow" }).grade, "none", "and so is anything that is no record");
+});
+
+check("cover: the record keeps what the system found apart from the GM's hand and from the step (rulings 518, 527, 531)", () => {
+  same(coverRecord(), { base: [], auto: [], set: false, sources: [], step: 0, by: [] }, "an empty record: every key");
+  const found = coverRecord({ sources: [{ kind: "creature", name: "Wren" }, { kind: "shield", name: "Tower Shield" }, { kind: "wall", name: "Wall" }] });
+  same([found.base, found.auto, found.set, found.sources], [["legs", "torso"], ["legs", "torso"], false, [{ kind: "creature", name: "Wren", grade: "lesser" }, { kind: "shield", name: "Tower Shield", grade: "standard" }]],
+    "the stronger source stands, they do not add, and a source of no grade is dropped");
+  same([strongestSource([{ kind: "creature", name: "a" }, { kind: "shield", name: "s" }, { kind: "creature", name: "b" }]), strongestSource([{ kind: "creature", name: "a" }, { kind: "creature", name: "b" }]), strongestSource([]), strongestSource([{ kind: "wall" }]), strongestSource(null)],
+    [{ kind: "shield", name: "s", grade: "standard" }, { kind: "creature", name: "a", grade: "lesser" }, null, null, null], "a raised tower shield over a creature; the first of equals; nothing");
+  same(coverRecord({ sources: [{ kind: "shield", name: "Tower Shield" }], set: ["torso", "legs"], step: 2.7, by: ["A", "", null] }),
+    { base: ["legs", "torso"], auto: ["legs", "torso"], set: true, sources: [{ kind: "shield", name: "Tower Shield", grade: "standard" }], step: 2, by: ["A"] }, "the GM's Zones are the base, what the system found is kept for Auto, the step is whole");
+  const none = coverRecord({ sources: [{ kind: "shield" }], set: [] });
+  same([none.base, none.auto, none.set], [[], ["legs", "torso"], true], "the GM's None is none, with Auto still to go back to");
+  same([found, {}, null, "greater", { base: "legs" }, { base: [] }].map(value => isCoverRecord(value)), [true, false, false, false, false, true], "what a record is");
+  // What the GM's control sends.
+  same([readCoverPayload({ auto: true }), readCoverPayload({ zones: ["Legs", "torso"] }), readCoverPayload({ zones: [] }), readCoverPayload({ zones: ["wing"] }), readCoverPayload({}), readCoverPayload(null), readCoverPayload({ zones: "legs" })],
+    [{ ok: true, set: null }, { ok: true, set: ["legs", "torso"] }, { ok: true, set: [] }, { ok: false, set: null }, { ok: false, set: null }, { ok: false, set: null }, { ok: false, set: null }], "Auto, a set of Zones, none; anything else is refused");
+  // What a result card keeps.
+  const lesser = coverRecord({ sources: [{ kind: "creature", name: "Wren" }] });
+  same([coverOnCard(lesser, { threat: "blow", defense: "evade" }), coverOnCard(lesser, { threat: "blast", defense: "endure" }), coverOnCard(null, { threat: "blow" })],
+    [{ grade: "lesser", zones: ["legs"], bonus: 1, total: false, step: 0, by: [] }, null, null], "the grade, the Zones and the bonus that was added; nothing where cover did not count");
+  same(coverOnCard(coverRecord({ set: ["legs", "torso", "arms"], step: 1, by: ["Taking Cover"] }), { threat: "blow", defense: "evade" }),
+    { grade: "total", zones: ["legs", "torso", "arms", "head"], bonus: 4, total: true, step: 1, by: ["Taking Cover"] }, "Total Cover, a field of its own so that a reroll meets it");
+  same([coveredOn({ zones: ["torso", "legs"] }), coveredOn(null), coveredOn({})], [["legs", "torso"], [], []], "the Zones a card's cover keeps a Hit off");
+});
+
+check("cover: where a Hit lands, and what a damage card may offer (rulings 521 and 530)", () => {
+  same([landingZone(["legs"]), landingZone(["legs", "torso", "arms"]), landingZone(["arms", "head"]), landingZone(["arms", "head", "torso"]), landingZone(["legs", "torso", "arms", "head"]), landingZone([])],
+    ["arms", "head", "torso", "legs", null, "arms"], "the Arms; the Head if the Arms are covered too; then the Torso, else the Legs; nowhere under Total");
+  same([landsOn("torso", ["legs"]), landsOn("torso", ["legs", "torso"]), landsOn("arms", ["legs", "torso", "arms"]), landsOn("head", ["arms", "head"]), landsOn("legs", ["legs", "torso", "arms", "head"]), landsOn(null, ["legs"])],
+    ["torso", "arms", "head", "torso", null, null], "one Zone held to the rule: itself when it is open");
+  same([offeredZones(["torso"], ["legs"]), offeredZones(["torso"], ["legs", "torso"]), offeredZones(["torso", "legs", "arms"], ["legs", "torso"]), offeredZones(["torso", "head"], ["legs", "torso", "arms"]), offeredZones(["torso"], []), offeredZones(null, ["legs"])],
+    [["torso"], ["arms"], ["arms"], ["head"], ["torso"], []], "covered Zones leave the offer, and the Zone a Hit lands on joins it, once");
+});
+
+check("cover: a creature in the line, with heights and corners counted (rulings 518 and 527)", () => {
+  const grid = { size: 100, distance: 1 };
+  const body = (cx, cy, { w = 3, h = 3, elevation = 0, tall = 6, n = "" } = {}) => ({ x: cx * 100, y: cy * 100, width: w, height: h, elevation, tall, n });
+  const names = list => list.map(o => o.n);
+  const a = body(0, 0);
+  const b = body(12, 0);
+  same(names(bodiesBetween(a, b, [body(6, 0, { n: "mid" })], grid)), ["mid"], "a creature standing between the two");
+  same(names(bodiesBetween(a, b, [body(6, 3, { n: "beside" })], grid)), [], "one beside the line");
+  same(names(bodiesBetween(a, b, [body(6, 0, { elevation: 10, n: "above" })], grid)), [], "one flying above it");
+  same(names(bodiesBetween(a, b, [body(6, 1, { w: 1, h: 1, tall: 2, n: "tiny" }), body(6, 1, { w: 2, h: 2, tall: 4, n: "small" })], grid)), ["small"], "a line between two Medium creatures runs 3 ft up: over a Tiny creature, through a Small one");
+  same(names(bodiesBetween(body(0, 0, { elevation: 10 }), b, [body(8, 0, { n: "near" }), body(3, 0, { n: "far" })], grid)), ["near"], "from a 10 ft wall the line passes over a creature far from the target and through one near it");
+  same(names(bodiesBetween(a, body(6, 6), [body(3, 0, { n: "ne" }), body(0, 3, { n: "sw" }), body(3, 3, { n: "centre" })], grid)), ["centre"], "a corner touched is no cover: the line must run through the body");
+  same(names(bodiesBetween(a, b, [body(0, 0, { n: "mount" })], grid)), [], "a body that holds an end of the line is passed over");
+  same(names(bodiesBetween(a, b, [{ ...body(6, 0, { n: "in" }), y: 120 }, { ...body(6, 0, { n: "out" }), y: 160 }], grid)), ["in"], "the line inside a body's edge counts; outside it does not");
+  const cell = (cx, n = "") => ({ x: cx * 100, y: 0, width: 1, height: 1, elevation: 0, tall: 6, n });
+  same(names(bodiesBetween(cell(0), cell(4), [cell(2, "mid5")], { size: 100, distance: 5 })), ["mid5"], "on a 5 ft grid");
+  same([bodiesBetween(a, b, [], grid), bodiesBetween(a, b, null, grid), bodiesBetween(a, b, [null], grid)], [[], [], []], "nobody else is nobody in the line");
+});
+
+check("cover: by how many grades a creature's cover is better, and by which Conditions (ruling 524)", () => {
+  seeded(() => {
+    same([conditionIdOf("taking cover"), conditionLabel("takingcover"), conditionHasRules("takingcover")], ["takingcover", "Taking Cover", true], "the row makes the Condition");
+    same([coverStepOf(creature({})), coverStepOf(null)], [{ step: 0, by: [] }, { step: 0, by: [] }], "no Condition, nobody");
+    same(coverStepOf(creature({ statuses: ["takingcover"] })), { step: 1, by: [{ id: "takingcover", name: "Taking Cover", step: 1 }] }, "Taking Cover");
+    same(coverStepOf(creature({ statuses: ["dugin"] })), { step: 2, by: [{ id: "dugin", name: "Dug In", step: 2 }] }, "one Condition's two lines count once, the larger");
+    same(coverStepOf(creature({ statuses: ["takingcover", "dugin"] })).step, 3, "two Conditions add");
+    same(coverStepOf(creature({ statuses: ["takingcover", "dugin", "bunkered"] })).step, 3, "to the kind's ceiling");
+    same(coverStepOf(creature({ statuses: ["hunkered"] })), { step: 1, by: [{ id: "takingcover", name: "Taking Cover (Hunkered)", step: 1 }] }, "held through another Condition");
+    same(coverStepOf(creature({ statuses: ["hunkered", "takingcover"] })).by.length, 1, "held both ways it is one Condition");
+    same(coverStepOf(creature({ statuses: ["shadowed"], appliedBy: { shadowed: "Actor.tess" } })), { step: 0, by: [] }, "held only against one creature it is passed over");
+  }, coverRows([
+    { name: "Dug In", rules: conditionCell("Dug In", "", "[EFFECT COVER: 2]\n[EFFECT COVER: 1]") },
+    { name: "Bunkered", rules: conditionCell("Bunkered", "", "[EFFECT COVER: 3]") },
+    { name: "Hunkered", includes: ["Taking Cover"] },
+    { name: "Shadowed [X]", takes: "X", includes: ["Taking Cover against X"] }
+  ]));
+  // A stored step above the ceiling (a hand-edited file; the parse refuses one) counts as the ceiling.
+  seeded(() => same(coverStepOf(creature({ statuses: ["walled"] })).step, 3, "a stored step above the ceiling"), [...seedRows(), { name: "Walled", rules: [{ kind: "cover", step: 9, line: 1, text: "" }] }]);
+});
+
+check("cover: each defender of an attack carries its cover, and the GM alone may set it (rulings 518 and 531)", () => {
+  const cover = coverRecord({ sources: [{ kind: "creature", name: "Wren" }], step: 1, by: ["Taking Cover"] });
+  const target = (name, extra = {}) => ({ actorUuid: `Actor.${name}`, tokenUuid: "", name, isPlayer: false, controllerUserIds: [], ...extra });
+  const wf = AttackWorkflow.create(flowSpec({ weaponId: "w1", weaponName: "Longsword", strike: "deliberate", ranged: false }, [target("Bandit", { cover }), target("Wolf", { cover: "greater" }), target("Rat")]));
+  same(wf.targets.map(t => t.cover), [cover, null, null], "a record is kept; anything else, and nothing, is no cover");
+  must(wf.targets[0].cover !== cover, "kept as a copy");
+  must(wf.targets.every(t => Object.keys(t).includes("cover")), "on every target");
+  same(ACTIONS.setCover, { phases: ["defending", "revealed", "rolling"], gm: true }, "the GM's action: from the first Defense until the dice are in");
+  const read = AttackWorkflow.coverOf(wf, wf.targets[0], { defense: "guard" });
+  same([read.grade, read.bonus, read.covered], ["standard", 2, ["legs", "torso"]], "the one reading of a pairing's cover, against the attack's Threat");
+  same(AttackWorkflow.coverOf(wf, wf.targets[2], { defense: "guard" }).grade, "none", "no record, no cover");
+  for (const viewer of ["gm", "p1", "p9"]) same(AttackWorkflow.projectFor(wf, viewer).targets.map(t => t.cover?.base ?? null), [["legs"], null, null], `cover is on the card for everyone: ${viewer}`);
+  // Against a Blast it waits for the Defense that is revealed.
+  const blast = AttackWorkflow.create(flowSpec({
+    source: "spell", weaponName: "Flame Seed", strike: "deliberate", threat: "blast", defenses: ["evade", "endure"],
+    spell: { talentId: "t1", cast: "focused", threat: "blast", delivery: "zoned", die: 6, name: "Flame Seed" }
+  }, [target("Bandit", { cover })]));
+  const answered = defense => ({ ...blast.targets[0], revealed: { defense } });
+  same([AttackWorkflow.coverOf(blast, blast.targets[0]).applies, AttackWorkflow.coverOf(blast, blast.targets[0], { defense: "evade" }).bonus, AttackWorkflow.coverOf(blast, answered("endure")).applies, AttackWorkflow.coverOf(blast, answered("evade")).bonus],
+    [false, 2, false, 2], "not before the reveal; +2 for Evade; nothing for Endure");
+});
+
+check("cover: the release's two cells read, and the row makes the Condition", () => {
+  const takeCover = "[VISIBLE not taking cover]\n[EFFECT APPLY: taking cover; UNTIL: movement or attack]";
+  seeded(() => {
+    const parsed = parseAutomation(takeCover, { resolve, itemName: "Take Cover", itemType: "action" });
+    same([parsed.errors.map(e => e.message), parsed.rules.map(r => r.kind)], [[], ["visible", "apply"]], "Take Cover's cell reads, line for line");
+    same([parsed.rules[0].any, parsed.rules[1].effect, parsed.rules[1].who, parsed.rules[1].until],
+      [[{ test: "condition", id: "takingcover", not: true }], { name: "Taking Cover", slug: "takingcover", condition: "takingcover" }, "self", EVENT_WINDOW], "and both lines name the Condition the row made");
+    same(summarize(parsed.rules[1]), "puts Taking Cover on you until you move or attack", "As read");
+  }, coverRows());
+  // With no such row the name is no Condition: the two cells are built together.
+  must(/^"not taking cover" is not something VISIBLE can check/.test(bonusError("[VISIBLE not taking cover]", { resolve, itemName: "Take Cover", itemType: "action" })), "with no Taking Cover row the VISIBLE block does not read");
+  same(applyRule("[EFFECT APPLY: taking cover; UNTIL: movement or attack]").effect.condition, null, "and the APPLY line puts on a named Effect, which no COVER line reads");
+  // The Conditions build makes the Condition from the row, strictly, with no warning.
+  const row = (name, extra = {}) => ({ name, takes: "", description: "", effect: `${name}.`, includes: [], automation: "N/A", system: false, listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...extra });
+  const names = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror).map(id => conditionLabel(id));
+  const takes = { Frightened: "N", Fatigued: "N", Stunned: "N", Slowed: "N", "Wrong-Footed": "X", Wounded: "Zone" };
+  const staged = { source: ["conditions.xlsx"], conditions: [
+    ...names.map(n => row(n, { takes: takes[n] ?? "", system: ["Dying", "Wounded", "Dead"].includes(n) })),
+    row("Exposed", { takes: "Zone", system: true }), row("Critically Hit", { takes: "Zone", system: true }),
+    row("Taking Cover", { automation: COVER_CELL, effect: "The cover you have is one grade better.", description: "Low, behind what there is." })
+  ] };
+  try {
+    const built = buildConditions({ staged });
+    same([built.errors, built.created], [[], ["Taking Cover"]], `the sheet builds, and the row is a new Condition: ${built.errors.join(" | ")}`);
+    const record = built.json.conditions.find(c => c.name === "Taking Cover");
+    same([record.rules, record.effect, record.description], [[{ step: 1, kind: "cover", line: 1, text: COVER_CELL }], "The cover you have is one grade better.", "Low, behind what there is."], "its record carries the line and both texts");
+    must(!built.warnings.some(w => /Taking Cover/.test(w)), `and the build says nothing against it: ${built.warnings.join(" | ")}`);
+  } finally {
+    registerConditions([]);
+  }
+});
+
+check("cover: each new message meets a hint of the red-cell tool, and its row of the build report", () => {
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8");
+  const pieces = [
+    ...tool.matchAll(/"((?:[^"\\]|\\.)+)" in (?:low|message)\b/g),
+    ...tool.matchAll(/(?:low|message\.lower\(\))\.startswith\("((?:[^"\\]|\\.)+)"\)/g)
+  ].map(m => m[1].replace(/\\(.)/g, "$1").toLowerCase());
+  must(pieces.length > 100, `the hints are read out of the tool (${pieces.length})`);
+  const row = cell => conditionRowError(cell);
+  const told = words => applyError(`[EFFECT APPLY: Taking Cover; UNTIL: ${words}]`);
+  const messages = [
+    [told("move or attack"), "write `UNTIL: movement", "write `until: movement"],
+    [told("strike"), "write `UNTIL: attack`", "write `until: attack`"],
+    [applyError("[EFFECT GIVE: 1 situation, chosen; UNTIL: movement or attack; IF: RESULT(success)]"), "a window that ends when the creature moves or attacks is read after APPLY alone", "a window that ends when the creature moves or attacks is read after apply alone"],
+    [bonusError(COVER_CELL, { resolve, itemType: "action" }), "`COVER:` makes the cover a creature has better and is read on a Condition's row for now", "`cover:` makes the cover a creature has better"],
+    [bonusError(COVER_CELL, { resolve, itemType: "talent" }), "`COVER:` makes the cover a creature has better and is read on a Condition's row for now", "`cover:` makes the cover a creature has better"],
+    [bonusError("[EFFECT COVER: +1; UNTIL: movement or attack]", { resolve, itemType: "action" }), "`COVER:` makes the cover a creature has better and is read on a Condition's row for now", "`cover:` makes the cover a creature has better"],
+    [row("[EFFECT COVER: ]"), "COVER is written `COVER: ", "cover is written `cover: +<n>`"],
+    [row("[EFFECT COVER: +1, +2]"), "COVER takes one number", "cover takes one number"],
+    [row("[EFFECT COVER: +1,]"), "COVER: a comma with nothing beside it", "cover: a comma"],
+    [row("[EFFECT COVER: greater]"), "COVER takes a number of grades", "cover takes a number of grades"],
+    [row("[EFFECT COVER: 0]"), "cover made better by 0 grades", "cover made better by 0 grades"],
+    [row("[EFFECT COVER: -1]"), "cover made worse is not read yet", "cover made worse is not read yet"],
+    [row("[EFFECT COVER: 4]"), "COVER makes cover better by 1 to", "cover makes cover better by 1 to"],
+    [row("[EFFECT COVER: +1; grade]"), "COVER takes nothing after a semicolon", "cover takes nothing after a semicolon"],
+    [row("[EFFECT COVER: +1; LIMIT: round]"), "COVER does not take", "cover does not take"],
+    // Read in the cell they stand in, so the red-cell tool's hint is what says it; no row of their own.
+    [bonusError("[COVER +1]", { resolve, itemType: "talent" }), null, null],
+    [bonusError("[COVER +1]", onConditionRow("Taking Cover")), null, null]
+  ];
+  for (const [message, words, key] of messages) {
+    // The hint's OWN key (the review: any piece of any hint used to do, so the check could
+    // not fail for most of the hints it claimed to hold).
+    if (key) must(pieces.includes(key) && message.toLowerCase().includes(key), `highlight_automation.py keys a hint on "${key}", which the message carries: ${message}`);
+    if (words) {
+      must(message.includes(words), `the message carries the words its row is filed by: "${words}" in "${message}"`);
+      must(report.includes(words) || report.includes(words.replace(/\+/g, "\\+")) || report.includes(words.replace("`UNTIL: movement", "`UNTIL: movement(")), `build_report.py has a row for: ${words}`);
+    }
+    must(pieces.some(piece => message.toLowerCase().includes(piece)), `highlight_automation.py has a hint that meets: ${message}`);
+  }
+  // The cover hints sit above the immunity hint, whose words the off-row message shares.
+  const coverHint = tool.indexOf("low.startswith(\"`cover:` makes the cover a creature has better\")");
+  must(coverHint > 0 && coverHint < tool.indexOf("\"is read on a condition's row for now\" in low"), "the tool's cover hints are asked before its immunity hint");
+  // On a Condition's row alone do the COVER hints say what the line is: off it the line is refused first.
+  must(tool.includes("on a Condition's row the line is `[EFFECT COVER: +1]`"), "and the shape hint says where that line is read");
+  // The cover rows sit above the immunity rows, whose pattern the off-row message would meet.
+  must(report.indexOf("`COVER:` makes the cover a creature has better") > 0 && report.indexOf("`COVER:` makes the cover a creature has better") < report.indexOf("`CANNOT:` says what a creature cannot use"), "and the row for COVER off a Condition's row is filed above the older rows of the same words");
+});
+
+check("cover: what the review of 0.47.0 added, in the grammar, the pure rules and the build", () => {
+  const written = message => [...message.matchAll(/write (`|")(\[[^`"]*\])\1/g)].map(m => m[2]);
+  // OFF A CONDITION'S ROW a COVER line is told where it is read, WHATEVER FOLLOWS IT: a component's
+  // slip used to speak first, and the red-cell hint then said to write a line that does not read there.
+  for (const itemType of ["action", "talent"]) {
+    for (const cell of ["[EFFECT COVER: +1; UNTIL: movement or attack]", "[EFFECT COVER: +1; grade]", "[EFFECT COVER: +1; UNTIL movement]", "[EFFECT COVER: +1; IF EFFECT(prone)]", "[EFFECT COVER: +1; LIMIT: round]", "[EFFECT COVER]"]) {
+      const message = bonusError(cell, { resolve, itemName: "Thing", itemType });
+      must(message.includes(COVER_OFF_ROW), `on a ${itemType}, "${cell}": ${message}`);
+      same(written(message), [], `and it is not told to write a COVER line: ${message}`);
+    }
+  }
+  same(bonusError("[EFFECT COVER: +1; UNTIL: movement or attack]", { resolve, itemName: "Take Cover", itemType: "action" }),
+    `${COVER_OFF_ROW}. A Maneuver puts that Condition on, as in \`[EFFECT APPLY: taking cover; UNTIL: movement or attack]\``, "the two lines of Mike's draft merged into one, on Take Cover's row");
+  // A tag a Condition's row alone reads, typed with nothing after it on another row: never "write".
+  for (const tag of ["COST", "CANNOT", "MUST", "COVER"]) {
+    const message = bonusError(`[EFFECT ${tag}]`, { resolve, itemName: "Thing", itemType: "action" });
+    must(message.startsWith(`${tag} is an effect tag and takes a colon: that is \`[EFFECT ${tag}: ...]\`, which still does not read: `), `"[EFFECT ${tag}]" on a Maneuver's row: ${message}`);
+    must(!/write `\[EFFECT /.test(message), `and it is not told to write it: ${message}`);
+    same(conditionRowError(`[EFFECT ${tag}]`), `${tag} is an effect tag and takes a colon: write \`[EFFECT ${tag}: ...]\``, `on a Condition's row "[EFFECT ${tag}]" is told the colon`);
+  }
+  // A tag that takes no component says so before a lost colon is offered.
+  same([conditionRowError("[EFFECT COVER: +1; UNTIL movement]"), conditionRowError("[EFFECT COVER: +1; IF EFFECT(prone)]"), conditionRowError("[EFFECT CANNOT: evade; UNTIL movement]")],
+    ["COVER takes nothing after a semicolon: it is a number of grades, as in `[EFFECT COVER: +1]`, and it acts for as long as the Condition is on the creature",
+      "COVER takes nothing after a semicolon: it is a number of grades, as in `[EFFECT COVER: +1]`, and it acts for as long as the Condition is on the creature",
+      "CANNOT takes nothing after a semicolon: kinds of movement are separated by commas, as in `[EFFECT CANNOT: move, step]`, and a Defense is a line of its own"],
+    "a component word with its colon lost, after a tag that takes none");
+  must(/^UNTIL is a component and takes a colon: write `UNTIL: each round -1`$/.test(conditionRowError("[EFFECT CHECK: -N condition; UNTIL each round -1]", "n")), "a tag that does take the component is still offered the colon");
+
+  // THE PURE RULES take anything they are handed.
+  same([coverRecord({ sources: [{ kind: "constructor" }, { kind: "toString" }, { kind: "__proto__" }, { kind: "hasOwnProperty", name: "x" }] }), coverRecord(null), coverRecord({ sources: "creature" }).sources, strongestSource("creature"), strongestSource([{ kind: "constructor" }, null])],
+    [{ base: [], auto: [], set: false, sources: [], step: 0, by: [] }, { base: [], auto: [], set: false, sources: [], step: 0, by: [] }, [], null, null], "a kind that is a word of every object is no source; no options, no list");
+  const lesser = coverRecord({ sources: [{ kind: "creature", name: "Wren" }] });
+  same([coverFor(lesser, null).applies, coverFor(lesser).applies, coverFor(lesser).zones, coverOnCard(lesser, null), coverOnCard(lesser), coverApplies(null), coverApplies()], [false, false, ["legs"], null, null, false, false], "with no attack named the cover is there and counts for nothing");
+  same([coverApplies({ threat: "Blow", defense: "Evade" }), coverApplies({ threat: "BLAST", defense: "Evade" }), landsOn("Torso", ["legs", "torso"]), landsOn("Head", ["legs"]), offeredZones(["Torso", "arms"], ["torso"]), offeredZones(["Torso"], ["TORSO"])],
+    [true, true, "arms", "Head", ["arms"], ["arms"]], "a Zone, a Threat and a Defense are read whatever their case");
+  same([["blow", "endure"], ["blow", "awareness"], ["blow", "evade"], ["blow", "guard"], ["blow", null], ["blow", ""]].map(([threat, defense]) => coverApplies({ threat, defense })),
+    [false, false, true, true, true, true], "against a Blow cover is for Evade and Guard, and stands before the reveal");
+  const high = coverOnCard(coverRecord({ set: ["legs", "torso", "arms"], step: 3, by: ["Dug In"] }), { threat: "blow", defense: "evade" });
+  same([high.grade, high.total, high.step, high.by], ["total", true, 1, ["Dug In"]], "the step a card names is the grades it really added");
+  same([coverFor(coverRecord({ set: ["legs"], step: 2, by: ["A"] }), { threat: "blow" }).step, coverFor(coverRecord({ set: ["legs", "torso", "arms", "head"], step: 1, by: ["A"] }), { threat: "blow" }).by], [2, []], "two where two were added; none, and nobody named, where there was no Zone left");
+
+  // THE LINE BETWEEN TWO BODIES passes over whoever shares a space with one of them.
+  const grid = { size: 100, distance: 1 };
+  const body = (cx, cy, { w = 3, h = 3, elevation = 0, tall = 6, n = "" } = {}) => ({ x: cx * 100, y: cy * 100, width: w, height: h, elevation, tall, n });
+  const names = list => list.map(o => o.n);
+  same(names(bodiesBetween(body(0, 0, { elevation: 10 }), body(4, 0), [body(-1, -1, { w: 5, h: 5, tall: 10, n: "mount" })], grid)), [], "a body under one of the two, whatever the heights");
+  same(names(bodiesBetween(body(0, 0), body(12, 0), [body(12, 1, { w: 1, h: 1, tall: 4, n: "inside" })], grid)), [], "a small body inside the defender's space");
+  same(names(bodiesBetween(body(0, 0), body(12, 0), [body(9, 0, { n: "adjacent" })], grid)), ["adjacent"], "one beside the defender and in the line still counts");
+  same([bodiesBetween(body(0, 0), body(12, 0), { 0: body(6, 0) }, grid), names(bodiesBetween(body(0, 0), body(12, 0), new Set([body(6, 0, { n: "set" })]), grid))], [[], ["set"]], "what is no list is nobody, and any list is read");
+
+  // THE WINDOW: the other kinds of a creature's own movement are told `movement`.
+  for (const words of ["crawl", "leap", "rushing", "squeeze or attack"]) {
+    must(applyError(`[EFFECT APPLY: Taking Cover; UNTIL: ${words}]`).startsWith(`"${words}": write \`UNTIL: movement`), `"${words}" is told the event`);
+  }
+
+  // THE CONDITIONS BUILD says two things of a COVER line, and stops for neither.
+  const row = (name, extra = {}) => ({ name, takes: "", description: "", effect: `${name}.`, includes: [], automation: "N/A", system: false, listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...extra });
+  const builtIns = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror).map(id => conditionLabel(id));
+  const takes = { Frightened: "N", Fatigued: "N", Stunned: "N", Slowed: "N", "Wrong-Footed": "X", Wounded: "Zone" };
+  const staged = { source: ["conditions.xlsx"], conditions: [
+    ...builtIns.map(n => row(n, { takes: takes[n] ?? "", system: ["Dying", "Wounded", "Dead"].includes(n) })),
+    row("Exposed", { takes: "Zone", system: true }), row("Critically Hit", { takes: "Zone", system: true }),
+    row("Taking Cover", { automation: COVER_CELL }),
+    row("Dug In", { automation: "[EFFECT COVER: 2]\n[EFFECT COVER: 1]" }),
+    row("Shadowed", { takes: "X", effect: "Hard for [X] to see.", automation: COVER_CELL })
+  ] };
+  try {
+    const built = buildConditions({ staged });
+    same(built.errors, [], `the sheet builds: ${built.errors.join(" | ")}`);
+    must(built.warnings.some(w => /Shadowed: a COVER line on a Condition that takes X makes cover better against every attacker, not against X alone/.test(w)), `a COVER line on a row that takes X: ${built.warnings.join(" | ")}`);
+    must(built.warnings.some(w => /Dug In: 2 COVER lines on one row: the largest alone counts \(\+2\), so the others can go/.test(w)), `two COVER lines on one row: ${built.warnings.join(" | ")}`);
+    must(!built.warnings.some(w => /Taking Cover/.test(w)), "and nothing is said of a row with one line");
+  } finally {
+    registerConditions([]);
+  }
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  for (const words of ["a COVER line on a Condition that takes X makes cover better against every attacker", "COVER lines on one row: the largest alone counts", "a window is written `giver opportunity`"]) {
+    must(report.includes(words), `build_report.py has a row for: ${words}`);
+  }
+});
+
+check("cover: what the review of 0.47.0 added at the table is held to its source", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const code = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const words = code("module/helpers/cover.mjs");
+  must(/const label = read\.total\s*\? F\("STARWROUGHT\.Cover\.lineTotal"/.test(words), "\"cannot be targeted\" is said only where Total Cover counts");
+  must(/name: tipName\(source\.name\)/.test(words) && /\(read\.by \?\? \[\]\)\.map\(tipName\)/.test(words) && /const tipName = value => foundry\.utils\.escapeHTML\(/.test(words), "a name is escaped on its way into a tooltip");
+  must(/name: foundry\.utils\.escapeHTML\(String\(target\.name \?\? ""\)\)/.test(code("module/apps/combat-prompt.mjs")), "and the defender's name in the GM's hint");
+  const coordinator = code("module/combat/attack-coordinator.mjs");
+  must(/if \(t\.cover\?\.set\) keptCover\.set\(t\.tokenUuid \|\| t\.actorUuid, coverZones\(t\.cover\.base\)\);\s*\}\s*await AttackCoordinator\.#cancel\(live, "STARWROUGHT\.Attack\.replaced"\);/.test(coordinator), "the cover the GM set on a Blow that is replaced is remembered");
+  must(/const kept = keptCover\.get\(target\.tokenUuid \|\| target\.actorUuid\) \?\? null;\s*target\.cover = AttackCoordinator\.#coverFound\(attackerToken, targets\[index\]\?\.actor \?\? null, targets\[index\]\?\.tokenDoc \?\? null, kept\);/.test(coordinator), "and set again for the same defender");
+  const damage = code("module/dice/damage.mjs");
+  must(/const moved = open\.join\(\) !== \(offered \?\? \[\]\)\.join\(\);/.test(damage) && /note: moved \? game\.i18n\.format\("STARWROUGHT\.Cover\.damageNote"/.test(damage), "the damage card's cover note is said only where the cover moved the offer");
+  const relay = code("module/documents/cards/damage.mjs");
+  must(/const quick = landsOn\(SW\.DEFAULT_ZONE, coverZones\(flags\.covered\)\) \?\? SW\.DEFAULT_ZONE;\s*zone = \(asked === quick\) \? quick : SW\.DEFAULT_ZONE;/.test(relay), "the GM's client takes a Quick Strike's Zone as the card offered it behind cover");
+  must(/\(\(result\.outcome\?\.key === "critical"\) \|\| !\(cfg\.cover\?\.zones \?\? \[\]\)\.includes\(cfg\.controlZone\)\)/.test(code("module/dice/check/card.mjs")), "a Critical Hit keeps the Control's Zone note though the Zone is covered");
+});
+
+check("cover: what Node cannot drive is held to its source, and every string exists (rulings 520, 525, 526, 529 to 532)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  // THE DOORS (rulings 520 and 526): where a creature's own movement and its attacks end a window.
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/const onMoveCard = tracking && !!actor\.announcesSpends;\s*const ended = await endEventWindows\(actor, "movement", \{ quiet: onMoveCard \}\)/.test(movement), "a creature's own movement ends what lasts until movement");
+  const moved = movement.indexOf("endEventWindows(actor, \"movement\"");
+  must((moved > movement.indexOf("settleBindOnMove({ token, movement, actor, move")) && (moved < movement.indexOf("await useRow(")), "beside the Bind's settling, and before the moved row's own lines land");
+  const coordinator = code(text("module/combat/attack-coordinator.mjs"));
+  must(/if \(fresh \|\| untouched\) \{\s*await AttackCoordinator\.#endPlannedBinds\(workflow\);\s*await AttackCoordinator\.#endAttackWindows\(workflow\);\s*\}/.test(coordinator), "a declared attack ends them with every die in, beside the Binds, so a cancelled attack ends nothing");
+  must(/static async #endAttackWindows\(workflow\) \{[\s\S]{0,300}for \(const actor of new Set\(\[body, attacker\]\.filter\(Boolean\)\)\) \{\s*try \{\s*await endEventWindows\(actor, "attack"\);/.test(coordinator), "on the attacker, and on its body in the fight (the review)");
+  must(/if \(!blind\) \{\s*await endEventWindows\(this, "attack"\)/.test(code(text("module/documents/actor/attack.mjs"))), "a Strike at no target, never a blind die");
+  must(/if \(!blind\) await endEventWindows\(this, "attack"\)/.test(code(text("module/documents/actor/cast.mjs"))), "a Cast at no target, never a blind die");
+  must(/if \(carriesTrait\(item\.system\?\.traits, "attack"\)\) \{\s*await endEventWindows\(this, "attack"\)/.test(code(text("module/documents/actor/limits.mjs"))), "a Maneuver with the Attack trait, where its use becomes final");
+  same([...code(text("module/documents/actor/bind.mjs")).matchAll(/await endEventWindows\(this, "attack"\)/g)].length, 2, "and the system's own Gain Control, on both its roads");
+  const state = code(text("module/rules/effects-state.mjs"));
+  must(/export async function endEventWindows\(actor, event, \{ sink = null, quiet = false \} = \{\}\) \{\s*if \(!actor \|\| !UNTIL_EVENTS\.includes\(event\) \|\| !actor\.isOwner\) return \[\];/.test(state), "the sweep asks who may write, and does nothing for a word that is no event");
+  must(/eventsOf\(line\.until\)\.length \? "STARWROUGHT\.Applied\.noEncounterEvent" : "STARWROUGHT\.Applied\.noEncounter"/.test(code(text("module/documents/cards/apply.mjs"))), "outside an encounter the line is said in words of its own (ruling 525)");
+  // THE ATTACK FLOW (rulings 529, 531, 532).
+  must(/case "setCover":/.test(coordinator) && /coverGm: "STARWROUGHT\.Cover\.gmOnly"/.test(coordinator) && /coverLate: "STARWROUGHT\.Cover\.tooLate"/.test(coordinator), "the GM's action and its two refusals");
+  must(/threshold: \(kind === "attack"\) \? \(threshold \+ coverBonus\) : threshold,/.test(coordinator), "the attacker's die meets the Threshold with the cover on it");
+  must(/if \(coverBonus\) pairingModifiers = \[\{ label: [^\n]*, value: coverBonus, type: "situation", source: "cover" \}\];/.test(coordinator), "a defender's Defense roll carries it as a Situation bonus of the pairing");
+  must(/const cover = Number\(flags\.cover\?\.bonus\) \|\| 0;\s*return Number\.isFinite\(reading\?\.threshold\) \? \(reading\.threshold \+ cover\) : null;/.test(coordinator), "a reroll reads a hidden Threshold with the card's cover on it");
+  must(/import \{ [^}]*\btokensBetween\b[^}]* \} from "\.\.\/canvas\/geometry\.mjs";/.test(coordinator) && /export function tokensBetween\b/.test(text("module/canvas/geometry.mjs")), "the coordinator asks geometry.mjs who stands in the line");
+  must(/cover: \(flags\.cover && \(typeof flags\.cover === "object"\)\) \? \{ \.\.\.flags\.cover \} : null/.test(code(text("module/dice/check.mjs"))), "a reroll hands the card's cover on, Total Cover with it");
+  const card = code(text("module/dice/check/card.mjs"));
+  must(/const totalCover = isExchange && !!cfg\.cover\?\.total;\s*const canDamage = [^\n]*&& !totalCover;/.test(card), "Total Cover offers no damage");
+  must(/if \(cfg\.cover && \(typeof cfg\.cover === "object"\)\) flags\.cover = /.test(card), "the result card keeps its cover");
+  must(/pos\.exposeDefender = !cfg\.immune && !cfg\.cover\?\.total && /.test(code(text("module/dice/check/position.mjs"))), "and does not Expose the defender");
+  must(/"committed", "revealed", "roller", "rollType", "roll", "outcome", "threshold", "cover", "resolutionMessageId"/.test(text("module/combat/attack-card.mjs")), "the attack card's record keeps each target's cover");
+  // THE DAMAGE (rulings 521 and 530).
+  const damage = code(text("module/dice/damage.mjs"));
+  must(/const covered = \(graze \|\| critical\) \? \[\] : coveredOn\(cover\);/.test(damage) && /covered: held\.covered/.test(damage), "a Critical Hit chooses freely, a Graze is the defender's to place, and the damage card keeps the covered Zones");
+  const apply = code(text("module/documents/cards/damage.mjs"));
+  must(/const covered = \(!flags\.critical && !flags\.graze && \(multiplier > 0\)\) \? coverZones\(flags\.covered\) : \[\];/.test(apply) && /const landing = landsOn\(zone, covered\);/.test(apply), "and both ways of applying hold a Hit to them");
+  // THE GM'S CONTROL (ruling 531).
+  const prompt = code(text("module/apps/combat-prompt.mjs"));
+  must(/if \(!game\.user\.isGM \|\| !coverMayApply\(wf\.maneuver\?\.threat\)\) return \[\];/.test(prompt) && /await AttackCoordinator\.request\("setCover", \{ workflowId, expectedRevision: wf\.revision, payload \}\);/.test(prompt), "the Combat window's buttons are the GM's, for a Threat cover counts against");
+  // EVERY STRING.
+  const lang = JSON.parse(text("lang/en.json"));
+  const wants = {
+    none: [], lesser: [], standard: [], greater: [], total: [],
+    shortNone: [], shortLesser: [], shortCover: [], shortGreater: [], shortTotal: [], auto: [], autoHint: [], setHint: ["name"], zoneOn: ["zone"], zoneOff: ["zone"],
+    gmOnly: [], tooLate: [], line: ["grade", "zones"], lineBonus: ["grade", "bonus", "zones"], lineTotal: ["grade"], whenEvade: [], notThisDefense: [],
+    bySet: [], byCreature: ["name"], byShield: ["name"], byStep: ["names"], bySteps: ["n", "names"], something: [],
+    note: ["name", "grade", "bonus", "zones"], noteLanding: ["landing"], noteTotal: ["name"], logSet: ["name", "grade"], logAuto: ["name", "grade"],
+    damageNote: ["zones", "landing"], damageMoved: ["zone", "landing"]
+  };
+  for (const [key, holes] of Object.entries(wants)) {
+    const value = lang[`STARWROUGHT.Cover.${key}`];
+    must(typeof value === "string" && value.length > 0, `STARWROUGHT.Cover.${key} exists`);
+    same([...new Set([...value.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort(), [...holes].sort(), `STARWROUGHT.Cover.${key}: its placeholders`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.Cover.${key} has no long dash`);
+  }
+  same(Object.keys(lang).filter(k => k.startsWith("STARWROUGHT.Cover.")).length, Object.keys(wants).length, "and no Cover string is left that nothing asks for");
+  const sources = ["module/helpers/cover.mjs", "module/combat/attack-coordinator.mjs", "module/apps/combat-prompt.mjs", "module/dice/damage.mjs", "module/documents/cards/damage.mjs", "module/config/sizes.mjs"].map(text).join("\n");
+  const asked = new Set([...sources.matchAll(/STARWROUGHT\.Cover\.(\w+)/g)].map(m => m[1]));
+  for (const key of asked) must(Object.hasOwn(wants, key), `the code asks for STARWROUGHT.Cover.${key}, which the language file must hold`);
+  same([...Object.keys(wants)].filter(key => !asked.has(key)), [], "and every Cover string is asked for by name");
+  const outside = lang["STARWROUGHT.Applied.noEncounterEvent"];
+  must((typeof outside === "string") && ["{effect}", "{name}"].every(hole => outside.includes(hole)), "the line said outside an encounter");
+});
+
+check("cover: the kind's file, the reader's and the pure rules may each be the first module imported", () => {
+  const url = path => new URL(`../foundry/starwrought/module/${path}`, import.meta.url).href;
+  const first = path => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url(path))}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  for (const path of ["rules/kinds/cover.mjs", "rules/cover.mjs", "combat/cover-rules.mjs", "canvas/gap.mjs", "rules/operators.mjs"]) {
+    const run = first(path);
+    must(run.status === 0, `${path} imported first: ${String(run.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + run.status}`);
+  }
+  same(first("rules/kinds/cover.mjs").stdout.trim(), "COVER_STEP_MAX,default", "the kind's file exports the kind and its ceiling, and reads no actor");
+  same(first("rules/cover.mjs").stdout.trim(), "coverStepOf", "the reader is the other module's");
+  must(first("canvas/gap.mjs").stdout.split(",").includes("bodiesBetween"), "gap.mjs hands out the line");
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const source = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  for (const path of ["module/combat/cover-rules.mjs", "module/rules/cover.mjs", "module/rules/kinds/cover.mjs"]) {
+    must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), `${path} touches no Foundry global`);
+  }
+  same([...source("module/combat/cover-rules.mjs").matchAll(/^import .*$/gm)].map(m => m[0]), ["import { COVER } from \"../config/sizes.mjs\";"], "the pure rules import the cover table alone");
 });
 
 /* -------------------------------------------- */
