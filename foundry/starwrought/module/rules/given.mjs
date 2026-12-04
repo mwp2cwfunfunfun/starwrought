@@ -65,8 +65,9 @@ export const MOVEMENT_VALUES = Object.freeze(["step"]);
  * The Maneuver's own LIMIT (0.25.0; ruling 250): how often it may be used. `VALUE: round` makes a
  * once-an-encounter Maneuver once a round (Reciprocal Effort, of Pay It Forward: "You may use Pay
  * It Forward once per round instead of once per encounter"). Like `movement` it is not about what
- * the Maneuver gives, so `buildTable` never looks at it: the kinds that act when a Maneuver is used
- * read it through `limitOf` below.
+ * the Maneuver gives, so `buildTable` never looks at it: it is read where the row's limit is, by
+ * `rowLimitOf` in ./limit.mjs (0.44.0; `limitOf`, which lived here from 0.25.0, is gone with its
+ * two callers).
  */
 export const LIMIT_PROPERTY = "limit";
 
@@ -439,36 +440,6 @@ export function usedOf(actor, slug) {
 }
 
 /* -------------------------------------------- */
-/*  The limit (0.25.0)                          */
-/* -------------------------------------------- */
-
-/**
- * The LIMIT that stands for one use of a Maneuver's rule: the rule's own, unless one of the
- * owner's alterations names the Maneuver's `limit` (`ALTER: Pay It Forward.limit; VALUE: round`,
- * Reciprocal Effort). It REPLACES the limit and never adds a use ("This replaces the original
- * frequency; it does not provide a separate extra use"), so a rule with no LIMIT of its own stays
- * unlimited. Of two alterations the later stands. A line on Skip is left out this once; its
- * marks, and a one-roll custom effect's, are handed back for the use that counted to file.
- * @param {object} rule  The Maneuver's rule (`rule.limit` is `{ per }` or null).
- * @param {Array<{property: string, per?: string|null, skipped?: boolean, marks?: object[]}>} [alterations]
- *        The owner's alterations of the Maneuver (../engine.mjs, `alterationsOf`).
- * @returns {{per: string|null, marks: Array<{key: string, per: string}>}}
- */
-export function limitOf(rule, alterations = []) {
-  const own = LIMIT_VALUES.includes(rule?.limit?.per) ? rule.limit.per : null;
-  if (!own) return { per: null, marks: [] };
-  let per = own;
-  const marks = [];
-  for (const change of alterations ?? []) {
-    if (!change || (propertyKey(change.property) !== LIMIT_PROPERTY) || !LIMIT_VALUES.includes(change.per)) continue;
-    if (Array.isArray(change.marks)) marks.push(...change.marks);
-    if (change.skipped === true) continue;
-    per = change.per;
-  }
-  return { per, marks };
-}
-
-/* -------------------------------------------- */
 /*  The window                                  */
 /* -------------------------------------------- */
 
@@ -489,11 +460,21 @@ export function limitOf(rule, alterations = []) {
  * over when its anchor begins its first Opportunity `n` rounds later, or, with nobody to count
  * for it, when that round ends (`roundEnded`). It is never written while it runs, so the answer
  * is "keep" or "expire" alone. `order` is the turn order now, for who stands in.
+ *
+ * THE SWEEP MAY RUN A BEAT LATE (0.43.0; reproduced live): the client that counts hears a turn
+ * change, does the round's other work, and only then counts the Opportunity that began. A window
+ * opened in that beat (a Rush dragged at once, whose row puts Off-Guard on "until your next
+ * Opportunity") was counted by the very Opportunity it was opened in, and ended at once. So a
+ * window may carry `opened`, and a change `at`: both are the Combat's own server stamp
+ * (`_stats.modifiedTime`), the window's as its writer saw it and the change's as the turn changed.
+ * A window opened at or after the change that began an Opportunity is not counted by it
+ * (`openedSince`). They are compared as one clock's numbers, never as two clients' clocks. A
+ * window with no `opened`, and a change with no `at`, settle as they always did.
  * @param {object} entry
- * @param {{combat?: string|null, ended?: string|null, began?: string|null, round?: number|null, roundEnded?: number|null, order?: object[]}} change
+ * @param {{combat?: string|null, ended?: string|null, began?: string|null, round?: number|null, roundEnded?: number|null, order?: object[], at?: number|null}} change
  * @returns {"keep"|"expire"|{begun: number}}
  */
-export function settle(entry, { combat = null, ended = null, began = null, round = null, roundEnded = null, order = [] } = {}) {
+export function settle(entry, { combat = null, ended = null, began = null, round = null, roundEnded = null, order = [], at = null } = {}) {
   const until = entry?.until;
   if (!until || !entry.combat || (entry.combat !== combat)) return "keep";
   if (isRoundWindow(until)) {
@@ -507,13 +488,30 @@ export function settle(entry, { combat = null, ended = null, began = null, round
   // Which edge of the Nth Opportunity closes the window (0.32.0; `untilEdge` in ./operators.mjs):
   // a giver's as it begins and a recipient's as it ends, unless the window names the other, which
   // only an APPLY line's may. A window stored before 0.32.0 names none and settles as it did.
+  // The Opportunity this change began was already running when the window was opened.
+  const running = openedSince(until, at);
   if (untilEdge(until) === "begin") {
-    if (began !== until.combatant) return "keep";
+    if ((began !== until.combatant) || running) return "keep";
     return (begun + 1 >= n) ? "expire" : { begun: begun + 1 };
   }
   if ((ended === until.combatant) && (begun >= n)) return "expire";
-  if (began === until.combatant) return { begun: begun + 1 };
+  if ((began === until.combatant) && !running) return { begun: begun + 1 };
   return "keep";
+}
+
+/**
+ * Was this window opened at or after a turn change (0.43.0)? Both numbers are the Combat's server
+ * stamp, so equal means "opened by a client that had seen that change and nothing since". False
+ * when either is missing: a window stored before 0.43.0, a lone fighter's step (which writes no
+ * Combat update), a client that was not there for the change.
+ * @param {{opened?: number|null}|null} until
+ * @param {number|null} at
+ * @returns {boolean}
+ */
+export function openedSince(until, at) {
+  const opened = Number(until?.opened);
+  const change = Number(at);
+  return Number.isFinite(opened) && (opened > 0) && Number.isFinite(change) && (change > 0) && (opened >= change);
 }
 
 /* -------------------------------------------- */

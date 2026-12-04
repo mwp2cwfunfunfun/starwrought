@@ -21,8 +21,9 @@
  * once per round instead of once per encounter") replaces the LIMIT on the Maneuver's own row and
  * never adds a use; a row with no LIMIT stays unlimited. It stores `per: "round"`, flat, since a
  * `limit` key on this rule would read as the ALTER's own limit. Like `movement` it is read when the
- * Maneuver is used, by the kinds on the `use` and `card` hook points (`permit`, `subordinate`),
- * through `limitOf` in ../given.mjs.
+ * Maneuver is used: since 0.44.0 where the row's limit is read, by `rowLimitOf` in ../limit.mjs
+ * (it changes the window of the row's `[LIMIT ...]` block, or of the `LIMIT:` on its PERMIT or
+ * SUBORDINATE line, to `round` or `encounter`, and never the number).
  *
  * `movement` (0.24.0; ruling 242; Coordinated Footwork, of Move Together) is the one property that
  * is not about what the Maneuver gives: `[EFFECT ALTER: Move Together.movement; VALUE: step]` lets
@@ -145,8 +146,13 @@ export default {
       const word = value.toLowerCase().replace(/\s+/g, " ");
       if (!LIMIT_VALUES.includes(word)) {
         // The drafted `VALUE: owner round`: a limit is always its owner's, so the word alone is written.
+        // And `VALUE: 2 encounter` (the review of 0.44.0, now that a block writes a number): an
+        // ALTER changes the window and never the number of uses (ruling 487).
         const last = word.split(" ").at(-1);
-        const hint = LIMIT_VALUES.includes(last) ? `; write \`VALUE: ${last}\` (a limit is always its owner's)` : "";
+        const numbered = /^(\d+|once|twice|one|two|three)\s/.test(word);
+        const hint = !LIMIT_VALUES.includes(last) ? ""
+          : numbered ? `; write \`VALUE: ${last}\` (an ALTER changes the window and never the number of uses)`
+            : `; write \`VALUE: ${last}\` (a limit is always its owner's)`;
         throw new RuleSyntaxError(`"${value}": a Maneuver's limit is changed to \`round\` or \`encounter\`, as in \`ALTER: ${to.name}.limit; VALUE: round\`${hint}`);
       }
       return { to, property, nothing: false, until: null, per: word, when: ops.when };

@@ -37,6 +37,10 @@ import { RestMixin } from "./actor/rest.mjs";
 import { CastMixin } from "./actor/cast.mjs";
 // NAMING A LORE (0.18.0): the one writer of a Lore's field.
 import { LoreMixin } from "./actor/lore.mjs";
+// SELECTED MOVEMENT (0.43.0): a Rush, a Leap or a Squeeze is selected for the next drag.
+import { MovingMixin } from "./actor/moving.mjs";
+// HOW OFTEN A MANEUVER MAY BE USED (0.44.0): the one place a use is counted, and said when past.
+import { LimitsMixin } from "./actor/limits.mjs";
 // CHARACTER EFFECTS (0.16.0): a custom effect's text is parsed on write, as a Talent's cell is.
 import { prepareEffectsUpdate } from "../rules/effects-state.mjs";
 // THE UNARMED STRIKE (0.29.0): every character is created with the compendium's.
@@ -62,7 +66,9 @@ const SECTIONS = [
   FlaresMixin,
   RestMixin,
   CastMixin,
-  LoreMixin
+  LoreMixin,
+  MovingMixin,
+  LimitsMixin
 ];
 
 const Composed = SECTIONS.reduce((Base, mixin) => mixin(Base), Actor);

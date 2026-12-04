@@ -44,6 +44,7 @@ import { RuleSyntaxError, isNotApplicable, CONDITION_ROW, CONDITION_ROW_TAGS } f
 import { isFeatureLine, readFeatureLine, FEATURE_KEYWORDS, FEATURE_KEYWORD_LIST, KEYWORD_AND_TAG } from "./features.mjs";
 import { effectTagOf, readEffectLine, splitComponents, EFFECT_TAGS, COMPONENTS, componentAsBlock } from "./effects.mjs";
 import { isBonusShape } from "./check.mjs";
+import { noColon, notAnEffect, inBrackets, offRow, LIMIT_SLIP_OPENS } from "./limit.mjs";
 
 /**
  * The kind words of the 0.13.0 form (`kind: arg, arg, OP(...)`) that have no tag of their own in
@@ -121,6 +122,11 @@ export function parseAutomation(text, context = {}) {
   const warnings = [];
   const lines = String(text ?? "").split(/\r?\n/);
   const bareIsTheForm = context?.itemType === BARE_CARRIER;
+  // A LIMIT slip (`[LIMIT: round]`, `[EFFECT LIMIT: round]`, `limit: round`; 0.44.0) is told the
+  // block only where the block reads, a Maneuver's own row. Any other carrier that names itself
+  // is told where LIMIT goes there; a parse with no carrier named is taken for a Maneuver's row.
+  const offManeuver = !!context?.itemType && (context.itemType !== "action");
+  const limitSlip = message => (offManeuver && String(message).startsWith(LIMIT_SLIP_OPENS)) ? offRow(context.itemType) : message;
   const onConditionRow = context?.itemType === CONDITION_ROW;
   // The first line that says "no automation" (0.26.1), for the one warning below.
   let notApplicable = null;
@@ -225,7 +231,7 @@ export function parseAutomation(text, context = {}) {
       try {
         blocks = readFeatureLine(trimmed);
       } catch (error) {
-        errors.push({ line, text: trimmed, message: kindFailure(null, error) });
+        errors.push({ line, text: trimmed, message: limitSlip(kindFailure(null, error)) });
         return;
       }
       for (const block of blocks) {
@@ -247,7 +253,10 @@ export function parseAutomation(text, context = {}) {
             const component = (!keyword && !tagWord && COMPONENTS.includes(inner.word.toUpperCase())) ? inner.word.toUpperCase() : null;
             errors.push({
               line, text: block.text,
-              message: component ? componentAsBlock(component) : bonus
+              // `[EFFECT LIMIT: round]` (0.44.0): LIMIT is a block and a component both. Wrapped in
+              // EFFECT with no effect to follow, it is the row's own limit, and is told the block:
+              // of the colon when one was typed, else as any keyword wrapped in EFFECT is told.
+              message: component ? componentAsBlock(component) : (keyword === "LIMIT") ? limitSlip(/^\s*limit\s*:/i.test(block.data) ? noColon(inner.args) : notAnEffect(inner.args)) : bonus
                 ? `${keyword} is an effect tag and takes a colon: write \`[EFFECT ${keyword}: ${inner.args}]\``
                 : keyword
                   ? `${keyword} is a block of its own, not an effect: write \`[${keyword} ${inner.args || "..."}]\``
@@ -364,6 +373,11 @@ export function parseAutomation(text, context = {}) {
       if (!keyword && ofKind && KEYWORD_AND_TAG.includes(ofKind) && isBonusShape(args)) {
         const data = args.replace(/^:\s*/, "");
         errors.push({ line, text: trimmed, message: `${shown} is an effect tag and takes a colon: write ${bareIsTheForm ? `\`${shown}: ${data}\`` : `\`[EFFECT ${shown}: ${data}]\``}` });
+        return;
+      }
+      // `limit: round` with no brackets (0.44.0): told the block that reads, never `[LIMIT : round]`.
+      if (shown === "LIMIT") {
+        errors.push({ line, text: trimmed, message: limitSlip(inBrackets(args)) });
         return;
       }
       errors.push({ line, text: trimmed, message: `${shown} is a feature and is written in brackets: \`[${shown} ${args || "..."}]\`` });

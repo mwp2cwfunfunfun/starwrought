@@ -382,7 +382,19 @@ function readComponent(component, ops, context, tag = "") {
       // the colon, where the message below called it "not a component" and listed others.
       const bare = component.trim().split(/\s+/)[0].toUpperCase();
       if (!component.includes(":") && COMPONENTS.includes(bare)) {
-        throw new RuleSyntaxError(`${bare} is a component and takes a colon: write \`${bare}: ${component.trim().slice(bare.length).trim() || "..."}\``);
+        const rest = component.trim().slice(bare.length).trim();
+        // LIMIT (the review of 0.44.0): now that a row's own limit is a block, `; LIMIT 1 round`
+        // is a likely slip, and "write `LIMIT: 1 round`" offered a line that does not read. The
+        // colon is offered only for the two words the component reads, on a row that takes it.
+        if (bare === "LIMIT") {
+          if (onRow) throw new RuleSyntaxError("a Condition's row takes no LIMIT: its lines act for whoever has the Condition, every time");
+          if (!["round", "encounter"].includes(rest.toLowerCase())) {
+            const onManeuver = !context?.itemType || (context.itemType === "action");
+            throw new RuleSyntaxError("after an effect LIMIT is written `LIMIT: round` or `LIMIT: encounter`"
+              + (onManeuver ? ". How often the row itself may be used, with a number, another window or `per target`, is a block of its own, `[LIMIT 1 round]`" : ""));
+          }
+        }
+        throw new RuleSyntaxError(`${bare} is a component and takes a colon: write \`${bare}: ${rest || "..."}\``);
       }
       // `APPLY: prone; COST: 2` (0.37.0): since COST is also a tag, the general message below
       // would say it begins its own line, when the author meant the condition. Told only after

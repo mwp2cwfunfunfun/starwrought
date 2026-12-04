@@ -38,14 +38,19 @@ import { collectRules, rulesOfKind, ruleModifiers, rulePreventers, ruleUses, rul
 import { linesFor, needsCost, appliedWindow, appliedRecord, isAppliedRecord, sameApplication, settleApplied, appliedBy, effectWords, lineWords, wordsToSay, effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
 // 0.24.0: the Move made as part of a Maneuver, pure, shared by the charge and the ruler.
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, MOVE_USED_KEPT, moveRecord, recordLive, moveRoleFor, asManeuverMove, usedNonces, withUsed } from "../foundry/starwrought/module/rules/maneuver-move.mjs";
-import { splitOperands, rankMeets, whoMatches, compare, needsMoment, hasTrait, traitKey, againstHolds, markedHolds, readTargetName, readUntil, untilWords, readBonusType, limitKey, limitSpent, effectHolds, readsOtherEffects, effectConditions, emptyOps } from "../foundry/starwrought/module/rules/operators.mjs";
+// 0.43.0: what a drag is, with nothing selected and with a Rush, a Leap or a Squeeze selected.
+import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, PROVOKING_KINDS, MOVEMENT_ROWS, lyingOf, classifyMove, moveCapped, chosenLimits, leapVersion, chosenMove, choiceRecord, choiceLive, selectionKey, selectionFrom } from "../foundry/starwrought/module/rules/move-kinds.mjs";
+import { RUSH_COST } from "../foundry/starwrought/module/config.mjs";
+import { splitOperands, rankMeets, whoMatches, compare, needsMoment, hasTrait, traitKey, againstHolds, markedHolds, readTargetName, readUntil, untilWords, readBonusType, effectHolds, readsOtherEffects, effectConditions, emptyOps } from "../foundry/starwrought/module/rules/operators.mjs";
 // 0.22.0: what a Maneuver gives. The table, the pending result and the window are pure data, and
 // the mark that removes a used result is read off a plain actor.
 import {
   buildTable, sameGiven, pendingEntry, pendingRule, givenCarrier, settle, appliesNow, isGivenKey, givenFlagKey,
   resultWords, windowWords, pendingWindowWords, ALTER_PROPERTIES,
   // 0.25.0: the used Effect a roll leaves, and the limit an alteration may replace.
-  usedEntry, usedLive, usedOf, usedEffects, isUsedKey, usedFlagKey, limitOf, LIMIT_VALUES
+  usedEntry, usedLive, usedOf, usedEffects, isUsedKey, usedFlagKey, LIMIT_VALUES,
+  // 0.43.0: a window opened in an Opportunity is not counted by that Opportunity's late sweep.
+  openedSince
 } from "../foundry/starwrought/module/rules/given.mjs";
 import { markUpdates } from "../foundry/starwrought/module/rules/effects-state.mjs";
 // 0.17.0: the effect reader behind every tag (the operator reader's successor) and the feature
@@ -136,6 +141,14 @@ import { readActionRow, travelWordOf } from "./lib/activity_build.mjs";
 // of a space is config's (`bodyHeight`).
 import { footprintOf, cellGap, spanOf, verticalGap, gapOf, minGapOnPath, centreOf, centreGap } from "../foundry/starwrought/module/canvas/gap.mjs";
 import { SIZES as SIZE_ROWS, bodyHeight } from "../foundry/starwrought/module/config.mjs";
+// 0.44.0: how often a Maneuver may be used. The block's reader, the row's limit, the use records,
+// where a row stands and which records the clock takes are one pure module; the build's reading
+// of a row's block is another.
+import {
+  LIMIT_WINDOWS, FIGHT_WINDOWS, USES_FLAG, LIMIT_MAX, COUNTED_NATIVES, LIMIT_SLIP_OPENS, readLimit, limitCell, limitWords, noColon, cellFor, offRow,
+  sameLimit, frequencyAsLimit, rowLimitOf, limitsWritten, usesKey, useRecord, recordsOf, allRecords, limitCounts, standingUses, limitStatus, sweepUses
+} from "../foundry/starwrought/module/rules/limit.mjs";
+import { readRowLimit } from "./lib/limit_build.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -147,7 +160,7 @@ Number.isNumeric ??= n => (typeof n === "number") && !Number.isNaN(n);
  * since 0.10.0, Mike's first (Humanity's "+1 Condition bonus on checks to Aid"), with its own
  * checks below. Each kind that lands adds its id here and its section of checks.
  */
-const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
+const SHIPPED_KINDS = ["alter", "apply", "aura", "bonus", "cannot", "check", "choice", "cost", "give", "grant", "ignore", "initiative", "language", "limit", "maneuver", "mark", "permit", "prevent", "reach", "reroll", "resolve", "sense", "size", "speed", "subordinate", "substitute", "talent", "trait", "travel", "vigor", "visible"];
 
 /**
  * The word every "unknown kind" check uses. Reserved: no kind may ever register it, and the check
@@ -1965,9 +1978,10 @@ check("actionCostOptions: one number for a single cost, every number of a range,
 const rowOf = (name, system = {}) => ({ name, type: "action", system: { cost: "1", traits: [], rules: [], ...system } });
 
 check("RESOLVERS: the words the system pays for another way say who pays, and run nothing (ruling 235)", () => {
-  // Strike left this group in 0.29.0 (ruling 295): its row Strikes now.
+  // Strike left this group in 0.29.0 (ruling 295): its row Strikes now. Rush, Leap and Squeeze
+  // left it in 0.43.0 (ruling 455): their rows select the Maneuver for the next drag.
   const elsewhere = Object.entries(RESOLVERS).filter(([, r]) => r.elsewhere);
-  same(elsewhere.map(([word]) => word).sort(), ["cast", "close", "crawl", "leap", "move", "rush", "squeeze", "step"], "the eight words");
+  same(elsewhere.map(([word]) => word).sort(), ["cast", "close", "crawl", "move", "step"], "the five words");
   for (const [word, r] of elsewhere) {
     same(slugify(plainName(word)), word, `"${word}" is the slug a row's plain name gives`);
     must(/^STARWROUGHT\.Cost\.paidBy[A-Z][A-Za-z]+$/.test(r.elsewhere), `"${word}" names the line its card says (${r.elsewhere})`);
@@ -1977,8 +1991,8 @@ check("RESOLVERS: the words the system pays for another way say who pays, and ru
     must((typeof r.run === "function") !== !!r.elsewhere, `"${word}" runs something or is paid for elsewhere, one of the two`);
   }
   // Close (0.27.0, ruling 277): the Controller's Step toward the foe is the Close, so the drag pays.
-  same([paidElsewhere(rowOf("Close ❶")), paidElsewhere(rowOf("Strike ❶ to ❸")), paidElsewhere(rowOf("Leap ❶ to ❸")), paidElsewhere(rowOf("Aid ❶"))],
-    ["STARWROUGHT.Cost.paidByClosing", null, "STARWROUGHT.Cost.paidByMoving", null], "by the name the sheet prints: Close, Strike (its own buttons pay since 0.29.0), Leap, Aid (its own row)");
+  same([paidElsewhere(rowOf("Close ❶")), paidElsewhere(rowOf("Strike ❶ to ❸")), paidElsewhere(rowOf("Move ❶")), paidElsewhere(rowOf("Leap ❶ to ❸")), paidElsewhere(rowOf("Aid ❶"))],
+    ["STARWROUGHT.Cost.paidByClosing", null, "STARWROUGHT.Cost.paidByMoving", null, null], "by the name the sheet prints: Close, Strike (its own buttons pay since 0.29.0), Move, Leap (its row selects it since 0.43.0), Aid (its own row)");
   must(Object.isFrozen(RESOLVERS) && Object.values(RESOLVERS).every(r => Object.isFrozen(r)), "the table and every entry are frozen");
   same([resolverOf("strike") === RESOLVERS.strike, resolverOf("constructor"), resolverOf("toString"), resolverOf(null)], [true, null, null, null], "an own key only");
 });
@@ -3562,7 +3576,7 @@ check("permit: the refusals, each by its message", () => {
   must((ridden.errors.length === 1) && ridden.rules.every(r => r.kind !== "permit"), `it cannot ride an aura's ring: ${ridden.errors.map(e => e.message).join("; ")}`);
 });
 
-check("permit: used with an adjacent ally targeted, it writes one record on the owner and files the limit (rulings 240, 243, 244)", () => {
+check("permit: used with an adjacent ally targeted, it writes one record on the owner and files no limit (rulings 240, 243, 244, 474)", () => {
   const tess = mover();
   const uses = ruleUses(tess, moveTogether, useContext());
   same(uses.length, 1, "one answer");
@@ -3572,19 +3586,30 @@ check("permit: used with an adjacent ally targeted, it writes one record on the 
     nonce: "n1", combat: "c1", round: 2, during: "cmb-tess", from: "Move Together",
     userTokenId: "t", allyTokenId: "w", allyName: "Wren", range: 0, step: false, moved: false
   } }, "the record: on the owner, naming both tokens, the Opportunity it was used in and how near the ally should end");
-  same(use.marks, [{ key: "mt1:1", per: "round" }], "the LIMIT is filed as FIRST and ONCE are");
+  same(use.marks, [], "the LIMIT is the row's since 0.44.0: the use counts it, and the hook hands back no mark");
   must(use.say === "Tess's own Move is paid for: the next drag of Tess's token is it. Wren may then make one Move now, outside its Opportunity, paying for it itself. Each is a Move, however short.", `the card's line: "${use.say}"`);
 });
 
-check("permit: nobody, yourself, a non-ally and a second use in the round are refused, with nothing written (ruling 243)", () => {
+check("permit: nobody, yourself and a non-ally are refused, with nothing written; a second use in the round is not (rulings 243, 474)", () => {
   const refusal = (actor, context) => { const [u] = ruleUses(actor, moveTogether, context); return [u.refuse, u.write, u.marks]; };
   same(refusal(mover(), useContext({ target: false })), ["Move Together: target exactly one creature first, the one who moves with you.", null, []], "nobody targeted");
   same(refusal(mover(), useContext({ relation: "self" })), ["Move Together: target the creature who moves with you, not Tess.", null, []], "yourself");
   same(refusal(mover(), useContext({ relation: "enemy" })), ["Move Together is for an adjacent ally; Bandit is not one.", null, []], "an enemy");
-  const spent = { starwrought: { rules: { round: { "mt1:1": { combat: "c1", round: 2 } } } } };
-  same(refusal(mover([moveTogether], spent), useContext()), ["Move Together: already used this round.", null, []], "a second use in round 2");
-  same(ruleUses(mover([moveTogether], spent), moveTogether, useContext({ encounter: { combat: "c1", round: 3, combatant: "cmb-tess" } }))[0].refuse, "", "the next round, it is used again");
-  same(ruleUses(mover([moveTogether], spent), moveTogether, useContext({ encounter: { combat: "c2", round: 2, combatant: "cmb-tess" } }))[0].refuse, "", "and in another encounter");
+  // Mike, 2026-12-03: "Say it and go on". The mark 0.24.0 to 0.43.0 filed holds nothing now, and a
+  // row used up by its records still does everything again (the use itself says so).
+  const spent = { starwrought: { rules: { round: { "mt1:1": { combat: "c1", round: 2 } } }, uses: { "move-together": { a1: { per: "round", combat: "c1", anchor: "cmb-tess", init: 12, since: 2, target: null, opened: null } } } } };
+  const [again] = ruleUses(mover([moveTogether], spent), moveTogether, useContext());
+  same([again.refuse, !!again.write, again.marks], ["", true, []], "a second use in round 2 is not refused: it pays, and a second ally may Move");
+  same(again.warn, [], "and with no earlier use still standing nothing is said to be lost");
+  // ONE RECORD STANDS AT A TIME (the review of 0.44.0): a use made while an earlier one of this
+  // Opportunity still stands takes its place, and says what that one allowed and is now lost.
+  const standing = moves => ({ starwrought: { maneuverMove: { ...moveRecord({ nonce: "n0", combat: "c1", round: 2, during: "cmb-tess", from: "Move Together", userTokenId: "t", allyTokenId: "b", allyName: "Brann" }), ...moves } } });
+  const over = flags => ruleUses(mover([moveTogether], flags), moveTogether, useContext())[0];
+  same(over(standing({})).warn, ["One Move Together stands at a time. This use takes the place of the one made earlier in this Opportunity: a Move that one allowed and that has not been made yet (Brann's, or Tess's own) is lost."], "the earlier use's two Moves, neither made yet");
+  same(over(standing({ moved: true })).warn, ["One Move Together stands at a time. This use takes the place of the one made earlier in this Opportunity: a Move that one allowed and that has not been made yet (Brann's) is lost."], "the user's own Move made: only the ally's leave is at stake");
+  same([over(standing({})).refuse, over(standing({})).write["flags.starwrought.maneuverMove"].nonce], ["", "n1"], "it is still not refused, and the new record stands");
+  same(over(standing({ round: 1 })).warn, [], "a record of an earlier round is not standing");
+  same(over(standing({ during: "cmb-wren" })).warn, [], "nor one of another Opportunity");
 });
 
 check("permit: a requirement the machine can read is a warning, and the Maneuver still happens (Mike: \"Warn and go on\")", () => {
@@ -3623,7 +3648,7 @@ check("alter: the movement property is VALUE: step, read at use and never by wha
   // finding: read as On, it made Steps anyway and stayed Skip for good).
   const skipping = () => mover([moveTogether, footwork], { starwrought: { rules: { state: { [stateKey]: "skip" } } } });
   same(record(skipping()).step, false, "on Skip the drags are plain Moves this once");
-  same(ruleUses(skipping(), moveTogether, useContext())[0].marks, [{ key: "mt1:1", per: "round" }, { key: stateKey, per: "state" }], "and the Skip is spent with the use, beside the LIMIT");
+  same(ruleUses(skipping(), moveTogether, useContext())[0].marks, [{ key: stateKey, per: "state" }], "and the Skip is spent with the use");
   same(ruleUses(skipping(), moveTogether, useContext({ relation: "enemy" }))[0].marks, [], "a refused use spends no Skip");
   same(ruleUses(skipping(), moveTogether, useContext({ encounter: { combat: null, round: 0, combatant: null } }))[0].marks, [], "nor does a use outside an encounter");
   same(alterationsOf(skipping(), moveTogether).map(a => [a.skipped, a.marks]), [[true, [{ key: stateKey, per: "state" }]]], "the engine hands the Skip over with its mark");
@@ -3685,11 +3710,11 @@ check("the Maneuver's Move: a Move however short, never a Rush, a Step only with
   const user = { role: "user", record };
   const ally = { role: "ally", record };
   const stepping = { role: "ally", record: { ...record, step: true } };
-  const step = { kind: "step", actions: 1, moves: 1, rushInstead: false };
-  const move = { kind: "move", actions: 1, moves: 1, rushInstead: false };
-  const far = { kind: "move", actions: 2, moves: 2, rushInstead: false };
-  const rush = { kind: "rush", actions: 2, moves: 3, rushInstead: false };
-  const crawl = { kind: "crawl", actions: 2, moves: 2, rushInstead: false };
+  const step = { kind: "step", actions: 1, moves: 1 };
+  const move = { kind: "move", actions: 1, moves: 1 };
+  const far = { kind: "move", actions: 2, moves: 2 };
+  const rush = { kind: "rush", actions: 2, moves: 3 };
+  const crawl = { kind: "crawl", actions: 2, moves: 2 };
   const read = (m, held) => { const r = asManeuverMove(m, held); return [r.kind, r.actions, r.forced, r.prepaid, r.charge]; };
   same(read(step, ally), ["move", 1, true, 0, 1], "the ally's short drag is a Move, and the ally pays 1");
   same(read(step, user), ["move", 1, true, 1, 0], "the user's short drag is a Move, already paid");
@@ -3700,6 +3725,9 @@ check("the Maneuver's Move: a Move however short, never a Rush, a Step only with
   same(read(step, stepping), ["step", 1, false, 0, 1], "with the alteration a short drag is a Step");
   same(read(step, { role: "user", record: { ...record, step: true } }), ["step", 1, false, 1, 0], "for the user too, and still paid");
   same(read(rush, stepping), ["move", 3, true, 0, 3], "the alteration frees a Step, never a Rush");
+  // 0.43.0: a drag that is refused (a Supine mover's) stays refused, with nothing forced or charged.
+  same(read({ kind: "none", actions: 0, moves: 0, refused: "supine" }, user), ["none", 0, false, 0, 0], "a refused drag is not made a Move");
+  must(!("rushInstead" in asManeuverMove(move, ally)), "and nothing says `rushInstead` any more: a Rush is selected, never guessed");
 });
 
 /* -------------------------------------------- */
@@ -3860,15 +3888,17 @@ check("the used Effect: what leaves one, and that it is held only for the Opport
 check("subordinate: used with the trigger held, it answers the Maneuver to perform and the marks to file (rulings 245, 246, 249)", () => {
   const [use] = ruleUses(holdingUsed(), payItForward, pifContext());
   same([use.refuse, use.perform, use.write, use.say, use.warn], ["", { slug: "aid", name: "Aid" }, null, "", []], "it performs Aid, writes nothing and says nothing: the subordinate's roll is the Maneuver");
-  same(use.marks, [{ key: "pif1:1", per: "encounter" }, { key: "used:aid", per: "effect" }], "the LIMIT, and the used Effect it spends, for the subordinate's roll to file");
+  same(use.marks, [{ key: "used:aid", per: "effect" }], "the used Effect it spends, for the subordinate's roll to file; the LIMIT is the row's, counted where the subordinate's use stands");
 
   const refusal = (actor, context = pifContext()) => { const [u] = ruleUses(actor, payItForward, context); return [u.refuse, u.perform, u.marks]; };
   const noTrigger = "Pay It Forward: no roll of Tess's at this Opportunity has used up another creature's Aid.";
   same(refusal(mover([payItForward])), [noTrigger, null, []], "no used Effect: refused (Mike: \"Refuse\")");
   same(refusal(holdingUsed(), pifContext({ ...PIF_NOW, combatant: "cmb-wren" })), [noTrigger, null, []], "one left in an Opportunity that is over");
   same(refusal(holdingUsed(), pifContext({ ...PIF_NOW, round: 3 })), [noTrigger, null, []], "nor the same fighter's next Opportunity");
-  same(refusal(holdingUsed([payItForward], { encounter: { "pif1:1": { combat: "c1" } } })), ["Pay It Forward: already used this encounter.", null, []], "a second use in the encounter");
-  same(refusal(holdingUsed([payItForward], { encounter: { "pif1:1": { combat: "c0" } } }))[0], "", "another encounter's use refuses nothing");
+  same(refusal(holdingUsed([payItForward], { encounter: { "pif1:1": { combat: "c1" } } }))[0], "", "a second use in the encounter is not refused (ruling 474): the old mark holds nothing");
+  const usedUp = holdingUsed([payItForward], { });
+  usedUp.flags.starwrought.uses = { "pay-it-forward": { a1: { per: "encounter", combat: "c1", anchor: "cmb-tess", init: 12, since: 1, target: null, opened: null } } };
+  same(ruleUses(usedUp, payItForward, pifContext())[0].refuse, "", "nor is a row its records say is used up: the use says so and goes on");
 
   const outside = ruleUses(mover([payItForward]), payItForward, pifContext({ combat: null, round: 0, combatant: null }))[0];
   same([outside.refuse, outside.perform, outside.marks, outside.say], ["", { slug: "aid", name: "Aid" }, [], "Aid is made as part of Pay It Forward. Outside an encounter nothing is counted."], "outside an encounter it is performed, and nothing is asked or counted");
@@ -3881,7 +3911,7 @@ check("subordinate: used with the trigger held, it answers the Maneuver to perfo
   same(ruleUses(rulesActor([ranked], { origin: "expert" }), ranked, pifContext()).map(u => [u.refuse, u.perform]), [["", { slug: "aid", name: "Aid" }]], "and at the rank it is performed");
   const drill = maneuverWith("Drill ❶", "[EFFECT SUBORDINATE: Search; LIMIT: round]", { id: "dr1" });
   const [drilled] = ruleUses(mover([drill]), drill, pifContext());
-  same([drilled.refuse, drilled.perform, drilled.marks], ["", { slug: "search", name: "Search" }, [{ key: "dr1:1", per: "round" }]], "a row with no trigger is performed on its limit alone");
+  same([drilled.refuse, drilled.perform, drilled.marks], ["", { slug: "search", name: "Search" }, []], "a row with no trigger is performed, and its limit is the row's to count");
   const free = maneuverWith("Look Again ❶", "[EFFECT SUBORDINATE: Search]", { id: "la1" });
   same(ruleUses(mover([free]), free, pifContext())[0].marks, [], "and one with neither files nothing");
 });
@@ -3901,33 +3931,32 @@ check("alter: the limit property replaces a Maneuver's LIMIT and never adds a us
   same(kindOf("alter").hooks.gives([{ rule: reciprocal.system.rules[0], item: reciprocal, from: "own" }], { maneuver: "pay-it-forward", rank: "trained" }, mover()), [], "the gives hook passes it over");
 
   same(alterationsOf(holdingUsed([payItForward, reciprocal]), payItForward), [{ property: "limit", movement: null, per: "round", nothing: false, until: null, label: "Reciprocal Effort", skipped: false, marks: [] }], "the owner's alteration of the used Maneuver");
+  // Since 0.44.0 the limit that stands is the ROW's (rules/limit.mjs, `rowLimitOf`): the row's
+  // LIMIT block, else the LIMIT on its PERMIT or SUBORDINATE line, with the window an ALTER names.
   const change = (per, extra = {}) => ({ property: "limit", per, ...extra });
-  same(limitOf({ limit: { per: "encounter" } }), { per: "encounter", marks: [] }, "no alteration: the row's own");
-  same(limitOf({ limit: { per: "encounter" } }, [change("round")]), { per: "round", marks: [] }, "replaced");
-  same(limitOf({ limit: null }, [change("round")]), { per: null, marks: [] }, "a row with no LIMIT stays unlimited: an alteration replaces, it never adds");
-  same(limitOf({ limit: { per: "encounter" } }, [change("round"), change("encounter")]), { per: "encounter", marks: [] }, "of two the later stands");
-  same(limitOf({ limit: { per: "encounter" } }, [change("round", { skipped: true, marks: [{ key: "s", per: "state" }] })]), { per: "encounter", marks: [{ key: "s", per: "state" }] }, "a line on Skip is left out this once and its mark handed back");
-  same(limitOf({ limit: { per: "round" } }, [{ property: "movement", movement: "step" }, change("week")]), { per: "round", marks: [] }, "another property, and a value that is no limit, change nothing");
+  const pif = payItForward.system.rules;
+  const lined = (per, marks = []) => ({ n: 1, per, target: false, from: "line", marks });
+  same(rowLimitOf(pif), lined("encounter"), "no alteration: the row's own, read off its SUBORDINATE line");
+  same(rowLimitOf(pif, [change("round")]), lined("round"), "replaced");
+  same(rowLimitOf([{ kind: "subordinate", limit: null }], [change("round")]), null, "a row with no LIMIT stays unlimited: an alteration replaces, it never adds");
+  same(rowLimitOf(pif, [change("round"), change("encounter")]), lined("encounter"), "of two the later stands");
+  same(rowLimitOf(pif, [change("round", { skipped: true, marks: [{ key: "s", per: "state" }] })]), lined("encounter", [{ key: "s", per: "state" }]), "a line on Skip is left out this once and its mark handed back");
+  same(rowLimitOf(moveTogether.system.rules, [{ property: "movement", movement: "step" }, change("week")]), lined("round"), "another property, and a value that is no limit, change nothing");
 
+  // What the engine hands the row's limit: the owner's alterations of the used Maneuver, with a
+  // line switched Off left out and one on Skip carrying its mark.
   const tess = (rules = {}) => holdingUsed([payItForward, reciprocal], rules);
-  same(ruleUses(tess(), payItForward, pifContext())[0].marks, [{ key: "pif1:1", per: "round" }, { key: "used:aid", per: "effect" }], "with Reciprocal Effort the use is filed by the round");
-  same(ruleUses(tess({ round: { "pif1:1": { combat: "c1", round: 2 } } }), payItForward, pifContext())[0].refuse, "Pay It Forward: already used this round.", "a second use in the round is refused");
-  same(ruleUses(tess({ round: { "pif1:1": { combat: "c1", round: 1 } } }), payItForward, pifContext())[0].refuse, "", "and the next round it is used again");
-  same(ruleUses(tess({ encounter: { "pif1:1": { combat: "c1" } } }), payItForward, pifContext())[0].refuse, "", "the encounter's old mark no longer holds it: the limit was replaced");
+  const standing = actor => rowLimitOf(pif, alterationsOf(actor, payItForward));
+  same(standing(tess()), lined("round"), "with Reciprocal Effort the row is once a round");
   const stateKey = ruleStateKey(reciprocal, reciprocal.system.rules[0]);
-  same(ruleUses(tess({ state: { [stateKey]: "off" } }), payItForward, pifContext())[0].marks[0], { key: "pif1:1", per: "encounter" }, "switched Off on the Effects tab, the row's own limit stands");
-  same(ruleUses(tess({ state: { [stateKey]: "skip" } }), payItForward, pifContext())[0].marks, [{ key: "pif1:1", per: "encounter" }, { key: "used:aid", per: "effect" }, { key: stateKey, per: "state" }], "on Skip it is left out this once, and the use that counted clears the Skip");
+  same(standing(tess({ state: { [stateKey]: "off" } })), lined("encounter"), "switched Off on the Effects tab, the row's own limit stands");
+  same(standing(tess({ state: { [stateKey]: "skip" } })), lined("encounter", [{ key: stateKey, per: "state" }]), "on Skip it is left out this once, and the use that counted clears the Skip");
+  same(ruleUses(tess({ state: { [stateKey]: "skip" } }), payItForward, pifContext())[0].marks, [{ key: "used:aid", per: "effect" }], "the hook itself hands back the used Effect alone: the limit's marks are the count's to file");
 
-  // The same property on Move Together: PERMIT reads the limit that stands.
+  // The same property on Move Together, whose limit is on its PERMIT line.
   const paired = { ...talentWith("Tireless Pair", "[EFFECT ALTER: Move Together.limit; VALUE: encounter]"), id: "tp1" };
-  same(ruleUses(mover([moveTogether, paired]), moveTogether, useContext())[0].marks, [{ key: "mt1:1", per: "encounter" }], "PERMIT files the altered limit");
-  const spentRound = { starwrought: { rules: { round: { "mt1:1": { combat: "c1", round: 2 } } } } };
-  same(ruleUses(mover([moveTogether, paired], spentRound), moveTogether, useContext())[0].refuse, "", "and tests the altered limit, not the row's");
-
-  same([limitKey({ id: "x1" }, { line: 3 }), limitKey({ name: "Row" }, {})], ["x1:3", "Row:0"], "the key: the carrier and the line");
-  const marked = { flags: { starwrought: { rules: { round: { "x1:3": { combat: "c1", round: 2 } }, encounter: { "x1:3": { combat: "c1" } } } } } };
-  same([limitSpent(marked, "x1:3", "round", PIF_NOW), limitSpent(marked, "x1:3", "round", { ...PIF_NOW, round: 3 }), limitSpent(marked, "x1:3", "encounter", PIF_NOW), limitSpent(marked, "x1:3", "encounter", { ...PIF_NOW, combat: "c2" }), limitSpent(marked, "x1:3", null, PIF_NOW), limitSpent(marked, "x1:3", "round", { combat: null })],
-    [true, false, true, false, false, false], "spent this round, not the next; this encounter, not another; no limit and no encounter are never spent");
+  same(rowLimitOf(moveTogether.system.rules, alterationsOf(mover([moveTogether, paired]), moveTogether)), lined("encounter"), "Move Together's altered limit");
+  same(ruleUses(mover([moveTogether, paired]), moveTogether, useContext())[0].marks, [], "and PERMIT files nothing for it");
 });
 
 check("subordinate: the card of the roll that used the result up offers the Maneuver, and no other card does (ruling 251)", () => {
@@ -3953,9 +3982,15 @@ check("subordinate: the card of the roll that used the result up offers the Mane
   const bystander = holdingUsed();
   bystander.inEncounter = false;
   same(offers(bystander), [], "a Combat the roller is no part of");
-  same(offers(holdingUsed([payItForward], { encounter: { "pif1:1": { combat: "c1" } } })), [], "the limit is spent");
-  same(offers(holdingUsed([payItForward, reciprocal], { encounter: { "pif1:1": { combat: "c1" } } })), button, "with Reciprocal Effort the encounter's mark no longer holds it");
-  same(offers(holdingUsed([payItForward, reciprocal], { round: { "pif1:1": { combat: "c1", round: 2 } } })), [], "but this round's does");
+  // An offer is withheld once the row is used up (0.44.0, ruling 484): the actor says where it
+  // stands (`limitStanding`, documents/actor/limits.mjs). The marks 0.25.0 to 0.43.0 filed hold nothing.
+  const usedUp = holdingUsed();
+  usedUp.limitStanding = item => ({ spent: item === payItForward });
+  same(offers(usedUp), [], "the row is used up: no button");
+  const fresh = holdingUsed();
+  fresh.limitStanding = () => ({ spent: false });
+  same(offers(fresh), button, "and with uses left, the button");
+  same(offers(holdingUsed([payItForward], { encounter: { "pif1:1": { combat: "c1" } } })), button, "the old limit mark withholds nothing");
   const drill = maneuverWith("Drill ❶", "[EFFECT SUBORDINATE: Search; LIMIT: round]", { id: "dr1" });
   same(offers(holdingUsed([drill])), [], "a row with no trigger is tied to no card");
   // An icon is a class list and nothing else: the render pass writes it into the button.
@@ -4552,7 +4587,7 @@ check("reload on the tab: ammunition carried, and the weapon's own cost (0.42.0;
   must(/const carried = items\.filter\(i => i\.type === "gear"\)\.map\(/.test(sit), "ammunition is counted over every piece of gear, wherever it is carried, and not only what is in hand");
   must(/const pieces = w\.system\.takesAmmunition \? ammunitionCarried\(w\.system\.group, carried\) : null;/.test(sit) && /ammunition: \(pieces === null\) \? null : \(pieces > 0\),/.test(sit), "each weapon in hand says whether it is fed, or that nothing is counted for it");
   must(/reloadCost: Math\.max\(0, Number\(w\.system\.reloadCost\) \|\| 0\)/.test(sit), "and what its own Reload costs");
-  must(/weaponCost: !!native\?\.resolver\?\.weaponCost/.test(sit) && /row\.costs = costsFor\(row, situation\);\s*const status = maneuverStatus\(row, situation\);/.test(sit), "the tab hands the row's costs through costsFor before it judges the row");
+  must(/weaponCost: !!native\?\.resolver\?\.weaponCost/.test(sit) && /row\.costs = costsFor\(row, situation\);[\s\S]{0,600}?const status = maneuverStatus\(row, situation\);/.test(sit), "the tab hands the row's costs through costsFor before it judges the row");
   must(/const carried = ammunitionCarried\(sys\.group, stacks\) \?\? 0;/.test(code(text("module/apps/actor-sheet.mjs"))), "the Loaded chip's tooltip counts with the same function, so the chip and the tab cannot disagree");
   // Reload itself is as it was: what it may load is not narrowed by ammunition (ruling 448).
   same(reloadOptions([{ id: "x", name: "Shortbow", held: true, takesAmmunition: true, full: false, ammunition: false }]).map(w => w.id), ["x"], "Reload still offers a weapon you carry nothing for: it loads it and warns");
@@ -4564,7 +4599,7 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
     must(r.visible.length > 0, `${word} names a condition`);
     for (const data of r.visible) readVisible(data);
   }
-  same(listed.map(([word]) => word).sort(), ["cast", "close", "gain-control", "pass", "raise-a-shield", "reload"], "the six (Reload since 0.29.0)");
+  same(listed.map(([word]) => word).sort(), ["cast", "close", "crawl", "gain-control", "leap", "move", "pass", "raise-a-shield", "reload", "rush", "squeeze", "step"], "the twelve (Reload since 0.29.0; the six movement words since 0.43.0)");
   same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload, with ammunition for it"], "Reload: something in hand to load, and something to load it with (0.42.0)");
   const reloadable = weapons => availability(visibleFor([], RESOLVERS.reload.visible), { weapons }).ok;
   same([reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: false, full: false }]), reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: true, full: true }]), reloadable([{ reach: "melee", traits: [], takesAmmunition: false, loaded: true, full: true }]), reloadable([])],
@@ -4589,8 +4624,8 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
   must(!FEATURE_KEYWORD_LIST.includes("REQUIRES") && !kindOf("requires"), "no keyword and no kind answers to it");
 });
 
-check("the tab: the four reasons a Maneuver is left out (rulings 284 to 286)", () => {
-  same(STATUS_REASONS, ["visible", "mode", "opportunity", "cost"], "the reasons, in the order they are said");
+check("the tab: the reasons a Maneuver is left out (rulings 284 to 286; the fifth, its limit, since 0.44.0)", () => {
+  same(STATUS_REASONS, ["visible", "mode", "opportunity", "cost", "limit"], "the reasons, in the order they are said");
   const stand = { visible: parseAutomation("[VISIBLE prone or supine]", onRowOf).rules, mode: "encounter", reaction: false, costs: [1], reactionCost: null };
   const plain = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
   const fight = (extra = {}) => situation({ encounter: true, ...extra });
@@ -4905,14 +4940,35 @@ check("applied: the words a card and a sheet say, and the build's census (ruling
     carrier("Hunker", "talent", "[EFFECT DEF: 1 situation; IF: EFFECT(Taking Cover)]"),
     carrier("Opportunist", "talent", "[EFFECT ATK: 1 situation; IFT: EFFECT(prone)]\n[EFFECT ATK: 1 situation; IFT: EFFECT(Marked for Death)]"),
     carrier("Finish Them ❶", "action", "[VISIBLE foe in reach with effect Marked for Death]\n[VISIBLE effect Bloodied]"),
+    carrier("Recenter ❶", "action", "[EFFECT REMOVE: off-guard]"),
     carrier("Rush ❷", "action", "[EFFECT APPLY: off-guard; UNTIL: giver opportunity]"),
+    carrier("Leap ❶ to ❸", "action", "[EFFECT APPLY: off-guard]\n[EFFECT APPLY: prone; IF: RESULT(critical failure)]\n[EFFECT APPLY: prone; IF: RESULT(failure)]"),
     carrier("Stand ❶", "action", "[EFFECT REMOVE: prone]")
   ];
-  const warnings = effectCensus(carriers, { runsElsewhere: slug => slug === "rush", slugOf: name => slugify(plainName(name)) });
-  same(warnings.length, 3, `three warnings: ${warnings.join(" | ")}`);
-  must(/^Sheet \/ Rush ❷: this Maneuver is run by the system another way/.test(warnings[0]), "an APPLY on a row the system runs another way");
-  must(/^EFFECT\(Marked for Death\): no Maneuver applies an Effect of that name \(read by Sheet \/ Opportunist, Sheet \/ Finish Them ❶\)/.test(warnings[1]), "a named Effect read twice and applied nowhere, each reader named once");
-  must(/^EFFECT\(Bloodied\): no Maneuver applies/.test(warnings[2]), "and one a VISIBLE asks for");
+  // The build's own answers (assets/build_foundry.mjs): a movement row is also a row another act
+  // pays for, so `byMoving` is asked first.
+  const moving = ["crawl", "step", "move", "rush", "leap", "squeeze"];
+  const census = { runsElsewhere: slug => ["recenter", ...moving].includes(slug), byMoving: slug => moving.includes(slug), slugOf: name => slugify(plainName(name)) };
+  const warnings = effectCensus(carriers, census);
+  same(warnings.length, 4, `four warnings: ${warnings.join(" | ")}`);
+  must(/^Sheet \/ Recenter ❶: this Maneuver is run by the system another way \(its own button or the spell\), so its APPLY and REMOVE lines apply nothing$/.test(warnings[0]), "an APPLY on a row the system runs another way");
+  // 0.43.0 (ruling 456): a drag is the use of the movement row it is read as.
+  must(/^Sheet \/ Leap ❶ to ❸: this Maneuver is used by moving its token, so the drag applies only its APPLY and REMOVE lines about the mover that wait on no result; a line that waits on a result \(IF: RESULT\) or names a target applies nothing there$/.test(warnings[1]), "a movement row's line that waits on a result, said once for the row");
+  must(!warnings.some(w => /Rush/.test(w)), "a movement row's line about the mover that waits on nothing lands with the drag, and is not warned about");
+  must(/^EFFECT\(Marked for Death\): no Maneuver applies an Effect of that name \(read by Sheet \/ Opportunist, Sheet \/ Finish Them ❶\)/.test(warnings[2]), "a named Effect read twice and applied nowhere, each reader named once");
+  must(/^EFFECT\(Bloodied\): no Maneuver applies/.test(warnings[3]), "and one a VISIBLE asks for");
+  const aimed = effectCensus([{ source: "Sheet / Squeeze", name: "Squeeze ❶", type: "action", rules: [{ kind: "apply", op: "apply", effect: { name: "Prone", slug: "prone", condition: "prone" }, who: "target", when: null }] }], census);
+  must((aimed.length === 1) && /used by moving its token/.test(aimed[0]), "and a line about a target there, which a drag has no card for");
+  same(effectCensus([carrier("Rush ❷", "action", "[EFFECT APPLY: off-guard; UNTIL: giver opportunity]")], { runsElsewhere: slug => slug === "rush", slugOf: name => slugify(plainName(name)) }).length, 1, "a caller that does not say which rows a drag uses is answered as before");
+  // The build's own wiring (the review of 0.43.0: with `byMoving` left out of the build's call
+  // every check above still passed, and the build warned about the very Rush cell it asks for).
+  const buildSource = readFileSync(fileURLToPath(new URL("./build_foundry.mjs", import.meta.url)), "utf8");
+  must(/const byMoving = \(slug, carrier\) => MOVEMENT_ROWS\.includes\(rowAs\(carrier\)\?\.word\);/.test(buildSource), "the build asks by the row's own word, so a row named otherwise that declares [RESOLVE rush] is a movement row");
+  must(/effectCensus\(automationTally\.carriers, \{ runsElsewhere, runsItself, byMoving, takesUse, slugOf: /.test(buildSource), "and hands `byMoving` to the census");
+  same(nativeOf({ name: "Charge ❷", type: "action", system: { rules: parseAutomation("[RESOLVE rush]", { itemType: "action", itemName: "Charge" }).rules } }).word, "rush", "which is what `rowAs` reads off such a row");
+  const reportRules = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  must(reportRules.indexOf("this Maneuver is used by moving its token, so the drag applies only") > 0, "the reworded warning has its row in the build report's RULES");
+  must(reportRules.indexOf("this Maneuver is used by moving its token") < reportRules.indexOf("this Maneuver is run by the system another way"), "above the older row");
   must(!warnings.some(w => /Taking Cover|prone|Prone/.test(w)), "an Effect that is applied, and a Condition, are never warned about");
   same(effectCensus(null), [], "nothing read, nothing said");
   // The review of 0.32.0: a line that waits on a result, on a Maneuver that rolls no check.
@@ -5682,18 +5738,23 @@ check("check: the plan is the row's rule, else the three stored fields (planOf)"
 check("check: the build is told when a CHECK block is never rolled (effectCensus)", () => {
   const rules = cell => parseAutomation(cell, { itemType: "action" }).rules;
   const slugOf = name => slugify(plainName(name));
-  const options = { runsElsewhere: slug => ["strike", "leap"].includes(slug), runsItself: slug => slug === "strike", takesUse: kind => ["mark", "permit", "subordinate"].includes(kind), slugOf };
+  const options = { runsElsewhere: slug => ["strike", "leap", "cast"].includes(slug), runsItself: slug => ["strike", "leap"].includes(slug), takesUse: kind => ["mark", "permit", "subordinate"].includes(kind), slugOf };
   const said = effectCensus([
     { source: "Sheet / Strike", name: "Strike ❶", type: "action", rules: rules("[CHECK Melee vs Evade or Guard]"), rolls: true },
     { source: "Sheet / Move Together", name: "Move Together", type: "action", rules: rules("[CHECK Athletics]\n[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]"), rolls: true },
     { source: "Sheet / Trip", name: "Trip", type: "action", rules: rules("[CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]"), rolls: true },
     { source: "Human / Talent", name: "Strike", type: "talent", rules: [{ kind: "check", rolls: "relevant", against: null }] },
-    // Leap is paid by the drag and still used from its row: its declared check IS rolled.
-    { source: "Sheet / Leap", name: "Leap ❶ to ❸", type: "action", rules: rules("[CHECK Athletics]"), rolls: true }
+    // Leap's row selects it for the next drag since 0.43.0 (ruling 455): the system runs the row,
+    // so a check it declares is never rolled.
+    { source: "Sheet / Leap", name: "Leap ❶ to ❸", type: "action", rules: rules("[CHECK Athletics]"), rolls: true },
+    // Cast is paid by the spell and still used from its row: its declared check IS rolled.
+    { source: "Sheet / Cast", name: "Cast ❷", type: "action", rules: rules("[CHECK Athletics]"), rolls: true }
   ], options);
-  same(said.length, 2, "two rows are told; a row that rolls its check, one another act pays for, and a carrier that is no Maneuver are not");
+  same(said.length, 3, "three rows are told; a row that rolls its check, one another act pays for, and a carrier that is no Maneuver are not");
   must(/^Sheet \/ Strike: the system runs this Maneuver itself .*so its CHECK block is read by nothing$/.test(said[0]), "a row the system runs itself");
   must(/^Sheet \/ Move Together: a PERMIT line takes the whole use of this Maneuver, so the check its CHECK block declares is never rolled$/.test(said[1]), "a row whose use a line takes whole");
+  must(/^Sheet \/ Leap: the system runs this Maneuver itself .*so its CHECK block is read by nothing$/.test(said[2]), "and Leap, whose row selects it");
+  same([nativeOf(rowOf("Rush ❷")).runs, nativeOf(rowOf("Leap ❶ to ❸")).runs, nativeOf(rowOf("Squeeze ❶")).runs, nativeOf(rowOf("Cast ❷")).runs, nativeOf(rowOf("Move ❶")).runs], [true, true, true, false, false], "which is what the build's own `runsItself` answers for the three");
   // A declared row that waits on a result is never told it rolls no check; one that rolls none still is.
   const waiting = effectCensus([{ source: "Sheet / Brace", name: "Brace", type: "action", rules: rules("[EFFECT APPLY: prone, target; IF: RESULT(success)]"), rolls: false }], options);
   must(/declare the check with a \[CHECK \.\.\.\] block on the row/.test(waiting[0] ?? ""), "the advice for a row with no check names the block");
@@ -7581,6 +7642,660 @@ check("elevation: the arithmetic imports nothing, and no reader outside the canv
   must(/STARWROUGHT\.Field\.spaceTall" space=system\.space tall=system\.tall/.test(text("templates/actor/overview.hbs")), "the Overview prints the height beside the space");
   must(/STARWROUGHT\.Field\.spaceOfSize' space=system\.space tall=system\.tall/.test(text("templates/actor/npc-header.hbs")), "and the adversary's Size says it on hover");
   must(/data\.tall = SW\.bodyHeight\(data\.size\);/.test(text("module/data/character/offense.mjs")) && /this\.tall = SW\.bodyHeight\(this\.size\);/.test(text("module/data/actor.mjs")), "both data models derive `tall` from the Size");
+});
+
+/* -------------------------------------------- */
+/*  Selected movement (0.43.0)                  */
+/* -------------------------------------------- */
+
+/** Speed 6: a Step is 3, a Rush 18, and the three Leaps 3, 6 and 9 (each less Load Strain, here none). */
+const MOVE_NUMBERS = { speed: 6, move: 6, step: 3, crawl: 3, rush: 18, leap: { 1: 3, 2: 6, 3: 9 } };
+
+check("movement: a drag with nothing selected is a Crawl, a Step or a Move, and a Supine drag is refused (rulings 453 and 454)", () => {
+  const read = (feet, facts) => { const m = classifyMove(feet, MOVE_NUMBERS, facts); return [m.kind, m.actions, m.moves]; };
+  same([read(1), read(3), read(3.5), read(6), read(7), read(18)], [["step", 1, 1], ["step", 1, 1], ["move", 1, 1], ["move", 1, 1], ["move", 2, 2], ["move", 3, 3]],
+    "within half Speed a Step, else a Move for each Speed: a long straight drag is no Rush by itself");
+  same(read(3, { terrain: true }), ["move", 1, 1], "Difficult terrain under a short drag makes it a Move");
+  same([read(1, { prone: true }), read(3, { prone: true }), read(4, { prone: true }), read(9, { prone: true })], [["crawl", 1, 1], ["crawl", 1, 1], ["crawl", 2, 2], ["crawl", 3, 3]],
+    "Prone, every drag is a Crawl, one action for each half Speed");
+  same(classifyMove(4, { ...MOVE_NUMBERS, speed: 0, move: 0 }).kind, "crawl", "and so is a drag at Speed 0, as it was");
+  const refused = classifyMove(2, MOVE_NUMBERS, { supine: true });
+  same([refused.kind, refused.actions, refused.moves, refused.refused], ["none", 0, 0, "supine"], "Supine, nothing is read and nothing charged");
+  same(classifyMove(2, MOVE_NUMBERS, { prone: true, supine: true }).refused, "supine", "Supine is asked first: a creature can be both");
+  same(classifyMove(8, { ...MOVE_NUMBERS, move: 8 }).moves, 1, "a Move reaches the Speed and a rule's bonus to it");
+  same([moveCapped({ kind: "move", moves: 2 }), moveCapped({ kind: "crawl", moves: 2 }), moveCapped({ kind: "move", moves: 1 }), moveCapped({ kind: "step", moves: 1 }), moveCapped(chosenMove(18, { kind: "rush" }, MOVE_NUMBERS)), moveCapped({ kind: "none", moves: 0 })],
+    [true, true, false, false, false, false], "more than one Move or Crawl is capped; a selected Maneuver is one");
+  same(lyingOf({ conditions: new Set(["prone"]), names: new Set() }), { prone: true, supine: false }, "Prone is the Condition");
+  same([lyingOf({ conditions: new Set(["supine"]), names: new Set() }).supine, lyingOf({ conditions: new Set(), names: new Set(["supine"]) }).supine, lyingOf(null), lyingOf({})],
+    [true, true, { prone: false, supine: false }, { prone: false, supine: false }], "Supine is the Condition, or the named Effect an older world may carry; with no list, neither");
+  // Asked of the list the rules read, which is closed over what a Condition counts as. With the
+  // sheet's rows registered (Unconscious includes Prone) an Unconscious creature Crawls; with none
+  // registered nothing is included, so the first answer is the rows' doing (the review of 0.43.0:
+  // this compared the function with the list it reads, and passed either way).
+  same(lyingOf(effectList({ statuses: ["unconscious"] })).prone, false, "with no rows registered Unconscious includes nothing");
+  seeded(() => {
+    same(lyingOf(effectList({ statuses: ["unconscious"] })), { prone: true, supine: false }, "a creature that counts as Prone is Prone here, by the same list every rule reads");
+    same(lyingOf(effectList({ statuses: ["supine"] })).supine, true, "and Supine, the Condition a row made, is Supine");
+  });
+});
+
+check("movement: a selected Rush, Leap or Squeeze is always itself, and says which limit it broke (rulings 457, 459, 462, 463)", () => {
+  const read = (feet, selection, facts) => { const m = chosenMove(feet, selection, MOVE_NUMBERS, facts); return [m.kind, m.actions, m.broke]; };
+  same([chosenLimits({ kind: "rush" }, MOVE_NUMBERS), chosenLimits({ kind: "squeeze" }, MOVE_NUMBERS), chosenLimits({ kind: "leap", version: 1 }, MOVE_NUMBERS), chosenLimits({ kind: "leap", version: 2 }, MOVE_NUMBERS), chosenLimits({ kind: "leap", version: 3 }, MOVE_NUMBERS), chosenLimits({ kind: "stroll" }, MOVE_NUMBERS)],
+    [{ limit: 18, least: 0 }, { limit: 3, least: 0 }, { limit: 3, least: 0 }, { limit: 6, least: 0 }, { limit: 15, least: 3 }, { limit: 0, least: 0 }],
+    "how far each carries; the Running Long Jump is a run-up of more than half Speed and then the Leap");
+  same(RUSH_COST, 2, "a Rush costs two actions");
+  same([read(18, { kind: "rush" }), read(18.5, { kind: "rush" }), read(12, { kind: "rush" }, { straight: false }), read(1, { kind: "rush" })],
+    [["rush", 2, null], ["rush", 2, "long"], ["rush", 2, "bent"], ["rush", 2, null]], "a Rush is one straight line of up to three Speeds, and a short one is still a Rush");
+  same([read(3, { kind: "squeeze" }, { straight: false }), read(4, { kind: "squeeze" })], [["squeeze", 1, null], ["squeeze", 1, "long"]], "a Squeeze goes where the gap goes, up to half Speed");
+  same([read(3, { kind: "leap", version: 1 }), read(3.5, { kind: "leap", version: 1 }), read(6, { kind: "leap", version: 2 }), read(2, { kind: "leap", version: 2 }, { straight: false })],
+    [["leap", 1, null], ["leap", 1, "long"], ["leap", 2, null], ["leap", 2, "bent"]], "a Leap's version is its cost, and its line is straight");
+  same([read(15, { kind: "leap", version: 3 }), read(15.5, { kind: "leap", version: 3 }), read(3, { kind: "leap", version: 3 }), read(3.5, { kind: "leap", version: 3 })],
+    [["leap", 3, null], ["leap", 3, "long"], ["leap", 3, "short"], ["leap", 3, null]], "the Running Long Jump is longer than its run-up's least, and no longer than Speed and the jump");
+  // A Leap is measured in plain feet (ruling 459); a Rush and a Squeeze count Difficult terrain.
+  const over = chosenMove(12, { kind: "leap", version: 2 }, MOVE_NUMBERS, { distance: 6 });
+  same([over.broke, over.measured], [null, 6], "a Leap over Difficult terrain is measured by its length");
+  same([chosenMove(24, { kind: "rush" }, MOVE_NUMBERS, { distance: 12 }).broke, chosenMove(6, { kind: "squeeze" }, MOVE_NUMBERS, { distance: 3 }).broke], ["long", "long"], "a Rush and a Squeeze by their cost");
+  const paid = chosenMove(12, { kind: "leap", version: 3, prepaid: true }, MOVE_NUMBERS);
+  same([paid.actions, paid.prepaid, paid.charge, paid.moves, paid.chosen], [3, 3, 0, 1, true], "a Prepared Leap was paid for when it was selected: the drag costs nothing more");
+  const fresh = chosenMove(6, { kind: "leap", version: 2 }, MOVE_NUMBERS);
+  same([fresh.prepaid, fresh.charge], [0, 2], "any other selection is paid by the drag");
+  same([leapVersion(2), leapVersion("3"), leapVersion(7), leapVersion(null)], [2, 3, 1, 1], "a version that is none of the three is the Quick Jump");
+  // The edges, with the grid's diagonals in mind: a hair over a limit is within it, a real excess is not.
+  same([read(18.0000001, { kind: "rush" }), read(18.001, { kind: "rush" }), read(3.0000005, { kind: "leap", version: 3 }), read(15.0000005, { kind: "leap", version: 3 })],
+    [["rush", 2, null], ["rush", 2, "long"], ["leap", 3, "short"], ["leap", 3, null]], "a limit is met within a hair, and broken by more");
+  // Load Strain can take a jump to nothing: the two standing jumps then carry nowhere, and the
+  // Running Long Jump is its run-up alone.
+  const heavy = { ...MOVE_NUMBERS, leap: { 1: 0, 2: 0, 3: 0 } };
+  same([chosenMove(1, { kind: "leap", version: 1 }, heavy).broke, chosenMove(1, { kind: "leap", version: 2 }, heavy).broke, chosenMove(5, { kind: "leap", version: 3 }, heavy).broke, chosenMove(7, { kind: "leap", version: 3 }, heavy).broke],
+    ["long", "long", null, "long"], "a jump Load Strain has taken to nothing");
+  same([[...LEAP_VERSIONS], RUNNING_LEAP], [[1, 2, 3], 3], "three versions, which are their costs, and the third is the one that is Prepared");
+});
+
+check("movement: the selection is one record, live in the Opportunity it was made in and for its token (ruling 455)", () => {
+  const encounter = { combat: "c1", round: 2, combatant: "cmb-tess" };
+  const record = choiceRecord({ nonce: "n1", kind: "leap", version: 2, cost: 2, itemUuid: "Item.leap", name: "Leap", tokenId: "t1", combat: "c1", round: 2, during: "cmb-tess" });
+  same(Object.keys(record).sort(), ["combat", "cost", "during", "itemUuid", "kind", "name", "nonce", "round", "tokenId", "version"], "every key is written every time: a flag update merges");
+  same([choiceRecord({ kind: "rush", version: 2 }).version, choiceRecord({ kind: "stroll" }).kind, choiceRecord({ kind: "leap", version: 9 }).version], [null, "", 1], "only a Leap has a version, and only the three Maneuvers are selected");
+  same([choiceLive(record, encounter), choiceLive(record, { ...encounter, round: 3 }), choiceLive(record, { ...encounter, combatant: "cmb-wren" }), choiceLive(record, { ...encounter, combat: "c2" }), choiceLive(record, { combat: "c1", round: 2, combatant: null }), choiceLive(record, null), choiceLive({ ...record, nonce: "" }, encounter), choiceLive(null, encounter)],
+    [true, false, false, false, false, false, false, false], "live in that Combat, that round and that Opportunity, and nowhere else");
+  const mine = selectionFrom({ tokenId: "t1", record, encounter });
+  same([mine.source, mine.kind, mine.version, mine.cost, mine.itemUuid, mine.nonce, mine.prepaid], ["choice", "leap", 2, 2, "Item.leap", "n1", false], "the drag of its token reads it");
+  same(selectionFrom({ tokenId: "t2", record, encounter }), null, "another token of the same base actor does not: unlinked tokens share one");
+  same(selectionFrom({ tokenId: "t1", record, encounter: { ...encounter, combatant: "cmb-wren" } }), null, "nor a drag in another Opportunity");
+  same([selectionKey("t1", mine), selectionFrom({ tokenId: "t1", record, encounter, used: new Set(["choice:n1"]) })], ["choice:n1", null], "a selection this client has used is not read again by a second quick drag");
+  // A Prepared Leap is the other selection (ruling 458): read once it is ready, already paid.
+  const preparing = { kind: "maneuver", label: "Leap: Running Long Jump", cost: 3, itemUuid: "Item.leap", movement: "leap", ready: true };
+  const jump = selectionFrom({ tokenId: "t1", preparing, encounter });
+  same([jump.source, jump.kind, jump.version, jump.cost, jump.prepaid, selectionKey("t1", jump)], ["prepared", "leap", 3, 3, true, "prepared:t1:Item.leap"], "a ready Prepared Leap is the selection, paid");
+  same([selectionFrom({ tokenId: "t1", preparing: { ...preparing, ready: false }, encounter }), selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: undefined }, encounter }), selectionFrom({ tokenId: "t1", preparing, encounter, used: new Set(["prepared:t1:Item.leap"]) }), selectionFrom({ tokenId: null, record, preparing, encounter })],
+    [null, null, null, null], "not before its Opportunity has begun, never another preparation, never twice, and never with no token");
+  same(selectionFrom({ tokenId: "t1", record, preparing, encounter }).source, "choice", "a live selection is read before a preparation");
+  // Only what the system writes is read (the review of 0.43.0): a hand-made record of another
+  // kind is dead, and the one movement ever Prepared is the Running Long Jump, whatever a
+  // preparation's cost says.
+  same([choiceLive({ ...record, kind: "stroll" }, encounter), selectionFrom({ tokenId: "t1", record: { ...record, kind: "stroll" }, encounter }), selectionFrom({ tokenId: "t1", record: { ...record, tokenId: null }, encounter })],
+    [false, null, null], "a record of no kind the system selects, or for no token, is read as nothing");
+  same([selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "rush" }, encounter }), selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "squeeze" }, encounter })], [null, null], "a preparation of any other movement is none");
+  const odd = selectionFrom({ tokenId: "t1", preparing: { ...preparing, cost: 7 }, encounter });
+  same([odd.kind, odd.version, odd.cost], ["leap", 3, 3], "and a Prepared Leap is the Running Long Jump");
+  same(CHOICE_FLAG, "movementChoice", "the flag's name");
+});
+
+check("movement: Rush, Leap and Squeeze are selected from their rows, and Move, Step and Crawl are paid by the drag (rulings 455, 461, 464)", () => {
+  for (const word of CHOSEN_KINDS) {
+    const r = RESOLVERS[word];
+    must((typeof r.run === "function") && !r.elsewhere, `${word} runs: its row selects it for the next drag`);
+    // What it runs: the mover's own `chooseMovement`, for this word and from this row, with
+    // Finish's `prepared` handed on and nothing else read into it.
+    const asked = [];
+    const mover = { chooseMovement: spec => { asked.push(spec); return "chosen"; } };
+    const row = rowOf(word);
+    same([r.run(mover, row), r.run(mover, row, { prepared: true }), r.run(mover, row, { prepared: "yes" })], ["chosen", "chosen", "chosen"], `${word}'s run answers what the selection answers`);
+    same(asked, [{ kind: word, item: row, prepared: false }, { kind: word, item: row, prepared: true }, { kind: word, item: row, prepared: false }], `${word}'s row selects ${word}`);
+    same([nativeOf(rowOf(word)).runs, nativeOf(rowOf(word), { actorType: "npc" }).runs, costRoad(rowOf(word)).road, paidElsewhere(rowOf(word))], [true, true, "builtin", null], `${word}, for a character and for an adversary`);
+  }
+  for (const word of ["move", "step", "crawl"]) {
+    same([typeof RESOLVERS[word].run, RESOLVERS[word].elsewhere, costRoad(rowOf(word)).road], ["undefined", "STARWROUGHT.Cost.paidByMoving", "elsewhere"], `${word} is paid by moving the token`);
+  }
+  same([...CHOSEN_KINDS], ["rush", "leap", "squeeze"], "the three that are selected");
+  same([...MOVEMENT_ROWS].sort(), ["crawl", "leap", "move", "rush", "squeeze", "step"], "the six rows a drag is the use of (ruling 456)");
+  must(MOVEMENT_ROWS.every(word => !!RESOLVERS[word]), "each is a word the table knows");
+  same([...PROVOKING_KINDS], ["move", "rush", "leap", "squeeze"], "a Leap and a Squeeze offer the Intercept as a Move does; a Step and a Crawl never");
+  // The tab's own conditions: standing for five, Prone for a Crawl.
+  const words = word => visibleFor([], RESOLVERS[word].visible).map(visibleWords);
+  same(["move", "step", "rush", "leap", "squeeze"].map(words), Array(5).fill(["not Prone", "not Supine"]), "Move, Step, Rush, Leap and Squeeze are listed while standing");
+  same(words("crawl"), ["Prone"], "and Crawl while Prone");
+  const listed = (word, conditions) => availability(visibleFor([], RESOLVERS[word].visible), situation({ conditions })).ok;
+  same([listed("rush", []), listed("rush", ["prone"]), listed("crawl", []), listed("crawl", ["prone"])], [true, false, false, true], "by the creature's own Conditions");
+  const cell = parseAutomation("[VISIBLE prone or supine]", { itemType: "action" }).rules;
+  same(visibleFor(cell, RESOLVERS.squeeze.visible).map(visibleWords), visibleFor(cell, []).map(visibleWords), "a block in the row's cell replaces the system's own conditions, as for every word");
+});
+
+check("window: an Opportunity already running when a window is opened is not counted, though its sweep runs late", () => {
+  // Reproduced live: an Off-Guard a Rush put on 26 ms into an Opportunity was ended by that
+  // Opportunity's own sweep, which ran at 50 ms.
+  const who = { giverCombatant: "cTess", recipientCombatant: "cTess" };
+  const stamped = appliedWindow({ who: "giver", n: 1 }, { ...who, opened: 1050 });
+  same(stamped, { who: "giver", edge: "begin", combatant: "cTess", n: 1, begun: 0, opened: 1050 }, "the window notes the Combat's stamp as its writer saw it");
+  same([appliedWindow({ who: "giver", n: 1 }, who), appliedWindow({ who: "giver", n: 1 }, { ...who, opened: null }), appliedWindow({ who: "giver", n: 1 }, { ...who, opened: 0 }), appliedWindow({ who: "giver", n: 1 }, { ...who, opened: "soon" })],
+    Array(4).fill({ who: "giver", edge: "begin", combatant: "cTess", n: 1, begun: 0 }), "and with none known it is stored as it always was");
+  same([openedSince({ opened: 1050 }, 1000), openedSince({ opened: 1000 }, 1000), openedSince({ opened: 990 }, 1000), openedSince({}, 1000), openedSince({ opened: 1050 }, null), openedSince(null, 1000), openedSince({ opened: 0 }, 0)],
+    [true, true, false, false, false, false, false], "opened at or after the change; never with either number missing");
+  const entry = until => ({ combat: "c1", until });
+  // The turn changed at 1000 and Tess's Opportunity began; the window was opened at 1050, in it.
+  same(settle(entry(stamped), { combat: "c1", began: "cTess", round: 2, at: 1000 }), "keep", "the Opportunity it was opened in does not end it");
+  same(settle(entry(stamped), { combat: "c1", began: "cTess", round: 3, at: 2000 }), "expire", "her next one does");
+  same(settle(entry(stamped), { combat: "c1", began: "cTess", round: 2 }), "expire", "a change with no stamp (a lone fighter's step) settles as it always did");
+  same(settle(entry({ ...stamped, opened: undefined }), { combat: "c1", began: "cTess", round: 2, at: 1000 }), "expire", "and so does a window stored before 0.43.0");
+  same(settle(entry({ ...stamped, opened: 900 }), { combat: "c1", began: "cTess", round: 2, at: 1000 }), "expire", "a window opened before the change is counted by it");
+  // A recipient's window, which counts as an Opportunity begins and ends as its last one ends.
+  const lasting = appliedWindow({ who: "recipient", n: 1 }, { ...who, opened: 1050 });
+  same([settle(entry(lasting), { combat: "c1", began: "cTess", at: 1000 }), settle(entry(lasting), { combat: "c1", ended: "cTess" }), settle(entry(lasting), { combat: "c1", began: "cTess", at: 2000 }), settle(entry({ ...lasting, begun: 1 }), { combat: "c1", ended: "cTess" })],
+    ["keep", "keep", { begun: 1 }, "expire"], "the running Opportunity is not counted as upcoming either, and the next is");
+  // Two Rushes in two Opportunities are two applications, though every other key is the same.
+  const effect = { name: "Off-Guard", slug: "offguard", condition: "offGuard" };
+  const rush = opened => appliedRecord({ effect, maneuver: { slug: "rush", name: "Rush" }, giver: { uuid: "Actor.tess", name: "Tess" }, combat: "c1", until: appliedWindow({ who: "giver", n: 1 }, { ...who, opened }), from: null });
+  same([sameApplication(rush(1050), rush(1050)), sameApplication(rush(1050), rush(2050)), sameApplication(rush(1050), { ...rush(1050), until: { ...rush(1050).until, begun: 1 } })], [true, false, true], "the end of the first never takes the second off; the count is still left out");
+  same(settleApplied(rush(1050), { combat: "c1", began: "cTess", at: 1000 }), "keep", "and an applied Effect settles by the same rule");
+  // The wiring Node cannot drive.
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const code = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const combat = code("module/documents/combat.mjs");
+  must(/Hooks\.on\("updateCombat", noteTurnStamp\);/.test(combat), "the turn change's stamp is noted as the change lands, which on the active GM's client is before core's own turn events are over");
+  // The review of 0.43.0: on every other client core calls `combatTurnChange` BEFORE `updateCombat`
+  // is heard, so the map holds an earlier visit's stamp for this turn, or none. There the Combat's
+  // own stamp is this change's.
+  const stampOf = combat.slice(combat.indexOf("function turnStampOf("));
+  must(/function turnStampOf\(combat, current\) \{\s*if \(!game\.user\?\.isActiveGM\) \{\s*const live = Number\(combat\?\._stats\?\.modifiedTime\);\s*if \(!Number\.isFinite\(live\) \|\| !\(live > \(lastUpdate\.get\(combat\?\.id\) \?\? 0\)\)\) return null;\s*return live;\s*\}\s*return turnStamps\.get\(/.test(stampOf),
+    "a client that is not the active GM's reads the Combat's own stamp, and never the map");
+  // A turn change with no Combat update behind it (the current Combatant deleted) has no stamp of
+  // its own: the Combat's is one this client has already heard, and is not read as this change's.
+  must(/const stamp = Number\(changes\?\._stats\?\.modifiedTime \?\? combat\?\._stats\?\.modifiedTime\);\s*if \(!Number\.isFinite\(stamp\) \|\| !\(stamp > 0\)\) return;\s*lastUpdate\.set\(combat\.id, stamp\);\s*if \(!changes \|\| !\(\("turn" in changes\) \|\| \("round" in changes\)\)\) return;/.test(combat),
+    "every update of the Combat is noted before the turn's own stamp is kept, so a change that wrote none is told apart");
+  // A lone fighter's step, which writes no Combat update: the Opportunity begins on the client
+  // responsible for the fighter, wherever the step was pressed.
+  must(/Hooks\.on\("starwrought\.loneStep", \(combat, combatant, info\) => \{\s*if \(\(info\?\.local === true\) \|\| !\(combat instanceof SwCombat\) \|\| !combat\.started \|\| !combatant\) return;\s*beginOpportunity\(combat, combatant\)/.test(combat),
+    "a lone fighter's step heard from another client begins its Opportunity here, when this client is the one responsible");
+  must(/await beginOpportunity\(this, this\.combatant\);\s*Hooks\.callAll\("starwrought\.loneStep", this, this\.combatant, \{ local: true \}\);/.test(combat), "the client that stepped begins it once, and says so as local");
+  must(/globalThis\.Hooks\?\.callAll\?\.\("starwrought\.loneStep", combat, combatant, \{ local: false \}\);/.test(code("module/rules/effects-state.mjs")), "and every other client is told by the step's own message");
+  must(/stamps\.delete\(key\);\s*stamps\.set\(key, stamp\);\s*while \(stamps\.size > 24\) stamps\.delete\(stamps\.keys\(\)\.next\(\)\.value\);/.test(combat), "the map drops its oldest entry, never the one a waiting hook is for");
+  must(/const beganAt = turnStampOf\(combat, current\);/.test(combat) && (combat.indexOf("const beganAt = turnStampOf(combat, current);") < combat.indexOf("await endManeuverMoves(")), "and read before the hook's first await");
+  must(/await settleGivenResults\(combat, \{ began: beganId, round: beganRound, at: beganAt \}, \{ sink \}\);/.test(combat), "the sweep for an Opportunity that began is handed it");
+  must(/opened: combat\._stats\?\.modifiedTime \?\? null/.test(code("module/documents/cards/apply.mjs")), "a window is stamped where it is written, with the Combat's stamp as that client sees it");
+  must(/at: change\?\.at \?\? null \};/.test(code("module/rules/effects-state.mjs")), "and the stamp rides on the turn the sweeps read");
+});
+
+check("movement: what Node cannot drive is held to its source, and every string exists (rulings 454, 456, 465, 467, 468)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const kinds = text("module/rules/move-kinds.mjs");
+  same((kinds.match(/^\s*import\s/gm) ?? []).length, 1, "move-kinds.mjs imports one thing");
+  must(/^import \{ RUSH_COST \} from "\.\.\/config\/movement\.mjs";$/m.test(kinds), "a constant");
+  must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(code(kinds)), "and touches no Foundry global");
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/const selection = \(held \|\| asking\) \? null : selectionOf\(token\);/.test(movement), "a Move made as part of a Maneuver wins over a selection, and a drag that is about to ask reads none");
+  must(/if \(maneuverMoveOf\(token\) \|\| !dragIsRead\(token\)\) return null;/.test(movement), "a selection is read only where its drag would be");
+  must(/lying = lyingOf\(effectsOn\(actor\)\);/.test(movement), "Prone and Supine are read off the creature's own Effects list");
+  must(/const legless = !lying\.prone && Number\.isFinite\(speed\) && !\(speed > 0\);\s*return \{ prone: lying\.prone \|\| legless, supine: lying\.supine, legless \};/.test(movement),
+    "and a mover with no Speed left is answered as Prone: it can only Crawl, so it selects nothing (the review of 0.43.0)");
+  must(/if \(moved && lying\.supine\) \{\s*if \(movement\.constrainOptions\?\.ignoreCost === true\) return;/.test(movement), "a Supine drag is refused, unless a GM's Unconstrained Movement is on, which is then free and unread");
+  must(movement.indexOf("if (moved && lying.supine)") < movement.indexOf("if (asking) {"), "and before the GM is asked for leave the mover could not use");
+  must(/const length = \(chosen\?\.kind === "leap"\) \? feet\.distance : feet\.cost;/.test(movement), "a Leap's length is the path's plain distance, and the Crawl a Leap was set aside for is measured as a Crawl");
+  must(/const dropped = \(selection && lying\.prone\) \? \{ \.\.\.selection, legless: lying\.legless === true \} : null;\s*const chosen = dropped \? null : selection;/.test(movement), "Prone beats a selection: the drag is a Crawl");
+  must(movement.indexOf("const chosen = dropped ? null : selection;") < movement.indexOf("const length = (chosen?.kind"), "decided before the drag is measured");
+  const charge = movement.slice(movement.indexOf("async function chargeMovement"), movement.indexOf("async function settleBindOnMove"));
+  const at = needle => charge.indexOf(needle);
+  must((at("await clearChoice(actor, spentChoice.nonce)") > 0) && (at("await clearChoice(actor, spentChoice.nonce)") < at("await actor.spendActions?.(cost")), "the selection comes off before anything that can fail");
+  must((at("await actor.spendActions?.(cost") < at("await useRow(actor, move, selection)")) && (at("await useRow(actor, move, selection)") < at("await announceMove(")) && (at("await announceMove(") < at("offerIntercepts(token, movement, actor, move)")),
+    "the row's own lines land once the drag is paid, before its card, and before the Intercept is offered");
+  must(/if \(selection\?\.source === "prepared"\) \{\s*try \{\s*await actor\.settlePreparation\?\.\(\);/.test(charge), "the drag finishes a Prepared Leap");
+  must(/\}\)\.finally\(\(\) => \{\s*if \(chosen\?\.source === "prepared"\) consumed\.delete\(selectionKey\(token\.id, chosen\)\);\s*\}\);/.test(movement), "and its key never outlives the charge, however that ended");
+  must(/const carries = lines\.some\(rule => \(rule\.op === "apply"\) && \(rule\.who !== "target"\) && !waits\(rule\)\);/.test(movement), "`carries` is an APPLY about the mover that waits on no result: a REMOVE or a target line does not silence the reminder");
+  must(/Math\.ceil\(move\.measured \* 10\) \/ 10/.test(movement), "a drag that rounds to its limit is said to the tenth");
+  must(/if \(PROVOKING_KINDS\.includes\(move\.kind\)\) offerIntercepts\(/.test(charge), "and the Intercept is offered for the kinds the pure module names");
+  must(/if \(!applied\?\.carries\) notes\.push\(format\("STARWROUGHT\.Actions\.rushOffGuardByHand"/.test(movement), "the Rush reminder stands only while the Rush row carries no line (ruling 469)");
+  const ruler = code(text("module/canvas/ruler.mjs"));
+  must(/selectionOf/.test(ruler) && /lyingFor/.test(ruler) && /dragIsRead/.test(ruler) && /chosenMove/.test(ruler), "the ruler asks the same readers the charge does");
+  // The review of 0.43.0: the ruler stays up for the glide and draws the trail, and by then the
+  // selection is used. A path already dropped is painted as what it was charged as, never red.
+  must(/if \(waypoint\.stage !== "planned"\) return this\.#madeAt\(waypoint, /.test(ruler), "a path already dropped is not read afresh");
+  must(/const made = movementReadAs\(waypoint\.movementId \?\? \(\(waypoint\.stage === "pending"\) \? doc\?\.movement\?\.id : null\)\);/.test(ruler), "but as what the charge read that movement as");
+  must(/#refusal\(move\) \{\s*if \(move\.done\) return null;/.test(ruler) && /if \(!move\.done && \(\(move\.charge \?\? move\.actions\) > actionsLeft\(/.test(ruler), "and is never a refusal, nor past the budget: it is where the token went");
+  must(/rememberMove\(movement\.id, move\);/.test(movement) && /export function movementReadAs\(id\) \{\s*return id \? \(madeAs\.get\(id\) \?\? null\) : null;\s*\}/.test(movement), "the charge remembers what each movement was read as");
+  must(/if \(facts\.lying\.supine && facts\.supineBinds\) \{/.test(ruler) && /export function supineBinds\(token\) \{[\s\S]*?game\.settings\.get\("core", "unconstrainedMovement"\)[\s\S]*?return !!\(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| combatantOutOfTurn\(token\)\);\s*\}/.test(movement),
+    "the Supine label is shown exactly where the drop is refused: not for a GM's Unconstrained Movement, and also for a player's drag that would only have asked");
+  must(/queueMicrotask\(\(\) => \{ this\.#facts = null; \}\);/.test(ruler), "what a drag is read with is read once for every square of a refresh, and never kept past the tick");
+  const sweep = code(text("module/rules/effects-state.mjs"));
+  must(/!choiceLive\(flags\[CHOICE_FLAG\], encounter\)/.test(sweep), "a selection is taken off its holder when its Opportunity ends, beside the Move Together record");
+  const moving = code(text("module/documents/actor/moving.mjs"));
+  must(/movement: kind, note: /.test(moving) && /if \(prepared\) \{[\s\S]*?return null;\s*\}/.test(moving), "the Running Long Jump is Prepared with its `movement`, and Finish coming back asks nothing and settles nothing");
+  must(/if \(CHOOSING\.has\(this\.uuid\)\) return null;\s*CHOOSING\.add\(this\.uuid\);\s*try \{\s*return await this\.#choose\(\{ kind, item, token, prepared \}\);\s*\} finally \{\s*CHOOSING\.delete\(this\.uuid\);/.test(moving),
+    "one selection at a time for a mover: a second click while the Leap's window is open opens no second one (the review of 0.43.0)");
+  must(/const now = encounterContext\(\);\s*if \(\(now\.combat !== encounter\.combat\) \|\| \(now\.round !== encounter\.round\) \|\| \(now\.combatant !== encounter\.combatant\)\) \{/.test(moving), "and the window's answer is refused when the Opportunity moved on under it");
+  must(/const own = \(item && \(item\.parent === this\)\) \? \(doc\.actor\.items\.get\(item\.id\) \?\? item\) : item;/.test(moving), "an unlinked token selects with its own copy of a row its base owns");
+  const acting = code(text("module/documents/actor/actions.mjs"));
+  must(/if \(prep\.movement\) \{\s*return \(typeof this\.chooseMovement === "function"\) \? this\.chooseMovement\(\{ kind: prep\.movement, prepared: true \}\) : null;\s*\}/.test(acting)
+    && (acting.indexOf("if (prep.movement) {") < acting.indexOf("const settle = () => this.settlePreparation();")),
+    "a Prepared Leap is never settled from Finish, whatever has become of its row: the drag is its Finish");
+  must(/Hooks\.on\("combatTurnChange", onTurnMoved\);\s*Hooks\.on\("starwrought\.loneStep", onTurnMoved\);/.test(code(text("module/apps/token-hud.mjs"))), "the Token HUD's buttons follow the turn while it is open");
+  must(/\.\.\.\(\(\(typeof movement === "string"\) && movement\) \? \{ movement \} : \{\}\)/.test(code(text("module/documents/actor/actions.mjs"))), "a preparation keeps `movement` only when it has one, so every other preparation is stored as it was");
+  // Nothing guesses a Rush any more.
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const guessing = walk(new URL("module/", root)).filter(url => /\.mjs$/.test(url.pathname) && /rushInstead/.test(code(readFileSync(fileURLToPath(url), "utf8")))).map(url => url.pathname.split("/").at(-1));
+  same(guessing, [], "no module reads or writes `rushInstead`");
+  const lang = JSON.parse(text("lang/en.json"));
+  const holds = (key, ...names) => {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length, `STARWROUGHT.${key} is a string`);
+    for (const name of names) must(value.includes(`{${name}}`), `STARWROUGHT.${key} prints {${name}}`);
+  };
+  holds("Actions.rushText", "name", "feet");
+  holds("Actions.leapText", "name", "feet", "version", "cost");
+  holds("Actions.leapTextPaid", "name", "feet", "version");
+  holds("Actions.squeezeText", "name", "feet");
+  holds("Actions.supineRefused", "name");
+  holds("Actions.chosenRefused", "name", "why", "what");
+  holds("Actions.brokeBent", "what");
+  holds("Actions.brokeLong", "what", "limit", "feet");
+  holds("Actions.brokeShort", "what", "least", "feet");
+  holds("Actions.brokeLongLabel", "limit");
+  holds("Actions.brokeShortLabel", "least");
+  holds("Actions.proneDropsChoice", "name", "what");
+  holds("Actions.proneKeepsPrepared", "name", "what");
+  holds("Actions.noSpeedDropsChoice", "name", "what");
+  holds("Actions.noSpeedKeepsPrepared", "name", "what");
+  holds("Actions.preparedRefused", "name", "why", "what");
+  holds("Movement.noSpeed", "name");
+  holds("Movement.prepareHint", "spend");
+  holds("Movement.preparedText", "round", "name", "label", "cost", "spent", "reserved");
+  holds("Movement.preparedLater");
+  holds("Movement.preparedReadyTip");
+  holds("Actions.rushOffGuardByHand", "name");
+  holds("Actions.moveCapped", "name", "speed", "feet", "rush");
+  holds("Movement.selected", "what", "name");
+  holds("Movement.cancelled", "what");
+  holds("Movement.turnMoved", "what");
+  holds("Movement.notItsOpportunity", "name");
+  holds("Movement.dragToLeap", "what", "name");
+  holds("Movement.preparedWaits", "what", "name");
+  holds("Movement.leapOption", "version", "feet");
+  holds("Movement.hudRush", "feet");
+  holds("Movement.hudLeap", "quick", "standing", "running");
+  holds("Movement.hudSqueeze", "feet");
+  holds("Intercept.leapText", "mover", "foe", "reach");
+  for (const key of ["Actions.leapTitle", "Actions.leapQuick", "Actions.leapStanding", "Actions.leapRunning", "Actions.leapNote", "Actions.leapSpend", "Actions.squeezeTitle", "Actions.squeezeNote", "Actions.squeezeSpend", "Actions.supineLabel", "Actions.brokeBentLabel", "Movement.prone", "Movement.supine", "Movement.preparedNote", "Movement.preparedReady", "Movement.selectedTag", "Movement.selectedTip", "Movement.preparedTag", "Movement.preparedTip", "Movement.hudSelected", "Movement.hudPrepared"]) holds(key);
+  must(!("STARWROUGHT.Actions.rushInsteadNote" in lang), "the note that offered a Rush in place of a long Move is gone");
+  must(!/five times|❸ Up to|Rush ❸/.test([lang["STARWROUGHT.Actions.rushHint"], lang["STARWROUGHT.Field.rushHint"], lang["STARWROUGHT.Hint.movement"], lang["STARWROUGHT.Actions.moveCapped"]].join(" ")), "and no string prints a Rush as three actions or five Speeds");
+});
+
+/* -------------------------------------------- */
+/*  0.44.0: how often a Maneuver may be used, the [LIMIT ...] block (rulings 470 to 487) */
+/* -------------------------------------------- */
+
+console.log("\nHow often a Maneuver may be used: `[LIMIT <n> <window>]` (0.44.0)");
+
+const limitRule = (cell, context = onRowOf) => bonusRule(cell, context);
+const limitError = (cell, context = onRowOf) => bonusError(cell, context);
+const lim = (n, per, target = false) => ({ n, per, target });
+
+check("limit: the kind is registered with no hook, and LIMIT is a keyword as well as a component (ruling 470)", () => {
+  const kind = kindOf("limit");
+  must(kind && kind.id === "limit", "kindOf('limit')");
+  same([kind.aliases, Object.keys(kind.hooks)], [[], []], "no aliases and no hook: the use counts, the tab reads, and nothing is refused");
+  must(!Object.hasOwn(EFFECT_TAGS, "limit"), "LIMIT is no effect tag: with a colon it is a component after one");
+  same(FEATURE_KEYWORD_LIST.slice(FEATURE_KEYWORD_LIST.indexOf("CHOICE"), FEATURE_KEYWORD_LIST.indexOf("AURA") + 1), ["CHOICE", "LIMIT", "AURA"], "the keyword is listed after CHOICE");
+  same([[...LIMIT_WINDOWS], [...FIGHT_WINDOWS], USES_FLAG, LIMIT_MAX, [...COUNTED_NATIVES]], [["opportunity", "round", "encounter", "day"], ["opportunity", "round", "encounter"], "uses", 99, ["pass"]], "the four windows, the three a fight counts, the flag, the ceiling, and the one system-run Maneuver counted");
+  const kip = maneuverWith("Kip Up", "[LIMIT 1 round]");
+  must(!usableByRule(kip) && !paidElsewhere(kip), "a row with a LIMIT block is used and paid as any row");
+  same(kip.system.rules, [{ n: 1, per: "round", target: false, kind: "limit", line: 1, text: "[LIMIT 1 round]" }], "the stored rule, flat");
+  same(JSON.parse(JSON.stringify(kip.system.rules[0])), kip.system.rules[0], "a stored rule equals its JSON image");
+  // The component is as it was: one line's own limit.
+  same(giveRule("[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]").limit, { per: "round" }, "`; LIMIT: round` after an effect still reads");
+  same(bonusRule("[EFFECT IMMUNE: prone; LIMIT: encounter]", { resolve, itemType: "talent" }).limit, { per: "encounter" }, "on a Talent's row too");
+});
+
+check("limit: every accepted form, and the words As read says", () => {
+  const FORMS = [
+    ["[LIMIT 1 round]", lim(1, "round")], ["[LIMIT round]", lim(1, "round")], ["[LIMIT once per round]", lim(1, "round")],
+    ["[LIMIT Once a Round]", lim(1, "round")], ["[LIMIT 2 encounter]", lim(2, "encounter")], ["[LIMIT twice per encounter]", lim(2, "encounter")],
+    ["[LIMIT 3 times per day]", lim(3, "day")], ["[LIMIT 1 opportunity]", lim(1, "opportunity")], ["[LIMIT 1 rounds]", lim(1, "round")],
+    ["[LIMIT 1 encounter per target]", lim(1, "encounter", true)], ["[LIMIT once per round (per target)]", lim(1, "round", true)],
+    ["[LIMIT 99 day]", lim(99, "day")],
+    // The review of 0.44.0: twice a round and never "every two rounds"; one trailing period, as
+    // every block of a Maneuver's row tolerates; "every 1 round" is once a round; a comma before
+    // `per target` is a slip of the pen and no second limit.
+    ["[LIMIT 2 rounds]", lim(2, "round")], ["[LIMIT 1 round.]", lim(1, "round")], ["[LIMIT 1 encounter per target.]", lim(1, "encounter", true)],
+    ["[LIMIT every 1 round]", lim(1, "round")], ["[LIMIT 1 round, per target]", lim(1, "round", true)]
+  ];
+  for (const [cell, want] of FORMS) {
+    const rule = limitRule(cell);
+    same([rule.kind, rule.n, rule.per, rule.target], ["limit", want.n, want.per, want.target], cell);
+    // What the block is written back as reads to the same limit.
+    same(readLimit(limitCell(rule).slice(7, -1)), want, `${cell} written back as ${limitCell(rule)}`);
+  }
+  same([limitWords(lim(1, "round")), limitWords(lim(2, "encounter")), limitWords(lim(3, "day")), limitWords(lim(1, "opportunity")), limitWords(lim(1, "encounter", true))],
+    ["once a round", "twice an encounter", "3 times a day", "once an Opportunity", "once an encounter for each target"], "the words");
+  same([summarize(limitRule("[LIMIT 1 round]")), summarize(limitRule("[LIMIT 2 encounter per target]"))], ["may be used once a round", "may be used twice an encounter for each target"], "As read");
+  same([limitCell(lim(1, "round")), limitCell(lim(2, "day", true)), limitCell(null)], ["[LIMIT 1 round]", "[LIMIT 2 day per target]", "[LIMIT 1 round]"], "the cell a limit is written as");
+  must(sameLimit(lim(1, "round"), lim(1, "round")) && !sameLimit(lim(1, "round"), lim(2, "round")) && !sameLimit(lim(1, "round"), lim(1, "round", true)) && !sameLimit(null, lim(1, "round")), "two limits are the same by number, window and target");
+});
+
+check("limit: every slip is told what to write, and what it is told reads", () => {
+  const colon = "how often a Maneuver's own row may be used is a block with no colon: write `[LIMIT 1 round]`. With a colon LIMIT is a component, after an effect and a semicolon, as in `[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]`";
+  same([limitError("[LIMIT: round]"), limitError("[EFFECT LIMIT: round]"), limitError("[LIMIT :round]"), limitError("[LIMIT:round]")], [colon, colon, colon, colon], "Mike's Pass cell, the same wrapped in EFFECT, and with no space after the colon");
+  must(limitError("[LIMIT: 2 encounter per target]").includes("write `[LIMIT 2 encounter per target]`"), "the words typed are kept when they read");
+  // "write" is said only of the limit that was TYPED (the review of 0.44.0): words that do not
+  // read get the example as an example, and the reader's own word on what was typed.
+  for (const [cell, tells] of [
+    ["[LIMIT: fortnightly]", ", as in `[LIMIT 1 round]`. Of what was typed: \"fortnightly\" is not read after LIMIT yet"],
+    ["[LIMIT: 1 combat]", "Of what was typed: \"combat\" is not a window LIMIT reads: write `encounter`, as in `[LIMIT 1 encounter]`"],
+    ["[EFFECT LIMIT: turn]", "Of what was typed: \"turn\" is not a window LIMIT reads: write `opportunity`"],
+    ["limit: every 2 rounds", "Of what was typed: LIMIT reads one number"],
+    ["[LIMIT: 0 round]", "Of what was typed: LIMIT's number is 1 to 99"]
+  ]) {
+    const said = limitError(cell);
+    must(said.startsWith(LIMIT_SLIP_OPENS) && said.includes(tells) && !said.includes("write `[LIMIT 1 round]`"), `${cell}: "${said}"`);
+  }
+  must(limitError("[LIMIT:]") === colon.replace(": write `[LIMIT 1 round]`", ", as in `[LIMIT 1 round]`"), "nothing typed: the example, as an example");
+  same(limitError("limit: round"), "how often a Maneuver's own row may be used is a block in brackets: write `[LIMIT 1 round]`", "with no brackets");
+  same(limitError("[EFFECT LIMIT 1 round]"), "how often a Maneuver's own row may be used is a block of its own, not an effect: write `[LIMIT 1 round]`", "wrapped in EFFECT with no colon typed: no word about a colon");
+  must(noColon("round").startsWith(LIMIT_SLIP_OPENS) && (cellFor(": twice per encounter") === "[LIMIT 2 encounter]") && (cellFor("nonsense") === null), "the two helpers behind them");
+  const SLIPS = [
+    ["[LIMIT]", /^LIMIT says how often the row may be used, as in `\[LIMIT 1 round\]`/],
+    ["[LIMIT every 2 rounds]", /^LIMIT reads one number, the uses in one window: a limit over more than one round is not read yet\. The nearest that reads is `\[LIMIT 1 round\]`$/],
+    ["[LIMIT 1 2 rounds]", /^LIMIT reads one number/],
+    ["[LIMIT round 2]", /^in LIMIT the number comes first: `\[LIMIT 1 round\]`$/],
+    ["[LIMIT 1 round encounter]", /^LIMIT names one window: opportunity, round, encounter or day/],
+    ["[LIMIT 2]", /^LIMIT names its window: opportunity, round, encounter or day/],
+    ["[LIMIT 1 turn]", /^"turn" is not a window LIMIT reads: write `opportunity`, as in `\[LIMIT 1 opportunity\]`$/],
+    ["[LIMIT 1 combat]", /^"combat" is not a window LIMIT reads: write `encounter`, as in `\[LIMIT 1 encounter\]`$/],
+    ["[LIMIT 1 rest]", /^"rest" is not a window LIMIT reads: write `day`/],
+    ["[LIMIT 0 round]", /^LIMIT's number is 1 to 99: the uses in one round/],
+    ["[LIMIT 100 day]", /^LIMIT's number is 1 to 99: the uses in one day/],
+    ["[LIMIT round, encounter]", /^LIMIT takes one limit, since a row has one/],
+    ["[LIMIT round or encounter]", /^LIMIT takes one limit, since a row has one/],
+    ["[LIMIT 1 fortnight]", /^"fortnight" is not read after LIMIT yet: a limit is a number, then opportunity, round, encounter or day/],
+    ["[LIMIT 1 round target]", /^a limit counted for each creature ends `per target`, as in `\[LIMIT 1 encounter per target\]`$/],
+    // The review of 0.44.0: the window typed is the one named; a word left hanging is not
+    // swallowed; and a semicolon is told that the block is the limit alone.
+    ["[LIMIT every 2 encounters]", /^LIMIT reads one number, the uses in one window: a limit over more than one encounter is not read yet\. The nearest that reads is `\[LIMIT 1 encounter\]`$/],
+    ["[LIMIT 1 every 2 days]", /a limit over more than one day is not read yet\. The nearest that reads is `\[LIMIT 1 day\]`$/],
+    ["[LIMIT 2 encounter each]", /^a limit counted for each creature ends `per target`, as in `\[LIMIT 2 encounter per target\]`$/],
+    ["[LIMIT 1 round; IF: RANK(Origin >= trained)]", /^a LIMIT block is the limit alone, and nothing follows it after a semicolon, as in `\[LIMIT 1 round\]`/]
+  ];
+  for (const [cell, pattern] of SLIPS) must(pattern.test(limitError(cell)), `${cell}: "${limitError(cell)}"`);
+  // A message says "write ..." only of a line that READS (the review of 0.41.0): every block a
+  // LIMIT message offers reads on a Maneuver's own row.
+  for (const cell of ["[LIMIT: round]", "[EFFECT LIMIT: round]", "limit: round", "[LIMIT: twice per encounter]", ...SLIPS.map(s => s[0])]) {
+    for (const offered of limitError(cell).match(/`\[LIMIT [^`]*\]`/g) ?? []) limitRule(offered.slice(1, -1));
+  }
+  // The COMPONENT with its colon lost (the review of 0.44.0): the colon is offered only for the
+  // two words the component reads, and what is offered reads.
+  const lost = cell => limitError(`[EFFECT PERMIT: move; FOR: allies 0; ${cell}]`);
+  same([lost("LIMIT round"), lost("LIMIT encounter")], ["LIMIT is a component and takes a colon: write `LIMIT: round`", "LIMIT is a component and takes a colon: write `LIMIT: encounter`"], "the colon lost, and the word reads");
+  giveRule("[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]");
+  for (const words of ["LIMIT 1 round", "LIMIT once per encounter", "LIMIT 2 round per target"]) {
+    must(lost(words) === "after an effect LIMIT is written `LIMIT: round` or `LIMIT: encounter`. How often the row itself may be used, with a number, another window or `per target`, is a block of its own, `[LIMIT 1 round]`", `${words}: "${lost(words)}"`);
+  }
+  must(limitError("[EFFECT IMMUNE: prone; LIMIT 1 encounter]", { resolve, itemType: "talent" }) === "after an effect LIMIT is written `LIMIT: round` or `LIMIT: encounter`", "on a Talent's row the block is not offered");
+  must(limitError("[EFFECT CHECK: -1 condition; LIMIT round]", { resolve, itemType: CONDITION_ROW, takes: "" }).startsWith("a Condition's row takes no LIMIT"), "and a Condition's row is not told to write a LIMIT it refuses");
+  // An ALTER of a limit changes the window and never the number (ruling 487).
+  must(limitError("[EFFECT ALTER: Pay It Forward.limit; VALUE: 2 encounter]", { itemType: "talent" }).endsWith("write `VALUE: encounter` (an ALTER changes the window and never the number of uses)"), "a number in an ALTER's VALUE is told so");
+  must(limitError("[EFFECT ALTER: Pay It Forward.limit; VALUE: owner round]", { itemType: "talent" }).endsWith("write `VALUE: round` (a limit is always its owner's)"), "and the drafted `owner round` keeps its own word");
+  // Off a Maneuver's row no block reads, so a slip there is never told to write one.
+  const talent = { resolve, itemType: "talent" };
+  const offTalent = "with a colon LIMIT is a component: it follows an effect and a semicolon and limits that one line, as in `[EFFECT IMMUNE: prone; LIMIT: encounter]`. How often a row may be used is the block `[LIMIT 1 round]`, read on a Maneuver's own row alone";
+  same([limitError("[LIMIT: round]", talent), limitError("[EFFECT LIMIT: round]", talent), limitError("limit: round", talent), limitError("[LIMIT:round]", talent), limitError("[EFFECT LIMIT 1 round]", talent)], [offTalent, offTalent, offTalent, offTalent, offTalent], "on a Talent's row");
+  bonusRule("[EFFECT IMMUNE: prone; LIMIT: encounter]", talent);
+  must(limitError("[LIMIT 1 round]", talent) === "a LIMIT block is written on a Maneuver's own row: it says how often that Maneuver may be used. After an effect and a semicolon, `LIMIT: round` limits that one line", "and the block itself is refused there by name");
+  const bare = { resolve, itemType: "effect" };
+  must(limitError("limit: round", bare).includes("as in `IMMUNE: prone; LIMIT: encounter`") && !/write/.test(limitError("limit: round", bare)), "in the custom effects field the example is the bare form");
+  bonusRule("IMMUNE: prone; LIMIT: encounter", bare);
+  const row = { resolve, itemType: CONDITION_ROW, takes: "" };
+  same([limitError("[LIMIT: round]", row), limitError("limit: round", row)].map(m => m.startsWith("a Condition's row has no limit to count.")), [true, true], "and a Condition's row is told it has nothing to count");
+  same([offRow("talent") === offTalent, /write/.test(offRow("talent") + offRow("effect") + offRow(CONDITION_ROW))], [true, false], "no off-row message offers anything to write");
+});
+
+check("limit: a Frequency cell is read as a limit only where it says one (the build's comparison)", () => {
+  const TWELVE = [
+    ["Once per round", lim(1, "round")], ["Once per encounter", lim(1, "encounter")], ["Once per encounter (per target)", lim(1, "encounter", true)],
+    ["Once per round (per target)", lim(1, "round", true)], ["One per round (per target)", lim(1, "round", true)], ["Once per round.", lim(1, "round")],
+    ["Twice per day", lim(2, "day")]
+  ];
+  for (const [text, want] of TWELVE) same(frequencyAsLimit(text), want, text);
+  same([frequencyAsLimit(""), frequencyAsLimit("Half"), frequencyAsLimit("Full"), frequencyAsLimit("Double"), frequencyAsLimit("At will"), frequencyAsLimit("Once per week"), frequencyAsLimit(null)], [null, null, null, null, null, null, null], "a speed word, prose and nothing read as no limit");
+});
+
+check("limit: the row's limit is its block, else the LIMIT on its PERMIT or SUBORDINATE line (ruling 481), in the window an ALTER names (ruling 487)", () => {
+  const rules = cell => parseAutomation(cell, onRowOf).rules;
+  same(rowLimitOf(rules("[LIMIT 2 encounter per target]")), { n: 2, per: "encounter", target: true, from: "block", marks: [] }, "the block");
+  same(rowLimitOf(rules("[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]")), { n: 1, per: "round", target: false, from: "line", marks: [] }, "the PERMIT line's, as before the block existed");
+  same(rowLimitOf(rules("[LIMIT 1 encounter]\n[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]")), { n: 1, per: "encounter", target: false, from: "block", marks: [] }, "the block stands over the line");
+  same([rowLimitOf(rules("[EFFECT PERMIT: move; FOR: allies 0]")), rowLimitOf(rules("[VISIBLE prone]")), rowLimitOf([]), rowLimitOf(null)], [null, null, null, null], "a row that writes neither has no limit");
+  // A line whose LIMIT is its own count (an immunity, a bonus) is not the row's.
+  same(rowLimitOf(parseAutomation("[EFFECT IMMUNE: prone; LIMIT: encounter]", onRowOf).rules), null, "an effect line's own LIMIT is that line's");
+  const change = (per, extra = {}) => ({ property: "limit", per, ...extra });
+  same(rowLimitOf(rules("[LIMIT 2 day]"), [change("round")]), { n: 2, per: "round", target: false, from: "block", marks: [] }, "an ALTER changes the window and never the number");
+  same(rowLimitOf(rules("[LIMIT 1 round per target]"), [change("encounter")]).target, true, "nor whether each target is counted apart");
+  same(rowLimitOf(rules("[LIMIT 1 round]"), [change("opportunity"), change("day")]).per, "round", "an ALTER to a window it does not read changes nothing");
+  same(rowLimitOf([{ kind: "limit", n: 500, per: "round" }, { error: "x", kind: "limit" }]).n, 99, "a stored number above the ceiling reads as the ceiling, and an error entry is no block");
+  const written = limitsWritten(rules("[LIMIT 1 round]\n[LIMIT 2 round]\n[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]\n[EFFECT IMMUNE: prone; LIMIT: encounter]"));
+  same([written.blocks.length, written.lines.map(r => r.kind), written.others.map(r => r.kind)], [2, ["permit"], ["prevent"]], "what a row writes: its blocks, the line the block replaces, and the lines that count for themselves");
+});
+
+/** A use in round 2 of Combat c1, made at Tess's Opportunity (Initiative 12). */
+const USE_MOMENT = { combat: "c1", anchor: "cmb-tess", init: 12, round: 2 };
+const USE_ORDER = [{ id: "cmb-wren", initiative: 15 }, { id: "cmb-tess", initiative: 12 }, { id: "cmb-bandit", initiative: 8 }];
+const useOf = (per, extra = {}) => ({ id: extra.id ?? `u-${per}`, ...useRecord({ per, moment: USE_MOMENT, ...extra }) });
+
+check("limit: a use is one record, kept under the Maneuver's name (rulings 476, 482)", () => {
+  same(Object.keys(useRecord({ per: "round", moment: USE_MOMENT })), ["per", "combat", "anchor", "init", "since", "target", "opened"], "every key is written every time");
+  same(useRecord({ per: "round", moment: USE_MOMENT, target: "Scene.s.Token.b", opened: 1700 }), { per: "round", combat: "c1", anchor: "cmb-tess", init: 12, since: 2, target: "Scene.s.Token.b", opened: 1700 }, "a use in a fight, on a creature, with the Combat's stamp as its writer saw it");
+  same(useRecord({ per: "day" }), { per: "day", combat: null, anchor: null, init: null, since: 0, target: null, opened: null }, "a day's use outside a fight");
+  same(useRecord({ per: "week", moment: USE_MOMENT }).per, "round", "a window that is none reads as a round");
+  same([usesKey("Kip Up ❶"), usesKey("Kip Up"), usesKey("kip up ⓿↺"), usesKey("")], ["kip-up", "kip-up", "kip-up", null], "a Basic row and a character's own copy share one count");
+  const flags = { uses: { "kip-up": { a: useRecord({ per: "round", moment: USE_MOMENT }), b: null }, pass: { c: useRecord({ per: "day" }) }, empty: {} } };
+  same(recordsOf(flags, "kip-up").map(r => [r.id, r.per]), [["a", "round"]], "the row's records, each with its id; a hole is no record");
+  same([recordsOf(flags, "nothing"), recordsOf(null, "kip-up"), recordsOf(flags, null)], [[], [], []], "none");
+  same(allRecords(flags).map(([key, records]) => [key, records.length]), [["kip-up", 1], ["pass", 1]], "every row's, a row with none left out");
+  same(allRecords({}), [], "an actor with no count");
+});
+
+check("limit: where a row stands (rulings 479, 480), and only a day is counted outside a fight", () => {
+  const now = { combat: "c1" };
+  same([limitCounts(lim(1, "round"), now), limitCounts(lim(1, "round"), { combat: null }), limitCounts(lim(1, "day"), { combat: null }), limitCounts(lim(1, "day"), now), limitCounts(null, now)], [true, false, true, true, false], "in a fight every window; outside one a day alone");
+  same(limitStatus(lim(1, "round"), [], now), { n: 1, used: 0, spent: false, known: true, counted: true }, "not used yet");
+  same(limitStatus(lim(1, "round"), [useOf("round")], now), { n: 1, used: 1, spent: true, known: true, counted: true }, "used up");
+  same([limitStatus(lim(2, "encounter"), [useOf("encounter")], now).spent, limitStatus(lim(2, "encounter"), [useOf("encounter"), useOf("encounter", { id: "u2" })], now).spent], [false, true], "twice an encounter");
+  same(limitStatus(lim(1, "round"), [useOf("round")], { combat: "c2" }).used, 0, "another Combat's use counts for nothing");
+  same(limitStatus(lim(1, "round"), [useOf("round")], { combat: null }), { n: 1, used: 0, spent: false, known: true, counted: false }, "outside a fight nothing is counted");
+  same(limitStatus(lim(1, "day"), [{ id: "d", ...useRecord({ per: "day" }) }], { combat: null }).spent, true, "a day's use stands anywhere");
+  same(standingUses([useOf("round"), { id: "d", ...useRecord({ per: "day" }) }], { combat: "c2" }).map(r => r.id), ["d"], "the records that still stand");
+  // Per target: each creature apart, and nobody named is "cannot tell".
+  const bandit = useOf("encounter", { target: "Scene.s.Token.b" });
+  same(limitStatus(lim(1, "encounter", true), [bandit], now), { n: 1, used: 0, spent: false, known: false, counted: true }, "nobody named: not known, so the tab never hides the row and nothing is said");
+  same([limitStatus(lim(1, "encounter", true), [bandit], now, { target: "Scene.s.Token.b" }).spent, limitStatus(lim(1, "encounter", true), [bandit], now, { target: "Scene.s.Token.w" }).spent], [true, false], "used on the Bandit, free for Wren");
+  same(limitStatus(null, [], now), null, "a row with no limit");
+});
+
+check("limit: the clock takes a use as its window ends, counted from the use (ruling 472)", () => {
+  const ids = (records, change, options = {}) => sweepUses(records, change, { order: USE_ORDER, ...options });
+  const all = [useOf("opportunity"), useOf("round"), useOf("encounter"), { id: "u-day", ...useRecord({ per: "day" }) }];
+  const began = (began, round, mine = false) => ({ combat: "c1", began, round, mine });
+  // Opportunity: the ACTOR's next Opportunity, whoever's Opportunity the use was made in.
+  same(ids(all, began("cmb-bandit", 2)), [], "another fighter's Opportunity takes nothing");
+  same(ids(all, began("cmb-tess", 3, true)), ["u-opportunity", "u-round"], "the user's next Opportunity, a round on: the Opportunity's use and the round's");
+  same(ids([useOf("opportunity")], began("cmb-tess", 2, true)), ["u-opportunity"], "an Opportunity's use goes at the user's next Opportunity even in the same round (a Reaction made earlier)");
+  same(ids([useOf("opportunity", { opened: 2000 })], began("cmb-tess", 3, true), { at: 2000 }), [], "a use made in the first moment of an Opportunity is not taken by that Opportunity's own late sweep");
+  same(ids([useOf("opportunity", { opened: 1999 })], began("cmb-tess", 3, true), { at: 2000 }), ["u-opportunity"], "one made before it is");
+  // Round: a round from the use, by the fighter whose Opportunity it was used in.
+  same(ids([useOf("round")], began("cmb-wren", 3)), [], "the tracker's round turning takes nothing: the round is counted from the use");
+  same(ids([useOf("round")], began("cmb-tess", 2, true)), [], "nor the same round");
+  const offTurn = useOf("round", { moment: { combat: "c1", anchor: "cmb-bandit", init: 8, round: 2 } });
+  same([ids([offTurn], began("cmb-tess", 3, true)), ids([offTurn], began("cmb-bandit", 3))], [[], ["u-round"]], "a use made in the Bandit's Opportunity is free again when the Bandit's comes round (ruling 478)");
+  const gone = USE_ORDER.filter(f => f.id !== "cmb-tess");
+  same(sweepUses([useOf("round")], began("cmb-bandit", 3), { order: gone }), ["u-round"], "with the anchor gone from the tracker the next fighter after its place stands in");
+  same(ids([useOf("round")], { combat: "c1", roundEnded: 2 }), [], "the round the use was made in ending takes nothing");
+  same(ids([useOf("round"), useOf("opportunity")], { combat: "c1", roundEnded: 3 }), ["u-round"], "a later round's end is the last resort for a round's use, and never takes an Opportunity's");
+  // Encounter and day.
+  same(ids(all, { over: true, combat: "c1" }), ["u-opportunity", "u-round", "u-encounter"], "the encounter's end takes that Combat's uses, a day's kept");
+  same(ids(all, { over: true, combat: "c2" }), [], "another Combat's end takes none of them");
+  same(ids(all, { rested: true }), ["u-opportunity", "u-round", "u-encounter", "u-day"], "a night's rest takes every one");
+  // Another Combat's records, and a record that was never a fight's.
+  same([sweepUses(all, { combat: "c2", began: "x", round: 1, mine: true }), sweepUses(all, { combat: "c2", began: "x", round: 1, mine: true }, { gone: id => id === "c1" })], [[], ["u-opportunity", "u-round", "u-encounter"]], "a record of another Combat goes only once that Combat is gone");
+  same(ids([{ id: "odd", per: "round", combat: null }], began("cmb-tess", 3, true)), ["odd"], "a fight's record with no Combat was never one");
+  same([sweepUses(null, began("cmb-tess", 3, true)), sweepUses([{ per: "round" }], { rested: true })], [[], []], "nothing, and a record with no id");
+});
+
+check("limit: the tab's fifth reason, and a row is hidden only when the system knows (rulings 471, 480)", () => {
+  const plain = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
+  const withLimit = limit => ({ ...plain, limit });
+  const fight = (extra = {}) => situation({ encounter: true, ...extra });
+  same(maneuverStatus(withLimit({ n: 1, per: "round", target: false, used: 1, spent: true, known: true }), fight()), { applicable: false, reasons: [{ code: "limit", n: 1, per: "round", target: false, used: 1 }] }, "used up: left out, saying its limit");
+  same(maneuverStatus(withLimit({ n: 2, per: "encounter", target: false, used: 1, spent: false, known: true }), fight()).applicable, true, "with a use left it is listed");
+  same(maneuverStatus(withLimit({ n: 1, per: "encounter", target: true, used: 0, spent: false, known: false }), fight()).applicable, true, "a limit for each target is never a reason: the tab cannot tell whom the player will name");
+  same(maneuverStatus(withLimit({ n: 1, per: "encounter", target: true, used: 1, spent: true, known: false }), fight()).applicable, true, "even handed a spent count it does not know");
+  same(maneuverStatus(withLimit(null), fight()), { applicable: true, reasons: [] }, "a row with no limit");
+  same(maneuverStatus(withLimit({ n: 1, per: "day", target: false, used: 1, spent: true, known: true }), situation()).reasons.map(r => r.code), ["limit"], "a day's limit is a reason outside an encounter too");
+  same(maneuverStatus({ ...withLimit({ n: 1, per: "round", target: false, used: 1, spent: true, known: true }), costs: [2] }, fight({ isTurn: false, actionsLeft: 1 })).reasons.map(r => r.code), ["opportunity", "cost", "limit"], "said last, after the others");
+  // A Favorite and a selected movement row stay listed, dimmed: `arrangeManeuvers` reads `applicable` as for any reason.
+  const rows = [{ slug: "pass", name: "Pass", applicable: false }, { slug: "kip-up", name: "Kip Up", applicable: false }];
+  const arranged = arrangeManeuvers(rows, ["pass"]);
+  same([arranged.favorites.map(r => r.slug), arranged.rest.map(r => r.slug), arranged.hidden], [["pass"], [], 1], "a Favorite used up is still listed, and the other row is left out");
+  same(arrangeManeuvers(rows, ["pass"], { showAll: true }).rest.map(r => r.slug), ["kip-up"], "which Show every Maneuver lists, dimmed");
+});
+
+check("limit: the build says what is wrong with a block that is written, and never what could be written", () => {
+  const rules = cell => parseAutomation(cell, onRowOf).rules;
+  const row = (cell, extra = {}) => readRowLimit({ source: "actions_basic.xlsx / Basic / Row", mode: null, name: "Kip Up", rules: rules(cell), frequency: "", ...extra });
+  same(row("[LIMIT 1 round]"), { errors: [], warnings: [] }, "a block on a Maneuver's row");
+  same(row("[LIMIT 1 round]", { frequency: "Once per round" }), { errors: [], warnings: [] }, "a Frequency cell that agrees");
+  same(row("[VISIBLE prone]", { frequency: "Once per round" }), { errors: [], warnings: [] }, "a Frequency with no block is never mentioned (Mike, 2026-12-02)");
+  same(row("[LIMIT 1 round]", { frequency: "Half" }), { errors: [], warnings: [] }, "nor is a Frequency cell that says no limit");
+  same(row("[LIMIT 1 round]", { mode: "exploration" }).errors, ["actions_basic.xlsx / Basic / Row: a LIMIT block is written on an Activity's row. Only a Maneuver's uses are counted against a limit; take the block out"], "an Activity's row stops the build");
+  must(row("[LIMIT 1 day]", { mode: "downtime" }).errors[0].includes("a LIMIT block is written on an Endeavor's row"), "and an Endeavor's");
+  same(row("[LIMIT 1 round]\n[LIMIT 2 round]").errors, ["actions_basic.xlsx / Basic / Row: the row has 2 LIMIT blocks; a row has one limit, so keep one"], "two blocks stop it too");
+  same(row("[LIMIT 1 encounter]", { frequency: "Once per round" }).warnings, ['actions_basic.xlsx / Basic / Row: the LIMIT block says "once an encounter" and the row\'s Frequency cell ("Once per round") reads as "once a round"; the block is the one counted, so mend whichever is wrong'], "a Frequency cell that disagrees");
+  same(row("[LIMIT 1 encounter]\n[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]", { name: "Move Together" }).warnings, ["actions_basic.xlsx / Basic / Row: the row carries a LIMIT block and a LIMIT on its PERMIT line; the block is the row's limit and the one counted, so take `LIMIT: round` off the PERMIT line"], "a block beside the line it replaces");
+  // A row the system runs: Pass's uses are counted, the others' are not yet.
+  same(row("[LIMIT 1 round]\n[RESOLVE pass]", { name: "Pass" }), { errors: [], warnings: [] }, "Pass is counted, by its block");
+  same(row("[LIMIT 1 round]", { name: "Pass" }), { errors: [], warnings: [] }, "and by its name");
+  const strike = row("[LIMIT 1 round]\n[RESOLVE strike]", { name: "Attack" }).warnings;
+  must((strike.length === 1) && strike[0].includes("a LIMIT block is written on a row the system's own code runs (Strike), and such a row's uses are not counted yet (only Pass's are); nothing reads [LIMIT 1 round]"), `a system-run row whose uses are not counted: ${strike.join(" | ")}`);
+  must(row("[LIMIT 1 round]", { name: "Recenter" }).warnings.length === 1, "by its name too");
+  // Every message carries the words the build report finds it by.
+  for (const message of [...row("[LIMIT 1 round]", { mode: "exploration" }).errors, ...row("[LIMIT 1 round]\n[LIMIT 2 round]").errors, ...strike, ...row("[LIMIT 1 encounter]", { frequency: "Once per round" }).warnings]) must(message.includes("LIMIT block"), `"LIMIT block" in: ${message}`);
+});
+
+check("limit: PERMIT and SUBORDINATE neither test nor mark a limit any more (ruling 474), and the old helpers are gone", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  for (const file of ["module/rules/kinds/permit.mjs", "module/rules/kinds/subordinate.mjs", "module/rules/operators.mjs", "module/rules/given.mjs"]) {
+    must(!/\blimitSpent\b|\blimitKey\b|\blimitOf\b|already used this/.test(code(text(file))), `${file} holds no limit test, mark or refusal`);
+  }
+  must(/if \(actor\?\.limitStanding\?\.\(carrier\)\?\.spent === true\) continue;/.test(code(text("module/rules/kinds/subordinate.mjs"))), "the card's offer asks the actor where the row stands (ruling 484)");
+});
+
+check("limit: what Node cannot drive is held to its source: every place a use is counted, the sweeps, the tab and the strings", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const item = code(text("module/documents/item.mjs"));
+  // The latch: one count for one use, never for a row that only shows its card.
+  // The creature aimed at is read where the latch is made, before any dialog (the review of 0.44.0).
+  must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click");
+  // A Reaction is counted where it pays, whatever it cost.
+  must(/if \(n\) \{\s*await actor\.spendActions\(n, \{ label: `\$\{plain\} \$\{this\.system\.glyph \?\? ""\}`\.trim\(\) \}\);\s*\}\s*await tally\(\);/.test(item), "a Reaction, at its click, outside the payment");
+  // Every rolled use is wrapped, and the count is the last thing before the die.
+  must(/if \(rolls\) \{\s*const callers = config\.beforeRoll;/.test(item), "every rolled use is wrapped, a Finish and a rolled Reaction among them");
+  must(/if \(plan\.n\) await actor\.spendActions\(plan\.n, \{ label \}\);\s*if \(partOf\) await this\.#subordinateStood\(actor, partOf\);\s*await tally\(\);\s*return true;/.test(item), "at the roll: paid, the parent's part filed, then counted");
+  // The no-check path: outside the payment, so a free row and a Finish count.
+  must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
+  // A subordinate's parent is counted wherever what it handed over is filed.
+  must(/async #subordinateStood\(actor, partOf\) \{\s*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks");
+  same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 3, "in the three places a subordinate stands: at its roll, with no roll, and where a player rolls against it");
+  must(/parent: this\b/.test(item), "and `partOf` carries the parent Item");
+  // A use with a rule of its own counts itself, after its refusals and its gate.
+  const withRules = item.slice(item.indexOf("async #useWithRules("), item.indexOf("async #performSubordinate("));
+  must((withRules.indexOf("await actor.countUse?.(this);") > withRules.indexOf("mayActNow")) && (withRules.indexOf("await actor.countUse?.(this);") > 0), "a row with a use rule, after the gate");
+  must(/if \(partOf\.parent\) await actor\.countUse\?\.\(partOf\.parent\);/.test(withRules), "and its parent when it is itself a subordinate");
+  // A request: counted at the resumed roll unless the click counted it (a Reaction).
+  must(/tallied: tallied \|\| !!elsewhere, tally,/.test(item) && /tallied: how\.tallied === true,/.test(item), "the request is told whether the click counted the use");
+  must(/if \(request\.tallied !== true\) await actor\.countUse\?\.\(this, \{ moment: request\.moment \?\? null, target: request\.tokenUuid \|\| null \}\);/.test(item), "and the resumed roll counts it from the moment of the use, on the creature the request names");
+  must(/if \(how\.partOf\) await this\.#subordinateStood\(actor, how\.partOf\);\s*await how\.tally\?\.\(\);/.test(item), "an adversary's Maneuver the player rolls against is counted as the adversary pays");
+  const request = code(text("module/documents/cards/check-request.mjs"));
+  must(/tallied = false \} = \{\}\) \{/.test(request) && /tallied: tallied === true,/.test(request), "the request's record keeps it");
+  // Pass, from all three doors; the two card buttons that pay for a row.
+  const actions = code(text("module/documents/actor/actions.mjs"));
+  const counted = 'await this.countNative?.("pass", { item });';
+  must(actions.indexOf(counted) > 0 && (actions.indexOf(counted) < actions.indexOf("combat.pass(combatant)")), "Pass is counted in the actor's own method, before the Opportunity moves on");
+  // What the review of 0.44.0 added: the row clicked is the row counted; the fighter is the one
+  // whose Opportunity runs; and one Pass, and one Finish, at a time.
+  must(/async pass\(\{ item = null \} = \{\}\) \{/.test(actions) && /pass: Object\.freeze\(\{ run: \(actor, item\) => actor\.pass\(\{ item \}\),/.test(code(text("module/documents/maneuvers.mjs"))), "the Pass row hands itself to the Pass, so the row clicked is the row counted");
+  must(/const combat = game\.combat;\s*const combatant = combat\.combatant;/.test(actions) && !/const combatant = this\.combatant;\s*await ChatMessage/.test(actions), "the Pass is registered for the fighter whose Opportunity is running");
+  must(/if \(PASSING\.has\(key\)\) return false;\s*PASSING\.add\(key\);\s*try \{/.test(actions) && /\} finally \{\s*PASSING\.delete\(key\);\s*\}/.test(actions), "one Pass at a time for a fighter");
+  must(/async finishPrepared\(options = \{\}\) \{\s*if \(FINISHING\.has\(this\.uuid\)\) return null;\s*FINISHING\.add\(this\.uuid\);\s*try \{\s*return await this\.#finishOnce\(options\);\s*\} finally \{\s*FINISHING\.delete\(this\.uuid\);\s*\}/.test(actions), "one Finish at a time for an actor");
+  // A second Move Together in one Opportunity takes the place of the first, and says so.
+  const permitSource = code(text("module/rules/kinds/permit.mjs"));
+  must(/import \{ MOVE_RECORD_FLAG, moveRecord, recordLive \} from "\.\.\/maneuver-move\.mjs";/.test(permitSource) && /if \(recordLive\(standing, encounter\)\) \{/.test(permitSource) && /stands at a time\. This use takes the place of the one made earlier in this Opportunity/.test(permitSource), "a use made while an earlier one of this Opportunity stands says what is lost");
+  must(/await roller\.countUse\?\.\(item\);/.test(code(text("module/documents/cards/reroll.mjs"))), "a row paid from a reroll's card button");
+  must(/await preventer\.countUse\?\.\(item\);/.test(code(text("module/documents/cards/position.mjs"))), "and from the Expose widget's");
+  // The count itself.
+  const limits = code(text("module/documents/actor/limits.mjs"));
+  must(/const fight = fightOf\(this\);/.test(limits) && !/game\.combat\b/.test(limits), "the fight is found by membership, never by the Combat a client views");
+  must(/if \(body !== this\) return body\.countUse\(/.test(limits), "an unlinked token's base counts on the token that is fighting");
+  must(/if \(\(limit\.per === "day"\) && \(this\.type !== "character"\)\) return null;/.test(limits), "an adversary's day is not counted (ruling 485)");
+  must(/\[`flags\.\$\{SW\.SYSTEM_ID\}\.\$\{USES_FLAG\}\.\$\{key\}\.\$\{foundry\.utils\.randomID\(\)\}`\]: record \}, \{ swAnnounced: true \}/.test(limits), "one record under an id of its own, so an add and a sweep never overwrite each other");
+  must(/const over = !!before\?\.known && before\.spent;\s*if \(over\) await this\.#sayPastLimit\(/.test(limits), "a use past the limit is said, after it is counted, and only when the count is known");
+  must(/async countUse\(item, \{ target = undefined, moment = null \} = \{\}\) \{\s*try \{/.test(limits) && !/\bthrow\b/.test(limits), "and the count never throws into the use");
+  must(/whisper: tableFor\(this\), flags: \{ kind: "pastLimit" \}/.test(limits), "the card goes to the table, the GM alone for an adversary");
+  must(/import \{ LimitsMixin \} from "\.\/actor\/limits\.mjs";/.test(text("module/documents/actor.mjs")), "the mixin is part of the Actor");
+  // The sweeps: inside the clock's one entry, at the encounter's end, and at a night's rest.
+  const state = code(text("module/rules/effects-state.mjs"));
+  const clock = state.slice(state.indexOf("async function sweepClock"), state.indexOf("async function sweepClock") + 4000);
+  must(/await settleUses\(combat, turn\);/.test(clock), "the clock's one entry settles the uses");
+  must(/await endUses\(combat\);/.test(state) && /sweepUses\(records, \{ over: true, combat: combat\.id \}\)/.test(state), "the encounter's end takes that Combat's");
+  must(/update\[`flags\.\$\{SYSTEM_ID\}\.\$\{USES_FLAG\}\.\$\{key\}\.-=\$\{id\}`\] = null;/.test(state), "only the ids that go are written");
+  must(/mine: !!beganActor && \(beganActor\.uuid === actor\.uuid\)/.test(state) && /at: turn\.at, gone/.test(state), "an Opportunity is the actor's own by its body, and the turn change's stamp is handed on");
+  must(/await this\.clearUses\?\.\(\);/.test(code(text("module/documents/actor/rest.mjs"))), "a night's rest ends every count");
+  // The tab.
+  const sit = code(text("module/helpers/situation.mjs"));
+  must(/limitOf: item => actor\.limitStanding\?\.\(item\) \?\? null,/.test(sit) && /row\.limit = standing\?\.limit \? \{/.test(sit), "the tab asks the actor, and hands the pure status plain data");
+  must(/case "limit": return format\("STARWROUGHT\.Maneuvers\.reasonLimit", \{ limit: limitWords\(reason\) \}\);/.test(sit), "and the reason is said in the limit's own words");
+  // The strings.
+  const lang = JSON.parse(text("lang/en.json"));
+  const holds = (key, ...fields) => {
+    const value = lang[`STARWROUGHT.${key}`];
+    must(typeof value === "string" && value.length, `the string ${key} exists`);
+    for (const field of fields) must(value.includes(`{${field}}`), `${key} prints {${field}}`);
+  };
+  holds("Maneuvers.reasonLimit", "limit");
+  holds("Limit.pastTitle");
+  holds("Limit.pastNotice", "maneuver", "limit", "name");
+  holds("Limit.past", "name", "maneuver", "limit", "uses");
+  holds("Limit.pastTarget", "name", "maneuver", "target", "limit", "uses");
+  holds("Rules.limitNotManeuver", "block");
+  holds("Rules.limitTwice", "block");
+  holds("Rules.limitOverLine", "block");
+  holds("Rules.limitTwoRounds", "block");
+  holds("Rules.limitNotCounted", "block", "name");
+  holds("Rules.limitNotCountedAttack", "block");
+  must(!/\u2014/.test(Object.keys(lang).filter(k => /\.Limit\.|\.Rules\.limit|reasonLimit/.test(k)).map(k => lang[k]).join(" ")), "and none carries an em-dash");
+});
+
+check("limit: the pure module, the kind's file and the build's reader may each be the first module imported", () => {
+  const url = path => new URL(path, import.meta.url).href;
+  const first = path => spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url(path))}); console.log(Object.keys(m).sort().join(","));`], { encoding: "utf8" });
+  for (const path of ["../foundry/starwrought/module/rules/limit.mjs", "../foundry/starwrought/module/rules/kinds/limit.mjs", "./lib/limit_build.mjs"]) {
+    const ran = first(path);
+    must(ran.status === 0, `${path} imports alone: ${ran.stderr}`);
+  }
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const source = readFileSync(fileURLToPath(new URL("module/rules/limit.mjs", root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source), "and limit.mjs touches no Foundry global");
 });
 
 /* -------------------------------------------- */

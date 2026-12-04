@@ -159,7 +159,8 @@ export function raiseReason(raise) {
 /**
  * Is this Maneuver's cost taken somewhere other than its own row (0.23.0, ruling 235)? The i18n
  * key of the line its card says, or null. By the word the row is run by (`nativeOf`: Cast, Close,
- * the movement rows); by an attack of its own, which `attackWith` pays for; or by a rule that acts from a
+ * Move, Step and Crawl; Rush, Leap and Squeeze select since 0.43.0 and are run, not paid elsewhere);
+ * by an attack of its own, which `attackWith` pays for; or by a rule that acts from a
  * button on a card, asked of the registry rather than a list of kinds (a `reroll`'s button, as
  * Quick Tongue's; a `prevent`'s Reaction button): such a Maneuver pays when that button is pressed,
  * so its row must not pay as well. (In documents/item.mjs through 0.36.0.)

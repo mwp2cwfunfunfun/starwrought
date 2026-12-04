@@ -753,36 +753,10 @@ export function effectHolds(rule, lists) {
   return true;
 }
 
-/**
- * The key a rule's LIMIT mark is filed under: the carrier and the line, as the `bonus` and
- * `substitute` kinds key theirs. One reading for the kinds that act when a Maneuver is used
- * (`permit`, `subordinate`; 0.25.0, through 0.24.0 it was `permit`'s own).
- * @param {object} carrier  The Item that carries the rule.
- * @param {object} rule
- * @returns {string}
- */
-export function limitKey(carrier, rule) {
-  return `${carrier?.id ?? carrier?.name ?? "rule"}:${rule?.line ?? 0}`;
-}
-
-/**
- * Has the owner spent a LIMIT in the encounter as it stands? `per` is the limit that stands for
- * this use, which an `ALTER: <Maneuver>.limit` may have changed (./given.mjs, `limitOf`), so it is
- * handed in and never read off the rule here. Outside an encounter nothing is limited.
- * @param {object} actor
- * @param {string} key      `limitKey(carrier, rule)`.
- * @param {string|null} per "round" | "encounter" | null (no limit).
- * @param {{combat: string|null, round?: number}|null} encounter
- * @returns {boolean}
- */
-export function limitSpent(actor, key, per, encounter) {
-  const combat = encounter?.combat ?? null;
-  if (!per || !combat) return false;
-  const held = actor?.flags?.starwrought?.rules?.[per]?.[flagKey(key)] ?? null;
-  if (!held) return false;
-  if (per === "round") return (held.combat === combat) && (held.round === (encounter.round ?? 0));
-  return (held === combat) || (held.combat === combat);
-}
+// `limitKey` and `limitSpent`, which lived here from 0.25.0 to 0.43.0, are gone (0.44.0): the
+// LIMIT on a Maneuver's own PERMIT or SUBORDINATE line is the ROW's limit, counted where the use
+// stands and never refused (./limit.mjs, `rowLimitOf`; documents/actor/limits.mjs). A LIMIT on a
+// bonus, an immunity or a swap is still that kind's own mark, tested in its own file.
 
 /** Does a comparison hold? `=` equality; the rest as written. */
 export function compare(left, op, right) {

@@ -7,6 +7,815 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.44.0 (2026-12-03): how often a Maneuver may be used: the `[LIMIT ...]` block
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike, of his Pass cell `[LIMIT: round]`, which was refused:
+
+- **"What automation grammar should we use to specify how often maneuvers can be used? Or,
+  keeping in line with our "don't refuse... just notify" philosophy, maybe we should have it
+  under visible.. like [VISIBLE limit: 1 round/encounter/opportunity]?"**, then **"Yes, plan
+  it"**.
+
+Planned first (`dazzling-floating-simon.md`), his decisions by question: when a round is over,
+**"Round: Not again until that fighter's Opportunity comes round in the next round, counted from
+the use, the way durations are counted"**, with **"Opportunity: the next opportunity of the
+actor"** and **"Encounter: Not for the rest of this combat"**; Move Together and Pay It Forward,
+**"Say it and go on"**; the scope, **"All of those and day"**; and 0.43.0, **"One commit for
+both"**.
+
+Through 0.43.0 a row's Frequency ("Once per round") was printed and counted by nothing. `LIMIT:`
+was a component after an effect and nothing else, so a block of its own was refused. Two rows
+refused a second use (Move Together, Pay It Forward); every other row had no limit at all.
+
+**One kind is new, `limit`, the thirty-first, with no hook, and no hook point is new.** `LIMIT`
+is now a keyword (a block on a Maneuver's own row) as well as a component (after an effect,
+unchanged). His workbooks in progress (the three actions workbooks, the Ancestries, Callings and
+Skills workbooks, the Conditions sheet) were not converted, built, staged or written.
+
+### What changes at the table
+
+**The cell**, on a Maneuver's own row
+
+| The sheet says | The cell |
+|---|---|
+| Once per round | `[LIMIT 1 round]` |
+| Twice per encounter | `[LIMIT 2 encounter]` |
+| Once per Opportunity | `[LIMIT 1 opportunity]` |
+| Once per day | `[LIMIT 1 day]` |
+| Once per encounter (per target) | `[LIMIT 1 encounter per target]` |
+
+- Also read: `[LIMIT round]` (one use), `once` and `twice` (or `one`, `two`) for the number, and
+  `per` before the window (`[LIMIT once per round]`). `[LIMIT 2 rounds]` is twice a round, never
+  "every two rounds". One trailing period and a comma before `per target` are tolerated.
+- The component is unchanged: `; LIMIT: round` after an effect still limits that one line.
+- `[LIMIT: round]`, `[EFFECT LIMIT: round]` and a bare `limit: round` are told to write
+  `[LIMIT 1 round]`, on a Maneuver's row. On a Talent, a Condition's row or a custom effect the
+  slip is told what that row can use, and never to write a block that row would refuse.
+- A message says "write" only of the limit that was typed: `[LIMIT: twice per encounter]` is told
+  `[LIMIT 2 encounter]`, and `[LIMIT: 1 combat]` is shown the block as an example and told that
+  "combat" is written `encounter`.
+
+**Nothing is refused**
+
+- A row that is used up **leaves the Maneuvers tab**. Under Show every Maneuver it is dimmed and
+  says "Used: once a round". A Favorite and a selected movement row stay listed, dimmed.
+- Used anyway, **the use goes ahead**. The user gets a notice and one small "Past its limit" card
+  goes to the table (to the GM alone for an adversary): "Tess uses Kip Up again, which may be
+  used once a round: this is use 2. The use goes on; whether it stands is the table's call."
+- The Item window's As read says "may be used once a round".
+
+**When a use is counted**
+
+- When it becomes final: when its cost is paid, or for a Prepared Maneuver when it is finished.
+- A closed dialog counts nothing. An abandoned Prepared Maneuver counts nothing.
+- A free Maneuver (⓿) counts. So does one used with "Track the six-action round" off.
+- A Reaction is counted at the click, where it pays, and once.
+
+**When it is free again**
+
+| Window | Free again |
+|---|---|
+| `opportunity` | when the actor's next Opportunity begins |
+| `round` | a round after the use: when the Opportunity it was used in comes round in a later round |
+| `encounter` | when this Combat ends |
+| `day` | after a night's rest |
+
+- Outside an encounter only `day` is counted.
+- `per target` counts each creature targeted at the use apart. Such a row never leaves the tab,
+  since the tab cannot tell whom you will name; the card is said when the creature targeted has
+  had its share. A use with nobody targeted is counted and not said.
+
+**Move Together and Pay It Forward**
+
+- Neither refuses a second use any more. Each is said and goes on, like every limit.
+- Their cells keep working: `LIMIT:` on a `PERMIT` or `SUBORDINATE` line is read as the row's
+  limit. The block replaces it when he wants.
+- Their round is now counted from the use. Move Together's was the tracker's round.
+- A second Move Together in a round does everything again: it pays, and a second ally may Move.
+- **One Move Together stands at a time.** Used again in the SAME Opportunity while a Move of the
+  first use is still to be made (the first ally's, or your own), the second takes the first's
+  place and that Move is lost. The second use's card says so. Make the Moves of one use before
+  using it again.
+- Pay It Forward's card button still goes once the row is used up. Its other refusals stay (no
+  used Aid, not your Opportunity).
+
+**What is counted in this release**
+
+- Every Maneuver used from its own row: plain, rolled, a Reaction, Prepared, one with a use rule,
+  one performed as part of another (the parent is counted where its subordinate stands), an
+  adversary's.
+- Pass, from all three of its doors (the row, the sheet's button, the tracker's).
+- A row paid from a card's button (Quick Tongue).
+- Not yet: the other Maneuvers the system runs itself (Strike, Cast, Recenter, Gain Control,
+  Reload, Raise a Shield, the visor, and the six made by dragging). None carries a Frequency in
+  his sheets. The build warns if one of those rows carries a LIMIT block, and the Item window
+  says so.
+
+### What to type
+
+Twelve rows carry a limit in their Frequency cell today:
+
+| Rows | Cell |
+|---|---|
+| Pass, Tumbling Retreat, Kip Up, Command the Field, No Quarter | `[LIMIT 1 round]` |
+| Move Together | already limited by its `PERMIT` line; nothing to change |
+| Battle Cry, Well-Read | `[LIMIT 1 encounter]` |
+| Talk Them Down, Captivate | `[LIMIT 1 encounter per target]` |
+| Anticipate, Bolster | `[LIMIT 1 round per target]` |
+
+Each reads today: the eleven cells were written into a scratch copy of a workbook and built.
+
+### Worth knowing
+
+- **Pass.** Holding your actions means Passing at every Opportunity until the round ends, so a
+  second Pass in a round is ordinary play. With `[LIMIT 1 round]` on Pass, each of those posts a
+  "Past its limit" card. The round still ends on a full circuit of Passes. Whether Pass should
+  carry the cell is his to say.
+- **An effect line's `LIMIT: round` is not changed.** "The first time each round" (the Rally
+  Aura) still resets when the tracker's round turns. A row that carries both a block and such a
+  line counts two different rounds.
+- **A limit read from a `PERMIT` or `SUBORDINATE` line** stands even when that line is switched
+  Off on the Effects tab or its rank condition does not hold.
+- **The count goes by the fight the creature is in**, found by membership. Payment still goes by
+  the Combat on screen, as it always has.
+- **An unlinked token is its own actor.** Two tokens of one adversary are counted apart. Used
+  from the adversary's sidebar sheet, a row is counted on the token whose Opportunity is
+  running, and on none when no token of it has the Opportunity.
+- A second reader checked the design against the code before he saw it: about twenty
+  corrections, all folded in. Four were roads that would have counted nothing (a rolled Prepared
+  Maneuver's Finish, a free row, a rolled Reaction, an adversary's Maneuver the player rolls
+  against) and one would have counted twice (a Reaction that asks its target).
+
+### The rulings
+
+Mike's:
+
+- **470. A row's limit is a block of its own, `[LIMIT n window]`**, not a word under `VISIBLE`.
+- **471. A limit never refuses.** The row leaves the tab, and a use past it is said.
+- **472. The windows**: the actor's next Opportunity; a round from the use, counted the way
+  durations are; the rest of the Combat.
+- **473. `per target` and `day` are in this release.**
+- **474. Move Together and Pay It Forward say it and go on.**
+- **475. 0.43.0 and 0.44.0 are one commit.**
+
+Claude's readings, his to overrule:
+
+- **476. A use is counted when it becomes final**: cost paid, or Prepared and finished.
+- **477. Counted now**: rows used from their own row, Pass, and rows paid from a card.
+- **478. A use made in someone else's Opportunity is free again when that Opportunity comes
+  round**, as the clock counts every duration.
+- **479. Outside an encounter only `day` is counted.**
+- **480. A `per target` row is never left off the tab**, and a use with nobody targeted is not
+  said.
+- **481. The block stands over a `LIMIT:` on the row's own `PERMIT` or `SUBORDINATE` line.**
+- **482. A use is counted under the limit that stood when it was made.**
+- **483. A counted use is never given back.**
+- **484. An offer (Pay It Forward's card button) is withheld once the row is used up.**
+- **485. An adversary has no night's rest**, so a `day` limit on its row is not counted.
+- **486. An unlinked adversary used from its sidebar sheet, with no token of it in the fight
+  holding the Opportunity, is not counted.**
+- **487. `ALTER ... limit` changes the window only**, to `round` or `encounter`, as before.
+
+### How it is built
+
+- **`module/rules/limit.mjs`** (new, pure, importing `syntax.mjs` alone, so the self-test drives
+  it): the reader, `readLimit(args)`, with `cellFor`, `limitCell`, `limitWords`, `sameLimit`; the
+  slips' words, `noColon`, `offRow`, `LIMIT_SLIP_OPENS`; `frequencyAsLimit(text)`, a Frequency
+  cell read as a limit where it is a phrase the reader knows; **`rowLimitOf(rules,
+  alterations)`, the one reading of a row's limit** (the row's `limit` rule, else the first
+  `permit` or `subordinate` rule with a `LIMIT:`, then an owner's `ALTER: <Maneuver>.limit`
+  changing the window, with the marks of an alteration on Skip or from a one-roll custom effect);
+  `limitsWritten`; the record, `usesKey(name)`, `useRecord`, `recordsOf`, `allRecords`;
+  `limitCounts(limit, now)` (a fight window counts only in a fight); `limitStatus(limit,
+  records, now, { target })` (`used`, `spent`, `known`, `counted`; a record of another Combat
+  counts for nothing; a per-target limit with no target named is not known); `standingUses`; and
+  `sweepUses(records, change, order, { at })`, which answers the ids to take off. Rounds go
+  through `roundsPassed` in `module/rules/clock.mjs`. No clock code is new. `limitOf` in
+  `module/rules/given.mjs` is deleted for it.
+- **The kind** (`module/rules/kinds/limit.mjs`; `limit` in `FEATURE_KEYWORDS`, `LIMIT` after
+  `CHOICE` in `FEATURE_KEYWORD_LIST`): a feature block read on a Maneuver's own row and refused
+  everywhere else; stored `{ kind: "limit", n, per, target }`. The slips have branches of their
+  own in `module/rules/features.mjs` (`[LIMIT: round]`) and `module/rules/grammar.mjs` (`[EFFECT
+  LIMIT: round]`, a bare `limit: round`), and `limitSlip` there answers `offRow(itemType)` for a
+  row that is no Maneuver's.
+- **The records are on the actor in the fight**: `flags.starwrought.uses.<name>.<id> = { per,
+  combat, anchor, init, since, target, opened }`. An object keyed by an id, so one client's add
+  and another's sweep never overwrite each other. Keyed by the Maneuver's name, so a Basic row
+  and an owned copy share a count. Stamped as a Condition's clock is (`fightOf`, now exported
+  from `module/documents/actor/conditions.mjs`, and `momentIn`), with `opened` the Combat's
+  server stamp as the writer saw it (the 0.43.0 pattern).
+- **`module/documents/actor/limits.mjs`** (new; `LimitsMixin`): `countUse(item, { target, moment
+  })`, the one place a use is counted and the one place a use past its limit is said;
+  `countNative(word)`, for a door that carries no row (`findNative`); `limitStanding(item, {
+  target })`, for a screen; `clearUses()`. The base actor of an unlinked token hands the count
+  to its fighting token's actor. It never throws into the use. `countNative(word, { item })`
+  counts the row it is handed, and finds one by the word only for a door that carries no row.
+- **Where a use is counted** (`module/documents/item.mjs` unless named):
+  - the no-check road, outside the payment block, never for a row paid elsewhere;
+  - the wrapped `beforeRoll`, now installed for every rolled use (a Finish and a rolled Reaction
+    had none);
+  - the Reaction branch, at the click, with a latch (`tallied`) so the roll or the card that
+    follows does not count again; a check request carries it (`postCheckRequest({ tallied })`
+    in `module/documents/cards/check-request.mjs`);
+  - `resumeCheck`'s own `beforeRoll`, stamped from the use (`request.moment`) and for the
+    creature the request named;
+  - an adversary's Maneuver the player rolls against, where the adversary pays;
+  - `#useWithRules`, after its refusals and its gate;
+  - the parent of a subordinate, wherever `partOf` is used up; `partOf` gained `parent`;
+  - `pass({ item })` in `module/documents/actor/actions.mjs`, by `countNative("pass", { item
+    })`, before the turn moves on (the Pass row hands itself in: `run: (actor, item) =>
+    actor.pass({ item })` in `module/documents/maneuvers.mjs`);
+  - `rerollByRule` (`module/documents/cards/reroll.mjs`) and `preventExposeFromCard`
+    (`module/documents/cards/position.mjs`).
+- **`permit` and `subordinate`** (`module/rules/kinds/`) no longer refuse and no longer hand back
+  a limit mark; the subordinate's card offer asks `limitStanding`. `limitKey` and `limitSpent`
+  are gone from `module/rules/operators.mjs`.
+- **The sweeps**, silent, in `module/rules/effects-state.mjs`, on each fighter's responsible
+  client: `settleUses(combat, turn)` inside `sweepClock` (an Opportunity begins: that actor's
+  `opportunity` records go, except one opened since the turn change; `round` records go when
+  `roundsPassed` says so), `endUses(combat)` at the encounter's end, for fighters who had left
+  the tracker too. A night's rest calls `clearUses()` (`module/documents/actor/rest.mjs`).
+- **The tab**: `situationOf(actor).limitOf(item)` (`module/helpers/situation.mjs`), `statusOf`
+  handing plain data to the pure `maneuverStatus` (`module/rules/visible.mjs`), which has a fifth
+  reason, `limit`.
+- **The Item window** (`runNotes` in `module/apps/item-sheet.mjs`): a block on a row the system
+  runs that is not counted yet, a block beside a `LIMIT:` on the row's own line, two blocks.
+- **The build** (`assets/lib/limit_build.mjs`, pure, `readRowLimit`; called by
+  `assets/build_foundry.mjs`, where a row's mode and Frequency are both known). Errors: a LIMIT
+  block on an Activity's or an Endeavor's row; two on one row. Warnings: a block on a system-run
+  row that is not counted; a block beside a line's `LIMIT:`; a Frequency cell that reads as a
+  known phrase and differs from the block. Never a note for a row with a Frequency and no
+  block. Each message has its `RULES` row (`assets/build_report.py`) and its red-cell hint
+  (`assets/highlight_automation.py`); the rows that called LIMIT only a component are reworded.
+- **`AUTOMATION_GRAMMAR.md`**: the `limit` section, the `permit`, `subordinate` and `alter`
+  sections reworded, the component row, the messages, the twelve cells.
+
+### What the review added
+
+An independent review of the finished change, by two readers. Neither found a high-severity
+fault: no use counted twice, none lost, nothing refused.
+
+**The grammar and the build** (two medium, ten low; all mended):
+
+- Medium: `[LIMIT: 1 combat]` was told to write `[LIMIT 1 round]`, a limit nobody typed. A
+  message now says "write" only of what was typed (`blockAdvice` in `module/rules/limit.mjs`;
+  `cellFor` answers null for words that do not read), and otherwise shows the block as an
+  example and says what is wrong with the words.
+- Medium: after an effect, `; LIMIT 1 round` with its colon lost was told to write `LIMIT: 1
+  round`, which does not read. The colon is offered only for `round` and `encounter`; anything
+  else is told the two words the component reads and, on a Maneuver's row, that a number
+  belongs in the block (`module/rules/effects.mjs`). A Condition's row is told it takes no
+  LIMIT.
+- Low: `[LIMIT:round]` with no space; `[EFFECT LIMIT 1 round]` told about a colon it never had
+  (`notAnEffect`); a bare `LIMIT 1 round` (`inBrackets`); one trailing period; `every 1 round`;
+  a comma before `per target` read as two limits; a word left hanging (`2 encounter each`)
+  swallowed; `[LIMIT every 2 encounters]` told about rounds; a semicolon after the limit
+  (`[LIMIT 1 round; IF: ...]`), now told the block is the limit alone; a number in an `ALTER`'s
+  `VALUE` (`VALUE: 2 encounter`), now told an ALTER changes the window and never the number;
+  the Item window's "two different rounds" note, now said only for a round block beside a round
+  line; and the red-cell hints, which called a shape the reader does not know "not yet
+  readable".
+
+**The runtime** (one medium, five low; all mended):
+
+- Medium: **a second Move Together in one Opportunity replaced the first use's record**, which
+  this release made possible by no longer refusing it. The first ally's leave and the user's own
+  unmade prepaid Move were lost in silence. It is said now, on the second use's card (`recordLive`
+  in `module/rules/kinds/permit.mjs`). Keeping both uses alive would mean a record for each use,
+  which is not built (`assets/open_decisions.json`).
+- Low: a Prepared Maneuver with no roll, finished by two clicks at once, was used and counted
+  twice: one Finish at a time for an actor now (`FINISHING` in
+  `module/documents/actor/actions.mjs`; the body is `#finishOnce`).
+- Low: a `per target` limit read the target when the use was counted, after the roll window: it
+  is read at the click now (`aimed` in `module/documents/item.mjs`).
+- Low: `pass()` registered the Pass for `this.combatant`, which for two unlinked tokens of one
+  adversary used from the sidebar sheet need not be the fighter whose Opportunity is running; the
+  Combat then refused the Pass after its card, and since this release its count, had gone out.
+  It registers `game.combat.combatant` now.
+- Low: two Passes at once (a double click on the sheet's button) each posted a card and, since
+  this release, each counted: one Pass at a time for a fighter now (`PASSING`).
+- Low: the Pass row clicked was not always the row counted (a character's own row declaring
+  `[RESOLVE pass]` took the count of the Basic Pass): the row hands itself to the Pass.
+
+**Stated by the review and not changed**:
+
+- The count follows the payment's older order: Quick Tongue is counted before its reroll is
+  thrown, and a row with a use rule before its spend; two owners rolling one answered request, or
+  pressing Finish on two clients, can still count twice.
+- The empty `uses.<name>` object stays on the actor after its last record is swept.
+- After a rewind of rounds a `round` record's `since` is in the future, and it then stands until
+  the encounter ends.
+- A record made under one window counts against whatever limit stands later (an `ALTER`
+  switched on in the middle of an encounter).
+- A request answered a circuit later is stamped at its use, and may be swept the moment it is
+  counted.
+- An actor in two started Combats is counted in the first that is found.
+- `limitStanding` reads the base actor's alterations for an unlinked token.
+- `build_all.mjs`'s gate over the grammar document tests the keyword and the component `LIMIT`
+  with one pattern (older).
+
+### Found by the live drive, older than the release, and not changed
+
+- **Foundry's own round, bumped in memory.** When the fighter whose Opportunity is running is
+  removed from the tracker and was last in the order, Foundry v14 moves the round on in each
+  client's memory (`this.round++` in its `setupTurns`) and the server keeps the old round. The
+  system starts the new round as usual, and the next write to the Combat brings the server
+  level. A round-ending write that comes first is swallowed: a lone fighter's Pass right after
+  such a removal ended nothing, once. Seen twice in the drive, traced to that line, and left:
+  the mend touches the turn events and wants its own plan (`assets/open_decisions.json`).
+
+### What it leaves to the table or to Mike
+
+- **The twelve cells** (What to type), and **whether Pass carries one** (Worth knowing).
+- **Not built**: a limit on the Maneuvers the system runs itself other than Pass, and on an
+  adversary's attack rows; a limit on a Talent's own row (a Reaction Talent such as Scar Ward, a
+  Talent with a cost); a use given back (an abandoned Maneuver is never counted, but nothing
+  un-counts a use); a window in minutes or sessions, "once every two rounds", a limit shared by
+  several rows; `ALTER` changing the number, or the window to `opportunity` or `day`; a reset
+  button (a wrong count only dims a row and posts a card).
+- **One Move Together stands at a time** (What the review added). Whether two uses in one
+  Opportunity should both stand is his to say; it needs a record for each use.
+- **An effect line's `LIMIT: round` still follows the tracker's round.** Whether it should be
+  counted from its use too is his to say; it would change every line that carries it.
+- **A lone fighter's step carries no stamp** (stated with 0.43.0), so an Opportunity-limited use
+  made in the very moment after one could be swept at once. In the drive a use made a second
+  and a half after such a step stood.
+- **Not driven live**: a table with no GM; a rewind of rounds; a subordinate's parent with a
+  limit of its own other than Pay It Forward.
+- **No handbook sentence is proposed** (the sync is deferred).
+
+### Checked
+
+- `node assets/test_rules.mjs`: 326 checks pass. `node --check` on every module.
+  `build_all.mjs --check`: handbook drift alone. The style check: one failure, the em-dash in
+  Dwarf Lore B13 of his workbook in progress, with its copies in his own built files. A scratch
+  build of the committed data with this code: 537 pack documents compared, the Grammar journal
+  alone moves. The cells of What to type, written into a scratch copy of a workbook and built:
+  each reads.
+- **A second reader on the design, before the plan was shown**, against the code: about twenty
+  corrections (Worth knowing).
+- **Live in the test world**, a GM tab and a player tab, Foundry restarted for the manifest,
+  with Tess, Wren, the Bandit and a second unlinked token of the Bandit, on world fixture rows:
+  - Pass from the row, the tracker's button and the sheet's button: one record each; a second
+    and a third Pass in the round said ("this is use 3") and gone on with;
+  - a free row counted, and its second use: the notice, the public card, the use going on; the
+    same with "Track the six-action round" off;
+  - a rolled row: the window closed, nothing paid or counted; rolled, paid and counted once;
+  - a Reaction that asks a player's Defense: counted once, at the click, and still once after
+    the answer and the roll;
+  - a Prepared rolled Maneuver: Prepared, nothing; Finish and the window closed, nothing, the
+    preparation standing; Finish and rolled, one;
+  - an adversary's Maneuver against a character: the Bandit paid and was counted on its token's
+    actor, the player rolled Guard, the GM's client posted the result; its second use said to
+    the GM alone;
+  - `per target`: the Bandit twice ("use 2 on that creature"), Wren free, nobody targeted not
+    said, and the row never off the tab;
+  - Move Together twice in a round: both paid, the second said; Pay It Forward with its Aid,
+    its limit read from its `SUBORDINATE` line and altered by Reciprocal Effort: the card's
+    button withheld once used, and a forced second use said;
+  - each window ending: the actor's next Opportunity and nobody else's; a round from the use
+    (Wren's records went as her round-2 Opportunity began, Tess's and the Bandit's as theirs
+    did, never at the tracker's turn); a lone fighter (an Opportunity record swept at each lone
+    step, a round record holding, a Pass ending the round); the encounter's end with a fighter
+    removed (every record of that Combat gone, a `day` record staying); a night's rest;
+  - `day` outside an encounter counted and said, and `round` and `opportunity` rows not counted
+    there;
+  - a player using a row while the GM's client swept, the sheet open: the old record swept, the
+    new one kept, the row dimmed with "Used: once an Opportunity";
+  - two unlinked tokens of one adversary: counted apart; from the sidebar sheet, counted on the
+    token whose Opportunity was running and on none when neither had it;
+  - the Item window's As read and its three notes.
+  It found no fault in the release's own code, and one of Foundry's (below).
+- **The review** (above), and then **a second live pass for its mends**: the slips typed into a
+  world Item's Automation box, each told what the entry above says; a second Move Together in
+  one Opportunity, its card carrying "One Move Together stands at a time ..." beside the "Past
+  its limit" card; three Passes at once: one card, one Pass, the Opportunity moved on once; the
+  Basic Pass clicked while the character owned a row declaring `[RESOLVE pass]` with a limit:
+  that row not counted, and counted when it was the row clicked; a `per target` row used on
+  the Bandit with the target changed to Wren while the roll window stood open: the record names
+  the Bandit; a Prepared Maneuver with no roll finished twice at once: one card, one count.
+- The test world was left as found: 450 messages, his Combat with testpc8 active at round 4
+  and the game paused, every token where it was, the Bandit Prone; its pending "Sync content"
+  offer of his 2 December build closed and not applied; and one fixture on purpose, a world
+  basic Maneuver "Catch Breath (0.44.0 fixture)" (⓿, `[LIMIT 1 round]`).
+
+---
+
+## 0.43.0 (2026-12-03): selected movement: a drag is a Crawl, a Step or a Move unless Rush, Leap or Squeeze was selected
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike, of how a token drag is read in an encounter:
+
+- **"I think the way it should work is: If a movement-changing maneuver hasn't been selected
+  (currently Rush, Squeeze, and Leap?), then dragging will assume crawl if (prone or supine);
+  step if (not prone) AND (not supine) AND <=50% speed; or else move"**
+
+Planned first (`dazzling-floating-simon.md`), his decisions by question: a Supine drag, **"Refuse
+it"**; selecting, **"Row and Token HUD"**; Rush's Off-Guard, **"I will add that as an Automation
+row"**; the Running Long Jump, **"Run-up plus the Leap"**; the three-action Leap, **"Prepared, by
+the book"**; Difficult terrain under a Leap, **"No, plain feet"**.
+
+Through 0.42.0 a drag was read by its length and shape alone. A long straight drag became a Rush
+by itself. Leap and Squeeze were never read: their rows showed a card that said "paid by
+moving", and the drag charged them as the Move it measured. Prone and Supine were not read for
+movement at all. Rush's "Off-Guard until your next Opportunity" was a sentence on the card that
+put nothing on.
+
+**No kind, tag or hook point is new.** Three `RESOLVE` words change what they do: `rush`, `leap`
+and `squeeze` now select. His workbooks in progress (the three actions workbooks, the Ancestries,
+Callings and Skills workbooks, the Conditions sheet) were not converted, built, staged or
+written.
+
+### What changes at the table
+
+**A drag with nothing selected**
+
+| The mover | The drag is |
+|---|---|
+| Supine | refused, and says why |
+| Prone (or counting as Prone), or Speed 0 | a Crawl, ❶ for each half Speed |
+| within half Speed, no Difficult terrain | a Step ❶ |
+| anything else | a Move, ❶ for each Speed |
+
+- A long straight drag is no longer a Rush by itself. It is more than one Move, which is still
+  refused while "One Maneuver per Opportunity on the map" is on. The notice now says to select
+  Rush ❷ for a long straight line.
+- A Supine drag is refused whatever that setting says. Forced movement still works: a GM's drag
+  outside the creature's Opportunity was already free, and at its own Opportunity a GM with
+  Foundry's Unconstrained Movement switched on may drag it, free and unread.
+- An Unconscious creature counts as Prone, so its drag is a Crawl. So does a creature with no
+  Speed left (the final Legs Wound), whether or not it carries Prone: its drag is a Crawl and it
+  can select nothing.
+
+**A drag with a Maneuver selected**
+
+| Selected | The next drag must be | Costs |
+|---|---|---|
+| Rush | one straight line, up to 3 times Speed less Load Strain | ❷ |
+| Leap, Quick Jump | straight, up to half Speed less Load Strain | ❶ |
+| Leap, Standing Long Jump | straight, up to Speed less Load Strain | ❷ |
+| Leap, Running Long Jump | straight, longer than half Speed, up to Speed plus 1.5 times Speed less Load Strain | ❸, Prepared |
+| Squeeze | up to half Speed | ❶ |
+
+- **Select** by clicking the Maneuver's name on the Maneuvers tab, or one of three buttons on the
+  Token HUD of a fighter whose Opportunity is running. The HUD is how an adversary selects. A
+  second click cancels. The selection ends with the drag, the second click, or the Opportunity it
+  was made in.
+- **Selecting costs nothing and says nothing in chat.** The drag pays, and its card names the
+  Maneuver. A notice confirms the selection, the row is marked "Selected" with a tooltip that
+  says to drag the token, and the HUD button is lit.
+- **Leap asks which version**, in the window a row with a range of costs already uses.
+- **The Running Long Jump is Prepared.** Selecting it pays two actions and reserves one, with a
+  Prepared card that offers Abandon and no Finish. Once your next Opportunity has begun, your drag
+  is the jump: one straight line, the run-up and then the jump, already paid, and it ends the
+  preparation. Pressing Finish says to drag the token. Until then a drag is an ordinary one. With
+  "Track the six-action round" off nothing is Prepared and the selection is live at once.
+- A Prepared Leap follows every preparation's life: a Wound abandons it, and one not jumped by
+  the round's end expires. If you are Prone when the time comes, the drag is a Crawl and the Leap
+  stays Prepared until you stand, Abandon it, or the round ends.
+- **A Leap's length is plain feet.** Difficult terrain under it is not counted. A Rush and a
+  Squeeze count terrain, as a Move does.
+- **A selected drag that breaks its limits** (bent, too long, or too short for the run-up) is
+  refused with the reason while "One Maneuver per Opportunity on the map" is on, and the selection
+  stays for another try. With it off the drag is charged as selected and the card says what it
+  broke.
+- A short drag with Rush selected is still a Rush ❷.
+- Prone or Supine, nothing can be selected: a notice says why. If you become Prone after
+  selecting, the drag is a Crawl and its card says the selection was dropped.
+- A selection is made only where its drag would be read: at the creature's own Opportunity, or
+  with the GM's leave for one Maneuver outside it. A player outside it gets the usual request
+  card; once approved, the selection is made and the drag spends the leave.
+- Outside an encounter nothing changes: drags are free, and the row shows its card.
+
+**The row's own lines land with the drag**
+
+- When a drag lands, the row it was read as is used: its `APPLY` and `REMOVE` lines about the
+  mover that wait on no result are applied, and said on the move's card. That holds for Rush,
+  Leap and Squeeze, and for Move, Step and Crawl too.
+- They land once the cost is paid and before the Intercept is offered, since the Intercept card
+  already says the Rusher is Off-Guard against it.
+- Until the Rush row carries a line, a Rush's card keeps its reminder sentence and puts nothing
+  on. Once the row carries a line, the row's own words replace the reminder.
+
+**Screens**
+
+- Maneuvers tab: the selected row is marked, and it is always listed while selected.
+- Token HUD: three buttons (Rush, Leap, Squeeze), lit while selected.
+- The ruler's label names what the drag will be and what it costs, with the selection read, and
+  shows a refusal before the drop: "1 ft ❶ Step", "11 ft ❶×2 · past one Move", "9 ft ❷ Rush",
+  "3 ft ❶ Leap: Quick Jump", "Supine: cannot Move". A selected Rush is orange, a Leap teal, a
+  Squeeze the Step's mint; a drop that would be refused is red.
+- Intercept is offered for a Move, a Rush, a Leap and a Squeeze into a reach. Never for a Step or
+  a Crawl.
+
+### What to type
+
+On the **Rush** row of `data/actions_basic.xlsx`, beside `[RESOLVE rush]`:
+
+```
+[EFFECT APPLY: off-guard; UNTIL: giver opportunity]
+```
+
+It reads today. With it, a Rush puts Off-Guard on the Rusher as the drag lands and takes it off
+as the Rusher's next Opportunity begins, with a line in chat each time.
+
+### Worth knowing
+
+- **Squeeze's cell** in his build reads `[VISIBLE prone or supine]`. That lists Squeeze exactly
+  when it cannot be selected, so until it is turned round Squeeze is on the tab only under Show
+  every Maneuver. The HUD button works either way.
+- **The Crawl row carries Motion**, and a Crawl offers no Intercept. Left as it is.
+- **Prone and Supine are read in code here**, at his word. When the Conditions sheet has words
+  for what a Condition forbids of movement, the rows say it and this code becomes their guard.
+  Grabbed's "can't Move" waits for those words too.
+
+### The rulings
+
+Mike's:
+
+- **453. A drag is a Crawl, a Step or a Move unless Rush, Leap or Squeeze was selected.**
+- **454. A Prone mover Crawls, and a Supine mover's drag is refused.**
+- **455. Rush, Leap and Squeeze are selected from the row or the Token HUD**, for the next drag in
+  that Opportunity.
+- **456. The drag is the use of the row it is read as**, so that row's own lines land with it.
+- **457. The Running Long Jump is a run-up plus the Leap**, in one straight drag.
+- **458. The three-action Leap is Prepared.**
+- **459. A Leap is measured in plain feet.**
+
+Claude's readings, his to overrule:
+
+- **460. Selecting is free and silent, and the drag pays.**
+- **461. Prone or Supine cannot select.**
+- **462. A selected drag that breaks its limits is refused** while the cap setting is on, and the
+  selection stays.
+- **463. A short selected drag is still the selected Maneuver.**
+- **464. A Leap and a Squeeze offer the Intercept as a Move does.**
+- **465. A Move made as part of a Maneuver (Move Together) wins over a selection.**
+- **466. A selection is made only where its drag would be read.**
+- **467. A GM with Unconstrained Movement on may drag a Supine creature**, free and unread.
+- **468. The drag is the Finish of a Prepared Leap.**
+- **469. The Rush reminder stands only while the row carries no line.**
+
+### How it is built
+
+- **`module/rules/move-kinds.mjs`** (new, pure, importing nothing of Foundry, so the self-test
+  drives it; through 0.42.0 `classifyMove` sat in a file Node cannot import and had no test):
+  `classifyMove(feet, numbers, { terrain, prone, supine })`, the first table, Supine asked first
+  since a creature can be both; `chosenMove(feet, selection, numbers, { straight, distance })`,
+  the second, which always answers the selected kind and its actions, with `broke` ("bent",
+  "long", "short") when a limit is broken, so the caller refuses or notes; `chosenLimits`,
+  `leapVersion`, `moveCapped`, `lyingOf`; the record, `CHOICE_FLAG = "movementChoice"`,
+  `choiceRecord`, `choiceLive(record, encounter)`, `selectionKey`, `selectionFrom`; and the lists
+  `CHOSEN_KINDS`, `LEAP_VERSIONS`, `RUNNING_LEAP`, `PROVOKING_KINDS`, `MOVEMENT_ROWS`.
+  `rushInstead` is retired.
+- **The record is on the mover's own actor**: `flags.starwrought.movementChoice = { nonce, kind,
+  version, cost, itemUuid, name, tokenId, combat, round, during }`, written with `swAnnounced`.
+  It names its token. It is live only in the Opportunity it was made in, and `endManeuverMoves`
+  (`module/rules/effects-state.mjs`) sweeps it beside the Move Together record. The drag marks it
+  used synchronously, and the flag is deleted first thing in the charge, so a failed spend cannot
+  leave it live.
+- **`module/documents/actor/moving.mjs`** (new; `MovingMixin`): `chooseMovement({ kind, item,
+  token })` and `movementSelection`. Outside an encounter, the row's card; lying, the notice; a
+  second click, the cancel; outside the Opportunity, `canActNow()` and then the usual request
+  through `mayActNow`; else the record. Asked by token, since `inEncounter` and `isTurn` are true
+  for every sibling of an unlinked token. **An unlinked token is its own actor**: a click on the
+  base actor's sheet selects on the token's own actor (found live: a flag on the base cannot be
+  taken off through the token's delta, so the drag read it and never cleared it).
+- **`module/documents/maneuvers.mjs`**: `RESOLVERS.rush`, `.leap` and `.squeeze` change from
+  "paid by moving" to `run`, which selects. Move, Step and Crawl stay "paid by moving". The
+  system's own conditions for the tab: Move, Step, Rush, Leap and Squeeze `not prone`, `not
+  supine`; Crawl `prone`.
+- **The three-action Leap** goes the way a three-action Reload goes: `mayActNow`, then
+  `actor.prepare({ kind: "maneuver", label, cost: 3, itemUuid, movement: "leap" })`, only while
+  actions are counted. `prepare` gained the `movement` key. A preparation that is `ready` and
+  carries `movement` is read by the drag as the selection, already paid; the charge calls
+  `settlePreparation()` and spends nothing. Finish answers with the "drag the token" notice and
+  leaves the preparation standing. The Prepared card, the ready card and the Leap's window have
+  words of their own, since a Leap has no Finish to press.
+- **`module/documents/movement.mjs`**: one exported reader, `selectionOf(token)` (the live record
+  for this token, else a ready Prepared Leap, and null where the hook would not charge), asked by
+  the hook and by the ruler; `lyingFor` (Prone and Supine from `effectsOn(actor)`, which is closed
+  over what a Condition counts as); `dragIsRead`, `combatantOf`; the Supine refusal after a
+  zero-cost displacement is passed and before the off-turn request is sent, skipped for
+  `movement.constrainOptions.ignoreCost`; `movementNumbers` gains `leap`; a Leap reads the path's
+  distance wherever the others read its cost; `useRow`, which calls the row's `applyOnUse` before
+  the card and before `offerIntercepts`; `offerIntercepts` for the `PROVOKING_KINDS`.
+- **`module/documents/item.mjs`**: `applyOnUse` is public (it was `#applyOnUse`).
+- **`module/canvas/ruler.mjs`**: the label, the colour and the refusal read the same helpers, in
+  the hook's own order; the hard-coded Rush glyph is gone. A path already dropped (the glide and
+  the trail) is painted as what the charge read it as (`movementReadAs` in `movement.mjs`, by
+  the movement's id) and never as a refusal. The Supine label is shown exactly where the drop
+  is refused (`supineBinds`). What a drag is read with is read once for every square of a
+  refresh.
+- **One selection at a time for a mover** (`CHOOSING` in `moving.mjs`), and the Leap window's
+  answer is refused when the Opportunity moved on while it stood open. `finishPrepared`
+  (`module/documents/actor/actions.mjs`) never settles a Prepared Leap: it asks the actor that
+  holds the preparation, not the row.
+- **`module/apps/token-hud.mjs`**, **`module/apps/actor-sheet.mjs`**,
+  `templates/actor/maneuver-row.hbs`, `templates/actor/overview.hbs`, two stylesheets: the three
+  buttons, the tab's mark (a selected row is always listed), the Overview's Crawl line.
+  **`module/apps/cost-picker.mjs`**: `names`, `prepare` and `prepareHint`, for the Leap's window.
+- **The build** (`effectCensus` in `module/rules/applied.mjs`, `assets/build_foundry.mjs`,
+  `assets/build_report.py`): a movement row is known (`byMoving`, the six words of
+  `MOVEMENT_ROWS`). A line there about the mover that waits on no result is read and not warned
+  about; a line that waits on a result or names a target warns once for the row, in words of its
+  own with a `RULES` row. A `[CHECK ...]` block on Rush, Leap or Squeeze is reported as unread.
+- **`assets/test_rules.mjs`**: six new checks (the two tables at their boundaries; the record's
+  life and its token; the three words now run; the window's stamp; what Node cannot drive, held
+  to its source, with every string) and the checks that pinned "paid by moving" and the warned
+  Rush cell rewritten.
+
+### Mended beside it
+
+- **An Effect put on in the first moment of an Opportunity could be ended at once** by that same
+  Opportunity's sweep, which runs a beat later on the GM's client (core awaits its own turn
+  events first). Raised by the second reader of the plan from the code, and reproduced live
+  before it was mended: an `APPLY` with `UNTIL: giver opportunity` made 26 ms after a turn
+  change was taken off 24 ms later, with "As time passes: Tess is no longer Off-Guard". Now a
+  window of Opportunities notes the Combat's own server stamp as its writer saw it (`opened`,
+  `appliedWindow` in `module/rules/applied.mjs`, `applyLinesTo` in
+  `module/documents/cards/apply.mjs`); the sweep for an Opportunity that began carries the turn
+  change's own stamp (`at`, noted in an `updateCombat` hook in `module/documents/combat.mjs`);
+  and `settle` (`module/rules/given.mjs`, pure; `openedSince`) passes over a window opened at or
+  after that change. A window stored before has no stamp and settles as it did. It guards every
+  `APPLY` with a window, not only a Rush's. Which hook comes first depends on the client: on
+  every client but the active GM's, Foundry calls `combatTurnChange` before `updateCombat`, so
+  there the Combat's own stamp is read (`turnStampOf`), and a turn change with no Combat update
+  behind it has no stamp at all.
+- **A lone fighter's next Opportunity never began when a player stepped it with a GM
+  connected**, since the step was first handled apart (0.19.0 and 0.22.0). Late in a round the
+  last fighter with actions cycles to itself with no Combat update, and the Opportunity was
+  begun only on the client that pressed End Turn, which with a GM connected is not the client
+  that may write the fighter. Its raised shield stayed up and its Prepared Maneuver was never
+  made ready. Found by the review, because a Prepared Leap cannot be jumped without it. The
+  step's own message (`rules:step`) now begins the Opportunity on the responsible client
+  (`starwrought.loneStep`, heard in `module/documents/combat.mjs`).
+- **The ruler's label, the cap notice, the Speed tooltip and the movement hint printed a Rush as
+  ❸ and five times Speed.** A Rush is charged ❷ for three times Speed, since v4.21. The hint's
+  "Leap ❶ is 10 feet" went too.
+- **The ruler did not show the one-Move cap on an off-turn drag the GM had allowed**, though the
+  drop was capped.
+
+### What it leaves to the table or to Mike
+
+- **Not built**: Squeeze's Off-Guard, "cannot Evade" and Close weapons only while in the space;
+  where the run-up of a Running Long Jump ends and the jump begins (one line, one length); a
+  check on a Leap (a `[CHECK ...]` block on its row is rolled by nothing); rows that move you as
+  part of their own cost (Tumble Through, Sneak), where the row pays and the drag still pays; a
+  selection kept across Opportunities, or made ahead of time.
+- **Found live, and as built**: a Leap upward is measured with its climb (Foundry's distance for
+  3 ft along and 4 ft up is 5 ft); waypoints placed by hand make one bent path, so a Rush or a
+  Leap dragged through them is refused as bent.
+- **Only an `APPLY` window carries the stamp.** A pending result a `GIVE` hands out, counted in
+  Opportunities, is settled as it was.
+- **No handbook sentence is proposed** (the sync is deferred).
+- **Stated by the review and not changed**:
+  - a lone fighter's step to itself writes no Combat update, so it carries no stamp: an Effect
+    put on in the very moment after such a step is not guarded, and the sweep the GM's client
+    runs for that step can take off a selection made in the same moment. Both windows are a few
+    tens of milliseconds wide;
+  - a mover with no Speed left cannot select and its drag is a Crawl, but the Maneuvers tab asks
+    Prone and not Speed: it still lists Rush, Leap and Squeeze for such a creature, and the click
+    says why nothing is selected;
+  - Load Strain can take a jump's distance to nothing. The two standing jumps then carry
+    nowhere, and the Running Long Jump is its run-up alone, for three actions;
+  - the Token HUD's Leap tooltip says ❶ to ❸ and the window offers all three versions, whatever
+    the row's own Cost cell prints (the shipped row prints ❶);
+  - `STARWROUGHT.Hint.movement` and `STARWROUGHT.Actions.rushHint` were reworded and are read by
+    nothing.
+- **Not driven live**: a table with no GM (the order of the two hooks on a player's client was
+  read live, which is what that path turns on); the ruler during the glide on screen (the pane
+  the drive runs in gets no animation frames, so the trail was read through the ruler's own
+  functions).
+
+### Checked
+
+- `node assets/test_rules.mjs`: 313 checks pass. `node --check` on every module.
+  `build_all.mjs --check`: handbook drift alone. The style check: one failure, the em-dash in
+  Dwarf Lore B13 of his workbook in progress, with its copies in his own built files. A scratch
+  build of the committed data with this code: 537 pack documents compared, the Grammar journal
+  alone moves, and the build prints no new warning.
+- **A second reader on the design, before the plan was shown**, against the code: ten
+  corrections to the design, five to the Prepared Leap and three to "plain feet". It raised the
+  window race from the code, which was then reproduced live before it was mended.
+- **Live in the test world**, a GM tab and a player tab, Foundry restarted for the manifest,
+  with Tess, Wren, the Bandit and a second unlinked token of the Bandit:
+  - nothing selected: a Step, a Move, the cap's notice (which now says to select Rush ❷), a long
+    straight drag no longer a Rush; a Prone creature's Crawl at ❶ for each half Speed and its
+    cap; an Unconscious creature Crawling; a Supine drag refused, and free and unread with
+    Unconstrained Movement on;
+  - selecting from the row as the GM and by clicking the row's name as the player; from the
+    Token HUD as the GM for the Bandit and as the player for Wren; the notice, the tab's
+    "Selected" mark, the lit button; a second click cancelling; a selection lapsing at the turn
+    change;
+  - Rush: too long and bent refused with the selection kept, a straight one charged ❷; the
+    Leap's window with its three names and distances; a Quick Jump; a Standing Long Jump over
+    the Difficult terrain region in plain feet, where a plain drag of the same line read 10 ft;
+    a Leap upward measured with its climb; a Squeeze round a corner with terrain counted;
+  - Prone after selecting: a Crawl, and "Rush is no longer selected" on its card; the cap
+    setting off: a bent Rush charged, with what it broke on the card;
+  - a world Rush row carrying `[EFFECT APPLY: off-guard; UNTIL: giver opportunity]`: the
+    Off-Guard on with the drag and said on the Rush's card, Guard 16 to 14, off at Tess's next
+    Opportunity with "As time passes: Tess is no longer Off-Guard"; the compendium's row, which
+    carries no line: the reminder sentence and nothing put on;
+  - the Running Long Jump: two spent and one reserved, the card with Abandon and no Finish, the
+    tab's "Prepared" mark, a drag before its time an ordinary one, the card at its Opportunity,
+    Finish pressed (the notice, nothing paid), a drag too short refused, the jump "paid for when
+    it was Prepared" ending the preparation, the Intercept offered to the Bandit on that Leap,
+    Abandon returning the reserve, met Prone (a Crawl, still Prepared), expiry at the round's
+    end;
+  - an adversary's unlinked token Preparing on its own actor; two unlinked tokens of one
+    adversary: the selection on the fighting token only, the other's HUD empty, and the GM's
+    drag of it outside its Opportunity free;
+  - a player selecting outside the Opportunity: the request card, the GM's Approve, the
+    selection, the drag spending the leave, and the next drag asking again;
+  - "Track the six-action round" off: the ❸ Leap selected like the others, nothing spent, and a
+    small card for the row's own words;
+  - the ruler on real drags: "1 ft ❶ Step", "11 ft ❶×2 · past one Move", "9.07 ft ❷ Rush", a
+    Quick Jump with and without "· past 3 ft", "Supine: cannot Move";
+  - the window race, reproduced: an Off-Guard put on 26 ms into an Opportunity was taken off 24
+    ms later. After the mend the same Off-Guard stays, and ends at her next Opportunity;
+  - found on the way and mended: a selection made from the sidebar sheet of an unlinked token's
+    base actor was read by the drag and never cleared; a refused Leap was told to "select Quick
+    Jump again"; the Leap's window and its two cards spoke of a Finish button; a selected or
+    Prepared row left the tab when its cost could no longer be paid.
+- **An independent review of the finished change**, by two readers: no high finding, six
+  medium and twenty-one low.
+  - Medium, all mended:
+    - the turn change's stamp was read before it was noted on every client that is not the
+      active GM's (Foundry calls `combatTurnChange` there before `updateCombat`), so on a table
+      with no GM the window mend was off on a turn's first visit and held a window one
+      Opportunity too long on a repeat visit. Such a client now reads the Combat's own stamp,
+      which at that moment is the change's;
+    - **a lone fighter's next Opportunity never began when a player stepped it with a GM
+      connected**, older than this release: the step writes no Combat update, and the
+      Opportunity was begun only on the client that stepped, which is not the one that may. The
+      raised shield stayed up and a Prepared Maneuver was never made ready, so a Prepared Leap
+      could not be jumped at all. The step's own message now begins it on the client
+      responsible for the fighter;
+    - the ruler read a path already dropped afresh, with the selection used: a Rush's own line
+      turned red and read "past one Move" for its glide and on its trail. A dropped path is now
+      painted as what it was charged as, and never as a refusal;
+    - a creature with no Speed left and no Prone Condition (the final Legs Wound set by hand, or
+      Stand's line having taken Prone off) could select a Rush. It is answered as Prone
+      everywhere now: nothing is selected, a selection made before is dropped, and the drag is
+      a Crawl;
+    - two gaps in the self-test: the build's own use of the new census answer was pinned by
+      nothing, and one check compared a function with the list it reads.
+  - Low, mended: a double click on the HUD's Leap opened two windows and could Prepare twice;
+    the window's answer was written after the turn had moved on; an open Token HUD did not
+    follow the turn; the ruler disagreed with the drop for a Supine mover in two corners (a
+    GM's Unconstrained Movement, and a player's drag that would only have asked); a Prepared
+    Leap selected from a base actor's sheet with its own Leap row answered Finish with nothing;
+    a Prepared Leap whose row was gone could be settled from Finish with no jump made; a turn
+    change with no Combat update behind it (the current Combatant deleted) read a stale stamp;
+    the stamps were thrown away 24 at a time; a Prone mover's Crawl was measured in plain feet
+    when a Leap was set aside for it; a drag that rounded to its limit was told "carries up to
+    18 ft, and this drag is 18 ft"; a row with only a `REMOVE` line silenced the Rush reminder;
+    a hand-made record of another kind was read as a Rush; a Prepared Leap's client-side key
+    could outlive a failed charge; three setting hints still described the old rule; four
+    comments still called Leap a row another act pays for; the ruler read the mover's Effects
+    and every fighter's flags several times for each highlighted square.
+  - Stated: the five under What it leaves.
+- **Live again for the mends**, both tabs reloaded:
+  - on the player's client `combatTurnChange` was heard before `updateCombat`, with the
+    Combat's stamp already the change's own;
+  - Tess the only fighter with actions, a Running Long Jump Prepared from the player's tab (a
+    second click while its window stood open opened no second window), End Turn pressed on the
+    player's tab: ready, one card, Finish only saying to drag, a drag of 2 ft refused with
+    "Abandon the Leap from its card", a drag of 10 ft the jump, the reserve spent and three of
+    six actions left;
+  - a Rush's trail after the drop: orange, "❷ Rush", and the Leap's trail before it (made on
+    the other client) an ordinary colour, never red;
+  - a diagonal Rush of 18.4 ft refused as "this drag is 18.4 ft";
+  - the Bandit's second token with both Legs Wounds set by hand and no Prone: "has no Speed
+    left: the only movement is a Crawl", and a selection made before the Wounds dropped on the
+    Crawl's card in the same words;
+  - the Supine refusal asked of the ruler's helper: yes at the Opportunity, no with
+    Unconstrained Movement on, no for a GM outside it, yes for a player outside it;
+  - the Token HUD open on the Bandit's second token: three buttons, and none after the turn
+    moved;
+  - the Leap's window open on the player's tab while the GM moved the turn on: "The Opportunity
+    moved on while you chose: Leap is not selected", and nothing written;
+  - the window race reproduced once more, 18 ms after a turn change: the Off-Guard stays;
+  - outside an encounter: the Rush row shows its card, nothing is selected, and a drag of 20 ft
+    is free.
+- **The world left as found**: 450 messages, his Combat with testpc8 active at round 4 and the
+  game paused, every token where it was, the Bandit Prone as found, the drive's Combat, its
+  second Bandit token and its cards deleted, the pending "Sync content" offer of his 2 December
+  build closed and not applied. One fixture is left on purpose: a WORLD Maneuver named Rush
+  (flagged `testFixture: "0.43.0"`) that carries the line above, so the Off-Guard can be tried
+  there. It stands over the pack's Rush in that world until deleted.
+
+---
+
 ## 0.42.0 (2026-12-03): elevation in the distance measure, and Reload on the Maneuvers tab
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

@@ -18,6 +18,8 @@ import { nativeOf } from "../rules/cost.mjs";
 import { reactionRunBy, postureDefenseOf } from "../helpers/answers.mjs";
 import { POSTURE_WORD, nativeEntry, writtenWord } from "../rules/native.mjs";
 import { isInitLine, giftProblem } from "../rules/activity.mjs";
+// 0.44.0: what a row's `[LIMIT ...]` block says that nothing then does, for the notes under As read.
+import { limitsWritten, COUNTED_NATIVES } from "../rules/limit.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -232,6 +234,26 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           runNotes.push(problem
             ? { key: "STARWROUGHT.Rules.activityGiftProblem", name: problem, block: String(rule.text ?? ""), warn: true }
             : { key: "STARWROUGHT.Rules.activityGift", name: "", block: String(rule.text ?? ""), warn: false });
+        }
+      }
+      // HOW OFTEN (0.44.0; rulings 470 to 487; rules/limit.mjs). A `[LIMIT ...]` block counts a
+      // Maneuver's uses and nothing else's; a row has one; it stands over the older `LIMIT:` on
+      // the row's PERMIT or SUBORDINATE line; a `LIMIT:` after any other effect on the row is that
+      // line's own count, whose round is the tracker's; and a row the system runs itself is not
+      // counted yet, Pass alone excepted. Each is said here, since a world Item is never built.
+      const written = limitsWritten(item.system.rules);
+      if (written.blocks.length) {
+        const block = String(written.blocks[0].text ?? "");
+        const note = (key, warn, name = "") => runNotes.push({ key: `STARWROUGHT.Rules.${key}`, name, block, warn });
+        if (item.system.isExploration || item.system.isDowntime) note("limitNotManeuver", true);
+        if (written.blocks.length > 1) note("limitTwice", true);
+        if (written.lines.length) note("limitOverLine", false);
+        // Only where two ROUNDS are counted: the block's, from the use, and a line's, the tracker's.
+        if ((written.blocks[0].per === "round") && written.others.some(rule => rule.limit?.per === "round")) note("limitTwoRounds", false);
+        if (native && (native.runs || native.elsewhere) && !COUNTED_NATIVES.includes(native.word)) {
+          note("limitNotCounted", true, nativeEntry(native.word)?.name ?? native.word);
+        } else if (item.system.attack?.enabled) {
+          note("limitNotCountedAttack", true);
         }
       }
     }

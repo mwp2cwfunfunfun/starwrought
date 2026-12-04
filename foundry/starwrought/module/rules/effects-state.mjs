@@ -30,6 +30,10 @@ import { flagKey, SYSTEM_ID } from "../config.mjs";
 import { settle, isGivenKey, givenFlagKey, usedEntry, usedLive, usedEffects, isUsedKey, usedFlagKey, resultWords } from "./given.mjs";
 // 0.24.0: the record of a Move made as part of a Maneuver, which ends with its Opportunity.
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, recordLive } from "./maneuver-move.mjs";
+// A movement selected for the next drag (0.43.0) ends with its Opportunity, in the same sweep.
+import { CHOICE_FLAG, choiceLive } from "./move-kinds.mjs";
+// 0.44.0: the uses counted against a Maneuver's own `[LIMIT ...]` (pure), swept with the clock.
+import { USES_FLAG, allRecords, sweepUses } from "./limit.mjs";
 // The Bind's two windows (0.27.0), counted on the same change of Opportunity; pure.
 import { momentaryStep, MOMENTARY_FLAG, PRESSED_FLAG } from "../combat/bind-rules.mjs";
 // 0.32.0: the Effects an APPLY line put on a creature, and their windows (./applied.mjs is the
@@ -544,7 +548,9 @@ function turnOf(combat, change = {}) {
   if (change && Array.isArray(change.order) && (change.combat === combat?.id)) return change;
   const roundEnded = ((change?.roundEnded === null) || (change?.roundEnded === undefined)) ? null : Number(change.roundEnded);
   const round = ((change?.round === null) || (change?.round === undefined)) ? (Number(combat?.round) || 0) : Number(change.round);
-  return { combat: combat?.id ?? null, ended: change?.ended ?? null, began: change?.began ?? null, round, roundEnded, order: orderOf(combat) };
+  // `at` (0.43.0): the server stamp of the turn change that began an Opportunity, for a window
+  // opened since (./given.mjs, `openedSince`).
+  return { combat: combat?.id ?? null, ended: change?.ended ?? null, began: change?.began ?? null, round, roundEnded, order: orderOf(combat), at: change?.at ?? null };
 }
 
 /**
@@ -601,6 +607,8 @@ async function sweepClock(combat, change, own) {
   await settleAppliedEffects(combat, turn, { sink: own });
   // 0.39.0: and a Condition's own value, dropping as rounds pass.
   await settleConditionClocks(combat, turn, { sink: own });
+  // 0.44.0: and the uses counted against a Maneuver's own `[LIMIT ...]`, which says nothing.
+  await settleUses(combat, turn);
   for (const actor of holdersOf(combat)) {
     try {
       if (!responsibleFor(actor)) continue;
@@ -736,6 +744,9 @@ async function sweepBindWindows(combat, change, over, own) {
  * which is tied to an Opportunity in the same way and for the same reason: "Aid from Wren (used)"
  * lasts the Opportunity it was left in, and a record whose Combat, round and fighter happen to
  * match again must not wake.
+ *
+ * And since 0.43.0 a SELECTED MOVEMENT (./move-kinds.mjs; `flags.starwrought.movementChoice`): a
+ * Rush, a Leap or a Squeeze selected for the next drag "in that Opportunity", which no drag used.
  * @param {Combat} combat
  * @param {{current?: string|null, round?: number|null, ended?: boolean}} [now]
  */
@@ -752,6 +763,8 @@ export async function endManeuverMoves(combat, { current = null, round = null, e
       const update = {};
       if ((flags[MOVE_RECORD_FLAG] !== undefined) && !recordLive(flags[MOVE_RECORD_FLAG], encounter)) update[`flags.${SYSTEM_ID}.-=${MOVE_RECORD_FLAG}`] = null;
       if (ended && (flags[MOVE_USED_FLAG] !== undefined)) update[`flags.${SYSTEM_ID}.-=${MOVE_USED_FLAG}`] = null;
+      // 0.43.0: a movement selected for an Opportunity that is over goes too.
+      if ((flags[CHOICE_FLAG] !== undefined) && !choiceLive(flags[CHOICE_FLAG], encounter)) update[`flags.${SYSTEM_ID}.-=${CHOICE_FLAG}`] = null;
       // 0.25.0: a used Effect that is not of the Opportunity now running goes too.
       for (const record of usedEffects(actor)) {
         if (!usedLive(record, encounter)) update[`${USED_PATH}.-=${usedFlagKey(record.id)}`] = null;
@@ -808,6 +821,10 @@ export async function onStepSocket(message, senderId) {
     && combat.turns.some(c => (c.id !== combatant.id) && combat.canTakeOpportunity(c))) return;
   await settleGivenResults(combat, { ended: combatant.id, began: combatant.id, round: combat.round });
   await endManeuverMoves(combat, { current: null });
+  // The fighter's next Opportunity begins on the client responsible for it (documents/combat.mjs
+  // listens; the review of 0.43.0): the client that stepped is that one only when no GM is
+  // connected, or when it was the GM who stepped.
+  globalThis.Hooks?.callAll?.("starwrought.loneStep", combat, combatant, { local: false });
 }
 
 /* -------------------------------------------- */
@@ -1128,6 +1145,87 @@ async function settleConditionClocks(combat, turn, { sink = null } = {}) {
 }
 
 /* -------------------------------------------- */
+/*  A Maneuver's uses (0.44.0)                  */
+/* -------------------------------------------- */
+
+/**
+ * The uses counted against a row's `[LIMIT ...]` (./limit.mjs; rulings 472 and 482), as the clock
+ * moves: a use counted for an Opportunity goes as that ACTOR's next Opportunity begins, one
+ * counted for a round goes when a round has passed since the use (the anchor's first Opportunity
+ * of a later round, or that round's end as the last resort), and one counted for the encounter
+ * stays. Each record carries the window that stood when the use was made, so no Item is read.
+ *
+ * SILENT, on purpose: a row coming back onto the Maneuvers tab is no change to a Condition or an
+ * Effect, and the sheet shows it. Each fighter's responsible client writes, and only the ids that
+ * go are written (`-=<id>`), so a use counted by another client in the same moment is not lost.
+ * A use counted in the first moment of an Opportunity is passed over by that Opportunity's own
+ * late sweep (`at`; ./given.mjs, `openedSince`).
+ * @param {Combat} combat
+ * @param {object} turn  A change of the clock (`turnOf`).
+ */
+async function settleUses(combat, turn) {
+  const roundOver = turn.roundEnded !== null;
+  if (!roundOver && !turn.began) return;
+  const beganActor = turn.began ? (combat.combatants?.get?.(turn.began)?.actor ?? null) : null;
+  const gone = id => !globalThis.game?.combats?.get?.(id);
+  const seen = new Set();
+  for (const combatant of combat.combatants ?? []) {
+    const actor = combatant?.actor;
+    if (!actor || seen.has(actor.uuid)) continue;
+    seen.add(actor.uuid);
+    try {
+      const flags = actor.flags?.[SYSTEM_ID];
+      if (!flags?.[USES_FLAG] || !responsibleFor(actor)) continue;
+      // `mine`: the Opportunity that began is this body's, whichever of its Combatants began it.
+      const change = roundOver ? { combat: combat.id, roundEnded: turn.roundEnded }
+        : { combat: combat.id, began: turn.began, round: turn.round, mine: !!beganActor && (beganActor.uuid === actor.uuid) };
+      const update = {};
+      for (const [key, records] of allRecords(flags)) {
+        for (const id of sweepUses(records, change, { order: turn.order, at: turn.at, gone })) {
+          update[`flags.${SYSTEM_ID}.${USES_FLAG}.${key}.-=${id}`] = null;
+        }
+      }
+      if (Object.keys(update).length) await actor.update(update, { swAnnounced: true });
+    } catch (error) {
+      console.error(`STARWROUGHT | the uses counted on ${actor?.name ?? "an actor"} could not be settled:`, error);
+    }
+  }
+}
+
+/**
+ * The encounter is over: every use counted in it goes, a day's alone kept, wherever its user is by
+ * now (a fighter taken off the tracker is no fighter any more, so the scene's tokens and the
+ * world's Actors are walked too, as for a used Effect).
+ * @param {Combat} combat
+ */
+async function endUses(combat) {
+  const seen = new Set();
+  const users = [];
+  const consider = actor => {
+    if (!actor || seen.has(actor.uuid)) return;
+    seen.add(actor.uuid);
+    if (actor.flags?.[SYSTEM_ID]?.[USES_FLAG]) users.push(actor);
+  };
+  for (const combatant of combat?.combatants ?? []) consider(combatant?.actor);
+  for (const token of (combat?.scene ?? globalThis.canvas?.scene)?.tokens ?? []) consider(token?.actor);
+  for (const actor of globalThis.game?.actors ?? []) consider(actor);
+  for (const actor of users) {
+    try {
+      if (!responsibleFor(actor)) continue;
+      const update = {};
+      for (const [key, records] of allRecords(actor.flags?.[SYSTEM_ID])) {
+        for (const id of sweepUses(records, { over: true, combat: combat.id })) {
+          update[`flags.${SYSTEM_ID}.${USES_FLAG}.${key}.-=${id}`] = null;
+        }
+      }
+      if (Object.keys(update).length) await actor.update(update, { swAnnounced: true });
+    } catch (error) {
+      console.error(`STARWROUGHT | the uses counted on ${actor?.name ?? "an actor"} could not be cleared:`, error);
+    }
+  }
+}
+
+/* -------------------------------------------- */
 /*  The encounter's end                         */
 /* -------------------------------------------- */
 
@@ -1198,6 +1296,8 @@ async function sweepEncounterEnd(combat, sink) {
   // 0.32.0: every window ends with the encounter, an applied Effect's too. One with no window
   // (Prone from a Trip) lasts until something takes it off, and stays.
   await settleAppliedEffects(combat, {}, { over: true, sink });
+  // 0.44.0: the uses counted against a Maneuver's limit in this Combat go with it, unsaid.
+  await endUses(combat);
   // 0.39.0: and all of it is said, one card for each creature, as this function returns.
   // 0.25.0: a used Effect of this Combat goes with it wherever its holder is by now. The sweep
   // above walks the fighters; one whose Combatant or token was removed while it held the Effect

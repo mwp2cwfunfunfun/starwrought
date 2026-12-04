@@ -6,22 +6,30 @@
  * Strike, a Cast, Raise a Shield, Recenter, drawing or stowing a weapon, and since 0.23.0 a
  * Maneuver used from the sheet, documents/item.mjs) and anything else the table pays by hand, with
  * the pips on the sheet and the readout in the tracker. This module is the one spend the system
- * sees on the map: a token drag, which is also what pays for the Move, Step, Crawl, Rush, Leap and
- * Squeeze rows (`RESOLVERS` in documents/maneuvers.mjs, each entry's `elsewhere`). (Recenter and
- * Raise a Shield are also Maneuver Items; which ones run the system's behaviour when used is the
- * same table.)
+ * sees on the map: a token drag, which is what pays for the Move, Step and Crawl rows (`RESOLVERS`
+ * in documents/maneuvers.mjs, each entry's `elsewhere`) and, once one of them has been selected,
+ * for a Rush, a Leap or a Squeeze. (Recenter and Raise a Shield are also Maneuver Items; which
+ * ones run the system's behaviour when used is the same table.)
  *
  * The grid is one foot and Speed is feet per Move ❶, so dragging a token is not "one square" but up
- * to your Speed per action. A drag within half your Speed is a Step ❶, which never provokes and
- * cannot enter difficult terrain. A straight drag longer than three Moves and within five times
- * your Speed (less Load Strain) is a Rush ❸, which always provokes. Anything else is one Move ❶ per
- * Speed's worth of feet, and since you cannot chain two Maneuvers in one Opportunity, two Moves is
- * two Opportunities: the card says so. Every charge is announced rather than silent, because
- * terrain and forced movement are the GM's to adjust. A Speed of 0 is the final Legs Wound, Prone
- * and unable to Stand, and the only motion left is a Crawl ❶ of three feet per action.
+ * to your Speed per action. WHAT A DRAG IS (0.43.0; rulings 453 to 469; ../rules/move-kinds.mjs,
+ * pure, where the two tables are): with nothing selected, a Crawl ❶ for a Prone mover (or one at
+ * Speed 0, the final Legs Wound), a Step ❶ within half Speed and across no difficult terrain,
+ * else one Move ❶ per Speed's worth of feet; a Supine mover's drag is refused. Rush ❷, Leap ❶ to ❸
+ * and Squeeze ❶ happen only when they were SELECTED first (the Maneuvers tab or the Token HUD;
+ * `selectionOf` below): the next drag in that Opportunity is that Maneuver, held to its own
+ * limits. Through 0.42.0 a long straight drag became a Rush by itself, and a Leap and a Squeeze
+ * were never read. Since you cannot chain two Maneuvers in one Opportunity, two Moves is two
+ * Opportunities: the drop is refused while "Cap moves" is on, and the card says so with it off.
+ * Every charge is announced rather than silent, because terrain and forced movement are the GM's
+ * to adjust.
  *
- * Entering Measure is dangerous: a Move (never a Step or a Crawl; a Rush always) from outside a
- * foe's Total Reach to inside it lets that foe Intercept ❶↺ with a Quick Strike. The system offers
+ * A DRAG IS THE USE OF THE ROW IT IS READ AS (ruling 456): that row's own `APPLY` and `REMOVE`
+ * lines about the mover land with it (Rush's Off-Guard is the Rush row's own line), before the
+ * card is posted and before the Intercept is offered.
+ *
+ * Entering Measure is dangerous: a Move, a Rush, a Leap or a Squeeze (never a Step or a Crawl) from
+ * outside a foe's Total Reach to inside it lets that foe Intercept ❶↺ with a Quick Strike. The system offers
  * the card; it never blocks or delays the move. Taken, the Intercept declares into the attack flow
  * like any Blow (0.12.0, ruling 161): the mover commits a basic Defense in the Combat Prompt (a
  * Reaction never triggers a Reaction), and nothing is read for them.
@@ -49,6 +57,15 @@ import { movementBindPlan, sizeGap, isLarger } from "../combat/bind-rules.mjs";
 import { resolveActor as resolveBindPartner } from "./bind.mjs";
 // 0.29.0: a real weapon before the bare fist, wherever "the melee weapon in hand" is asked.
 import { longestMelee } from "../data/items/weapon-traits.mjs";
+// What a drag is (0.43.0): the two tables and the selection, pure, shared with the ruler.
+import {
+  CHOICE_FLAG, PROVOKING_KINDS, classifyMove, chosenMove, moveCapped, lyingOf, selectionFrom, selectionKey
+} from "../rules/move-kinds.mjs";
+// Prone and Supine, read off what the mover HAS (closed over what a Condition counts as).
+import { effectsOn } from "../rules/effect-list.mjs";
+
+// The ruler reads the classifier and the cap from here, as it always has.
+export { classifyMove, moveCapped };
 
 const { escapeHTML } = foundry.utils;
 const localize = key => game.i18n.localize(key);
@@ -64,11 +81,44 @@ const charged = new Set();
  */
 const begun = new Set();
 
+/**
+ * The selections this client has used, by `selectionKey` (0.43.0): the flag is deleted, and a
+ * Prepared Leap settled, after the drag is let go, so a second quick drag would otherwise read
+ * the selection again and be a second Rush.
+ */
+const consumed = new Set();
+
+/**
+ * What each movement this client charged was read as, by the movement's id (0.43.0, the review).
+ * The ruler stays up while the token glides and draws the trail afterwards, and by then the
+ * selection is used: read afresh, a Rush's own line was three Moves, red, "past one Move". The
+ * ruler paints a path already dropped as what it was charged as (`movementReadAs`).
+ */
+const madeAs = new Map();
+
+/** Remember what a movement was read as; the oldest is forgotten past 200. */
+function rememberMove(id, move) {
+  if (!id || !move) return;
+  madeAs.delete(id);
+  madeAs.set(id, { kind: move.kind, version: move.version ?? null, chosen: move.chosen === true });
+  while (madeAs.size > 200) madeAs.delete(madeAs.keys().next().value);
+}
+
+/**
+ * What a movement this client charged was read as, or null for one it did not charge (another
+ * client's, a free one, one from before a reload).
+ * @param {string|null} id  The movement's id (a ruler waypoint's `movementId`).
+ * @returns {{kind: string, version: number|null, chosen: boolean}|null}
+ */
+export function movementReadAs(id) {
+  return id ? (madeAs.get(id) ?? null) : null;
+}
+
 /** Register the hooks that charge a drag and offer the Intercept; the round's own hooks first. */
 export function registerMovementTracking() {
   registerCombatTracking();
   Hooks.on("preMoveToken", onTokenMoves);
-  Hooks.on("deleteCombat", () => { charged.clear(); begun.clear(); });
+  Hooks.on("deleteCombat", () => { charged.clear(); begun.clear(); consumed.clear(); });
   cardActions.set("intercept", onIntercept);
 }
 
@@ -105,13 +155,121 @@ export function maneuverMoveOf(token) {
   return { ...held, holder: holders[records.indexOf(held.record)] };
 }
 
-/** The token's combatant in the started encounter on its scene, whoever's Opportunity it is. */
-function combatantOf(token) {
+/**
+ * The token's combatant in the started encounter on its scene, whoever's Opportunity it is. Asked
+ * BY TOKEN wherever a selection is made or read (0.43.0): an actor's own `inEncounter` and `isTurn`
+ * match the base actor, so they are true for every sibling of an unlinked token.
+ */
+export function combatantOf(token) {
   const actor = token?.actor;
   const combat = game.combat;
   if (!actor || !combat?.started) return null;
   if (combat.scene && (combat.scene.id !== token.parent?.id)) return null;
   return combat.getCombatantsByToken(token.id)[0] ?? combat.getCombatantsByActor(actor)[0] ?? null;
+}
+
+/**
+ * Would a drag of this token be read and charged right now (0.43.0)? At its own Opportunity; as a
+ * Move made as part of a Maneuver; or a player's drag outside its Opportunity that the GM has
+ * given leave for. A GM's own drag outside the Opportunity is free and reads nothing, and a
+ * player's with no leave is refused and asks. The one answer for the cap, the selection and the
+ * ruler (through 0.42.0 the ruler did not show the cap on a drag the GM had allowed, though the
+ * drop was capped).
+ * @param {TokenDocument} token
+ * @returns {boolean}
+ */
+export function dragIsRead(token) {
+  if (opportunityOf(token) || maneuverMoveOf(token)) return true;
+  return !!combatantOutOfTurn(token) && (token?.actor?.canActNow?.() === true);
+}
+
+/**
+ * Is the mover Prone, or Supine (0.43.0; ruling 454)? Read off what it HAS, which is closed over
+ * what a Condition counts as (an Unconscious creature is Prone), with Supine as the Condition or
+ * the named Effect a world may still carry (../rules/move-kinds.mjs, `lyingOf`).
+ *
+ * A MOVER WITH NO SPEED CRAWLS TOO, AND IS ANSWERED AS PRONE (the review of 0.43.0). The final Legs
+ * Wound leaves no Speed, and `classifyMove` has always read that as a Crawl whether or not the
+ * creature carries Prone (Stand's own line takes the Condition off; a prevented Prone never went
+ * on; a Wound set by hand puts none on). Answered here, so the three readers agree: nothing can be
+ * selected, a selection made before is dropped, and the ruler shows the Crawl. `legless` says it
+ * was the Speed and not the Condition, for the words.
+ * @param {Actor} actor
+ * @returns {{prone: boolean, supine: boolean, legless: boolean}}
+ */
+export function lyingFor(actor) {
+  let lying = { prone: false, supine: false };
+  try {
+    lying = lyingOf(effectsOn(actor));
+  } catch (err) {
+    console.error("STARWROUGHT | whether the mover is Prone or Supine could not be read", err);
+  }
+  const speed = Number(actor?.system?.moveSpeed ?? actor?.system?.speed ?? NaN);
+  const legless = !lying.prone && Number.isFinite(speed) && !(speed > 0);
+  return { prone: lying.prone || legless, supine: lying.supine, legless };
+}
+
+/**
+ * What a drag of this token has selected (0.43.0; ruling 455): the live record made for this
+ * token (`flags.starwrought.movementChoice` on its actor, written by `SwActor#chooseMovement`),
+ * else a Prepared Leap whose next Opportunity has begun (ruling 458). Null where the drag would
+ * not be read at all, for a Move made as part of a Maneuver (which wins, ruling 465), and once
+ * this client has used the selection. One reading, for the charge below and for the ruler.
+ * @param {TokenDocument} token
+ * @returns {{source: "choice"|"prepared", kind: string, version: number|null, cost: number, itemUuid: string, name: string, nonce: string, prepaid: boolean}|null}
+ */
+export function selectionOf(token) {
+  const actor = token?.actor;
+  if (!actor || !combatantOf(token)) return null;
+  if (maneuverMoveOf(token) || !dragIsRead(token)) return null;
+  return selectionFrom({
+    tokenId: token.id,
+    record: actor.getFlag?.(SW.SYSTEM_ID, CHOICE_FLAG) ?? null,
+    preparing: actor.system?.actions?.preparing ?? null,
+    encounter: encounterContext(),
+    used: consumed
+  });
+}
+
+/** A Leap's three versions, by their cost. */
+const LEAP_NAMES = Object.freeze({
+  1: "STARWROUGHT.Actions.leapQuick", 2: "STARWROUGHT.Actions.leapStanding", 3: "STARWROUGHT.Actions.leapRunning"
+});
+
+/**
+ * A selected Maneuver by name, for a card, a notice and the ruler: "Rush", "Squeeze", and a Leap
+ * by its version ("Running Long Jump").
+ * @param {{kind: string, version?: number|null}} selection
+ * @returns {string}
+ */
+export function chosenName(selection) {
+  if (selection?.kind === "leap") return localize(LEAP_NAMES[selection.version] ?? LEAP_NAMES[1]);
+  return localize((selection?.kind === "squeeze") ? "STARWROUGHT.Actions.squeezeTitle" : "STARWROUGHT.Actions.rushTitle");
+}
+
+/** The row a selection is made from, and cancelled from: "Rush", "Leap" (whatever its version), "Squeeze". */
+function chosenRow(selection) {
+  if (selection?.kind === "leap") return localize("STARWROUGHT.Actions.leapTitle");
+  return chosenName(selection);
+}
+
+/** Which limit a selected drag broke, as a sentence for the notice and the card. */
+function brokeWords(move) {
+  const what = chosenName(move);
+  const feet = Math.round(move.measured);
+  if (move.broke === "bent") return format("STARWROUGHT.Actions.brokeBent", { what });
+  if (move.broke === "short") return format("STARWROUGHT.Actions.brokeShort", { what, least: Math.floor(move.least), feet });
+  // A diagonal of 18.4 ft against a limit of 18 is said to the tenth, not as "18 ft" twice.
+  const limit = Math.floor(move.limit);
+  return format("STARWROUGHT.Actions.brokeLong", { what, limit, feet: (feet > limit) ? feet : Math.ceil(move.measured * 10) / 10 });
+}
+
+/** The same in a few words, for the ruler's label before the drop. */
+export function brokeLabel(move) {
+  if (move?.broke === "bent") return localize("STARWROUGHT.Actions.brokeBentLabel");
+  if (move?.broke === "short") return format("STARWROUGHT.Actions.brokeShortLabel", { least: Math.floor(move.least) });
+  if (move?.broke === "long") return format("STARWROUGHT.Actions.brokeLongLabel", { limit: Math.floor(move.limit) });
+  return "";
 }
 
 /* -------------------------------------------- */
@@ -127,8 +285,9 @@ function combatantOf(token) {
  * Step, a Rush and a Crawl stay on the Speed itself, since the book's words are "Move". The marks
  * a FIRST or ONCE rule asks for ride on `moveMarks`, and `chargeMovement` writes them when the
  * charged Maneuver is a Move.
+ * `leap` (0.43.0) is a Leap's three distances by its cost, each less Load Strain.
  * @param {Actor} actor
- * @returns {{speed: number, move: number, step: number, rush: number, crawl: number, loadStrain: number, moveMarks: Array}}
+ * @returns {{speed: number, move: number, step: number, rush: number, crawl: number, leap: Record<string, number>, loadStrain: number, moveMarks: Array}}
  */
 export function movementNumbers(actor) {
   const sys = actor?.system ?? {};
@@ -145,10 +304,15 @@ export function movementNumbers(actor) {
   // without the derived number halves the stored Speed.
   const fallbackCrawl = Math.floor(Math.max(speed, Number(sys.speed) || 0) / SW.CRAWL_DIVISOR);
   const crawl = Number.isFinite(sys.crawl) ? sys.crawl : fallbackCrawl;
+  // Leap ❶ ❷ ❸: half Speed, Speed, one and a half times Speed, each less Load Strain.
+  const leap = Object.fromEntries(Object.entries(SW.LEAP_STEPS).map(([cost, factor]) => {
+    const own = Number(sys.leap?.[cost]);
+    return [cost, Math.max(0, Number.isFinite(own) ? own : Math.floor(speed * factor) - loadStrain)];
+  }));
   const { bonus, marks } = speedBonus(actor);
   return {
     speed, move: Math.max(0, speed + ((speed > 0) ? bonus : 0)),
-    step: Math.max(0, step), rush: Math.max(0, rush), crawl: Math.max(1, crawl), loadStrain, moveMarks: marks
+    step: Math.max(0, step), rush: Math.max(0, rush), crawl: Math.max(1, crawl), leap, loadStrain, moveMarks: marks
   };
 }
 
@@ -168,39 +332,10 @@ function speedBonus(actor) {
   }
 }
 
-/**
- * What a distance costs (PHB v4.21):
- *  - at Speed 0 (the final Legs Wound: Prone, cannot Stand): a Crawl ❶ per half Speed, rounded up;
- *  - within Step and across no difficult terrain: a Step ❶ (never provokes);
- *  - a straight line longer than two Moves and within Rush: a Rush ❷ (always provokes; three
- *    times Speed for two actions, so cheaper than the three Moves it replaces);
- *  - otherwise one Move ❶ per Speed's worth, rounded up.
- * `rushInstead` flags a bent path that a straight Rush would have paid two for.
- * @param {number} feet
- * @param {{speed: number, step: number, rush: number, crawl?: number}} numbers
- * @param {object} [options]
- * @param {boolean} [options.terrain=false]   Did the path cross difficult terrain (cost above distance)?
- * @param {boolean} [options.straight=true]   Is the path a single straight line?
- * @returns {{kind: "crawl"|"step"|"move"|"rush", actions: number, moves: number, rushInstead: boolean}}
- */
-export function classifyMove(feet, { speed, move = null, step, rush, crawl = 3 }, { terrain = false, straight = true } = {}) {
-  const eps = 1e-6;
-  // Prone and unable to Stand, you cannot Step, Move or Rush; Crawl ❶ is "while prone, Move up
-  // to half your Speed", one action per that many feet of the path's cost. Checked first so a
-  // stale `step` cannot turn a crawl into a Step.
-  if (speed <= 0) {
-    const per = Math.max(1, Number(crawl) || 1);
-    const crawls = Math.max(1, Math.ceil((feet / per) - eps));
-    return { kind: "crawl", actions: crawls, moves: crawls, rushInstead: false };
-  }
-  if ((feet <= step + eps) && !terrain) return { kind: "step", actions: 1, moves: 1, rushInstead: false };
-  // A Move reaches `move` feet (the Speed plus a rule's bonus, 0.15.0); a Rush stays on the Speed.
-  const perMove = (Number.isFinite(move) && (move > 0)) ? move : speed;
-  const moves = Math.max(1, Math.ceil((feet / perMove) - eps));
-  const rushable = (feet > (SW.RUSH_COST * speed) + eps) && (feet <= rush + eps);
-  if (rushable && straight) return { kind: "rush", actions: SW.RUSH_COST, moves, rushInstead: false };
-  return { kind: "move", actions: moves, moves, rushInstead: rushable && !straight };
-}
+// WHAT A DISTANCE COSTS is ../rules/move-kinds.mjs since 0.43.0 (`classifyMove` for a drag with
+// nothing selected, `chosenMove` for one with a Rush, a Leap or a Squeeze selected), where the
+// self-test drives it. It was here through 0.42.0, read a long straight drag as a Rush by itself,
+// and could not be tested.
 
 /* -------------------------------------------- */
 /*  Charging a move                             */
@@ -225,7 +360,12 @@ function onTokenMoves(token, movement, options) {
   // the gate for the whole. Asked BEFORE the gate since 0.24.0: through 0.23.1 the later piece of
   // an off-turn drag the GM had approved found the permit spent, asked the GM again and was
   // refused, leaving the token at its first waypoint, already charged for the whole path.
-  if (charged.has(movement.id) || movement.chain?.some(id => charged.has(id))) return;
+  if (charged.has(movement.id) || movement.chain?.some(id => charged.has(id))) {
+    // The later piece is the same movement to the ruler too.
+    const first = [movement.id, ...(movement.chain ?? [])].find(id => madeAs.has(id));
+    if (first && !madeAs.has(movement.id)) rememberMove(movement.id, { ...madeAs.get(first) });
+    return;
+  }
 
   // A Move made as part of a Maneuver (0.24.0; ../rules/maneuver-move.mjs): the user's own, paid
   // for when Move Together was used, or the ally's, permitted by it.
@@ -238,6 +378,8 @@ function onTokenMoves(token, movement, options) {
   // through once, charged as a Move at the Opportunity would be.
   let combatant = opportunityOf(token);
   let permit = false;
+  // A player's drag outside the Opportunity with no leave yet: refused below, and it asks the GM.
+  let asking = false;
   if (!combatant && held) {
     // The Maneuver's Move asks nobody: its Maneuver was the asking. The gate is not touched, so
     // an approval the GM gave this fighter for something else is not spent on it; and the GM's own
@@ -247,42 +389,89 @@ function onTokenMoves(token, movement, options) {
   } else if (!combatant) {
     const waiting = combatantOutOfTurn(token);
     if (!waiting) return;
-    if (!actor.canActNow()) {
-      actor.mayActNow({ label: localize("STARWROUGHT.Opportunity.aMove") })
-        .catch(err => console.error("STARWROUGHT | the move's request could not be posted", err));
-      return false;
-    }
     // The GM's approval is spent below, once the drag is known to stand (0.24.0): through 0.23.1
     // it was spent here, so a drop the cap then refused, or a twitch under half a foot, used it up.
-    combatant = waiting;
-    permit = true;
+    if (actor.canActNow()) {
+      combatant = waiting;
+      permit = true;
+    } else asking = true;
   }
 
+  // WHAT WAS SELECTED FOR THIS DRAG (0.43.0; ruling 455): a Rush, a Leap or a Squeeze, or a
+  // Prepared Leap whose time has come. Nothing for a Move made as part of a Maneuver, which wins
+  // (ruling 465), and nothing for a drag that is about to ask the GM.
+  const selection = (held || asking) ? null : selectionOf(token);
   const feet = pathFeet(movement);
-  if (feet.cost < 0.5) return;
+  const lying = lyingFor(actor);
+  // PRONE BEATS A SELECTION (ruling 461; the Prone row: "The only Move action you may take is
+  // Crawl"): the drag is a Crawl. A selection made before the mover went down is dropped; a
+  // Prepared Leap stands, since its actions are paid, until the mover is up, abandons it, or the
+  // round ends. A mover with no Speed left is answered the same (`lyingFor`).
+  const dropped = (selection && lying.prone) ? { ...selection, legless: lying.legless === true } : null;
+  const chosen = dropped ? null : selection;
+  // A Leap is measured in plain feet (ruling 459); everything else by its cost, terrain counted,
+  // and so is the Crawl a Leap was set aside for.
+  const length = (chosen?.kind === "leap") ? feet.distance : feet.cost;
+  // Under half a foot nothing moved that the system counts: a twitch, or a displacement, which
+  // costs nothing and is Foundry's own forced movement.
+  const moved = length >= 0.5;
+
+  // SUPINE (ruling 454; the Supine row: "You may not take Move actions"). The drag is refused,
+  // whatever "Cap moves" says, before the GM is asked for leave the mover could not use. FORCED
+  // MOVEMENT STAYS POSSIBLE (ruling 467): a displacement is passed above, a GM's drag outside the
+  // creature's Opportunity never gets here, and at its own Opportunity a GM with Foundry's
+  // Unconstrained Movement on (`constrainOptions.ignoreCost`, a GM's alone) drags it free and unread.
+  if (moved && lying.supine) {
+    if (movement.constrainOptions?.ignoreCost === true) return;
+    ui.notifications.warn(format("STARWROUGHT.Actions.supineRefused", { name: actor.name }));
+    return false;
+  }
+  if (asking) {
+    actor.mayActNow({ label: localize("STARWROUGHT.Opportunity.aMove") })
+      .catch(err => console.error("STARWROUGHT | the move's request could not be posted", err));
+    return false;
+  }
+  if (!moved) return;
 
   const numbers = movementNumbers(actor);
   const straight = isStraight(token, movement, feet.distance);
   const terrain = feet.cost > feet.distance + 0.01;
-  // As the Maneuver's Move it is a Move however short (never a Rush; a Step only with the
-  // alteration), and the user's is one Move's worth cheaper.
-  const classified = classifyMove(feet.cost, numbers, { terrain, straight });
-  const move = held ? asManeuverMove(classified, held) : classified;
+  const capOn = setting("capMoves", true);
 
-  // One Maneuver per Opportunity: a drag is one Step, one Move, one Crawl or one straight Rush.
-  // A second Move's worth is refused before the token lands (the ruler painted those squares red
-  // on the way), and the mover is told how far one Move carries them. The world setting `capMoves`
-  // switches the refusal off and restores the 0.5.2 card that counted the Moves for the table.
-  if (moveCapped(move) && setting("capMoves", true)) {
-    const key = (move.kind === "crawl") ? "STARWROUGHT.Actions.crawlCapped" : "STARWROUGHT.Actions.moveCapped";
-    ui.notifications.warn(format(key, {
-      name: actor.name, feet: Math.round(feet.cost), speed: numbers.speed, crawl: numbers.crawl, rush: numbers.rush
-    }));
-    return false;
+  let move;
+  if (chosen) {
+    // The selected Maneuver, however short the drag (ruling 463). A limit it breaks refuses the
+    // drop while the cap is on, and the selection stays for another try (ruling 462); with the cap
+    // off it is charged as selected and its card says what it broke.
+    move = chosenMove(feet.cost, chosen, numbers, { straight, distance: feet.distance });
+    if (move.broke && capOn) {
+      // A Prepared Leap is not cancelled by selecting it again: it is abandoned, from its card.
+      const key = (chosen.source === "prepared") ? "STARWROUGHT.Actions.preparedRefused" : "STARWROUGHT.Actions.chosenRefused";
+      ui.notifications.warn(format(key, { name: actor.name, why: brokeWords(move), what: chosenRow(move) }));
+      return false;
+    }
+  } else {
+    // As the Maneuver's Move it is a Move however short (a Step only with the alteration; a
+    // Crawl stays a Crawl), and the user's is one Move's worth cheaper.
+    const classified = classifyMove(feet.cost, numbers, { terrain, prone: lying.prone });
+    move = held ? asManeuverMove(classified, held) : classified;
+    // One Maneuver per Opportunity: a drag is one Step, one Move or one Crawl. A second Move's
+    // worth is refused before the token lands (the ruler painted those squares red on the way),
+    // and the mover is told how far one Move carries them, and that a longer straight line is a
+    // Rush to select first. The world setting `capMoves` switches the refusal off and restores
+    // the 0.5.2 card that counted the Moves for the table.
+    if (moveCapped(move) && capOn) {
+      const key = (move.kind === "crawl") ? "STARWROUGHT.Actions.crawlCapped" : "STARWROUGHT.Actions.moveCapped";
+      ui.notifications.warn(format(key, {
+        name: actor.name, feet: Math.round(feet.cost), speed: numbers.speed, crawl: numbers.crawl, rush: numbers.rush
+      }));
+      return false;
+    }
   }
 
   charged.add(movement.id);
   if (charged.size > 500) charged.clear();
+  rememberMove(movement.id, move);
   if (permit) {
     actor.mayActNow({ label: localize("STARWROUGHT.Opportunity.aMove") })
       .catch(err => console.error("STARWROUGHT | the move's permit could not be spent", err));
@@ -291,8 +480,21 @@ function onTokenMoves(token, movement, options) {
     begun.add(`${held.record.nonce}:${token.id}`);
     if (begun.size > 500) begun.clear();
   }
-  chargeMovement({ token, movement, actor, combatant, move, feet, numbers, held }).catch(err => {
+  // The selection is used by this drag, and this client says so at once: the flag comes off, and
+  // a Prepared Leap is settled, only after the drop. A Prepared Leap a Prone mover could not make
+  // is not used.
+  const used = chosen ?? ((dropped?.source === "choice") ? dropped : null);
+  if (used) {
+    consumed.add(selectionKey(token.id, used));
+    if (consumed.size > 500) consumed.clear();
+  }
+  chargeMovement({ token, movement, actor, combatant, move, feet, length, numbers, held, selection: chosen, dropped }).catch(err => {
     console.error("STARWROUGHT | could not charge a move", err);
+  }).finally(() => {
+    // A Prepared Leap's key names no one use of it (a preparation carries no nonce), so it never
+    // outlives the charge, however that ended (the review of 0.43.0): left behind by a throw, it
+    // would have kept every later Running Long Jump of this token unread on this client.
+    if (chosen?.source === "prepared") consumed.delete(selectionKey(token.id, chosen));
   });
 }
 
@@ -332,22 +534,88 @@ function combatantOutOfTurn(token) {
   return combatant;
 }
 
-/** More than one Maneuver carries: a second Move, or a second Crawl. A straight Rush is one Maneuver. */
-export function moveCapped(move) {
-  return ((move?.kind === "move") || (move?.kind === "crawl")) && (move.moves > 1);
+/**
+ * Would a Supine mover's drag of this token be refused (0.43.0, ruling 454; the review)? Wherever
+ * the hook above gets as far as asking: at the token's own Opportunity, for a Move made as part of
+ * a Maneuver, and for a player's drag outside the Opportunity, with the GM's leave or without it
+ * (the refusal comes before the GM is asked). Never for a GM with Foundry's Unconstrained Movement
+ * on, whose drag is free and unread (ruling 467). The ruler asks this, so its label and the drop
+ * agree in those two corners as well.
+ * @param {TokenDocument} token
+ * @returns {boolean}
+ */
+export function supineBinds(token) {
+  let unconstrained = false;
+  try {
+    unconstrained = game.user.isGM && (game.settings.get("core", "unconstrainedMovement") === true);
+  } catch {
+    unconstrained = false;
+  }
+  if (unconstrained) return false;
+  return !!(opportunityOf(token) || maneuverMoveOf(token) || combatantOutOfTurn(token));
 }
 
 /**
- * Does the one-Maneuver cap bind this token right now: the setting on, and its own Opportunity, or
- * (0.24.0) a Move it is making as part of a Maneuver, which is one Move wherever it is made.
+ * Does the one-Maneuver cap bind this token right now: the setting on, and a drag of it would be
+ * read (`dragIsRead`: its own Opportunity, a Move it is making as part of a Maneuver, which is one
+ * Move wherever it is made, or since 0.43.0 a drag outside its Opportunity that the GM allowed).
  */
 export function moveCapApplies(token) {
-  return setting("capMoves", true) && (!!opportunityOf(token) || !!maneuverMoveOf(token));
+  return setting("capMoves", true) && dragIsRead(token);
 }
 
-/** Spend the actions a move costs, say so, and offer the Intercepts it provokes. */
-async function chargeMovement({ token, movement, actor, combatant, move, feet, numbers, held = null }) {
+/**
+ * Take the selection off the mover (0.43.0): the drag that used it, or a second click on the row.
+ * By its nonce, so a selection made since is left alone.
+ * @param {Actor} actor
+ * @param {string} [nonce]  Empty to clear whatever is there.
+ */
+export async function clearChoice(actor, nonce = "") {
+  const record = actor?.getFlag?.(SW.SYSTEM_ID, CHOICE_FLAG);
+  if (!record || (nonce && (record.nonce !== nonce))) return;
+  if (!(actor.isOwner || game.user.isGM)) return;
+  await actor.update({ [`flags.${SW.SYSTEM_ID}.-=${CHOICE_FLAG}`]: null }, { swAnnounced: true });
+}
+
+/**
+ * The row a drag is the use of, used (0.43.0; ruling 456): the row a Rush, a Leap or a Squeeze was
+ * selected from, else the row the system runs for the kind the drag was read as (the mover's own
+ * copy before the Basic Maneuver; helpers/content.mjs, `findNative`). Its `APPLY` and
+ * `REMOVE` lines about the mover that wait on no result are applied (`SwItem#applyOnUse`), with
+ * the version of the Maneuver for any `IF: COST(<n>)` line.
+ * @returns {Promise<{carries: boolean, words: string[]}>}  `carries`: the row has such a line at all.
+ */
+async function useRow(actor, move, selection) {
+  let row = null;
+  if (selection?.itemUuid) {
+    try { row = await fromUuid(selection.itemUuid); } catch { row = null; }
+  }
+  if (!row) {
+    const { findNative } = await import("../helpers/content.mjs");
+    row = await findNative(actor, move.kind, { anywhere: false });
+  }
+  const lines = !row ? [] : (row.system?.rules ?? []).filter(rule => rule?.kind === "apply");
+  if (!lines.length || (typeof row.applyOnUse !== "function")) return { carries: false, words: [] };
+  // `carries` (ruling 469) is "the row puts something ON the mover with the drag": an APPLY about
+  // the mover that waits on no result. A row with only a REMOVE, a line about a target or a line
+  // that waits on a result does not silence the Rush card's reminder (the review of 0.43.0).
+  const waits = rule => [].concat(rule.when ?? []).some(w => !!w?.outcome);
+  const carries = lines.some(rule => (rule.op === "apply") && (rule.who !== "target") && !waits(rule));
+  const cost = (move.kind === "leap") ? move.version : (move.kind === "rush") ? SW.RUSH_COST : 1;
+  return { carries, words: await row.applyOnUse(actor, { cost }) };
+}
+
+/** Spend the actions a move costs, use its row, say so, and offer the Intercepts it provokes. */
+async function chargeMovement({ token, movement, actor, combatant, move, feet, length = null, numbers, held = null, selection = null, dropped = null }) {
   const tracking = setting("trackActions", true);
+  const measured = Number.isFinite(length) ? length : feet.cost;
+
+  // THE SELECTION IS USED UP FIRST (0.43.0): its flag comes off before anything that can fail, so
+  // a spend that throws cannot leave a Rush selected for the next drag.
+  const spentChoice = [selection, dropped].find(s => s?.source === "choice");
+  if (spentChoice) {
+    await clearChoice(actor, spentChoice.nonce).catch(err => console.error("STARWROUGHT | the selection could not be cleared", err));
+  }
 
   // The Bind (0.27.0; PHB v4.25, Ending a Bind: "Either participant Moves or Steps, unless an
   // ability expressly preserves the Bind"; ruling 269). This is a fighter's own movement, the one
@@ -365,13 +633,42 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, n
   if (tracking) {
     // The move's own card carries the actions-left line, so the spend posts no card of its own;
     // it is awaited so the card reads the count after the spend. The user's Move as part of a
-    // Maneuver was paid for at the click (0.24.0), so only what lies beyond it is spent here.
-    const cost = held ? move.charge : move.actions;
-    if (cost > 0) await actor.spendActions?.(cost, { label: moveLabel(move, feet.cost), announce: false });
+    // Maneuver was paid for at the click (0.24.0), and a Prepared Leap when it was selected
+    // (0.43.0), so only what lies beyond that is spent here.
+    const cost = move.charge ?? move.actions;
+    if (cost > 0) await actor.spendActions?.(cost, { label: moveLabel(move, measured), announce: false });
+  }
+
+  // A PREPARED LEAP IS FINISHED BY ITS DRAG (0.43.0, ruling 468): the reserve is spent and
+  // Preparing ends, whatever the tracking setting says now.
+  if (selection?.source === "prepared") {
+    try {
+      await actor.settlePreparation?.();
+    } catch (err) {
+      console.error("STARWROUGHT | the Prepared Leap could not be settled", err);
+    }
+    consumed.delete(selectionKey(token.id, selection));
+  }
+
+  // THE ROW'S OWN LINES (ruling 456), once the drag has stood and its cost is paid: before the
+  // card, which says them, and before the Intercept is offered, whose card says a Rusher is
+  // Off-Guard against it.
+  const applied = await useRow(actor, move, selection).catch(err => {
+    console.error("STARWROUGHT | the row a move is the use of could not be used", err);
+    return { carries: false, words: [] };
+  });
+
+  if (tracking) {
     game.combat?.registerAction?.(combatant);
     const said = maneuverNotes(token, movement, held);
     const notes = bound?.note ? { notes: [...(said?.notes ?? []), bound.note], paid: said?.paid === true } : said;
-    await announceMove(actor, move, feet.cost, numbers, notes, { close: bound?.close === true });
+    await announceMove(actor, move, measured, numbers, notes, { close: bound?.close === true, applied, dropped });
+  } else if (applied.words.length) {
+    // With no move card to carry them, what the row put on is said on a small card of its own.
+    await postCard(actor, cardHtml({
+      root: "sw-move-card", actorUuid: actor.uuid, glyph: "", title: moveTitle(move),
+      lines: applied.words.map(text => escapeHTML(text))
+    }), { whisper: tableFor(actor) });
   }
 
   // The Maneuver's Move has been made (0.24.0): said on the record, whatever the tracking setting,
@@ -386,9 +683,10 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, n
     await writeRuleMarks(actor, numbers.moveMarks).catch(err => console.error("STARWROUGHT | the Speed rule marks could not be written", err));
   }
 
-  // A Step never provokes an Intercept, and neither does a Crawl. A Move may; a Rush always does.
-  // The offer is a rules prompt, not a spend, so it does not depend on the tracking setting.
-  if ((move.kind === "move") || (move.kind === "rush")) offerIntercepts(token, movement, actor, move);
+  // A Step never provokes an Intercept, and neither does a Crawl. A Move may, and so may a Rush,
+  // a Leap and a Squeeze (ruling 464). The offer is a rules prompt, not a spend, so it does not
+  // depend on the tracking setting.
+  if (PROVOKING_KINDS.includes(move.kind)) offerIntercepts(token, movement, actor, move);
 }
 
 /**
@@ -526,9 +824,23 @@ function moveLabel(move, feet) {
     crawl: "STARWROUGHT.Actions.crawlSpend",
     step: "STARWROUGHT.Actions.stepSpend",
     rush: "STARWROUGHT.Actions.rushSpend",
+    leap: "STARWROUGHT.Actions.leapSpend",
+    squeeze: "STARWROUGHT.Actions.squeezeSpend",
     move: "STARWROUGHT.Actions.moveSpend"
-  }[move.kind];
+  }[move.kind] ?? "STARWROUGHT.Actions.moveSpend";
   return format(key, { feet: Math.round(feet), moves: move.moves });
+}
+
+/** A move by name, for a card with nothing else to say: "Step", "Rush", "Leap: Quick Jump". */
+function moveTitle(move) {
+  switch (move.kind) {
+    case "crawl": return localize("STARWROUGHT.Actions.crawlTitle");
+    case "step": return localize("STARWROUGHT.Actions.stepTitle");
+    case "rush": return localize("STARWROUGHT.Actions.rushTitle");
+    case "leap": return `${localize("STARWROUGHT.Actions.leapTitle")}: ${chosenName(move)}`;
+    case "squeeze": return localize("STARWROUGHT.Actions.squeezeTitle");
+    default: return localize("STARWROUGHT.Actions.moveTitle");
+  }
 }
 
 /**
@@ -536,9 +848,13 @@ function moveLabel(move, feet) {
  * @param {{notes: string[], paid: boolean}|null} [maneuver]  What `maneuverNotes` says when the move
  *        is part of a Maneuver (0.24.0): its lines, and whether the first Move was paid at the click.
  *        Since 0.27.0 the line saying what the move did to the mover's Bind rides in the same list.
- * @param {{close?: boolean}} [options]  The Step is a Close (0.27.0): the card is titled for it.
+ * @param {object} [options]
+ * @param {boolean} [options.close]  The Step is a Close (0.27.0): the card is titled for it.
+ * @param {{carries: boolean, words: string[]}} [options.applied]  What the row the drag is the use
+ *        of put on the mover and took off (0.43.0, `useRow`), and whether it carries such a line.
+ * @param {object|null} [options.dropped]  The selection a Prone mover's Crawl set aside (0.43.0).
  */
-function announceMove(actor, move, feet, numbers, maneuver = null, { close = false } = {}) {
+function announceMove(actor, move, feet, numbers, maneuver = null, { close = false, applied = null, dropped = null } = {}) {
   const name = escapeHTML(actor.name);
   const rounded = Math.round(feet);
   const g = SW.ACTION_GLYPHS;
@@ -572,7 +888,29 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
       glyph = g[SW.RUSH_COST];
       title = localize("STARWROUGHT.Actions.rushTitle");
       text = format("STARWROUGHT.Actions.rushText", { name, feet: rounded, rush: numbers.rush, speed: numbers.speed });
+      // THE ROW IS THE WORD (0.43.0, ruling 469): the Rush row's own line puts the Off-Guard on and
+      // says so above. Only a row that carries no line keeps the reminder the card always had,
+      // which puts nothing on.
+      if (!applied?.carries) notes.push(format("STARWROUGHT.Actions.rushOffGuardByHand", { name }));
       notes.push(localize("STARWROUGHT.Actions.rushNote"));
+      break;
+    case "leap": {
+      // A Leap, by its version (0.43.0): one straight line in plain feet. The Running Long Jump
+      // was paid for when it was Prepared.
+      const version = chosenName(move);
+      glyph = g[move.actions] ?? g[1];
+      title = `${localize("STARWROUGHT.Actions.leapTitle")}: ${escapeHTML(version)}`;
+      text = format((move.prepaid > 0) ? "STARWROUGHT.Actions.leapTextPaid" : "STARWROUGHT.Actions.leapText", {
+        name, feet: rounded, version: escapeHTML(version), cost: move.actions
+      });
+      notes.push(localize("STARWROUGHT.Actions.leapNote"));
+      break;
+    }
+    case "squeeze":
+      glyph = g[1];
+      title = localize("STARWROUGHT.Actions.squeezeTitle");
+      text = format("STARWROUGHT.Actions.squeezeText", { name, feet: rounded });
+      notes.push(localize("STARWROUGHT.Actions.squeezeNote"));
       break;
     default:
       glyph = g[1];
@@ -585,19 +923,30 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
         notes.push(format("STARWROUGHT.Actions.moveReachNote", { move: numbers.move, speed: numbers.speed, bonus: numbers.move - numbers.speed > 0 ? `+${numbers.move - numbers.speed}` : String(numbers.move - numbers.speed) }));
       }
       if (move.moves > 1) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
-      if (move.rushInstead) notes.push(format("STARWROUGHT.Actions.rushInsteadNote", { rush: numbers.rush }));
       break;
+  }
+  // A selected drag that broke its limits, charged all the same with "Cap moves" off (ruling 462).
+  if (move.broke) notes.push(escapeHTML(brokeWords(move)));
+  // A Prone mover's Crawl set a selection aside (ruling 461), or the Crawl of one with no Speed left.
+  if (dropped) {
+    const why = dropped.legless ? "noSpeed" : "prone";
+    notes.unshift(format(`STARWROUGHT.Actions.${why}${(dropped.source === "prepared") ? "KeepsPrepared" : "DropsChoice"}`, {
+      name, what: escapeHTML(chosenName(dropped))
+    }));
   }
   // The Maneuver this move is part of comes first among the notes (0.24.0).
   if (maneuver?.notes?.length) notes.unshift(...maneuver.notes);
-  // What the move cost and what is left this round, on the same card (Mike, 2026-10-01).
+  // What the row put on the mover and took off (0.43.0), then what the move cost and what is left
+  // this round, on the same card (Mike, 2026-10-01).
+  const lines = [text, ...(applied?.words ?? []).map(words => escapeHTML(words))];
   const left = actor.actionsLeftLine?.() ?? "";
+  if (left) lines.push(`<strong class="sw-actions-left">${left}</strong>`);
   return postCard(actor, cardHtml({
     root: "sw-move-card",
     actorUuid: actor.uuid,
     glyph,
     title,
-    lines: left ? [text, `<strong class="sw-actions-left">${left}</strong>`] : [text],
+    lines,
     notes
   }), { whisper: tableFor(actor) });
 }
@@ -670,7 +1019,9 @@ function postInterceptCard({ foe, mover, actor, move, reach }) {
   const names = { foe: escapeHTML(foe.name), mover: escapeHTML(mover.name) };
   const g = SW.ACTION_GLYPHS;
   const cost = `${g[1]}${SW.REACTION_GLYPH}`;
-  const lines = [format(move.kind === "rush" ? "STARWROUGHT.Intercept.rushText" : "STARWROUGHT.Intercept.moveText", { ...names, reach })];
+  // A Rush and a Leap are named; a Squeeze is a Move through a narrow place.
+  const textKey = { rush: "STARWROUGHT.Intercept.rushText", leap: "STARWROUGHT.Intercept.leapText" }[move.kind] ?? "STARWROUGHT.Intercept.moveText";
+  const lines = [format(textKey, { ...names, reach })];
   const notes = [localize("STARWROUGHT.Intercept.note")];
   if (move.kind === "rush") notes.push(format("STARWROUGHT.Intercept.rushNote", names));
   const buttons = [];

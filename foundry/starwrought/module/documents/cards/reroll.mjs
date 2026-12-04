@@ -113,6 +113,9 @@ export async function rerollByRule(message, flags, button) {
   if (n && roller.inEncounter && (typeof roller.spendActions === "function")) {
     await roller.spendActions(n, { label: `${SW.plainName(item.name)} ${item.system.glyph ?? ""}`.trim() });
   }
+  // A Maneuver's row paid from this button (Quick Tongue) is used here, so this is where it is
+  // counted against its `[LIMIT ...]` (0.44.0). A Talent carries no such block: nothing is counted.
+  await roller.countUse?.(item);
 
   const roll = await new Roll(original.formula).evaluate();
   try { await game.dice3d?.showForRoll?.(roll, game.user, true); } catch { /* the dice module's business */ }

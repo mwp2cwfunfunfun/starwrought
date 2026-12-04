@@ -33,6 +33,9 @@ export const RestMixin = Base => class extends Base {
     if (max > 0) await this.setCondition("spent", false);
     const fatigued = Number(this.conditionValue("fatigued")) || 0;
     if (fatigued) await this.setCondition("fatigued", false);
+    // A night's rest is where a day ends (0.44.0): every use counted against a Maneuver's
+    // `[LIMIT ...]` goes, the ones counted by the day among them (./limits.mjs). Unsaid.
+    await this.clearUses?.();
     const lines = [game.i18n.format("STARWROUGHT.Rest.text", { name: this.name, hp: healed, wounds: this.woundCount })];
     if (fatigued) lines.push(game.i18n.format("STARWROUGHT.Rest.fatigued", { name: this.name, value: fatigued }));
     await ChatMessage.create({

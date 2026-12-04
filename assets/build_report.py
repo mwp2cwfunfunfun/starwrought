@@ -178,10 +178,53 @@ RULES = [
      "The rule reads and waits. If {1} is a slip of the pen, mend the cell; otherwise author a weapon, a Maneuver, an adversary attack or a spell Talent carrying the {1} trait, or leave it until one exists."),
     (r"EFFECT\(([^)]+)\): no Maneuver applies an Effect of that name", "Note", "Data",
      "Check the spelling of '{1}' against the row that should apply it, or add [EFFECT APPLY: {1}] to that Maneuver's row; an Effect the GM adds by hand needs nothing."),
+    # 0.43.0: a movement row's lines land with the drag. Above the older row for a row the system
+    # runs another way.
+    (r"this Maneuver is used by moving its token, so the drag applies only its APPLY and REMOVE lines about the mover", "Fix", "Data",
+     "Take IF: RESULT (and the word target) off the line, so it lands on the mover whenever the token is dragged as this Maneuver; or move the line to a Maneuver that rolls its check from its own row."),
     (r"this Maneuver is run by the system another way .* so its APPLY and REMOVE lines apply nothing", "Fix", "Data",
      "Move the APPLY or REMOVE line to a Maneuver that is used from its own row, or ask for the built-in to apply the Effect itself; the line reads and does nothing where it is."),
     (r"this Maneuver rolls no check, so its APPLY and REMOVE lines that wait on a result", "Fix", "Data",
      "Declare the check on the row with a block, as in [CHECK Athletics vs Evade or Guard] (0.34.0), or remove IF: RESULT from the line so it stands whenever the Maneuver is used."),
+    # 0.44.0: how often a Maneuver may be used, the [LIMIT ...] block. The build's own findings
+    # first (Data), then the failures of a cell ("Automation cell", which the Red cells analysis
+    # fills), each keyed on a message's own opening words.
+    (r"a LIMIT block is written on (an Activity's|an Endeavor's) row", "Error", "Data",
+     "Take the [LIMIT ...] block off this row: only a Maneuver's uses are counted against a limit."),
+    (r"the row has (\d+) LIMIT blocks; a row has one limit", "Error", "Data",
+     "Keep one [LIMIT ...] block on the row."),
+    (r"a LIMIT block is written on a row the system's own code runs \(([^)]*)\)", "Fix", "Data",
+     "Take the [LIMIT ...] block off the {1} row: the uses of a Maneuver the system runs itself are not counted yet, Pass's excepted, "
+     "so nothing reads it. If {1} should be counted, say so and it is built next."),
+    (r"the row carries a LIMIT block and a LIMIT on its ([A-Z]+) line", "Fix", "Data",
+     "Take the LIMIT off the {1} line: the block is the row's limit and the one counted, and the line's says the same thing the older way."),
+    (r"the LIMIT block says \"([^\"]*)\" and the row's Frequency cell \(\"([^\"]*)\"\) reads as \"([^\"]*)\"", "Fix", "Data",
+     "The block is the one counted ('{1}'). If the Frequency cell is right ('{2}'), change the block; if the block is right, reword the Frequency cell."),
+    (r"how often a Maneuver's own row may be used is a block", "Fix", "Automation cell",
+     "A row's limit is a block of its own, with no colon and no EFFECT: [LIMIT 1 round], [LIMIT 2 encounter], [LIMIT 1 encounter per target]. "
+     "With a colon, LIMIT follows an effect and a semicolon and limits that one line: [EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]."),
+    (r"with a colon LIMIT is a component: it follows an effect and a semicolon", "Fix", "Automation cell",
+     "How often a row may be used, [LIMIT 1 round], is read on a Maneuver's own row alone. On this row LIMIT can only follow an effect "
+     "and a semicolon, where it limits that one line; otherwise take it out."),
+    # The component's own shape. Not the comma message that ends with it, which has its row below.
+    (r"(?<!which still does not read: )LIMIT is written `LIMIT: round` or `LIMIT: encounter`", "Fix", "Automation cell",
+     "After an effect and a semicolon LIMIT takes one word: LIMIT: round or LIMIT: encounter. A Maneuver's own limit, with a number, "
+     "another window or per target, is a block on a line of its own: [LIMIT 1 round]."),
+    (r"a Condition's row has no limit to count|a Condition's row takes no LIMIT", "Fix", "Automation cell",
+     "Take the LIMIT off the Condition's row: a Condition is not used, so there are no uses to count. A Maneuver's own limit is "
+     "[LIMIT 1 round], on that Maneuver's row of an actions workbook."),
+    (r"a LIMIT block is written on a Maneuver's own row", "Fix", "Automation cell",
+     "Move the [LIMIT ...] block to the Maneuver's own row in an actions workbook; it is read nowhere else. A limit on one effect of a "
+     "Talent is written after that effect: [EFFECT IMMUNE: prone; LIMIT: encounter]."),
+    (r"LIMIT reads one number, the uses in one window", "Fix", "Automation cell",
+     "A limit over more than one round (or encounter, or day) is not read yet. Write the uses in one window, as in [LIMIT 1 round], "
+     "or mark the cell N/A and say what the row needs."),
+    (r"LIMIT says how often the row may be used|LIMIT takes one limit, since a row has one|in LIMIT the number comes first"
+     r"|LIMIT names one window|LIMIT names its window|LIMIT's number is 1 to|is not a window LIMIT reads"
+     r"|a limit counted for each creature ends `per target`|is not read after LIMIT yet|a LIMIT block is the limit alone",
+     "Fix", "Automation cell",
+     "Write [LIMIT <n> <window>]: the number of uses (1 when left out), then opportunity, round, encounter or day, "
+     "and `per target` last when each creature targeted is counted apart, as in [LIMIT 1 encounter per target]."),
     # 0.41.0: the Activity words (TRAVEL SPEED, INIT OPTION, CHECK on an Activity, an Activity's
     # INIT line). Above the 0.34.0 rows, whose patterns the CHECK messages here would otherwise meet.
     (r"a TRAVEL SPEED block is written on (a Maneuver's|an Endeavor's) row", "Error", "Data",
@@ -230,7 +273,7 @@ RULES = [
      "A bonus to Initiative is an effect line, [EFFECT INIT: 1 situation]."),
     (r"is a component, and a component follows a semicolon", "Fix", "Automation cell",
      "Put a semicolon, not a comma, before IF, IFT, FOR, LIMIT, UNTIL or VALUE. The message prints the line with its semicolons, "
-     "and says so when something else on the line still does not read."),
+     "and says so when something else on the line still does not read. (A Maneuver's own limit is a block, [LIMIT 1 round], with no colon.)"),
     # 0.34.0: a Maneuver's check, declared.
     (r"the CHECK block says \"([^\"]*)\" and the row's Constellation column and Effect read as \"([^\"]*)\"", "Fix", "Data",
      "The block is the one read ('{1}'). If the row's column and Effect are right ('{2}'), change the block; if the block is right, mend the Constellation column or reword the Effect so they agree."),
@@ -333,7 +376,8 @@ RULES = [
      "would end it at 0 behind those rules. If that is meant, nothing to do; otherwise take the UNTIL off the line."),
     (r"UNTIL is a component, not a line of its own|is a component, not a line of its own|is a component and takes a colon", "Fix", "Automation cell",
      "IF, IFT, FOR, LIMIT, UNTIL and VALUE follow an effect after a semicolon and take a colon: "
-     "[EFFECT CHECK: -N condition; UNTIL: each round -1]. A Condition's row with no modifier line (Slowed, Stunned) cannot say "
+     "[EFFECT CHECK: -N condition; UNTIL: each round -1]. (LIMIT is also a block of its own on a Maneuver's row, [LIMIT 1 round], "
+     "with no colon.) A Condition's row with no modifier line (Slowed, Stunned) cannot say "
      "how its value drops yet: tell Claude and the word comes with it; mark the cell N/A meanwhile."),
     (r"on a Condition's row UNTIL says how its value drops as rounds pass|on a Condition's row write `each round -1`", "Fix", "Automation cell",
      "On a Condition's own row the one thing UNTIL reads is the value dropping: `UNTIL: each round -1` (or `each 2 rounds -1`), "
@@ -569,7 +613,9 @@ def findings_from_step(step):
                       # 0.40.0: its two RESOLVE failures and its two summary lines carry none either.
                       or "RESOLVE block" in s or s.startswith("resolve: ")
                       # 0.41.0: the Activity words' failures carry none (the CHECK ones are caught above).
-                      or "TRAVEL SPEED block" in s or "INIT OPTION block" in s or "Activity's INIT line" in s)
+                      or "TRAVEL SPEED block" in s or "INIT OPTION block" in s or "Activity's INIT line" in s
+                      # 0.44.0: build_foundry's two LIMIT failures carry none either.
+                      or "LIMIT block" in s)
         if not is_finding:
             continue
         if s.startswith("granted by a Talent"):

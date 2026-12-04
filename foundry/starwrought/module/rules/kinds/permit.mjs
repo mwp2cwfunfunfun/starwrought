@@ -15,8 +15,9 @@
  * One descriptor, what is permitted: `move`, the one word in this version. `FOR:` says who may be
  * permitted and how near, in the grammar's existing words (`allies 0` is an adjacent ally, as
  * Steady the Line writes it); it is required, and `self` is refused, since nobody needs leave at
- * their own Opportunity. `LIMIT:` is the Maneuver's Frequency. `IF: RANK(...)` reads the owner's
- * rank. Written on a Maneuver's own row and nowhere else, as `GIVE` is.
+ * their own Opportunity. `LIMIT:` is the Maneuver's Frequency, read as the ROW's limit since 0.44.0
+ * (../limit.mjs, `rowLimitOf`: a `[LIMIT ...]` block on the row stands over it). `IF: RANK(...)`
+ * reads the owner's rank. Written on a Maneuver's own row and nowhere else, as `GIVE` is.
  *
  * The stored rule: `{ kind: "permit", line, text, what: "move", for: { who, range }, limit, when }`.
  *
@@ -28,28 +29,30 @@
  *
  *   { item, say, warn: [...],                                      // lines for the Maneuver's card
  *     write: { "flags.starwrought.maneuverMove": <the record> },   // on the owner (../maneuver-move.mjs)
- *     marks: [{ key, per }] }                                      // the LIMIT, filed as FIRST and ONCE are
+ *     marks: [{ key, per }] }                                      // what a movement alteration owes
  *
- * REFUSED (Mike: "With nobody targeted it always refuses"): no target, the owner itself, a target
- * who is not one the `FOR` names, and a second use within the `LIMIT`. WARNED, and the Maneuver
- * still happens (Mike: "Warn and go on"): a target farther than the `FOR` range, with no action
- * left, unconscious or dying, or not in the encounter. Outside an encounter nothing is written or
- * limited: the answer is the say line alone.
+ * REFUSED (Mike: "With nobody targeted it always refuses"): no target, the owner itself, and a
+ * target who is not one the `FOR` names. WARNED, and the Maneuver still happens (Mike: "Warn and
+ * go on"): a target farther than the `FOR` range, with no action left, unconscious or dying, or
+ * not in the encounter. Outside an encounter nothing is written or limited: the answer is the say
+ * line alone.
+ *
+ * A SECOND USE WITHIN THE LIMIT IS NO LONGER REFUSED (0.44.0; Mike, 2026-12-03: "Say it and go
+ * on"). The limit is the row's, counted where the use stands and said when the row was already
+ * used up (documents/actor/limits.mjs), so this hook neither tests it nor marks it. A second Move
+ * Together in a round therefore does everything again: it pays, and a second ally may Move.
  *
  * The alteration `ALTER: <Maneuver>.movement; VALUE: step` (./alter.mjs; Coordinated Footwork) is
- * handed in by the engine as `context.alterations` and sets the record's `step`. Since 0.25.0 an
- * `ALTER: <Maneuver>.limit` is read the same way (`limitOf` in ../given.mjs): it replaces the
- * row's LIMIT for the spent test and the mark.
+ * handed in by the engine as `context.alterations` and sets the record's `step`. An `ALTER:
+ * <Maneuver>.limit` changes the row's window, which `rowLimitOf` reads.
  *
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS AT MODULE SCOPE (the build imports it from Node). It
- * imports ../syntax.mjs, ../operators.mjs, ../maneuver-move.mjs and ../given.mjs (all pure) and the
- * config.
+ * imports ../syntax.mjs, ../operators.mjs and ../maneuver-move.mjs (all pure) and the config.
  */
 
 import { RuleSyntaxError } from "../syntax.mjs";
-import { rankMeets, refuseComponents, refuseOutcome, summarizeOperators, whoMatches, limitKey, limitSpent } from "../operators.mjs";
-import { MOVE_RECORD_FLAG, moveRecord } from "../maneuver-move.mjs";
-import { limitOf } from "../given.mjs";
+import { rankMeets, refuseComponents, refuseOutcome, summarizeOperators, whoMatches } from "../operators.mjs";
+import { MOVE_RECORD_FLAG, moveRecord, recordLive } from "../maneuver-move.mjs";
 import { plainName, ruleCarrierKey } from "../../config.mjs";
 
 const SHAPE = "PERMIT: <what>; FOR: <who> [<N>]";
@@ -165,14 +168,8 @@ export default {
           out.push({ item: carrier, refuse: `${name} is for ${whoWords(rule)}; ${who} is not one.` });
           continue;
         }
-        // The limit that stands (0.25.0): the row's own, unless the owner's `ALTER: <Maneuver>.limit`
-        // replaces it. The marks a Skip or a one-roll effect owes ride with a use that counted.
-        const key = limitKey(carrier, rule);
-        const limit = limitOf(rule, context?.alterations);
-        if (inFight && limitSpent(actor, key, limit.per, encounter)) {
-          out.push({ item: carrier, refuse: `${name}: already used this ${limit.per}.` });
-          continue;
-        }
+        // The LIMIT is the row's, and is neither tested nor marked here (0.44.0; the header): a
+        // second use within it goes on and is said by the use itself.
 
         // The requirements a machine can read are said, never enforced (Mike: "Warn and go on").
         const warn = [];
@@ -215,14 +212,22 @@ export default {
           allyTokenId: target.tokenId ?? target.token?.id ?? null, allyName: who,
           range: ((range === null) || (range === undefined)) ? null : range, step
         });
+        // ONE RECORD STANDS AT A TIME (../maneuver-move.mjs). Since 0.44.0 a second use is no
+        // longer refused, so one made while an earlier use of this Opportunity still stands takes
+        // its place: a Move the earlier one allowed and that was not made yet is lost, and that
+        // is said here, on this use's own card (the review of 0.44.0).
+        const standing = actor?.flags?.starwrought?.[MOVE_RECORD_FLAG] ?? null;
+        if (recordLive(standing, encounter)) {
+          const lost = [standing.allyName ? `${standing.allyName}'s` : "the ally's", ...((standing.moved !== true) ? [`${owner}'s own`] : [])];
+          warn.push(`One ${name} stands at a time. This use takes the place of the one made earlier in this Opportunity: a Move that one allowed and that has not been made yet (${lost.join(", or ")}) is lost.`);
+        }
         const action = {
           item: carrier,
           warn,
           write: { [`flags.starwrought.${MOVE_RECORD_FLAG}`]: record },
           say: `${owner}'s own Move is paid for: the next drag of ${owner}'s token is it. ${who} may then make one Move now, outside its Opportunity, paying for it itself.${step ? " A drag within half Speed is a Step for either of them." : " Each is a Move, however short."}`
         };
-        const marks = [...(limit.per ? [{ key, per: limit.per }] : []), ...spent, ...limit.marks];
-        if (marks.length) action.marks = marks;
+        if (spent.length) action.marks = [...spent];
         out.push(action);
       }
       return out;

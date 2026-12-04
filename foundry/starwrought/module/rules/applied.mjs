@@ -89,11 +89,16 @@ export function needsCost(lines) {
  * A window in ROUNDS (0.39.0; ./clock.mjs) is counted from `moment`, where in the fight the
  * Maneuver was used: whose Opportunity was running, that fighter's Initiative and the round. It
  * stores that stamp and `n` under keys of its own and is never written while it runs.
+ *
+ * A window of OPPORTUNITIES notes when it was opened (0.43.0; ./given.mjs, `settle`): `opened`,
+ * the Combat's server stamp as its writer saw it, so the Opportunity that was already running is
+ * not counted by a sweep that runs a beat late. Stored only when it is known, so a window made
+ * with none is stored as it always was.
  * @param {{who: string, n: number, edge?: string}|null} until
- * @param {{giverCombatant?: string|null, recipientCombatant?: string|null, moment?: {anchor?: string|null, init?: number|null, round?: number}|null}} [who]
- * @returns {{who: string, edge: string|null, combatant: string|null, n: number, begun: number}|null}
+ * @param {{giverCombatant?: string|null, recipientCombatant?: string|null, moment?: {anchor?: string|null, init?: number|null, round?: number}|null, opened?: number|null}} [who]
+ * @returns {{who: string, edge: string|null, combatant: string|null, n: number, begun: number, opened?: number}|null}
  */
-export function appliedWindow(until, { giverCombatant = null, recipientCombatant = null, moment = null } = {}) {
+export function appliedWindow(until, { giverCombatant = null, recipientCombatant = null, moment = null, opened = null } = {}) {
   if (!until) return null;
   const whole = { who: "encounter", edge: null, combatant: null, n: 0, begun: 0 };
   if (until.who === "round") {
@@ -109,7 +114,10 @@ export function appliedWindow(until, { giverCombatant = null, recipientCombatant
   const combatant = (until.who === "giver") ? giverCombatant : recipientCombatant;
   if (!combatant) return whole;
   const n = Number(until.n);
-  return { who: until.who, edge: untilEdge(until), combatant: String(combatant), n: (Number.isInteger(n) && (n >= 1)) ? n : 1, begun: 0 };
+  const window = { who: until.who, edge: untilEdge(until), combatant: String(combatant), n: (Number.isInteger(n) && (n >= 1)) ? n : 1, begun: 0 };
+  const stamp = Number(opened);
+  if (Number.isFinite(stamp) && (stamp > 0)) window.opened = stamp;
+  return window;
 }
 
 /**
@@ -156,8 +164,11 @@ export function sameApplication(a, b) {
   if (!isAppliedRecord(a) || !isAppliedRecord(b)) return false;
   if ((a.slug !== b.slug) || ((a.from ?? null) !== (b.from ?? null)) || ((a.by ?? "") !== (b.by ?? ""))) return false;
   // The stamp of a window in rounds is part of what it is (0.39.0): two uses of one Maneuver in
-  // different rounds are two applications, though every other key is the same.
-  const shape = u => (u ? [u.who ?? null, u.edge ?? null, u.combatant ?? null, Number(u.n) || 0, u.anchor ?? null, u.since ?? null] : null);
+  // different rounds are two applications, though every other key is the same. So is when a
+  // window of Opportunities was opened (0.43.0): two Rushes in two Opportunities put on two
+  // Off-Guards that every other key calls the same, and the end of the first must not take the
+  // second off.
+  const shape = u => (u ? [u.who ?? null, u.edge ?? null, u.combatant ?? null, Number(u.n) || 0, u.anchor ?? null, u.since ?? null, u.opened ?? null] : null);
   return JSON.stringify(shape(a.until)) === JSON.stringify(shape(b.until));
 }
 
@@ -165,7 +176,7 @@ export function sameApplication(a, b) {
  * What one turn change does to an applied Effect's window: `"keep"`, `"expire"` or `{ begun }`,
  * as `settle` answers for a pending result (./given.mjs).
  * @param {object} record
- * @param {{combat?: string|null, ended?: string|null, began?: string|null, round?: number|null, roundEnded?: number|null, order?: object[]}} change
+ * @param {{combat?: string|null, ended?: string|null, began?: string|null, round?: number|null, roundEnded?: number|null, order?: object[], at?: number|null}} change
  */
 export function settleApplied(record, change = {}) {
   if (!isAppliedRecord(record)) return "keep";
@@ -196,8 +207,13 @@ export function appliedBy(record, uuid) {
  *    typo of the name, or an Effect the GM is meant to add by hand; the line reads, and holds for
  *    nobody until something puts the Effect on.
  *  - AN APPLY OR REMOVE ON A ROW THE SYSTEM RUNS ANOTHER WAY (ruling 321): a built-in (Strike,
- *    Recenter, Reload) or a row whose cost another act pays (Rush is the drag, Cast the spell).
- *    Using such a row never reaches its lines, so they apply nothing.
+ *    Recenter, Reload) or a row whose cost another act pays (Cast is the spell). Using such a row
+ *    never reaches its lines, so they apply nothing.
+ *  - A MOVEMENT ROW IS THE EXCEPTION SINCE 0.43.0 (ruling 456): a drag is the use of the row it
+ *    is read as (Crawl, Step, Move, Rush, Leap, Squeeze), so that row's lines about the mover that
+ *    wait on no result land with the drag, and are not warned about (Rush's Off-Guard is the Rush
+ *    row's own line). A line there that waits on a result, or names a target, still applies
+ *    nothing: a drag rolls no check and has no card to press. Said once for the row.
  *
  *  - A LINE THAT WAITS ON A RESULT, ON A MANEUVER THAT ROLLS NO CHECK (the review of 0.32.0): with
  *    no check there is no degree and no card, so an `IF: RESULT(...)` line never stands. Said only
@@ -208,19 +224,21 @@ export function appliedBy(record, uuid) {
  * @param {Array<{source: string, name: string, type: string, rules: object[], rolls?: boolean}>} carriers
  *        Every Item the build read, with the rules its cell parsed to; `rolls` on a Maneuver says
  *        whether it rolls a check of its own, when the build knows.
- * @param {{runsElsewhere?: (slug: string, carrier: object) => boolean, runsItself?: (slug: string, carrier: object) => boolean, takesUse?: (kind: string) => boolean, slugOf?: (name: string) => string}} [options]
+ * @param {{runsElsewhere?: (slug: string, carrier: object) => boolean, runsItself?: (slug: string, carrier: object) => boolean, byMoving?: (slug: string, carrier: object) => boolean, takesUse?: (kind: string) => boolean, slugOf?: (name: string) => string}} [options]
  *        `runsElsewhere` answers for a Maneuver (a row the system runs, or a row another act pays
- *        for); `runsItself` for a row the system runs alone; `takesUse` for a kind whose line
- *        takes the whole use; `slugOf` makes the slug from the name. Each of the first two is
- *        handed the slug AND the carrier (0.40.0): a row is run by the word its own `[RESOLVE
- *        ...]` block declares before its name, so the caller reads the carrier's rules.
+ *        for); `runsItself` for a row the system runs alone; `byMoving` for a row a token drag is
+ *        the use of (0.43.0; asked first); `takesUse` for a kind whose line takes the whole use;
+ *        `slugOf` makes the slug from the name. Each of the first three is handed the slug AND the
+ *        carrier (0.40.0): a row is run by the word its own `[RESOLVE ...]` block declares before
+ *        its name, so the caller reads the carrier's rules.
  * @returns {string[]}  The warnings, in the order found.
  */
-export function effectCensus(carriers, { runsElsewhere = () => false, runsItself = null, takesUse = () => false, slugOf = name => String(name ?? "") } = {}) {
-  // A row the system runs ITSELF (a built-in: Strike, Recenter, Gain Control) never reaches its
-  // check. A row whose cost another act pays (Leap is the drag, Cast the spell) is still used from
-  // its row and does roll a declared check, so only the first is told its CHECK block is unread
-  // (the review of 0.34.0). A caller that knows only `runsElsewhere` gets the wider answer.
+export function effectCensus(carriers, { runsElsewhere = () => false, runsItself = null, byMoving = () => false, takesUse = () => false, slugOf = name => String(name ?? "") } = {}) {
+  // A row the system runs ITSELF (a built-in: Strike, Recenter, Gain Control, and since 0.43.0
+  // Rush, Leap and Squeeze, whose rows select) never reaches its check. A row whose cost another
+  // act pays (Move is the drag, Cast the spell) is still used from its row and does roll a
+  // declared check, so only the first is told its CHECK block is unread (the review of 0.34.0). A
+  // caller that knows only `runsElsewhere` gets the wider answer.
   const builtIn = (typeof runsItself === "function") ? runsItself : runsElsewhere;
   const applied = new Set();
   const read = new Map();
@@ -234,6 +252,7 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
     const source = String(carrier?.source ?? carrier?.name ?? "");
     let said = false;
     let saidNoCheck = false;
+    let saidMoving = false;
     // A CHECK BLOCK THAT IS NEVER ROLLED (0.34.0): on a row the system runs itself, or beside a
     // line whose kind takes the whole use (MARK, PERMIT, SUBORDINATE: `takesUse`).
     const rules = (carrier?.rules ?? []).filter(rule => rule && (typeof rule === "object") && !rule.error);
@@ -252,13 +271,23 @@ export function effectCensus(carriers, { runsElsewhere = () => false, runsItself
       if (!rule || (typeof rule !== "object") || rule.error) continue;
       if (rule.kind === "apply") {
         if ((rule.op === "apply") && !rule.effect?.condition && rule.effect?.slug) applied.add(rule.effect.slug);
+        const whens = Array.isArray(rule.when) ? rule.when : (rule.when ? [rule.when] : []);
+        const waits = whens.some(w => w?.outcome);
+        // A MOVEMENT ROW (0.43.0; ruling 456): the drag is its use, so a line about the mover that
+        // waits on no result is read. Asked before `runsElsewhere`, which is true of these rows too.
+        if ((carrier.type === "action") && byMoving(slugOf(carrier.name), carrier)) {
+          if (!saidMoving && (waits || (rule.who === "target"))) {
+            saidMoving = true;
+            warnings.push(`${source}: this Maneuver is used by moving its token, so the drag applies only its APPLY and REMOVE lines about the mover that wait on no result; a line that waits on a result (IF: RESULT) or names a target applies nothing there`);
+          }
+          continue;
+        }
         const elsewhere = (carrier.type === "action") && runsElsewhere(slugOf(carrier.name), carrier);
         if (!said && elsewhere) {
           said = true;
-          warnings.push(`${source}: this Maneuver is run by the system another way (its own button, the drag or the spell), so its APPLY and REMOVE lines apply nothing`);
+          warnings.push(`${source}: this Maneuver is run by the system another way (its own button or the spell), so its APPLY and REMOVE lines apply nothing`);
         }
-        const whens = Array.isArray(rule.when) ? rule.when : (rule.when ? [rule.when] : []);
-        if (!saidNoCheck && !elsewhere && (carrier.type === "action") && rollsNone && whens.some(w => w?.outcome)) {
+        if (!saidNoCheck && !elsewhere && (carrier.type === "action") && rollsNone && waits) {
           saidNoCheck = true;
           warnings.push(`${source}: this Maneuver rolls no check, so its APPLY and REMOVE lines that wait on a result (IF: RESULT) never stand; declare the check with a [CHECK ...] block on the row, or drop the IF: RESULT`);
         }

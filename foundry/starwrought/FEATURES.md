@@ -11,11 +11,12 @@ entry 269 to 280, the 0.28.0 entry 281 to 289, the 0.29.0 entry 290 to 296, the 
 to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 entry 361 to
 365, the 0.36.0 entry 366 to 374, the 0.37.0 entry 375 to 384, the 0.38.0 entry 385 to
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
-428, the 0.41.0 entry 429 to 440 and the 0.42.0 entry 441 to 452). Since
+428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
+469 and the 0.44.0 entry 470 to 487). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.41.0**.
+too (section 5). System version **0.44.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -679,11 +680,14 @@ click; now, in an encounter, clicking a Maneuver's name pays the cost its row pr
   Maneuver is still Prepared and Finish can be pressed again.
 - **⓿**, and a row with no cost (an Activity, an Endeavor), pay nothing.
 - **A row the system pays for another way** pays nothing and its card says who does: Cast (the
-  spell's own Cast), Move, Step, Crawl, Rush, Leap and Squeeze (moving the
-  token, as the Move, Step, Crawl or Rush the drag measures; a Leap's own ❶ to ❸ is not read by the
-  drag and stays the table's), and a Maneuver whose rule pays from a button on a card (Quick
-  Tongue's reroll; a prevention carried by a Reaction). Such a row asks nothing of the GM off-turn
-  either, since it performs nothing: the Strike, the Cast and the drag ask for themselves.
+  spell's own Cast), Move, Step and Crawl (moving the token, as the drag is read), and a Maneuver
+  whose rule pays from a button on a card (Quick Tongue's reroll; a prevention carried by a
+  Reaction). Such a row asks nothing of the GM off-turn either, since it performs nothing: the
+  Strike, the Cast and the drag ask for themselves.
+- **Rush, Leap and Squeeze select** (0.43.0; rulings 453 to 469; below, Movement is charged from
+  the drag). In an encounter a click on the row's name selects that Maneuver for the next drag
+  in this Opportunity, free and with nothing said in chat; the drag pays. A second click cancels.
+  Outside an encounter the row shows its card.
 - **A Maneuver that carries a Move of its own** (0.24.0; Move Together ❶, section 7): the cost is
   paid at the click, and your next drag in that Opportunity is that Move, already paid. The ally
   it names then drags off-turn with no request to the GM and pays its own ❶.
@@ -736,27 +740,86 @@ at your own Opportunity on the combat's scene (a GM repositioning a token, force
 paste cost nothing). Speed is feet per Move, and the one-foot grid makes the arithmetic mean
 something:
 
+**With nothing selected, a drag is a Crawl, a Step or a Move** (0.43.0; Mike, 2026-12-03: "If a
+movement-changing maneuver hasn't been selected ... then dragging will assume crawl if (prone or
+supine); step if (not prone) AND (not supine) AND <=50% speed; or else move"; rulings 453 and 454):
+
+- a **Supine** mover's drag is refused, with the reason (his Supine row: "You may not take Move
+  actions"), whatever the cap setting says. Forced movement still works: a GM's drag outside the
+  creature's Opportunity is free as it always was, and at its own Opportunity a GM with Foundry's
+  Unconstrained Movement switched on may drag it, free and unread;
+- a **Prone** mover's drag (or one that counts as Prone, as an Unconscious creature does), and
+  every drag at **Speed 0** (the final Legs Wound), is a **Crawl ❶** for each half Speed, which
+  never provokes;
 - a drag within half your Speed that crosses no difficult terrain is a **Step ❶**, which never
   provokes;
-- a straight drag longer than three Moves and within your Rush distance is a **Rush ❸**, charged
-  as three at once (a drag is a move already made, so its Prepared telegraphing is left to the
-  table);
 - anything else is one **Move ❶** per Speed's worth of feet, rounded up. Two Moves is two
   Opportunities' worth, so a drag that would take a second Move is refused before the token lands
   (0.5.3; Mike: "we should not be able to Move more than our Speed at one time, in combat"), with a
-  notice saying how far one Move carries you and that a straight Rush is the way to go further. The
+  notice saying how far one Move carries you and to select Rush ❷ for a long straight line. The
   same holds for a second Crawl. The world setting **One Maneuver per Opportunity on the map**
   switches the refusal off, and the move's card then counts the Moves for the table, as 0.5.2 did.
-  A bent path a straight Rush would have paid three for gets a hint;
-- at **Speed 0** (the final Legs Wound: Prone, and cannot Stand) every drag is a **Crawl ❶** per 3
-  feet, which never provokes. The Speed read is what the Legs allow (`moveSpeed`), so an adversary's
-  Legs Wounds reach the charge and the ruler while its stored Speed stays the creature's own.
+
+A long straight drag is no longer a Rush by itself (through 0.42.0 it was). The Speed read is
+what the Legs allow (`moveSpeed`), so an adversary's Legs Wounds reach the charge and the ruler
+while its stored Speed stays the creature's own.
+
+**Rush, Leap and Squeeze happen only when selected first** (ruling 455): click the Maneuver's
+name on the Maneuvers tab, or one of the three buttons the Token HUD shows on a fighter's token
+while its Opportunity is running (which is how an adversary selects). The selection holds for
+the next drag in that Opportunity, and ends with the drag, a second click, or the Opportunity.
+The selected row is marked on the tab and its HUD button is lit.
+
+| Selected | The next drag must be | Costs |
+|---|---|---|
+| Rush | one straight line, up to 3 times Speed less Load Strain | ❷ |
+| Leap, Quick Jump | straight, up to half Speed less Load Strain | ❶ |
+| Leap, Standing Long Jump | straight, up to Speed less Load Strain | ❷ |
+| Leap, Running Long Jump | straight, a run-up longer than half Speed, then up to 1.5 times Speed less Load Strain | ❸, Prepared |
+| Squeeze | up to half Speed | ❶ |
+
+- **Selecting is free and silent** (ruling 460): the drag pays, and its card names the Maneuver.
+  Leap asks which version in the window a row with a range of costs already uses.
+- **A selected drag that breaks its limits is refused** (bent, too long, too short for the
+  run-up) while "One Maneuver per Opportunity on the map" is on, with the reason, and the
+  selection stays for another try (ruling 462). With the setting off the drag is charged as
+  selected and its card says what it broke.
+- **A short drag with Rush selected is still a Rush ❷** (ruling 463).
+- **A Leap is measured in plain feet** (ruling 459): Difficult terrain under it is not counted,
+  and one that climbs is measured with its climb. A Rush and a Squeeze count terrain, as a Move
+  does.
+- **The Running Long Jump is Prepared** (ruling 458). Selecting it pays two actions and reserves
+  one, with a Prepared card that offers Abandon and no Finish. Once your next Opportunity has
+  begun, your drag is the jump (ruling 468): one straight line, the run-up and then the jump,
+  already paid, and it ends the preparation. Until then a drag is an ordinary one. It follows
+  every preparation's life: a Wound abandons it, and one not jumped by the round's end expires.
+  Met Prone, the drag is a Crawl and the Leap stays Prepared. With "Track the six-action round"
+  off nothing is Prepared and the selection is live at once.
+- **Prone or Supine, nothing can be selected** (ruling 461): a notice says why. Becoming Prone
+  after selecting makes the drag a Crawl and drops the selection. A creature with no Speed left
+  (the final Legs Wound) is answered the same, whether or not it carries Prone.
+- **One selection at a time.** A second click while the Leap's window is open opens no second
+  window, and an answer given after the Opportunity has moved on selects nothing and says so.
+- **A selection is made only where its drag would be read** (ruling 466): at the creature's own
+  Opportunity, or with the GM's leave for one Maneuver outside it. A player outside it gets the
+  usual request card, and the drag then spends the leave.
+- **A Move made as part of a Maneuver wins over a selection** (ruling 465; Move Together).
+
+**The drag is the use of the row it is read as** (ruling 456; Mike: "I will add that as an
+Automation row"). When a drag lands, that row's `APPLY` and `REMOVE` lines about the mover that
+wait on no result are applied, once the cost is paid and before an Intercept is offered, and
+their words are on the move's card. That holds for Rush, Leap and Squeeze and for Move, Step and
+Crawl. Rush's "Off-Guard until your next Opportunity" is the line `[EFFECT APPLY: off-guard;
+UNTIL: giver opportunity]` on the Rush row; until the row carries a line, a Rush's card keeps
+its reminder sentence and puts nothing on (ruling 469).
 
 A straight line is a path whose grid cost equals its direct measure, so exact diagonals are straight.
+A drag with waypoints placed by hand is one bent path.
 Every charge posts a card saying which it was and why, public for a player's character and the GM's
 for an adversary, because terrain and forced movement are the GM's to adjust.
 
-**Intercept cards.** When a Move or a Rush (never a Step) carries a token from outside a hostile
+**Intercept cards.** When a Move, a Rush, a Leap or a Squeeze (never a Step or a Crawl; the last
+two since 0.43.0, ruling 464) carries a token from outside a hostile
 token's Total Reach to inside it, sampled along the whole path so a line that crosses a reach and
 leaves it again still counts, a card goes to that foe's owners and the GM: "Intercept ❶↺: a Quick
 Strike at the moment they enter". It is offered only to a foe whose Talents grant Intercept (Melee
@@ -765,10 +828,15 @@ or dead, and once per foe per move. A character's button makes the Quick Strike 
 sets their reach and pays the ❶↺. An adversary's button pays its ❶ and posts a second card to the
 mover with a Defense roll against the attack's Threshold, because the players roll everything; that
 roll names the interceptor as the attacker, so its Position offers act on the right foe whatever the
-player has targeted. A Rush is Off-Guard to the Intercept and the card says so. The move is never
+player has targeted. A Rush is Off-Guard to the Intercept and the card says so (and since 0.43.0
+the Rush row's own line has put the Off-Guard on before the Intercept is offered). The move is never
 blocked or delayed.
 
-**Raised shields lower** at the start of the owner's next Opportunity, quietly.
+**Raised shields lower** at the start of the owner's next Opportunity, quietly. Since 0.43.0
+that holds for a lone fighter a player steps too: late in a round the last fighter with actions
+cycles to itself with no turn change written, and through 0.42.0 its next Opportunity was begun
+only on the client that pressed End Turn, which with a GM connected could not write it, so the
+shield stayed up and a Prepared Maneuver was never made ready.
 
 **At the end of a round**: a Zone Exposed by a Posture closes; every actor with Persistent Damage
 (from the Torso bleed, or a `persistentDamage` value on the actor or in its flags) gets a reminder
@@ -1078,7 +1146,7 @@ is picked or rolled.
 One foot per square with **exact diagonals**, both set by the system manifest, so a diagonal step
 costs about 1.4 feet rather than the same as a straight one. Token footprints follow creature Size,
 so a Medium creature is 3x3 and a Large one is 5x5. **Speed is feet per Move**: a Human's is 6, so a
-Step is 3 feet and a Rush is 30 feet less Load Strain. The sheet prints Speed, Step, Rush and Leap.
+Step is 3 feet and a Rush is 18 feet less Load Strain. The sheet prints Speed, Step, Rush and Leap.
 Every distance the system charges is measured with Foundry's own grid, so the number on a Move card
 is the number the ruler shows.
 
@@ -1235,6 +1303,11 @@ the field. Awareness and Endure answer a Blast, a Blight or a Beguilement by nam
   violet reserved, hollow spent, the legend in its tooltip, re-drawn as the actor spends while the
   HUD is open. A readout, not a button, and the same computation as the sheet's and the tracker's
   pips.
+- **On the Token HUD, Rush, Leap and Squeeze** (0.43.0; ruling 455): three buttons on a fighter's
+  token while its Opportunity is running, each selecting that Maneuver for the next drag as a
+  click on its row does, and lit while selected. This is how an adversary selects, and the
+  buttons work whatever the Maneuvers tab lists. An unlinked token selects for itself, on its
+  own actor, so two tokens of one adversary never share a selection.
 - **In the attack dialog, the answer is hidden.** The attacker sees only that the defender's
   committed Defense meets the roll and a note that it is revealed on the card: no dropdown,
   because the choice is not theirs, and no Defense or Threshold, because knowing which would be
@@ -1442,12 +1515,21 @@ stop on that square instead of finding out after the token has landed.
 |---|---|
 | Pale mint | Within a Step: half your Speed, one action, and nothing provoked |
 | Gold, then green, blue, purple, teal, magenta | Your first Move, then your second, up to your sixth |
-| Orange | A straight line paid for as one Rush ❸ |
-| Red | Past what you have left to spend |
+| Orange | The whole line of a selected Rush ❷ |
+| Teal | The whole line of a selected Leap |
+| Pale mint | The whole line of a selected Squeeze, which carries as far as a Step |
+| Red | Past what you have left to spend, or a drop that would be refused: more than one Move, a selected Maneuver past its own limits, a Supine mover |
 
 The ruler line matches the squares, and the waypoint label prints the cost in actions beside the
-cost in feet: `3 ft ❶ Step`, `12 ft ❶×2`, `30 ft ❸ Rush`, or `18 ft ❶×3 (❸ Rush?)` when a straight
-Rush would have been cheaper than the Moves. The trail of an earlier Opportunity's Moves (core's
+cost in feet: `3 ft ❶ Step`, `12 ft ❶×2 · past one Move`, `18 ft ❷ Rush`, `3 ft ❶ Leap: Quick
+Jump`, and for a Supine mover "Supine: cannot Move". A selected Maneuver's broken limit is on the
+label before the drop ("· past 3 ft"), and a Leap's label prints its plain distance. The ruler
+reads the selection through the helper the charge reads (`selectionOf` in
+`module/documents/movement.mjs`), so the label says what the drop will do (0.43.0; through 0.42.0
+the label printed a Rush as ❸, its cost before v4.21, and offered one for any long straight
+drag). **A path already dropped is painted as what it was charged as**: the ruler stays up
+while the token glides and draws the trail afterwards, by which time the selection is used, so a
+Rush's line stays orange and "❷ Rush" and is never red. The trail of an earlier Opportunity's Moves (core's
 movement history, drawn behind a new drag) is cleared as a combatant's Opportunity begins, by the
 client responsible for it (0.5.3; Mike: "My past Move trails should disappear when it is my
 opportunity to go again"), which covers the two cases core leaves: a table with no GM connected,
@@ -1838,7 +1920,9 @@ the top of the tab says how many are ("18 Maneuvers do not apply right now and a
 with every reason on hover; **Applicable only** goes back. The choice is yours on that device, on
 every sheet. A dimmed row still answers a click: the tab is a view and refuses nothing.
 
-- **Four things leave a Maneuver out.** Its own conditions (below). In an encounter, an Exploration
+- **Five things leave a Maneuver out.** Its own conditions (below). Since 0.44.0, a limit that
+  is used up ("Used: once a round"; a row's `[LIMIT ...]` block, section 7), in or out of an
+  encounter. In an encounter, an Exploration
   Activity or a Downtime Endeavor. In an encounter with the six-action round tracked, a cheapest
   cost above the actions you have left ("Costs ❷, 1 action left"). **Reload is judged by the
   weapon's own Reload cost** and not by the range its row prints (0.42.0, ruling 449): with a
@@ -1849,11 +1933,12 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   Opportunity"), so off-turn the tab is Reactions and Favorites.
 - **Its own conditions** are `[VISIBLE ...]` blocks in the Automation cell of the Maneuver's row
   (section 7; `VISIBLE` is the keyword since 0.40.0): `[VISIBLE prone or supine]` on Stand,
-  `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]` on Grapple. Six Maneuvers the
+  `[VISIBLE free hand or weapon grapple][VISIBLE creature in reach]` on Grapple. Twelve Maneuvers the
   system itself runs carry theirs in code until their row has a block of its own: Cast is left out
   with no spell, Close with no Control, Gain Control with no Bind or one you already Control, Raise
-  a Shield with no shield in hand, Pass outside an encounter, and since 0.29.0 Reload with nothing
-  in hand to load, or since 0.42.0 with no ammunition carried for it. Since 0.29.0 a block can
+  a Shield with no shield in hand, Pass outside an encounter, since 0.29.0 Reload with nothing
+  in hand to load, or since 0.42.0 with no ammunition carried for it, and since 0.43.0 Move,
+  Step, Rush, Leap and Squeeze while Prone or Supine, and Crawl while not Prone. Since 0.29.0 a block can
   also ask whether you can see somebody (`foe in sight`, `ally in sight`, `creature in sight`)
   and whether a weapon in hand is loaded (`ranged weapon loaded`) or could be (`weapon unloaded`,
   which since 0.42.0 also asks that ammunition for it is carried). Since 0.40.1 a block can ask about your own Zones:
@@ -1886,6 +1971,10 @@ every sheet. A dimmed row still answers a click: the tab is a view and refuses n
   something else stirred it. A sheet opened while a token is on its way does the same.
 - **A Maneuver is listed once.** Where the character owns a copy of a Basic Maneuver (copied down,
   or granted by a Talent), the copy is listed and the Basic row of the same name is not.
+- **A selected Rush, Leap or Squeeze is marked** (0.43.0): "Selected" beside its name, with a
+  tooltip that says to drag the token, and "Prepared" for a Running Long Jump that waits for its
+  Opportunity. A selected row is always listed, whatever its cost and conditions, since the row
+  is where the selection is seen and cancelled.
 
 **Every cost is a drawn pip** (0.28.0; Mike: "Some of the action pips are different sizes"). The
 cost glyphs are font characters, and ⓿ comes from another font than ❶ to ❻, at another size; the
@@ -2541,7 +2630,7 @@ only treating the Wound closes) and a note that the amount is applied on the she
 character or an attack button for an adversary; the adversary's answer card goes to the mover with
 a Defense roll button against the attack's Threshold.
 
-Also: Move, Step and Rush cards saying what a drag cost and why; the Pass card; Bind formed, Control
+Also: Move, Step, Crawl, Rush, Leap and Squeeze cards saying what a drag cost and why; the Pass card; Bind formed, Control
 taken and Bind ended; Exposed; Give ground; Step; Recenter; Treat Wound; a night's rest; Refuse
 Death; a Hero Point spent; the **Flare** card, lit or put out, from a critical's card or from the
 sheet (0.6.3), with the GM's reason when it was awarded from the party sheet (0.7.0) or "Flared by
@@ -2684,11 +2773,11 @@ are markers for the table.
 |---|---|---|
 | Open Constellations automatically | on | When a Talent arrives on a character with no Constellation Item for it, fetch it so the sky is drawn |
 | Offer a Flare on a critical | on | Put the Flare button on critical chat cards |
-| One Maneuver per Opportunity on the map | on | At a combatant's own Opportunity a drag may be one Step, one Move, one Crawl or one straight Rush; a second Move's worth is refused before the token lands. Off, the move lands and its card counts the Moves |
-| Track the six-action round | on | Spend actions automatically for movement (a Step, one action per Move, or a Rush) and for a Maneuver used from the Maneuvers tab (0.23.0). Off, those two are paid on the pips; Strikes, Casts, Reactions, Raise a Shield, Recenter and drawing or stowing a weapon are paid either way. Encounters only; the pips can always be corrected by hand |
+| One Maneuver per Opportunity on the map | on | At a combatant's own Opportunity a drag may be one Step, one Move, one Crawl, or the Rush, Leap or Squeeze that was selected, within its own limits; a second Move's worth, or a selected drag that breaks its limits, is refused before the token lands. Off, the move lands and its card counts the Moves or says what it broke |
+| Track the six-action round | on | Spend actions automatically for movement (a Step, one action per Move, a Crawl, or a selected Rush, Leap or Squeeze) and for a Maneuver used from the Maneuvers tab (0.23.0). Off, those two are paid on the pips; Strikes, Casts, Reactions, Raise a Shield, Recenter and drawing or stowing a weapon are paid either way. Encounters only; the pips can always be corrected by hand |
 | Remind about Recovery checks | on | Post a Recovery card to the owner at the start of each round while a character is Dying, which is when the check is made |
 | Show Total Reach on the map | on | Draw the reach bands around the token you control or hover over. Per client |
-| Colour the drag ruler by Moves | on | Colour the squares a drag crosses by which action pays for them: a Step, each Move, a Rush, or past what you have left. Per client |
+| Colour the drag ruler by Moves | on | Colour the squares a drag crosses by which action pays for them: a Step, each Move, a selected Rush, Leap or Squeeze, or past what you have left. Per client |
 | Draw targeting arrows on the map | on | An arrow from each token to what it targets, in the targeting player's colour: every arrow for the GM, only their own for a player. Per client |
 | Show a character's Threshold to the attacker | off | After the reveal, print the defending character's Threshold on the attack card and the resolution card for the attacking player. Inside the flow an adversary's Thresholds are never printed for players |
 | Show pinned auras | on | Draw every combatant's Visible ranges on the map while an encounter runs. Off, only the hover preview draws. Per client |
@@ -2716,20 +2805,21 @@ Without it, a stale stylesheet looks exactly like a bug in the new one.
 
 ---
 
-## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty kinds
+## 7. Automation: the framework, the grammar in Fantasy Grounds' shape, and the thirty-one kinds
 
 **What it is, and what it is not** (0.9.0 to 0.16.0, 0.21.0 for the seventeenth kind, 0.22.0 for
 the eighteenth and nineteenth, 0.24.0 for the twentieth, 0.25.0 for the twenty-first, 0.28.0
 for the twenty-second, 0.30.0 for the twenty-third, 0.32.0 for the twenty-fourth, 0.34.0 for
 the twenty-fifth, 0.37.0 for the twenty-sixth, 0.38.0 for the twenty-seventh, 0.40.0 for the
-twenty-eighth and 0.41.0 for the twenty-ninth and thirtieth; rulings 118
+twenty-eighth, 0.41.0 for the twenty-ninth and thirtieth and 0.44.0 for the thirty-first;
+rulings 118
 to 124, 164 to 188, 215 to 230, 239 to 251, 281 to 289, 301, 311 to 321, 337 to 349, 375 to 392,
-403 to 419, 429 to 440). Since
+403 to 419, 429 to 440, 470 to 487). Since
 0.9.0 every
 Talent sheet in `data/*.xlsx` may carry an
 **Automation** column, as the action sheets already did, and the system has a framework for
 reading it: the column is parsed, stored on the Item, indexed on the Actor and shown on the Item
-sheet. Thirty kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
+sheet. Thirty-one kinds read it: thirteen effect kinds that act in play (`bonus`, `prevent`, `mark`,
 `reroll`, `ignore`, `substitute`, `give`, `alter`, `permit`, `subordinate`, `apply`, `cost`, `cannot`), two creation kinds
 (`grant`, `aura`), ten feature kinds
 (`trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`, `talent`, `choice`) that say
@@ -2755,7 +2845,8 @@ Evade or Guard]` (its own part, below). And `resolve` (0.40.0), a block that say
 own code runs the row: `[RESOLVE strike]` on a Maneuver's row, `[RESOLVE parry]` on the row of the
 Talent that gives the Reaction (its own part, next). And `travel` and `initiative` (0.41.0), two
 blocks on an Exploration Activity's own row: `[TRAVEL SPEED half]` and `[INIT OPTION Endure]`
-(their own part, after that one). Nothing else reads a rule: no Strike's commitment,
+(their own part, after that one). And `limit` (0.44.0), a block on a Maneuver's own row that
+says how often it may be used: `[LIMIT 1 round]` (its own part, after those). Nothing else reads a rule: no Strike's commitment,
 no damage step, because no kind for them exists, and Mike's instruction stands ("we will build
 automation syntax hooks one at a time").
 
@@ -2875,6 +2966,61 @@ switches one by hand is said in chat with an Adjusted card, since that now chang
 rules see; a Condition toggled on a token is as silent as it was. A named Effect is put on by a
 hand or, since 0.32.0, by a Maneuver.
 
+**A row says how often it may be used** (0.44.0; rulings 470 to 487; the `limit` kind, the
+thirty-first; Mike, 2026-12-03: "What automation grammar should we use to specify how often
+maneuvers can be used? Or, keeping in line with our "don't refuse... just notify" philosophy,
+maybe we should have it under visible"). Through 0.43.0 a row's Frequency ("Once per round") was
+printed and counted by nothing. Now a block on a Maneuver's own row says it:
+
+```
+[LIMIT 1 round]                   once a round
+[LIMIT 2 encounter]               twice an encounter
+[LIMIT 1 opportunity]             once in each Opportunity of yours
+[LIMIT 1 day]                     once a day
+[LIMIT 1 encounter per target]    once an encounter for each creature targeted
+```
+
+- **Nothing is refused.** A row that is used up leaves the Maneuvers tab; under Show every
+  Maneuver it is dimmed and says "Used: once a round"; a Favorite and a selected movement row
+  stay listed, dimmed. Used anyway, the use goes ahead: the user gets a notice and one small
+  "Past its limit" card goes to the table (to the GM alone for an adversary), which says which
+  use this is and that whether it stands is the table's call.
+- **A use is counted when it becomes final**: when its cost is paid, or, for a Prepared Maneuver,
+  when it is finished. A closed roll dialog and an abandoned Prepared Maneuver count nothing. A
+  free Maneuver counts, and so does one used with "Track the six-action round" off. A Reaction is
+  counted at the click, where it pays, and once.
+- **Free again**: `opportunity` when the actor's next Opportunity begins; `round` a round after
+  the use, when the Opportunity it was used in comes round in a later round (the clock that
+  counts every duration; the tracker's round turning does nothing by itself); `encounter` when
+  the Combat ends, for a fighter who has left the tracker too; `day` after a night's rest.
+  Outside an encounter only `day` is counted.
+- **`per target`** counts each creature targeted at the use apart. Such a row never leaves the
+  tab, since the tab cannot tell whom you will name; the card is said when the creature targeted
+  has had its share, and a use with nobody targeted is counted and not said.
+- **What is counted**: every Maneuver used from its own row (plain, rolled, a Reaction, Prepared,
+  one with a use rule, one performed as part of another, an adversary's), Pass from all three of
+  its doors, and a row paid from a card's button. Not yet: the other Maneuvers the system runs
+  itself (Strike, Cast, Recenter, Gain Control, Reload, Raise a Shield, the visor, the six made by
+  dragging); a block on one of those rows is said to be unread by the build and by the Item
+  window.
+- **The count is on the creature in the fight**, found by the Combat it is a fighter in and not
+  by the Combat on screen. An unlinked token is its own actor, so two tokens of one adversary are
+  counted apart; used from the adversary's sidebar sheet, a row is counted on the token whose
+  Opportunity is running, and on none when no token of it has the Opportunity. A Basic row and a
+  character's own copy of it share one count, by name.
+- **Move Together and Pay It Forward** carry their limit as `LIMIT:` on their `PERMIT` and
+  `SUBORDINATE` lines. That is read as the row's limit, so both are counted and said like every
+  other row, and neither refuses a second use any more (below). A block on the row stands over
+  the line. `ALTER: <Maneuver>.limit` still changes the window.
+- **`LIMIT:` after an effect is unchanged**: `[EFFECT IMMUNE: prone; LIMIT: encounter]` limits
+  that one line, and its round is still the tracker's.
+- **The Item window** says "may be used once a round" under As read, and says when a block is
+  read by nothing (a row the system runs, a second block) or stands over a line's `LIMIT:`.
+- **The build** stops on a LIMIT block on an Activity's or an Endeavor's row and on two blocks
+  on one row; it warns of a block on a row the system runs, of a block beside a line's
+  `LIMIT:`, and of a Frequency cell that reads as a known phrase and differs from the block. It
+  never asks for a block on a row that has a Frequency and none.
+
 **A Maneuver puts Effects on, and takes them off** (0.32.0; rulings 311 to 321; the `apply` kind,
 the twenty-fourth; Mike, 2026-11-15: "using a Maneuver can grant a custom Effect on a target
 (with a specific duration)", and by question on 2026-11-17: the tags are APPLY and REMOVE, an
@@ -2939,8 +3085,11 @@ becomes a named Effect. What a player and a GM see:
 
 The Conditions the system itself runs (the Bind's three, Wounded, Dying, Dead, Spent, Preparing,
 an Exposed Zone) are refused. A Maneuver the system runs another way applies nothing (a Strike, a
-Cast, Recenter, Raise a Shield, Reload, a Move, a Rush's drag: ruling 321), and the build warns
-about such a line; it also warns when a line reads a named Effect that no Maneuver applies, when
+Cast, Recenter, Raise a Shield, Reload: ruling 321), and the build warns
+about such a line. **A movement row is used by its drag** (0.43.0; ruling 456): the lines of the
+Move, Step, Crawl, Rush, Leap or Squeeze row about the mover that wait on no result land with the
+drag that is read as that row, and the build warns only about a line there that waits on a result
+or names a target. The build also warns when a line reads a named Effect that no Maneuver applies, when
 a line waits on a result on a row that rolls no check, and when a name begins with a Condition's
 name and so reads as a named Effect of its own. A comma left out before `target` is an error.
 
@@ -3031,8 +3180,9 @@ Recenter, Reload, Pass, Raise a Shield) or beside a line that takes the whole us
 `PERMIT`, `SUBORDINATE`), and when the block names a Constellation or a Defense other than the
 one the row's Constellation column and Effect read as; it refuses the block on an Activity or
 an Endeavor, whose own columns stay the source, and refuses two blocks on one row. A row the
-system only pays for another way (Leap, whose cost is the drag's) is still used from its row
-and does roll a declared check. A Maneuver performed as part of another whose
+system only pays for another way (Move, whose cost is the drag's) is still used from its row
+and does roll a declared check; Rush, Leap and Squeeze select since 0.43.0, so a block on one of
+them is rolled by nothing and the build says so. A Maneuver performed as part of another whose
 check needs the target to choose is refused when it is used, with the reason.
 
 **The shape is Fantasy Grounds'** (0.16.0; ruling 182; Mike: "I REALLY, REALLY like the
@@ -3513,8 +3663,12 @@ Coordinated Footwork   [EFFECT ALTER: Move Together.movement; VALUE: step]
 ```
 
 - **Using it.** Target the ally and use Move Together from "From your Talents". Nobody targeted,
-  yourself, a target who is not an ally, and a second use in the round are refused with a notice
-  and nothing is paid. An ally who is not adjacent, has no action left, is unconscious or is not
+  yourself and a target who is not an ally are refused with a notice and nothing is paid. A
+  second use in the round was refused through 0.43.0; since 0.44.0 it goes on, pays and permits
+  again, and is said on a "Past its limit" card, as every limit is (Mike: "Say it and go on").
+  Its round is counted from the use. One use stands at a time: used again in the same
+  Opportunity while a Move of the first use is still to be made (the first ally's, or your
+  own), the second takes the first's place, that Move is lost, and the card says so. An ally who is not adjacent, has no action left, is unconscious or is not
   in the encounter is warned about on the card, and it still happens (Mike: "Warn and go on").
 - **You pay at the click** (Mike: "Pay at the click"), on the Maneuver's own card. Your own next
   drag in that Opportunity is the Maneuver's Move: free, up to one Move; a longer drag pays for
@@ -3577,8 +3731,10 @@ Reciprocal Effort      [EFFECT ALTER: Pay It Forward.limit; VALUE: round]
 - **Two doors, one path.** The card of that roll shows a button for Tess's player and the GM,
   "Pay It Forward ⓿: Aid"; the row in "From your Talents" does the same thing. Only the card of
   the roll that used that bonus shows it, and it goes when the Maneuver is used or the Opportunity
-  ends. With no such Effect held, or within the limit, the use is refused with a notice (Mike:
-  "Refuse"); off-turn the refusal comes before any request to the GM.
+  ends. With no such Effect held the use is refused with a notice (Mike: "Refuse"); off-turn
+  the refusal comes before any request to the GM. A use past the row's limit was refused
+  through 0.43.0; since 0.44.0 the card's button is withheld once the row is used up, and a use
+  made from the row anyway goes on and is said on a "Past its limit" card.
 - **What opens is Aid's own roll**: the Relevant Check picker, the roll dialog with whatever
   Tess's Talents put on an Aid, and Aid's card, which says "As part of Pay It Forward ⓿" and
   offers Give as any Aid does. Pay It Forward posts no card of its own. Tess cannot pick herself;
@@ -3587,7 +3743,7 @@ Reciprocal Effort      [EFFECT ALTER: Pay It Forward.limit; VALUE: round]
   pay ❷ once, when the subordinate's roll is made.
 - **Nothing is spent until that roll is made.** A roll dialog that is closed has paid nothing,
   has not used the once-per-encounter limit and has left the used Effect where it was. Once
-  rolled, the limit is filed and the used Effect goes: one bonus used, one Pay It Forward.
+  rolled, the use is counted and the used Effect goes: one bonus used, one Pay It Forward.
 - **With Reciprocal Effort** the limit is counted by the round in place of the encounter. It
   replaces the limit and never adds a use. On Skip the row's own limit stands that once; Off, it
   stands until switched back. The same property alters Move Together's once a round.
@@ -3679,7 +3835,7 @@ nothing reads it; the `bonus` entries are what the hook point reads.
 its word, its aliases, `parse` (its argument syntax and validation, with a message a game designer
 can act on), `summary` (its line for the sheet) and `hooks` (the engine points it speaks at,
 defined with the kind and not before), registered in `module/rules/kinds/index.mjs`, which
-registers the twenty-one. `module/rules/README.md` is the
+registers the thirty-one. `module/rules/README.md` is the
 recipe for adding one, and `assets/test_rules.mjs` is the framework's self-test, run by every
 step-running mode (`--check` builds nothing) of `build_all.mjs` before the Foundry build; it asserts
 the list of shipped kinds, so a kind cannot ship unannounced.
@@ -3991,12 +4147,13 @@ before; the sources and the index are.
 - **A Maneuver's cost is paid, never checked, and some rows are not the system's to pay** (0.23.0;
   rulings 231 to 236; section 2). The system pays the number the row prints, or the one picked, and
   reads nothing of the Maneuver's Requirements, its Trigger, its range or whether it could happen
-  at all; an overspend is said and never refused. A Leap and a Squeeze are charged by the drag as
-  the Move it measures, never at their own cost. Interact's row and the Equipment tab's draw or
-  stow are two doors with one price between them: the system does not know which you used. The Pass row Passes since 0.23.1, and counts no
-  Passes: its "Once per round" is the book's and nothing enforces it (a `LIMIT:` on a Maneuver's
-  own `PERMIT` line, since 0.24.0, or `SUBORDINATE` line, since 0.25.0, is the one Frequency the
-  system holds). A Maneuver Prepared
+  at all; an overspend is said and never refused. A Leap and a Squeeze are charged at their own
+  cost since 0.43.0, when they are selected before the drag (through 0.42.0 the drag charged them
+  as the Move it measured). Interact's row and the Equipment tab's draw or
+  stow are two doors with one price between them: the system does not know which you used. The Pass row Passes since 0.23.1.
+  A row's Frequency is counted since 0.44.0 where its cell carries a `[LIMIT ...]` block (or a
+  `LIMIT:` on its own `PERMIT` or `SUBORDINATE` line), and a use past it is said and never
+  refused; a Frequency with no block is the book's and is counted by nothing. A Maneuver Prepared
   from its row rolls its check at Finish with whatever is targeted then. With "Track the six-action
   round" off none of this happens. An adversary's sheet shows its abilities' cards and pays nothing.
   A row printed with a cost and a Reaction half of its own ("❶ (⓿↺)", which no shipped row is)
@@ -4145,9 +4302,22 @@ before; the sources and the index are.
   gains a block by itself. Ending the name fallback is a later step with its own plan. A block
   names the code and writes none of it: a Reaction's cost, Defense and bonus stay the system's
   for that word, whatever the Talent's own cells say.
-- **A Prepared Rush is charged at once.** A drag is a move already made, so a Rush-length drag pays
-  its three actions on the drop and the telegraphing the Prepared trait implies is left to the
-  table.
+- **A limit is counted, said and never enforced** (0.44.0; rulings 470 to 487; section 7). Not
+  counted yet: the Maneuvers the system runs itself other than Pass, an adversary's attack rows,
+  and a Talent's own row (a Reaction Talent, a Talent with a cost). A counted use is never given
+  back. There is no window in minutes or sessions, no "once every two rounds", no limit shared by
+  several rows, and no reset button: a wrong count only dims a row and posts a card. `ALTER`
+  changes a limit's window to `round` or `encounter` and never its number. With `[LIMIT 1
+  round]` on Pass, holding your actions (a Pass at every Opportunity) posts a card each time. An
+  effect line's `LIMIT: round` still follows the tracker's round, so a row with both a block and
+  such a line counts two different rounds.
+- **Selected movement leaves these to the table** (0.43.0): Squeeze's own Off-Guard, "cannot
+  Evade" and Close weapons only while in the space; where the run-up of a Running Long Jump ends
+  and the jump begins (one line, one length); a check on a Leap (a `CHECK` block on its row is
+  rolled by nothing); a row that moves you as part of its own cost (Tumble Through, Sneak), where
+  the row pays and the drag still pays; a selection kept across Opportunities or made ahead of
+  time. Prone and Supine are read in code here until the Conditions sheet has words for what a
+  Condition forbids of movement; Grabbed's "can't Move" waits for those words too.
 - **Persistent Damage is rolled and applied from its card, and nothing puts it on a creature.** The
   end-of-round card rolls each effect and applies it through the damage pipeline as Pervasive
   damage (0.11.0). Two effects of one type are two effects (0.26.0; ruling 261; PHB v4.25): a

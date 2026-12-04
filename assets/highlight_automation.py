@@ -429,6 +429,32 @@ def why(message, text, data, vocab, item_name=""):
     offer = re.search(r"write (`[^`]+`)", message)
     # Keyed on a message's OPENING words: the tag's own shape message ends with the same sentence
     # about the block, and is no offer written as a bonus (the review of 0.41.0).
+    # How often a Maneuver may be used (0.44.0): LIMIT is a block on a Maneuver's own row and a
+    # component after an effect.
+    if low.startswith("how often a maneuver's own row may be used is a block"):
+        return "mis-typed", (f"write {offer.group(1)}: " if offer else "") + "a row's limit is a block of its own, with no colon and no EFFECT; `; LIMIT: round` after an effect limits that one line"
+    if low.startswith("with a colon limit is a component"):
+        return "wrong shape", "a row's limit, `[LIMIT 1 round]`, is read on a Maneuver's own row alone; on this row LIMIT can only follow an effect and a semicolon"
+    if low.startswith("a condition's row has no limit to count"):
+        return "wrong shape", "a Condition is not used, so it has no uses to count; a Maneuver's own limit, `[LIMIT 1 round]`, goes on that Maneuver's row"
+    if low.startswith("a limit block is written on a maneuver's own row"):
+        return "wrong shape", "this block belongs on a Maneuver's own row of an actions workbook, and nowhere else; after an effect and a semicolon, `LIMIT: round` limits that one line"
+    if low.startswith("limit reads one number"):
+        return "not yet readable", "a limit is the uses in ONE opportunity, round, encounter or day; a limit over several of them has no word yet"
+    if "is not read after limit yet" in low:
+        return "wrong shape", "a limit is `[LIMIT <n> <window>]`: a whole number of uses, then opportunity, round, encounter or day, with `per target` last"
+    if low.startswith("a limit block is the limit alone"):
+        return "wrong shape", "nothing follows the limit inside its block: write `[LIMIT 1 round]`, and take the semicolon and what follows it out"
+    if low.startswith("a condition's row takes no limit"):
+        return "wrong shape", "take the LIMIT off the line: a Condition's lines act for whoever has it, every time"
+    if low.startswith("after an effect limit is written"):
+        return "wrong shape", "after an effect and a semicolon write `LIMIT: round` or `LIMIT: encounter`; a Maneuver's own limit, with a number or another window, is the block `[LIMIT 1 round]` on a line of its own"
+    if "is not a window limit reads" in low:
+        return "mis-typed", (f"the window is {offer.group(1)}" if offer else "the window is opportunity, round, encounter or day")
+    if (low.startswith("limit says how often") or low.startswith("limit takes one limit") or low.startswith("in limit the number comes first")
+            or low.startswith("limit names one window") or low.startswith("limit names its window") or low.startswith("limit's number is")
+            or low.startswith("a limit counted for each creature ends")):
+        return "wrong shape", "write `[LIMIT <n> <window>]`, as in `[LIMIT 1 round]` or `[LIMIT 1 encounter per target]`: a number of uses, then opportunity, round, encounter or day"
     if low.startswith("what an activity offers for initiative"):
         return "wrong shape", (f"write {offer.group(1)}: " if offer else "") + "what an Activity offers is a block of its own, with no EFFECT and no colon; `[EFFECT INIT: ...]` is a bonus to Initiative"
     if low.startswith("travel has no colon"):
@@ -438,7 +464,7 @@ def why(message, text, data, vocab, item_name=""):
         # The message offers the mended line only when that line reads; else it says what is left.
         if "which still does not read" in low:
             return "mis-typed", "a comma where a semicolon goes, and something more: the message prints the line with its semicolons and says what else is wrong"
-        return "mis-typed", (f"a comma where a semicolon goes: write {offer.group(1)}" if offer else "a component (IF, IFT, FOR, LIMIT, UNTIL, VALUE) follows a semicolon, not a comma")
+        return "mis-typed", (f"a comma where a semicolon goes: write {offer.group(1)}" if offer else "a component (IF, IFT, FOR, LIMIT, UNTIL, VALUE) follows a semicolon, not a comma; a Maneuver's own limit is the block `[LIMIT 1 round]`")
     if low.startswith("a bonus to initiative is an effect"):
         return "wrong shape", "a bonus is `[EFFECT INIT: 1 situation]`; what an Activity offers for Initiative is `[INIT OPTION Endure]`"
     if low.startswith("init has option after it") or low.startswith("travel has speed after it"):
@@ -454,7 +480,7 @@ def why(message, text, data, vocab, item_name=""):
     # Durations in rounds (0.39.0). First, since several of these messages share words with the
     # hints below ("on a Condition's row", "does not take").
     if "is a component, not a line of its own" in low or "is a component and takes a colon" in low:
-        return "wrong shape", "a component (IF, IFT, FOR, LIMIT, UNTIL, VALUE) follows an effect after a semicolon and takes a colon: `[EFFECT CHECK: -N condition; UNTIL: each round -1]`"
+        return "wrong shape", "a component (IF, IFT, FOR, LIMIT, UNTIL, VALUE) follows an effect after a semicolon and takes a colon: `[EFFECT CHECK: -N condition; UNTIL: each round -1]`; a Maneuver's own limit is the block `[LIMIT 1 round]`"
     if "on a condition's row until says how its value drops as rounds pass" in low or "on a condition's row write `each round -1`" in low:
         return "wrong shape", "on a Condition's own row write `UNTIL: each round -1` (or `each 2 rounds -1`): its value drops for each round that passes since it went on"
     if "a custom effect lasts as its duration says" in low:

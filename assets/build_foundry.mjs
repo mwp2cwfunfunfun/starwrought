@@ -85,11 +85,13 @@ import { splitTraits } from "../foundry/starwrought/module/data/items/weapon-tra
 // row itself since 0.40.0 (`nativeOf`: its `[RESOLVE <word>]` block, else its name), never of a
 // table keyed by a name.
 import { effectCensus } from "../foundry/starwrought/module/rules/applied.mjs";
+import { MOVEMENT_ROWS } from "../foundry/starwrought/module/rules/move-kinds.mjs";
 // 0.37.0: what a `COST` line reaches, and what it does not.
 import { costCensus, builtInTraitNotes, nativeOf } from "../foundry/starwrought/module/rules/cost.mjs";
 // 0.40.0: which rows the system's own code runs, and how it knows each (rulings 407 and 416).
 import { nativeCensus } from "./lib/native_census.mjs";
 import { readActionRow } from "./lib/activity_build.mjs";
+import { readRowLimit } from "./lib/limit_build.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -1378,6 +1380,9 @@ function checkOf(a) {
  * the wrong row, and a CHECK block on an Endeavor's, are refused here, where the Type cell is known.
  */
 const activityNotes = { warnings: [] };
+// A row's own `[LIMIT ...]` block (0.44.0; assets/lib/limit_build.mjs): what the build can say of
+// it that no kind can (its row's mode, its Frequency cell, whether the system runs the row).
+const limitNotes = { warnings: [] };
 const ROW_READINGS = new Map();
 function rowReading(a) {
   if (ROW_READINGS.has(a)) return ROW_READINGS.get(a);
@@ -1432,6 +1437,16 @@ for (const a of shippedSheetActions) {
   // nothing through the system (0.34.0; an Activity's CHECK block is read since 0.41.0). Asked
   // here, for every row, where the row's mode is known: the kinds cannot see it.
   rowReading(a);
+  // How often the row may be used (0.44.0): a LIMIT block on an Activity's or an Endeavor's row,
+  // and two on one row, stop the build; a block nothing counts yet, one beside a line's own
+  // LIMIT, and one the Frequency cell disagrees with are warnings. A row with a Frequency and no
+  // block is never mentioned.
+  const limited = readRowLimit({
+    source: `${actionSource(a)} / ${actionGroup(a)} / ${a.name}`, mode: modeOf(a), name: a.name,
+    rules: rowRules(a), frequency: a.frequency ?? ""
+  });
+  if (limited.errors.length) fail(limited.errors.join("\n  "));
+  limitNotes.warnings.push(...limited.warnings);
   const actionDoc = item("actions", {
     key: actionKey(a),
     name: a.name,
@@ -2152,10 +2167,14 @@ if (automationTally.traitsAsked.size || automationTally.immuneAsked.size) {
   // CHECK block beside one is never rolled (0.34.0): asked of the registry, so a later kind that
   // gains the hook is covered with no change here.
   const takesUse = kind => typeof kindOf(kind)?.hooks?.use === "function";
-  // A built-in never reaches its row's check; a row another act pays for (Leap's drag, Cast's
-  // spell) is still used from its row and rolls a declared check, so it is not warned about.
+  // A built-in never reaches its row's check (Rush, Leap and Squeeze among them since 0.43.0:
+  // their rows select); a row another act pays for (Move's drag, Cast's spell) is still used from
+  // its row and rolls a declared check, so it is not warned about.
   const runsItself = (slug, carrier) => !!rowAs(carrier)?.runs;
-  for (const warning of effectCensus(automationTally.carriers, { runsElsewhere, runsItself, takesUse, slugOf: name => slugify(plainName(name)) })) {
+  // A row a token drag is the use of (0.43.0; ruling 456): its lines about the mover that wait on
+  // no result land with the drag, so they are read and not warned about.
+  const byMoving = (slug, carrier) => MOVEMENT_ROWS.includes(rowAs(carrier)?.word);
+  for (const warning of effectCensus(automationTally.carriers, { runsElsewhere, runsItself, byMoving, takesUse, slugOf: name => slugify(plainName(name)) })) {
     console.warn(`  WARNING: ${warning}`);
   }
 }
@@ -2171,6 +2190,9 @@ for (const warning of checkNotes.warnings) console.warn(`  WARNING: ${warning}`)
 // The Activities' own words (0.41.0): a block and a column that disagree, and a line on an
 // Activity's row that nothing reads.
 for (const warning of activityNotes.warnings) console.warn(`  WARNING: ${warning}`);
+// A row's LIMIT block (0.44.0): one nothing counts yet, one written twice, one its Frequency
+// cell disagrees with.
+for (const warning of limitNotes.warnings) console.warn(`  WARNING: ${warning}`);
 if (checkNotes.declared.length || checkNotes.guessed.length) {
   console.log(`  checks: ${plural(checkNotes.declared.length, "row")} declare the check with a CHECK block`
     + (checkNotes.guessed.length ? `; ${checkNotes.guessed.length} still read from the Effect's prose (${checkNotes.guessed.join(", ")})` : ""));

@@ -36,6 +36,9 @@ import { cycleRuleState, addEffect, removeEffect, removeGiven, removeUsed } from
 // THE MANEUVERS TAB (0.28.0): which Maneuvers apply now, the Favorites first, no row twice.
 import { situationOf, statusOf } from "../helpers/situation.mjs";
 import { arrangeManeuvers } from "../rules/visible.mjs";
+// Prone, for the Crawl the Overview shows (0.43.0): a Prone mover's drag is a Crawl.
+import { lyingOf } from "../rules/move-kinds.mjs";
+import { effectsOn } from "../rules/effect-list.mjs";
 // 0.29.0: the hand-correction of a ranged weapon's shots, and the chooser behind the Strike row.
 import { nextLoaded, ammunitionFor, ammunitionCarried } from "../data/items/weapon-traits.mjs";
 
@@ -508,7 +511,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         glyph: SW.ACTION_GLYPHS[cost],
         feet: leap[cost] ?? Math.max(0, Math.floor(speed * factor) - strain)
       })),
-      crawl: sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR)
+      crawl: sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR),
+      // The Crawl is shown while it is what a drag would be (0.43.0): Prone, or unable to Stand.
+      crawling: !!sys.cannotStand || lyingOf(effectsOn(actor)).prone
     };
 
     context.totalReachHint = sys.reachWeapon
@@ -1120,9 +1125,13 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const situation = situationOf(actor);
     const esc = foundry.utils.escapeHTML;
     const useHint = game.i18n.localize("STARWROUGHT.Sheet.basicUseHint");
+    // SELECTED MOVEMENT (0.43.0, ruling 455): the Rush, Leap or Squeeze that stands selected for
+    // the next drag, or the Leap that is Prepared. Its row wears a mark.
+    const selection = actor.movementSelection?.() ?? null;
     const row = (item, source, extra = {}) => {
       const sys = item.system;
       const status = statusOf(item, situation, { owned: source !== "basic" });
+      const selected = !!selection && !!status.native && (status.native === selection.kind);
       const flavour = String(sys.description ?? "").replace(/<[^>]+>/g, "").trim();
       const owned = source !== "basic";
       return {
@@ -1151,7 +1160,15 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         tag: "",
         tagTip: "",
         aura: owned ? (auras?.[item.id] ?? null) : null,
-        applicable: status.applicable,
+        // A SELECTED ROW IS ALWAYS LISTED (found by the live drive): it is where the selection is
+        // seen and cancelled, and a Prepared Leap has by then spent the actions its own row would
+        // be left out for the want of.
+        applicable: status.applicable || selected,
+        selected,
+        selectedTag: !selected ? "" : game.i18n.localize(selection.prepared ? "STARWROUGHT.Movement.preparedTag" : "STARWROUGHT.Movement.selectedTag"),
+        selectedTip: !selected ? "" : game.i18n.localize(selection.prepared
+          ? (selection.ready ? "STARWROUGHT.Movement.preparedReadyTip" : "STARWROUGHT.Movement.preparedTip")
+          : "STARWROUGHT.Movement.selectedTip"),
         // The first reason is printed on a dimmed row; all of them are its tooltip, which Foundry
         // reads as HTML, so each is escaped here.
         reason: status.reasons[0] ?? "",
@@ -1186,8 +1203,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * The watch below compares a fresh one with it and redraws the tab only when they differ.
    */
   static #maneuverSignature(rows) {
-    // The raise is part of what is drawn (0.37.0), so a row whose cost mark changes redraws.
-    return rows.map(r => `${r.slug}|${r.applicable ? 1 : 0}|${r.reasonTip}|${r.raise ?? 0}`).join("\n");
+    // The raise is part of what is drawn (0.37.0), so a row whose cost mark changes redraws; and
+    // so is the selection's mark (0.43.0), which ends with the Opportunity it was made in.
+    return rows.map(r => `${r.slug}|${r.applicable ? 1 : 0}|${r.reasonTip}|${r.raise ?? 0}|${r.selected ? r.selectedTag : ""}`).join("\n");
   }
 
   /**

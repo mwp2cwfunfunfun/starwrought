@@ -208,6 +208,24 @@ export class SwItem extends Item {
     // Talent's `[MANEUVER Oathbound]`) is paid and run as a Talent with such rules is.
     const byRule = !!actor && !!this.actor && usableByRule(this);
     const elsewhere = paidElsewhere(this);
+    // HOW OFTEN (0.44.0; rules/limit.mjs, documents/actor/limits.mjs): a use is counted against
+    // the row's `[LIMIT ...]` where it becomes FINAL, and once. The latch is this call's own: a
+    // Reaction is counted where it pays, at the click, and the roll or the card that follows
+    // must not count it again. A row the system pays another way only shows its card here, which
+    // is no use; a row with a use rule counts itself (`#useWithRules`). Nothing is refused.
+    let tallied = false;
+    // The creature this use is aimed at, read NOW (the review of 0.44.0): a limit counted for each
+    // target is counted for the creature the Maneuver was used on, and the roll dialog that stands
+    // between here and the count may see the target changed or cleared.
+    const aimed = (() => {
+      const targets = [...(game.user?.targets ?? [])];
+      return (targets.length === 1) ? (targets[0]?.document?.uuid ?? null) : null;
+    })();
+    const tally = async () => {
+      if (tallied || !actor || elsewhere) return;
+      tallied = true;
+      await actor.countUse?.(this, { target: aimed });
+    };
     // What this use will be paid at (0.23.0), asked BEFORE the gate: a range of costs is the
     // player's pick, and a pick that is closed must not have spent the GM's permit. A subordinate
     // (0.25.0; Mike's Subordinate Maneuver rule) is paid at its parent's listed cost and never
@@ -220,8 +238,8 @@ export class SwItem extends Item {
         : await this.#chargePlan(actor, elsewhere);
     if (plan.cancelled) return null;
     // What the row's APPLY and REMOVE lines will read (0.32.0; rulings 318 and 321). Never on a
-    // row the system runs another way (a Rush is the drag, not a use of its row): such a row
-    // applies nothing, and the build warns about the line. The cost is the one this use is paid
+    // row the system runs another way: such a row applies nothing FROM HERE. (A movement row's
+    // lines land with the drag, which is its use: 0.43.0, documents/movement.mjs.) The cost is the one this use is paid
     // at; where nothing is paid (outside an encounter, or with `trackActions` off) a row whose
     // lines wait on the cost is asked which version this is, and a closed pick ends the use.
     const applying = !!actor && !elsewhere && (this.system.rules ?? []).some(r => r?.kind === "apply");
@@ -276,6 +294,9 @@ export class SwItem extends Item {
         // The plain name, so the glyph appended here is the only one (0.5.1, T16).
         await actor.spendActions(n, { label: `${plain} ${this.system.glyph ?? ""}`.trim() });
       }
+      // Counted here whatever it cost (0.44.0): this is where a Reaction becomes final, and a
+      // roll dialog closed afterwards gives neither the action nor the use back.
+      await tally();
     }
     // Three or more actions is Prepared (PHB v4.24; ruling 234): two now, the rest reserved,
     // and nothing rolls until Finish at the next Opportunity brings this Item back here. The
@@ -297,7 +318,10 @@ export class SwItem extends Item {
     // to another Maneuver while this dialog stood open sends the request card and stops it too.
     // A subordinate that rolls (0.25.0): the same moment files what its parent handed over (the
     // parent's LIMIT, the used Effect it spends), so a closed dialog has spent none of it either.
-    if (atRoll || (partOf && rolls)) {
+    // Since 0.44.0 EVERY rolled use is wrapped, since the roll is where a rolled use is counted
+    // against the row's limit: a Finish and a rolled Reaction were not wrapped, having nothing to
+    // gate or pay. Each step inside is guarded as it was, so those two pass straight through.
+    if (rolls) {
       const callers = config.beforeRoll;
       config.beforeRoll = async cfg => {
         if (typeof callers === "function") {
@@ -306,7 +330,8 @@ export class SwItem extends Item {
         }
         if (atRoll && !(await actor.mayActNow({ label }))) return false;
         if (plan.n) await actor.spendActions(plan.n, { label });
-        if (partOf) await this.#fileSubordinateMarks(actor, partOf);
+        if (partOf) await this.#subordinateStood(actor, partOf);
+        await tally();
         return true;
       };
     }
@@ -336,6 +361,11 @@ export class SwItem extends Item {
       return this.#startCheck(actor, {
         check, config, subtitle, note: partOf?.note ? String(partOf.note) : "", applies,
         cost: plan.n, label, prepared, paid, partOf,
+        // Whether this use is counted against the row's limit already (0.44.0): a Reaction is, at
+        // its click, and a row paid another way never is. A road that makes no roll of this
+        // client's own asks it (a request card), or counts through `tally` (an adversary's
+        // Maneuver the player rolls against).
+        tallied: tallied || !!elsewhere, tally,
         // What a request card's head prints when the cost was raised (0.37.0).
         ...((why || (finishedAt !== null)) ? { glyph: paidGlyph } : {}),
         // How the resumed roll passes the gate: not at all when this use has passed it already
@@ -358,17 +388,20 @@ export class SwItem extends Item {
       // nothing.
       if (why) lines.push(raisedLine(plan));
     }
+    // Counted here (0.44.0), outside the payment: a free row, a Finish and a use with "Track the
+    // six-action round" off pay nothing and are uses all the same.
+    await tally();
     if (plan.note) lines.push(plan.note);
     if (prepared) lines.push(game.i18n.localize("STARWROUGHT.Cost.preparedPaid"));
     // A subordinate with no roll (0.25.0): it stands the moment it is used, so what its parent
     // handed over is filed here, and its card says whose part it is.
     if (partOf && actor) {
-      await this.#fileSubordinateMarks(actor, partOf);
+      await this.#subordinateStood(actor, partOf);
       if (partOf.note) lines.push(String(partOf.note));
     }
     // What using it puts on the user, and takes off (0.32.0): the row's lines of no degree, now
     // that the use has stood and its cost is paid (Stand ends Prone; Drop Prone begins it).
-    if (applying) lines.push(...(await this.#applyOnUse(actor, { cost: applyCost })));
+    if (applying) lines.push(...(await this.applyOnUse(actor, { cost: applyCost })));
     return this.toMessage({ actor, lines });
   }
 
@@ -423,14 +456,16 @@ export class SwItem extends Item {
    * Apply a row's lines that wait on no result, as the Maneuver is used (0.32.0; rulings 315 and
    * 321): every `APPLY` and `REMOVE` line with no `IF: RESULT`, about the user (a line about a
    * target needs a check and its card). Called where the use has stood and its cost is paid, by
-   * the no-check path and by `#useWithRules`; a movement row could call it later. The user's own
+   * the no-check path and by `#useWithRules`, and since 0.43.0 (ruling 456) by a token drag, which
+   * is the use of the movement row it is read as (documents/movement.mjs, `useRow`): Rush's
+   * Off-Guard is the Rush row's own line. Public for that caller. The user's own
    * act is never prevented (`force`): Dropping Prone by choice is not stopped by an `IMMUNE` line
-   * and does not use it up. Answers the lines for the Maneuver's own card.
+   * and does not use it up. Answers the lines for the Maneuver's own card, as plain text.
    * @param {Actor} actor
    * @param {{cost?: number|null}} [use]
    * @returns {Promise<string[]>}
    */
-  async #applyOnUse(actor, { cost = null } = {}) {
+  async applyOnUse(actor, { cost = null } = {}) {
     if (!actor || !(actor.isOwner || game.user.isGM)) return [];
     try {
       const { ruleApplies } = await import("../rules/engine.mjs");
@@ -485,6 +520,19 @@ export class SwItem extends Item {
     if (!marks.length || !(actor.isOwner || game.user.isGM)) return;
     const { writeRuleMarks } = await import("../rules/scene.mjs");
     await writeRuleMarks(actor, marks).catch(err => console.error("STARWROUGHT | the subordinate Maneuver's rule marks could not be written", err));
+  }
+
+  /**
+   * A subordinate's use has stood (0.44.0): its PARENT is counted against the parent's own
+   * `[LIMIT ...]` (the parent posted no card and paid nothing of its own, so this is where its use
+   * becomes final), and then what the parent handed over is filed. The count comes first and does
+   * not wait on there being marks. The subordinate's row counts itself, as any use.
+   * @param {Actor} actor
+   * @param {{parent?: Item|null, marks?: object[]}} partOf
+   */
+  async #subordinateStood(actor, partOf) {
+    if (partOf?.parent) await actor.countUse?.(partOf.parent);
+    await this.#fileSubordinateMarks(actor, partOf);
   }
 
   /* -------------------------------------------- */
@@ -585,6 +633,9 @@ export class SwItem extends Item {
     }
     if (gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
 
+    // The use stands from here: counted against the row's limit (0.44.0), whatever it costs. A
+    // Talent used this way carries no LIMIT block, and nothing is counted for it.
+    await actor.countUse?.(this);
     const lines = [];
     if (n && actor.inEncounter && setting("trackActions", true) && (typeof actor.spendActions === "function")) {
       await actor.spendActions(n, { label: named, announce: false });
@@ -604,6 +655,8 @@ export class SwItem extends Item {
     // As a subordinate (0.25.0): the parent's marks are filed with this use, which has now stood,
     // and the card says whose part it is.
     if (partOf) {
+      // The parent is counted against its own limit where its subordinate stands (0.44.0).
+      if (partOf.parent) await actor.countUse?.(partOf.parent);
       if (Array.isArray(partOf.marks)) marks.push(...partOf.marks);
       if (partOf.note) lines.push(String(partOf.note));
     }
@@ -613,7 +666,7 @@ export class SwItem extends Item {
     }
     // A Maneuver with a use rule and APPLY lines of no degree (0.32.0): they stand with the use.
     // (`applyCost` is handed over only by a Maneuver's row; a Talent used this way has no such line.)
-    if (applyCost !== undefined) lines.push(...(await this.#applyOnUse(actor, { cost: applyCost ?? (n || null) })));
+    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (n || null) })));
     return this.toMessage({ actor, lines, warns });
   }
 
@@ -676,7 +729,9 @@ export class SwItem extends Item {
       ...((dialog === undefined) ? {} : { dialog }),
       // `traits` (0.35.0): the parent's own traits, which the subordinate's roll carries with
       // its own, so a creature immune to the parent's trait is immune to what it performs.
-      partOf: { label: named, cost, marks, gated: gate === true, note: F("STARWROUGHT.Subordinate.partOf", { parent: named }), traits: [...(this.system.traits ?? [])] }
+      // `parent` (0.44.0): this Item, counted against its own `[LIMIT ...]` where the subordinate's
+      // use stands, since it pays nothing and posts no card of its own.
+      partOf: { label: named, cost, marks, gated: gate === true, note: F("STARWROUGHT.Subordinate.partOf", { parent: named }), traits: [...(this.system.traits ?? [])], parent: this }
     });
   }
 
@@ -804,6 +859,8 @@ export class SwItem extends Item {
       gate: (how.gate !== "roll") ? "none" : ((game.user.isGM || !actor.inEncounter || actor.isTurn) ? "turn" : "permit"),
       applies: how.applies?.applies ?? null, ally: this.#allyFor(actor).ally ?? null,
       prepared: how.prepared === true, paid: how.paid ?? null,
+      // 0.44.0: counted already (a Reaction, at its click), so the roll does not count it again.
+      tallied: how.tallied === true,
       dialog: how.config?.dialog
     });
   }
@@ -944,6 +1001,10 @@ export class SwItem extends Item {
         // it, and the wait was the target's); one made on the GM's leave spends that leave now.
         if ((request.gate === "permit") && !(await actor.mayActNow({ label }))) return false;
         if (request.cost) await actor.spendActions(request.cost, { label });
+        // Counted against the row's limit here (0.44.0), where the use becomes final, unless it
+        // was counted at the click (a Reaction). Stamped from the USE (ruling 400) and for the
+        // creature the request named, however long the answer took.
+        if (request.tallied !== true) await actor.countUse?.(this, { moment: request.moment ?? null, target: request.tokenUuid || null });
         return true;
       };
       const result = await this.#rollPlanned(actor, {
@@ -1024,6 +1085,11 @@ export class SwItem extends Item {
       // Opportunity): passed as the adversary pays, since no roll of its own follows.
       if ((how.gate === "roll") && !(await actor.mayActNow({ label: how.label }))) return null;
       if (how.cost) await actor.spendActions(how.cost, { label: how.label });
+      // The adversary's part is done here, with no roll of its own to follow: so this is where
+      // its use is counted against the row's limit (0.44.0), whatever it cost, and where what a
+      // parent Maneuver handed over is filed (through 0.43.0 this road filed none of it).
+      if (how.partOf) await this.#subordinateStood(actor, how.partOf);
+      await how.tally?.();
       const { postCheckRequest } = await import("./cards/check-request.mjs");
       const posted = await postCheckRequest({
         mode: "roll", user: actor, item: this, token: token.document,

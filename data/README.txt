@@ -538,7 +538,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     Effect that rolls nothing leaves the check off. An Effect saying "Relevant Check" opens the
     picker (Aid, Recall Knowledge).
   Frequency, Range, Target, Duration (0.20.0): strings carried to the Item and printed on its
-    sheet, its card, the app and the docx. Duration is an Endeavor's clock on the Downtime panel
+    sheet, its card, the app and the docx. (A Frequency is COUNTED only where the Automation
+    cell carries a [LIMIT ...] block, since 0.44.0: HOW OFTEN, below.) Duration is an Endeavor's clock on the Downtime panel
     ("7 days"); Movement Speed is an Activity's Travel Speed word (Full, Half, Double; blank reads
     as Full); Check and Initiative name the Constellation or Defense an Activity rolls now and
     for Initiative, "choice" for the member's own pick (Investigate), blank for nothing now and
@@ -588,8 +589,9 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     row's Frequency. IF: RANK(...) reads the owner's rank. In Foundry the user pays the row's cost
     at the click and their own next drag is that Move, already paid; the target then drags with no
     request to the GM and pays its own action; each is a Move however short, unless a talent's
-    ALTER makes a short one a Step. Nobody targeted, yourself, the wrong kind of creature and a
-    second use within the LIMIT are refused; the other requirements are warned about on the card.
+    ALTER makes a short one a Step. Nobody targeted, yourself and the wrong kind of creature are
+    refused; a second use within the LIMIT is said and goes on since 0.44.0 (HOW OFTEN, below);
+    the other requirements are warned about on the card.
     SUBORDINATE (0.25.0; rulings 245 to 251) is written HERE too, on the action's own row: using
     the action performs another Maneuver as part of it. THE SUBORDINATE MANEUVER RULE (Mike,
     2026-11-15): the Maneuver performed is done at THIS row's listed cost and its own cost is never
@@ -602,7 +604,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     a talent's ALTER of its limit replaces. IF: RANK(...) reads the owner's rank. In Foundry the
     row and a button on the card of the roll that used the bonus up both open the subordinate
     Maneuver's own roll, named for this row; nothing is spent until that roll is made. With no
-    trigger, or within the LIMIT, the use is refused. For this to work Aid's own row must carry
+    trigger the use is refused; past the LIMIT it is said and goes on since 0.44.0 (HOW OFTEN,
+    below), and the card's button is withheld. For this to work Aid's own row must carry
     its GIVE lines, or no Aid gives a result to use up.
   EFFECTS BY NAME (0.31.0; Mike, 2026-11-17: "REQUIRES should just look for a string in that
     Effects list"; the block he meant is written VISIBLE since 0.40.0, and the old word is read
@@ -700,6 +703,36 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     One of each to a row. TRAVEL SPEED or INIT OPTION on a Maneuver's or an Endeavor's row stops
     the build; any other effect line on an Activity nobody is granted is a warning (nothing reads
     it). The eight cells are in AUTOMATION_GRAMMAR.md, section 5, The Exploration Activities.
+  HOW OFTEN (0.44.0; rulings 470 to 487; Mike, 2026-12-03: "What automation grammar should we
+    use to specify how often maneuvers can be used? ... keeping in line with our "don't refuse...
+    just notify" philosophy"). On a MANEUVER'S own row the Automation cell says how often it may
+    be used, in a block of its own:
+          [LIMIT 1 round]                             once a round
+          [LIMIT 2 encounter]                         twice an encounter
+          [LIMIT 1 opportunity]                       once in each Opportunity of yours
+          [LIMIT 1 day]                               once a day (a night's rest ends the day)
+          [LIMIT 1 encounter per target]              once an encounter for each creature targeted
+    Also read: [LIMIT round] (one use), "once" and "twice" for the number, "per" before the window
+    ([LIMIT once per round]). A ROUND IS COUNTED FROM THE USE, the way durations are: the row is
+    free again when the Opportunity it was used in comes round in a later round. NOTHING IS
+    REFUSED: in Foundry a row that is used up leaves the Maneuvers tab (dimmed, "Used: once a
+    round", under Show every Maneuver), and a use past the limit goes ahead with a notice and a
+    small "Past its limit" card. A use is counted when its cost is paid, or when a Prepared
+    Maneuver is finished; a closed roll window counts nothing. Outside an encounter only a day
+    limit is counted. A "per target" row never leaves the tab.
+    LIMIT with no colon is this block. LIMIT: with a colon is still a component after an effect
+    ([EFFECT IMMUNE: prone; LIMIT: encounter]) and limits that one line; [LIMIT: round] alone is
+    told to write [LIMIT 1 round]. The LIMIT: on Move Together's PERMIT line and on Pay It
+    Forward's SUBORDINATE line is read as the row's limit, so those two cells need no change; a
+    block on the same row stands over it (the build warns).
+    The Frequency column is still printed and is counted by nothing: the block is what is
+    counted. The build never asks for a block; it warns only when a block and a Frequency cell it
+    can read disagree. A LIMIT block on an Activity's or an Endeavor's row, or two on one row,
+    stops the build. On a row the system runs itself (Strike, Cast, Recenter, Gain Control,
+    Reload, Raise a Shield, the six made by dragging) nothing counts the block yet, Pass
+    excepted, and the build says so. PASS: holding your actions is a Pass at every Opportunity,
+    so [LIMIT 1 round] on Pass posts a card each time; leave it off unless that is wanted.
+    The cells for the twelve rows that carry a Frequency are in AUTOMATION_GRAMMAR.md, section 5.
   Aura (0.5.1): the range the action draws around its user, in the same grammar as on a talent
     sheet: "30 ft", "15 ft allies", "15 ft enemies", "visible" appended to show the ring by
     default, blank (or "none") for no aura. A blank cell is never questioned, whatever the

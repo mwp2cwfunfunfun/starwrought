@@ -20,22 +20,33 @@ import * as SW from "../config.mjs";
  * @param {number[]} options.options  The numbers of actions it may be paid at, ascending.
  * @param {number} [options.extra]    What a Condition adds to each (0.37.0); 0 for none.
  * @param {string} [options.why]      Why: "Heedless: Concentrate takes 1 extra action".
+ * @param {Record<number, string>} [options.names]  What each version is called (0.43.0: a Leap's
+ *                                    three are the Quick Jump, the Standing and the Running Long
+ *                                    Jump), printed after its glyph.
+ * @param {boolean} [options.prepare=true]  Is a number of three or more Prepared here? False where
+ *                                    nothing is paid (a Leap selected with action tracking off).
+ * @param {string} [options.prepareHint]  The i18n key of the line that says what Prepared means
+ *                                    here, with `{spend}` (0.43.0: a Prepared Leap is finished by
+ *                                    dragging the token, not by Finish).
  * @returns {Promise<number|null>}    The version chosen, never the raised price.
  */
-export async function pickCost({ name = "", options = [], extra = 0, why = "" } = {}) {
+export async function pickCost({ name = "", options = [], extra = 0, why = "", names = null, prepare = true, prepareHint = "STARWROUGHT.Cost.prepareHint" } = {}) {
   const costs = options.filter(n => Number.isInteger(n) && (n >= 0));
   if (!costs.length) return null;
   if (costs.length === 1) return costs[0];
   const more = Math.max(0, Math.floor(Number(extra) || 0));
   const glyph = n => SW.ACTION_GLYPHS[n] ?? String(n);
-  const prepares = costs.some(n => (n + more) >= SW.PREPARED_THRESHOLD);
+  const prepared = n => (prepare !== false) && ((n + more) >= SW.PREPARED_THRESHOLD);
+  const prepares = costs.some(prepared);
   const buttons = costs.map((n, index) => {
     const pays = n + more;
     // What is pressed is the version; what it costs is beside it when a Condition raised it.
-    const shown = more ? game.i18n.format("STARWROUGHT.Cost.raisedButton", { glyph: glyph(n), pays: glyph(pays) }) : glyph(n);
+    const priced = more ? game.i18n.format("STARWROUGHT.Cost.raisedButton", { glyph: glyph(n), pays: glyph(pays) }) : glyph(n);
+    const called = (names && (typeof names[n] === "string") && names[n]) ? ` ${names[n]}` : "";
+    const shown = `${priced}${called}`;
     return {
       action: `cost${n}`,
-      label: (pays >= SW.PREPARED_THRESHOLD) ? game.i18n.format("STARWROUGHT.Cost.prepareButton", { glyph: shown }) : shown,
+      label: prepared(n) ? game.i18n.format("STARWROUGHT.Cost.prepareButton", { glyph: shown }) : shown,
       default: index === 0,
       callback: () => n
     };
@@ -47,7 +58,7 @@ export async function pickCost({ name = "", options = [], extra = 0, why = "" } 
     classes: ["starwrought", "sw-cost-picker"],
     content: `<p>${game.i18n.format("STARWROUGHT.Cost.text", { name: safe })}</p>${
       more ? `<p class="sw-note">${esc(game.i18n.format("STARWROUGHT.Cost.raised", { reason: why || `+${more}` }))}</p>` : ""}${
-      prepares ? `<p class="sw-note">${game.i18n.format("STARWROUGHT.Cost.prepareHint", { spend: SW.PREPARE_SPEND })}</p>` : ""}`,
+      prepares ? `<p class="sw-note">${game.i18n.format(prepareHint || "STARWROUGHT.Cost.prepareHint", { spend: SW.PREPARE_SPEND })}</p>` : ""}`,
     buttons,
     rejectClose: false
   });

@@ -7,8 +7,9 @@
  * of them the table resolves by hand: using one posts its card or rolls its check, and since
  * 0.23.0 pays its printed cost in an encounter (documents/item.mjs). A few the system does itself
  * (Recenter clears the Exposed Zones and ends the Bind; Pass declines the Opportunity; Raise a
- * Shield flips the shield; Strike opens the chooser), and a few it pays for somewhere else (a
- * Move is the drag on the map; a Cast is the spell's own buttons).
+ * Shield flips the shield; Strike opens the chooser; Rush, Leap and Squeeze are selected for the
+ * next drag), and a few it pays for somewhere else (a Move is the drag on the map; a Cast is the
+ * spell's own buttons).
  *
  * THE ROW SAYS SO (Mike, 2026-12-02: "so it is explicit when an action uses a built-in/native
  * automation"): `[RESOLVE strike]` in the row's Automation cell names the entry below that runs
@@ -66,6 +67,15 @@
 /** The line a row says when moving the token is what pays for it. */
 const BY_MOVING = "STARWROUGHT.Cost.paidByMoving";
 
+/**
+ * On your feet (0.43.0; rulings 454 and 461): what the Move, Step, Rush, Leap and Squeeze rows ask
+ * of the mover, since a Prone mover's drag is a Crawl and a Supine mover's is refused.
+ */
+const STANDING = Object.freeze(["not prone", "not supine"]);
+
+/** Select a Rush, a Leap or a Squeeze for the mover's next drag (documents/actor/moving.mjs). */
+const selects = kind => (actor, item, options) => actor.chooseMovement({ kind, item, prepared: options?.prepared === true });
+
 /** @type {Readonly<Record<string, Readonly<Resolver>>>} */
 export const RESOLVERS = Object.freeze({
   /**
@@ -89,16 +99,29 @@ export const RESOLVERS = Object.freeze({
   cast: Object.freeze({ elsewhere: "STARWROUGHT.Cost.paidBySpell", visible: Object.freeze(["spell"]) }),
 
   /**
-   * Move, Step, Crawl, Rush, Leap, Squeeze: moving the token pays, as the Move, Step, Crawl or
-   * Rush the drag reads (documents/movement.mjs). A Leap's own ❶ to ❸ and a Squeeze's are not
-   * read by the drag; what it charges beyond that is the table's, on the pips.
+   * Move, Step, Crawl: moving the token pays, as the Move, Step or Crawl the drag is read as
+   * (documents/movement.mjs; rules/move-kinds.mjs). The drag is the use of the row: the row's own
+   * `APPLY` and `REMOVE` lines about the mover land with it (0.43.0, ruling 456). Listed while the
+   * mover is on its feet; Crawl while it is Prone, which is when a drag is a Crawl.
    */
-  move: Object.freeze({ elsewhere: BY_MOVING }),
-  step: Object.freeze({ elsewhere: BY_MOVING }),
-  crawl: Object.freeze({ elsewhere: BY_MOVING }),
-  rush: Object.freeze({ elsewhere: BY_MOVING }),
-  leap: Object.freeze({ elsewhere: BY_MOVING }),
-  squeeze: Object.freeze({ elsewhere: BY_MOVING }),
+  move: Object.freeze({ elsewhere: BY_MOVING, visible: STANDING }),
+  step: Object.freeze({ elsewhere: BY_MOVING, visible: STANDING }),
+  crawl: Object.freeze({ elsewhere: BY_MOVING, visible: Object.freeze(["prone"]) }),
+
+  /**
+   * Rush ❷, Leap ❶ to ❸, Squeeze ❶ (0.43.0; rulings 453, 455 and 458; Mike: a drag is a Crawl, a
+   * Step or a Move "if a movement-changing maneuver hasn't been selected"). Using the row SELECTS
+   * it for the mover's next drag in that Opportunity, and a second use cancels
+   * (`SwActor#chooseMovement`, documents/actor/moving.mjs); the drag pays, is held to the
+   * Maneuver's own limits, and lands the row's own lines (documents/movement.mjs). A Leap asks
+   * which of its three versions, and the Running Long Jump, at three actions, is Prepared: two
+   * actions as it is selected, and the mover's drag at its next Opportunity is the jump.
+   * `prepared` is Finish coming back for that one, which is told to drag. Through 0.42.0 a long
+   * straight drag was a Rush by itself and these three rows only showed their cards.
+   */
+  rush: Object.freeze({ run: selects("rush"), visible: STANDING }),
+  leap: Object.freeze({ run: selects("leap"), visible: STANDING }),
+  squeeze: Object.freeze({ run: selects("squeeze"), visible: STANDING }),
 
   /**
    * Close ❶ (0.27.0, ruling 277): the Controller's Step toward the foe whose weapon it Controls
@@ -131,7 +154,7 @@ export const RESOLVERS = Object.freeze({
    * the door that only shows the card. Pass is not a Maneuver: no gate, no cost. Listed for a
    * fighter in a running encounter.
    */
-  pass: Object.freeze({ run: actor => actor.pass(), visible: Object.freeze(["encounter"]) }),
+  pass: Object.freeze({ run: (actor, item) => actor.pass({ item }), visible: Object.freeze(["encounter"]) }),
 
   /**
    * Gain Control ❶ (0.27.0; rulings 274, 275, 280): the actor's own method, which finds the Bind

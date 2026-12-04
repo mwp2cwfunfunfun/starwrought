@@ -8,6 +8,17 @@
 import * as SW from "../../config.mjs";
 import { requestOpportunity, hasPermit, spendPermit } from "../cards/opportunity.mjs";
 
+/**
+ * One Pass at a time for a fighter, and one Finish at a time for an actor (the review of 0.44.0).
+ * A use is counted against its row's `[LIMIT ...]` since that release, so a second click that
+ * lands while the first is still in flight would be a second use counted, and said as past its
+ * limit, for a Pass the Combat then refuses or a Maneuver finished once. The row's own door has
+ * had `USING` since 0.23.0 (documents/item.mjs); the sheet's and the tracker's Pass buttons and
+ * the two Finish buttons had none. Each key is taken off in a `finally`.
+ */
+const PASSING = new Set();
+const FINISHING = new Set();
+
 /** @param {typeof Actor} Base */
 export const ActionsMixin = Base => class extends Base {
   /** Is this Actor in a running encounter, where actions and rounds mean anything? */
@@ -237,11 +248,14 @@ export const ActionsMixin = Base => class extends Base {
    *                                       it: Finish hands it back for the row's `IF: COST(<n>)`
    *                                       lines. `cost` stays what is paid.
    * @param {string} [config.note]         A line for the Prepared card: why it costs more (0.37.0).
+   * @param {string} [config.movement]     "leap" for a Running Long Jump (0.43.0, ruling 458): once
+   *                                       this is ready, the mover's drag is the Leap, already paid,
+   *                                       and finishes the preparation (documents/movement.mjs).
    * @returns {Promise<object|null>} what is being prepared
    */
   async prepare({
     kind = "maneuver", label = "", cost = SW.PREPARED_THRESHOLD, weaponId = "", targetTokenId = "", targetUuid = "",
-    strike = "", talentId = "", cast = "", targetUuids = [], itemUuid = "", listed = null, note = ""
+    strike = "", talentId = "", cast = "", targetUuids = [], itemUuid = "", listed = null, note = "", movement = ""
   } = {}) {
     if (!this.inEncounter || !this.system.actions) {
       ui.notifications.warn(game.i18n.localize("STARWROUGHT.Prepared.outsideEncounter"));
@@ -271,6 +285,9 @@ export const ActionsMixin = Base => class extends Base {
       // sheet charges always gives it (equal to `cost` when nothing raised the price); a Prepared
       // Strike or Cast gives none and is stored exactly as before.
       ...((Number.isInteger(listed) && (listed >= 0)) ? { listed } : {}),
+      // `movement` (0.43.0) rides only when it was given, as `listed` does: every other
+      // preparation is stored exactly as before.
+      ...(((typeof movement === "string") && movement) ? { movement } : {}),
       ready: false
     };
     await this.update({
@@ -290,7 +307,7 @@ export const ActionsMixin = Base => class extends Base {
         <p>${game.i18n.format("STARWROUGHT.Prepared.begun", { name: this.name, what: label, spent: spend, reserved: reserve })}
         <strong class="sw-actions-left">${this.actionsLeftLine()}</strong></p>${
           note ? `<p>${foundry.utils.escapeHTML(String(note))}</p>` : ""}
-        <p class="sw-card-note">${game.i18n.localize("STARWROUGHT.Prepared.finishLater")}</p>
+        <p class="sw-card-note">${game.i18n.localize(preparing.movement ? "STARWROUGHT.Movement.preparedLater" : "STARWROUGHT.Prepared.finishLater")}</p>
         <div class="sw-card-buttons">
           <button type="button" data-sw-action="abandonPrepared" data-actor-uuid="${this.uuid}" data-owner-uuid="${this.uuid}">
             <i class="fa-solid fa-xmark"></i> ${game.i18n.localize("STARWROUGHT.Prepared.abandon")}
@@ -322,7 +339,19 @@ export const ActionsMixin = Base => class extends Base {
    * @param {object} [options]
    * @param {boolean} [options.force=false]  Finish before the next Opportunity (the GM's call).
    */
-  async finishPrepared({ force = false } = {}) {
+  async finishPrepared(options = {}) {
+    // One at a time (the review of 0.44.0): a Maneuver with no roll is used, counted and carded
+    // before the preparation is settled, so a second Finish in that gap was a second use.
+    if (FINISHING.has(this.uuid)) return null;
+    FINISHING.add(this.uuid);
+    try {
+      return await this.#finishOnce(options);
+    } finally {
+      FINISHING.delete(this.uuid);
+    }
+  }
+
+  async #finishOnce({ force = false } = {}) {
     const prep = this.system.actions?.preparing;
     if (!prep) {
       ui.notifications.warn(game.i18n.localize("STARWROUGHT.Prepared.nothing"));
@@ -331,6 +360,13 @@ export const ActionsMixin = Base => class extends Base {
     if (!prep.ready && !force && this.inEncounter) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Prepared.notYet", { name: this.name, what: prep.label ?? "" }));
       return null;
+    }
+    // A PREPARED LEAP IS FINISHED BY ITS DRAG, NEVER FROM HERE (0.43.0, ruling 468; the review).
+    // Asked of this actor, which holds the preparation, and not through the row: a row that is
+    // gone, renamed, or another actor's (the base of an unlinked token) would have fallen through
+    // to the plain "finished" card below and spent the reserve with no jump made.
+    if (prep.movement) {
+      return (typeof this.chooseMovement === "function") ? this.chooseMovement({ kind: prep.movement, prepared: true }) : null;
     }
     // The preparation is over: the reserve is spent and the condition comes off.
     const settle = () => this.settlePreparation();
@@ -453,7 +489,7 @@ export const ActionsMixin = Base => class extends Base {
    * tracker control, not a thing that happens in the fiction.
    * @returns {Promise<boolean>} whether the Opportunity was passed
    */
-  async pass() {
+  async pass({ item = null } = {}) {
     if (!this.inEncounter) {
       ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noCombatant"));
       return false;
@@ -466,18 +502,37 @@ export const ActionsMixin = Base => class extends Base {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Prepared.cannotPass", { name: this.name }));
       return false;
     }
-    const combatant = this.combatant;
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      content: `<div class="starwrought action-card sw-pass-card"><h3>⓿ ${game.i18n.localize("STARWROUGHT.Actions.pass")}</h3>
+    // The fighter whose Opportunity is running, which after `isTurn` is this actor's: of two
+    // unlinked tokens of one adversary, `this.combatant` is the first by id and need not be the
+    // one whose turn it is, and the Combat then refused the Pass (the review of 0.44.0; the card
+    // and, since this release, the count had already gone out).
+    const combat = game.combat;
+    const combatant = combat.combatant;
+    const key = `${combat.id}:${combatant?.id ?? this.uuid}`;
+    if (PASSING.has(key)) return false;
+    PASSING.add(key);
+    try {
+      await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor: this }),
+        content: `<div class="starwrought action-card sw-pass-card"><h3>⓿ ${game.i18n.localize("STARWROUGHT.Actions.pass")}</h3>
         <p>${game.i18n.format("STARWROUGHT.Actions.passText", { name: this.name, left: this.system.actions?.value ?? 0 })}</p></div>`
-    });
-    // The Combat registers the Pass, keeps the streak, and advances the turn only if the round
-    // did not just end on a full circuit of Passes.
-    if (game.combat.pass) return game.combat.pass(combatant);
-    await game.combat.registerPass?.(combatant);
-    await game.combat.nextTurn();
-    return true;
+      });
+      // Counted against the Pass row's `[LIMIT ...]`, if it carries one (0.44.0; ./limits.mjs):
+      // here, so the row, the sheet's button and the tracker's all count, and before the turn
+      // moves on, so the use is stamped in the Opportunity it was made in. Nothing is refused.
+      // The row that was clicked is the row counted; a door that carries no row finds it by its
+      // word (the review: a character's own row declaring `[RESOLVE pass]` would have taken the
+      // count of the Basic Pass that was clicked).
+      await this.countNative?.("pass", { item });
+      // The Combat registers the Pass, keeps the streak, and advances the turn only if the round
+      // did not just end on a full circuit of Passes.
+      if (combat.pass) return await combat.pass(combatant);
+      await combat.registerPass?.(combatant);
+      await combat.nextTurn();
+      return true;
+    } finally {
+      PASSING.delete(key);
+    }
   }
 
   /**

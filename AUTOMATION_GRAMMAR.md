@@ -52,6 +52,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[VISIBLE bind or exposed or critically hit]` | ... one of your Zones is Exposed, or carries a Critical Hit effect; `exposed legs` and `critically hit arms` for one Zone (0.40.1). Recenter's cell | 2 |
 | `[RESOLVE strike]` | on a Maneuver's own row: the system's own code runs this row, whatever the row is called (0.40.0) | 2 |
 | `[RESOLVE parry]`, `[RESOLVE posture]` | on a Talent's own row: the Talent gives that Reaction, which the system's own code runs; `posture` is the general Posture rule (0.40.0) | 2 |
+| `[LIMIT 1 round]`, `[LIMIT 1 encounter per target]` | on a Maneuver's own row: how often it may be used, in one `opportunity`, `round`, `encounter` or `day`. A used-up row leaves the Maneuvers tab, and a use past the limit goes ahead and is said: nothing is refused (0.44.0) | 2, 4 |
 | `[CHECK Athletics vs Guard]` | on a Maneuver's own row: the check the Maneuver rolls, and the Defense it is read against (0.34.0) | 2 |
 | `[CHECK Athletics or Acrobatics vs Evade or Guard]` | ... `or` is a choice, made by whoever it affects: left of `vs` the one using the Maneuver, right of it the target | 2 |
 | `[CHECK relevant]`, `[CHECK Crafting vs 15]` | ... any Constellation, picked when it is rolled; a Threshold the row names | 2 |
@@ -102,7 +103,7 @@ Every block the cell reads, one example each. Case never matters.
 | `; IFT: BLOW` (`BLAST`, `BLIGHT`, `BEGUILEMENT`, `MELEE`, `RANGED`) | ... against that Threat, or a Blow by its reach | 3 |
 | `; IFT: CHECK(intimidation)` | ... against a check of that Constellation read on this Defense | 3 |
 | `; FOR: allies 15` | ... given to allies within 15 ft (`self`, `enemies`, `all`, `self+allies`) | 3 |
-| `; LIMIT: round`, `; LIMIT: encounter` | ... the first time each round, or each encounter | 3 |
+| `; LIMIT: round`, `; LIMIT: encounter` | ... the first time each round, or each encounter, for that one line. A Maneuver's own limit is the block `[LIMIT 1 round]` (0.44.0) | 3 |
 
 ## 1. The cell
 
@@ -185,6 +186,7 @@ Each block is one rule.
 | `[CHECK Athletics vs Evade or Guard]` | on a **Maneuver's own row**: the check the Maneuver rolls (0.34.0). Left of `vs`, what is rolled: a Constellation, several joined by `or` (the user's own pick), or `relevant`. Right of it, what the roll is read against: a Defense, several joined by `or` (the target's pick), or a number. With no `vs` the Threshold is typed when it is rolled. The forms are in section 4. `CHECK:` with a colon, inside `[EFFECT ...]`, is a different thing: a bonus to checks (section 3). On an **Exploration Activity's own row** the block is the check the Activity rolls on the road: one Constellation or `relevant`, and no `vs` (0.41.0) | `check` |
 | `[TRAVEL SPEED half]` | on an **Exploration Activity's own row**: the Travel Speed while a member is on the Activity, `full`, `double` or `half` (0.41.0). One block to a row. Section 4 | `travel` |
 | `[INIT OPTION Endure]` | on an **Exploration Activity's own row**: the Constellation a member on the Activity MAY roll for Initiative, in place of their usual one; `[INIT OPTION relevant]` offers the one the member picked for the Activity (0.41.0). One block to a row. `INIT:` with a colon, inside `[EFFECT ...]`, is a different thing: a bonus to Initiative (section 3). Section 4 | `initiative` |
+| `[LIMIT 1 round]` | on a **Maneuver's own row**: how often the Maneuver may be used (0.44.0): the number of uses, then the window, `opportunity`, `round`, `encounter` or `day`, then `per target` when each creature targeted is counted apart. One block to a row. Nothing is refused by it: a used-up row leaves the Maneuvers tab, and a use past the limit goes ahead and is said. `LIMIT:` with a colon, after an effect and a semicolon, is a different thing: that one line's own count (section 3). Section 4 | `limit` |
 | `[EFFECT ...]` | an effect block: section 3 | the tag's kind |
 
 **The chassis is written on the Root.** The Human's `[TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8]`
@@ -234,8 +236,8 @@ and never a value or a type. No bonus is untyped.
 | `USE: Presence, Origin, aid` | the two base terms of a check made from a Maneuver's own Item, written `USE: <Attribute>, <Constellation>, <Maneuver>`: the Attribute Bonus and the Proficiency Bonus are the named Attribute's and the named Constellation's in place of the check's own, offered in the roll dialog; nothing else on the roll changes (0.21.0) | exactly three: an Attribute or `same`, a Constellation or `same`, then a Maneuver by name | `substitute` |
 | `GIVE: 1 situation, chosen` | what a result of this Maneuver's check gives ANOTHER character: a bonus or penalty on that character's next roll with a Constellation. Written on the Maneuver's own row, one line for each degree that gives something, each with `IF: RESULT(<degree>)` (0.22.0) | exactly one: `chosen` (the Constellation is named when the result is given) or a Constellation by name | `give` |
 | `ALTER: Aid.critical-failure` | one property of a Maneuver, changed by a Talent: `ALTER: <Maneuver>.<property>; VALUE: <value>`. The properties read are in the Property vocabulary below (0.22.0; `movement` since 0.24.0, `limit` since 0.25.0) | exactly one: the Maneuver by name, a dot, the property | `alter` |
-| `PERMIT: move` | using this Maneuver lets the creature you target make one Move now, outside its Opportunity, paying for it itself; your own next drag is the Maneuver's Move, already paid. Written on the Maneuver's own row, with `FOR:` saying who may be permitted and how near (`FOR: allies 0` is an adjacent ally) and `LIMIT:` its Frequency (0.24.0) | exactly one: what is permitted (`move`) | `permit` |
-| `SUBORDINATE: Aid` | using this Maneuver performs the named Maneuver as part of it. The named Maneuver keeps its own check, results and requirements; its own cost is never charged, and the cost printed on THIS row is the only one paid (the Subordinate Maneuver rule, below). Written on the Maneuver's own row, with `IF: EFFECT(<name>, used)` its trigger when it has one and `LIMIT:` its Frequency (0.25.0) | exactly one: the Maneuver performed, by name | `subordinate` |
+| `PERMIT: move` | using this Maneuver lets the creature you target make one Move now, outside its Opportunity, paying for it itself; your own next drag is the Maneuver's Move, already paid. Written on the Maneuver's own row, with `FOR:` saying who may be permitted and how near (`FOR: allies 0` is an adjacent ally) and `LIMIT:` its Frequency (0.24.0), which is read as the row's own limit since 0.44.0 (section 4, `limit`) | exactly one: what is permitted (`move`) | `permit` |
+| `SUBORDINATE: Aid` | using this Maneuver performs the named Maneuver as part of it. The named Maneuver keeps its own check, results and requirements; its own cost is never charged, and the cost printed on THIS row is the only one paid (the Subordinate Maneuver rule, below). Written on the Maneuver's own row, with `IF: EFFECT(<name>, used)` its trigger when it has one and `LIMIT:` its Frequency (0.25.0), which is read as the row's own limit since 0.44.0 (section 4, `limit`) | exactly one: the Maneuver performed, by name | `subordinate` |
 | `APPLY: prone, target` | using this Maneuver puts a Condition or a named Effect on a creature: `APPLY: <Effect>[, self \| target]`. With `IF: RESULT(<degree>)` on that result of its check, with none whenever it is used; `UNTIL:` says how long. On yourself it lands at once; on a target by a button on the card. Written on the Maneuver's own row (0.32.0) | the Effect (a Condition, `frightened 2` for one with a value, or a name of your own), then `self` (the default) or `target` | `apply` |
 | `REMOVE: prone` | using this Maneuver takes a Condition or a named Effect off a creature: `REMOVE: <Effect>[, self \| target]`, with the same `IF:` components and no `UNTIL:`. Written on the Maneuver's own row (0.32.0) | the Effect, then `self` (the default) or `target` | `apply` |
 | `COST: 1` | while a creature has this Condition, what it uses costs that many MORE actions: `COST: <n>; IF: TRAIT(<Trait>)`. A whole number from 1 to 6, and the one condition it takes, the trait of the thing being used. Written on a Condition's own row and nowhere else yet (0.37.0; Heedless). Not the condition `COST(<n>)` below, which asks which version of a Maneuver was used | the number of extra actions | `cost` |
@@ -265,6 +267,7 @@ default when the swapped total is strictly higher (rulings 218 and 219; section 
 | `FOR: allies 15` | who receives it: `self` (the default), `allies`, `enemies`, `all`, `self+allies`, within that range of the owner; `FOR: self` takes no range |
 | `LIMIT: round` | the first time it would apply to each recipient in a round, and not again until the next round |
 | `LIMIT: encounter` | the first time in an encounter, and not again until the next. Outside an encounter either applies every time, said on the card |
+| `LIMIT: round` after `PERMIT` or `SUBORDINATE` | the Maneuver's own Frequency, the older way of writing it: read as the row's limit, as `[LIMIT 1 round]` is, counted on the user and never refused (0.44.0; section 4, `limit`) |
 | `UNTIL: recipient opportunity 2` | after `GIVE`: the window in which the result may be used (the Window vocabulary below); with none, `giver opportunity`. After `APPLY` (0.32.0): how long the Effect stays, where the window may also name its edge (`giver opportunity end`, `recipient opportunity start`); with none the Effect stays until something takes it off. Either may be counted in rounds, `UNTIL: 2 rounds` (0.39.0). On a **Condition's own row** a `CHECK`, `SKILL`, `ATK`, `DEF` or `INIT` line may say `UNTIL: each round -1`, which is the Condition's own value dropping (section 11). Every other tag refuses it by name, `REMOVE` included |
 | `VALUE: nothing` | after `ALTER` alone: what the property becomes, `nothing` for a result and a window for a duration (`VALUE: recipient opportunity 2`). Every other tag refuses it by name |
 
@@ -379,9 +382,10 @@ bonus, so a penalty keeps its own), and the four results by degree, `critical-su
 `failure`, `critical-failure`, each of which is changed to `nothing`. Since 0.24.0 one more, which
 is not about what the Maneuver gives: `movement`, changed to `step`, so that a drag within half
 Speed made as part of the Maneuver is a Step for everyone who moves in it (Coordinated Footwork, of
-Move Together). Since 0.25.0 another: `limit`, changed to `round` or `encounter`, which replaces the
-`LIMIT:` on the Maneuver's own row (Reciprocal Effort, of Pay It Forward: once a round in place of
-once an encounter); it never adds a use, and a row with no `LIMIT:` stays unlimited. Any other
+Move Together). Since 0.25.0 another: `limit`, changed to `round` or `encounter`, which changes the
+window of the Maneuver's own limit (Reciprocal Effort, of Pay It Forward: once a round in place of
+once an encounter); it never adds a use or changes the number, and a row with no limit stays
+unlimited (section 4, `limit`). Any other
 property is refused as not read yet. Where two lines change one Maneuver, `beneficial-duration`
 stands over `duration` in either order, and of two changes to one property the later stands.
 
@@ -708,11 +712,13 @@ your Aid check grants no penalty to your ally").
   `limit`. It is read after `ALTER` alone.
 - **`limit`** (0.25.0; ruling 250) is how often the Maneuver may be used, from Reciprocal Effort
   (Mike's draft: "You may use Pay It Forward once per round instead of once per encounter"). It
-  REPLACES the `LIMIT:` on the Maneuver's own row and never adds a use, so a use is counted by the
-  round in place of the encounter, and a row with no `LIMIT:` stays unlimited. Like `movement` it
-  is read when the Maneuver is USED, by `subordinate` and `permit` alike, so Move Together's
-  `LIMIT: round` can be altered the same way. Mike's drafted value, `owner round`, is told to
-  write `round`: a limit is always its owner's.
+  changes the WINDOW of the row's limit to `round` or `encounter`, whether the row writes that
+  limit as a `[LIMIT ...]` block or as the `LIMIT:` on its `PERMIT` or `SUBORDINATE` line (0.44.0;
+  ruling 487; see `limit`). It never adds a use: the number stands, and a row with no limit stays
+  unlimited. It is read where the use is counted and where the Maneuvers tab reads the row, so
+  Move Together's limit can be altered the same way. Mike's drafted value, `owner round`, is told
+  to write `round`: a limit is always its owner's. A number in the value (`VALUE: 2 encounter`)
+  is told that an ALTER changes the window and never the number of uses.
 - **`movement`** (0.24.0; ruling 242) is the one property that is not about what the Maneuver
   gives. It is read when the Maneuver is USED, by the `permit` kind below: with it, a drag within
   half Speed made as part of that Maneuver is a Step (one action, nothing provoked, no difficult
@@ -754,7 +760,8 @@ In play:
   A `movement` line is read when its Maneuver is used: on Skip it is left out that once (the drags
   are plain Moves) and the Skip is spent by a use that counted, never by a refused use or one
   outside an encounter; Off is Off; a custom effect that lasts the next roll is used up the same way.
-  A `limit` line is read the same way: on Skip the row's own limit stands that once.
+  A `limit` line is read the same way: on Skip the row's own window stands that once, and the
+  use that is counted clears the Skip.
 
 ### `permit`
 Using this Maneuver lets the creature you target make one Move now, outside its Opportunity
@@ -776,8 +783,10 @@ Approve gives a player off-turn, and this is the same thing given by a Maneuver.
   already has: `allies`, `enemies` or `all`, with a range in feet. `FOR: allies 0` is an adjacent
   ally, as Steady the Line writes it. `self` and `self+allies` are refused: nobody needs leave at
   their own Opportunity.
-- **`LIMIT: round`** (or `encounter`) is the Maneuver's Frequency. A Talent's `ALTER:
-  <Maneuver>.limit` replaces it (0.25.0; see `alter`).
+- **`LIMIT: round`** (or `encounter`) is the Maneuver's Frequency. Since 0.44.0 it is read as the
+  ROW's limit (see `limit`): counted on the user, from the use, and never refused. The block
+  `[LIMIT 1 round]` on the row says the same thing and stands over it. A Talent's `ALTER:
+  <Maneuver>.limit` changes its window (0.25.0; see `alter`).
 - **`IF: RANK(...)`** reads the owner's rank. `RANK(roll ...)` is refused: there is no roll.
 
 Written on a Maneuver's own row and nowhere else, as `GIVE` is. Refused by name: `UNTIL`,
@@ -790,10 +799,17 @@ round`.
 In play, in an encounter:
 
 - **Used with one creature targeted.** The Maneuver's row shows the Use control. **Refused, with
-  nothing paid**: nobody targeted, yourself, a target who is not one the `FOR` names, and a second
-  use within the `LIMIT`. **Warned on the card, and it still happens** (Mike: "Warn and go on"): a
-  target farther than the `FOR` range, with no action left, unconscious or dying, or not in the
-  encounter. Tokens that look adjacent are sometimes a foot apart.
+  nothing paid**: nobody targeted, yourself, and a target who is not one the `FOR` names. **Warned
+  on the card, and it still happens** (Mike: "Warn and go on"): a target farther than the `FOR`
+  range, with no action left, unconscious or dying, or not in the encounter. Tokens that look
+  adjacent are sometimes a foot apart.
+- **A second use within the limit is not refused** (0.44.0; ruling 474; Mike: "Say it and go
+  on"). It does everything again: it pays, and a second ally may Move. The row has left the
+  Maneuvers tab by then, and the use is said on a "Past its limit" card, as for every limit. Its
+  round is counted from the use, where through 0.43.0 it was the tracker's round. One use
+  stands at a time: a second use in the SAME Opportunity takes the place of the first, so a
+  Move the first allowed and that has not been made yet (the first ally's, or your own) is
+  lost, and the second use's card says so. Make the Moves of one use before using it again.
 - **You pay at the click** (Mike's choice), on the Maneuver's own card. Your own next drag in that
   Opportunity is the Maneuver's Move, already paid: one Move's worth, so a longer drag pays for
   the rest.
@@ -842,8 +858,10 @@ You cannot target yourself."
 - **`IF: EFFECT(<name>, used)`** is the trigger, when the row has one (section 3, Named Effect): a
   roll of yours at your own Opportunity, still running, has used up a bonus another creature's
   Maneuver of that name gave you. A row with no trigger is performed whenever it is used.
-- **`LIMIT: encounter`** (or `round`) is the Maneuver's Frequency, which a Talent's `ALTER:
-  <Maneuver>.limit` replaces (Reciprocal Effort).
+- **`LIMIT: encounter`** (or `round`) is the Maneuver's Frequency. Since 0.44.0 it is read as the
+  ROW's limit (see `limit`): counted on the user and never refused. The block `[LIMIT 1
+  encounter]` on the row says the same thing and stands over it. A Talent's `ALTER:
+  <Maneuver>.limit` changes its window (Reciprocal Effort).
 - **`IF: RANK(...)`** reads the owner's rank. `RANK(roll ...)` is refused: the row has no roll of
   its own.
 
@@ -861,7 +879,8 @@ In play, in an encounter:
   ⓿: Aid"), on a check's card, a Strike's or a Cast's, or a Defense roll's. Only the card of the
   roll that used THAT bonus up shows it: an older card that used another Aid does not. The button
   does what the row does, and it goes when the Maneuver is used or the Opportunity ends. A Strike
-  at three defenders posts three cards and three buttons; the limit refuses the rest.
+  at three defenders posts three cards and three buttons; once the row is used up the buttons are
+  withheld (0.44.0; ruling 484).
 - **What is performed is the subordinate Maneuver's own use** (ruling 246): for Aid, the Relevant
   Check picker, the roll dialog with whatever your Talents put on an Aid (Cooperative Instinct's
   swap, Humanity's bonus), and Aid's card with its Give button. The card says "As part of Pay It
@@ -869,12 +888,15 @@ In play, in an encounter:
 - **The cost is this row's and never the subordinate's** (ruling 245): Aid's ❶ is not charged.
   A row that printed ❷ would pay ❷, once, when the subordinate's roll is made.
 - **Nothing is spent until that roll is made.** A roll dialog that is closed has paid nothing, has
-  not used the limit and has left the used Effect where it was. Once rolled, the limit is filed
-  and the used Effect is spent: one bonus used, one Pay It Forward.
+  counted no use and has left the used Effect where it was. Once rolled, the use is counted
+  against the row's limit and the used Effect is spent: one bonus used, one Pay It Forward.
 - **Refused, with a notice** (Mike: "Refuse"): the trigger does not hold (no roll of yours at this
-  Opportunity used up another creature's bonus; a result you still carry does not count), a
-  second use within the limit, and a rank the line asks for that you have not reached. Off-turn
-  the refusal comes first: the GM is not asked for leave the Maneuver could not use.
+  Opportunity used up another creature's bonus; a result you still carry does not count), and a
+  rank the line asks for that you have not reached. Off-turn the refusal comes first: the GM is
+  not asked for leave the Maneuver could not use.
+- **A second use within the limit is not refused** (0.44.0; ruling 474). With the trigger held it
+  goes ahead and is said on a "Past its limit" card; the row has left the Maneuvers tab and the
+  card's button is withheld by then, so it takes the row under Show every Maneuver to do it.
 - **"Immediately after that check"** is read as the rest of that Opportunity (ruling 248): the
   system cannot tell what else was done in between.
 - **Who is Aided** is chosen on Aid's own card, as for any Aid. You cannot pick yourself; you may
@@ -885,8 +907,9 @@ In play, in an encounter:
   the `SUBORDINATE` line itself is read as On, as for every line that acts on use.
 
 What this version does not perform, each told so with nothing spent: a subordinate that is a
-built-in (Recenter, Raise a Shield, the visor, Pass), one the system pays another way (a Strike, a
-Cast, a Move, a Step, a Leap), a parent row whose own cost is three or more (it would be Prepared),
+built-in (Recenter, Raise a Shield, the visor, Pass, and since 0.43.0 Rush, Leap and Squeeze, whose
+rows select), one the system pays another way (a Strike, a Cast, a Move, a Step), a parent row whose
+own cost is three or more (it would be Prepared),
 a second `SUBORDINATE` line on one row, and a subordinate that names a subordinate of its own.
 
 ### `apply`
@@ -1011,9 +1034,17 @@ In play:
 What this version does not do:
 
 - **A row the system runs another way applies nothing** (ruling 321): a built-in (Strike,
-  Recenter, Raise a Shield, Reload, Pass, Gain Control) and a row another act pays for (Cast, Move,
-  Step, Crawl, Rush, Leap, Squeeze, Close). A Rush is the drag, not a use of its row, so Rush's
-  Off-Guard is by hand. The build warns about such a line.
+  Recenter, Raise a Shield, Reload, Pass, Gain Control) and a row another act pays for (Cast,
+  Close). The build warns about such a line.
+- **A movement row is used by its drag** (0.43.0; ruling 456): Move, Step, Crawl, Rush, Leap and
+  Squeeze. When a drag lands in an encounter, the row it was read as is used: that row's `APPLY`
+  and `REMOVE` lines about the mover that wait on no result are applied, once the cost is paid
+  and before an Intercept is offered, and their words are on the move's card. That is how Rush's
+  Off-Guard is written: `[EFFECT APPLY: off-guard; UNTIL: giver opportunity]` beside
+  `[RESOLVE rush]`. A line on such a row that waits on a result (`IF: RESULT`) or names a
+  `target` applies nothing there, and the build warns about it. A click on the row applies
+  nothing: on Rush, Leap and Squeeze it selects, and on Move, Step and Crawl it shows the card.
+  Outside an encounter a drag is read as nothing, so nothing lands.
 - **A row with a use rule** (`MARK`, `PERMIT`) does not roll its own check, so only its lines with
   no `IF: RESULT` apply. **A row with a `SUBORDINATE` line applies none of its own**: its use IS
   the other Maneuver's, so the lines belong on that Maneuver's row.
@@ -1222,8 +1253,9 @@ in its check panel.
 Recenter, Reload, Pass, Raise a Shield: nothing reads it) or beside a line that takes the whole
 use (`MARK`, `PERMIT`, `SUBORDINATE`: the check is never rolled), and it refuses one on an
 Endeavor, which rolls nothing through the system. (Through 0.40.1 it refused one on an Activity
-too, whose check was a column of the sheet; since 0.41.0 the block is how an Activity says it.) A row the system only PAYS for another way (Leap, whose cost is the drag's)
-is still used from its row, and does roll a declared check.
+too, whose check was a column of the sheet; since 0.41.0 the block is how an Activity says it.) A row the system only PAYS for another way (Move, whose cost is the drag's)
+is still used from its row, and does roll a declared check. Rush, Leap and Squeeze select since
+0.43.0, so a block on one of them is rolled by nothing, and the build says so.
 
 **Not read, and the table's:** the Threshold of a Constellation that is no Defense (Seek against
 Stealth, Anticipate against Guile); a Threshold worked out from the target (Stabilize's 10 + Dying
@@ -1397,7 +1429,11 @@ The words on a **Maneuver's own row**:
 |---|---|
 | `[RESOLVE strike]` | the row's own buttons: a character is asked what to Strike with, and the weapon's own Strike is made. An adversary's row shows its card |
 | `[RESOLVE cast]` | nothing is run from the row: a spell's own Cast buttons cast, and pay. Listed while the character owns a spell |
-| `[RESOLVE move]`, `[RESOLVE step]`, `[RESOLVE crawl]`, `[RESOLVE rush]`, `[RESOLVE leap]`, `[RESOLVE squeeze]` | nothing is run from the row: dragging the token moves, and the drag is what is charged |
+| `[RESOLVE move]`, `[RESOLVE step]` | nothing is run from the row: dragging the token moves, and the drag is what is charged. With nothing selected a drag within half Speed over no Difficult terrain is the Step and any other is the Move. Listed while not Prone and not Supine |
+| `[RESOLVE crawl]` | nothing is run from the row: a Prone creature's drag (or one at Speed 0) is the Crawl, ❶ for each half Speed. Listed while Prone |
+| `[RESOLVE rush]` | SELECTS (0.43.0): the next drag in this Opportunity is the Rush, one straight line up to three Speeds less Load Strain, for ❷. A second click cancels. Listed while not Prone and not Supine |
+| `[RESOLVE leap]` | SELECTS (0.43.0), after asking which version: Quick Jump ❶ (straight, up to half Speed), Standing Long Jump ❷ (up to Speed), Running Long Jump ❸ (a run-up of more than half Speed, then up to one and a half Speeds), each jump less Load Strain and measured in plain feet. The ❸ version is Prepared when it is selected, and the drag at the next Opportunity is the jump. Listed while not Prone and not Supine |
+| `[RESOLVE squeeze]` | SELECTS (0.43.0): the next drag is the Squeeze, up to half Speed, for ❶. Listed while not Prone and not Supine |
 | `[RESOLVE close]` | nothing is run from the row: the Controller's Step that ends nearer the Bind partner is the Close, and the drag pays. Listed while Controlling |
 | `[RESOLVE recenter]` | closes every Exposed Zone, ends the Bind and ends the Critical Hit effects. The one such row whose cost a Condition's `COST` line can raise (Heedless) |
 | `[RESOLVE pass]` | the character's Pass. Listed in an encounter |
@@ -1438,9 +1474,22 @@ Aid's row the Strike row.
 `gain control`, `reload`, `raise a shield` and the two visor words) nothing else in the cell is
 read when the row is used: a `CHECK` block and `APPLY`, `REMOVE`, `GIVE`, `MARK`, `PERMIT` and
 `SUBORDINATE` lines do nothing there, and the build says so. On a row the system PAYS FOR another
-way (`cast`, `close` and the six movement words) the row is still used from the sheet for its
-card and its check, so Leap rolls its `CHECK`; it pays nothing and its `APPLY` lines put nothing
-on. The `VISIBLE` blocks are read on every row.
+way (`cast`, `close`, `move`, `step`, `crawl`) the row is still used from the sheet for its card
+and its check; it pays nothing, and a click applies none of its `APPLY` lines. The `VISIBLE`
+blocks are read on every row.
+
+**The six movement rows are used by the drag** (0.43.0; ruling 456). A drag in an encounter is
+read as one of them, and that row's `APPLY` and `REMOVE` lines about the mover that wait on no
+result land with it (`apply`, above). On `rush`, `leap` and `squeeze` the click selects and
+nothing else in the cell is read by it: a `CHECK` block there is rolled by nothing.
+
+**How a drag is read** (rulings 453 to 455). With nothing selected: refused while Supine; a Crawl
+while Prone, or counting as Prone, or at Speed 0; a Step within half Speed over no Difficult
+terrain; else a Move. A Rush, a Leap and a Squeeze happen only when selected first, from the row
+or from the Token HUD's three buttons, for the next drag in that Opportunity. A selected drag
+that breaks its limits (bent, too long, too short for the run-up) is refused while "Cap moves" is
+on, and the selection stays; with it off the drag is charged as selected and its card says what it
+broke. Selecting is free and says nothing in chat: the drag pays.
 
 **Not read, and no word yet:** what the system does for an Exploration Activity or an Endeavor
 by its NAME (Defend's raised shield, Look Harmless's warnings, the line that announces the Scout's
@@ -1560,6 +1609,115 @@ shield, Look Harmless's warnings, the line that announces the Scout's Step), whi
 `RESOLVE` words of its own. The GM's "keep the road roll" box at Begin the encounter is left as it
 was (ruling 440): offered when the road roll used a Constellation the member may roll for
 Initiative.
+
+### `limit`
+
+How often a Maneuver may be used, said on the Maneuver's own row (0.44.0; rulings 470 to 487).
+Through 0.43.0 a row's Frequency ("Once per round") was printed and counted by nothing, and two
+rows alone refused a second use (Move Together, Pay It Forward). Mike wrote `[LIMIT: round]` on
+Pass and asked for a grammar "in line with our "don't refuse... just notify" philosophy".
+
+```
+[LIMIT <n> <window>]
+[LIMIT <n> <window> per target]
+
+[LIMIT 1 round]                    Kip Up, Tumbling Retreat, Command the Field, No Quarter
+[LIMIT 1 encounter]                Battle Cry, Well-Read
+[LIMIT 1 encounter per target]     Talk Them Down, Captivate
+[LIMIT 1 round per target]         Anticipate, Bolster
+[LIMIT 2 encounter]                twice an encounter
+[LIMIT 1 opportunity]              once in each of your Opportunities
+[LIMIT 1 day]                      once between one night's rest and the next
+```
+
+- **Where.** On a Maneuver's own row, and nowhere else. On a Talent, a Constellation, a
+  Condition's row and a custom effect the block is refused. On an Activity's or an Endeavor's row
+  the build stops: nothing can tell those rows from a Maneuver's while the cell is read, so the
+  build is where it is said.
+- **The number** is the uses in one window, 1 to 99. Left out, it is 1: `[LIMIT round]`. `once`
+  or `one`, `twice` or `two`, and `thrice` or `three` read as 1, 2 and 3, and `per`, `a`, `an`,
+  `each`, `every`, `in`, `time` and `times` may sit between the words, so `[LIMIT once per
+  round]`, `[LIMIT 3 times per day]` and `[LIMIT every 1 round]` read. `[LIMIT 2 rounds]` is
+  twice a round, never "every two rounds". One trailing period is tolerated, and so is a comma
+  before `per target`. As read and the messages print the short form.
+- **The window** is one word: `opportunity`, `round`, `encounter` or `day`.
+- **`per target`**, last, counts each creature targeted apart. `(per target)` in parentheses reads
+  too, as the sheets' Frequency cells write it.
+- **One block to a row.** Two stop the build. The block is the limit alone: nothing follows it
+  after a semicolon (`[LIMIT 1 round; IF: ...]` is refused; a condition on a row's limit is not
+  read yet).
+- **`LIMIT:` with a colon is something else**: a component, after an effect and a semicolon, that
+  limits that ONE line (`[EFFECT IMMUNE: prone; LIMIT: encounter]`; section 3). It is unchanged,
+  and its round is the tracker's. `[LIMIT: round]`, `[EFFECT LIMIT: round]` and `limit: round`
+  on a Maneuver's row are each told to write `[LIMIT 1 round]`: the block in the words typed,
+  when they read. When they do not (`[LIMIT: 1 combat]`), the block is shown as an example and
+  the message says what is wrong with what was typed, so nothing is told to write a limit it
+  did not type. And after an effect, `; LIMIT 1 round` with no colon is told that the component
+  reads `round` or `encounter` alone, and that a number belongs in the block.
+
+Stored `{ kind: "limit", n, per, target }`. As read: `may be used once a round`. No hook and no
+hook point: the use counts itself, and the Maneuvers tab and the build read the rule off the Item.
+
+**Nothing is ever refused** (Mike's rule; ruling 471). In play:
+
+- **A used-up row leaves the Maneuvers tab.** Under Show every Maneuver it is dimmed and says
+  "Used: once a round". A Favorite and a selected movement row stay listed, dimmed.
+- **Used anyway, it goes ahead.** Whoever used it gets a notice, and one small "Past its limit"
+  card goes to the table (to the GM alone for an adversary).
+- **A use is counted when it becomes final** (ruling 476): when its cost is paid, or, for a
+  Prepared Maneuver, when it is finished. A closed dialog and an abandoned Prepared Maneuver count
+  nothing. A free Maneuver counts, and so does one used with "Track the six-action round" off. A
+  counted use is never given back (483).
+- **When it is free again** (ruling 472):
+
+  | window | free again |
+  |---|---|
+  | `opportunity` | when your next Opportunity begins |
+  | `round` | a round after the use: when the Opportunity it was used in comes round in a later round, as every duration in rounds is counted (section 3, Window) |
+  | `encounter` | when this Combat ends |
+  | `day` | after a night's rest |
+
+  A use made in someone else's Opportunity (a Reaction) is free again when THAT Opportunity comes
+  round (478).
+- **Outside an encounter only `day` is counted** (479). "In an encounter" is a started Combat the
+  creature is a fighter in, whichever Combat a client has on screen.
+- **`per target`** counts the one creature targeted at the use. Such a row never leaves the tab,
+  since the tab cannot tell whom you will name; the card is said when the creature targeted has
+  had its share, and a use with nobody targeted is counted for nobody and not said (480).
+- **A use is counted under the limit that stood when it was made** (482), so a Talent gained or
+  switched Off later does not judge it again.
+- **The count is the Maneuver's, by its name**: a Basic row and a character's own copy of it share
+  one count.
+- **What is counted in this version** (477): every Maneuver used from its own row (plain, rolled,
+  a Reaction, Prepared, one with a `MARK`, `PERMIT` or `SUBORDINATE` line, one performed as part
+  of another, an adversary's); Pass, from its row, the sheet's button and the tracker's; and a row
+  paid from a card's button (Quick Tongue). **Not yet**: the other Maneuvers the system runs
+  itself (Strike, Cast, Recenter, Gain Control, Reload, Raise a Shield, the visor, and the six
+  made by dragging a token), and a row paid by its own attack. The build warns when a row the
+  system runs carries the block, and the Item window says so.
+- **An adversary** has no night's rest, so a `day` limit on its row is not counted (485). An
+  unlinked adversary used from its sidebar sheet is counted on its token in the fight when the
+  system can tell which that is, and not at all when it cannot (486).
+
+**The older way still reads** (ruling 481). `LIMIT:` on a row's own `PERMIT` or `SUBORDINATE`
+line was the Maneuver's Frequency before the block existed, and is read as the row's limit: once
+a round or once an encounter. A block on the same row stands over it, and the build says to take
+the line's off. Neither kind refuses a second use any more (474; see `permit` and `subordinate`).
+A limit read from such a line stands even while that line is switched Off on the Effects tab.
+
+**A Talent may change the window** (ruling 487): `[EFFECT ALTER: Pay It Forward.limit; VALUE:
+round]` changes the row's window to `round` or `encounter`, and never the number, nor whether
+each target is counted apart. A row with no limit stays unlimited.
+
+**Two rounds on one row.** A row that carries a `[LIMIT ...]` block and an effect line with its
+own `; LIMIT: round` counts two different rounds: the block's from the use, the line's by the
+tracker. The Item window says so.
+
+**Not read, and the table's:** a limit over more than one round ("once every two rounds"), in
+minutes or sessions, or shared by several rows; a limit on a Talent's own row (a Reaction Talent,
+a Talent with a cost); a use given back; `ALTER` changing the number, or the window to
+`opportunity` or `day`; and a way to reset a count by hand (a wrong count only dims a row and
+posts a card).
 
 ### `grant`
 Talent Points at creation: `[POINT ...]` by scope, `[<Constellation> trained]` directed at one Root.
@@ -1793,6 +1951,7 @@ Critical Hit effect (through 0.40.0 the row carried no `VISIBLE` block and was a
   Step ❶               the same three blocks, then [RESOLVE step]
 
   Rush ❷               the same three blocks, then [RESOLVE rush]
+                       [EFFECT APPLY: off-guard; UNTIL: giver opportunity]
 
   Crawl ❶              [VISIBLE prone]
                        [RESOLVE crawl]
@@ -1803,6 +1962,14 @@ Critical Hit effect (through 0.40.0 the row carried no `VISIBLE` block and was a
 
   Leap ❶ to ❸          [RESOLVE leap]
 ```
+
+Rush's `APPLY` line is new with 0.43.0 (ruling 456): the drag is the use of the row, so the
+Off-Guard goes on as the Rush lands and comes off as the Rusher's next Opportunity begins. Until
+the line is in the sheet a Rush's card keeps its reminder sentence and puts nothing on.
+
+Squeeze's `VISIBLE` cell is printed as it is in the workbook. It lists Squeeze while Prone or
+Supine, which is when it cannot be selected (ruling 461), so with that cell Squeeze is on the tab
+only under Show every Maneuver. The Token HUD's button selects it either way.
 
 And on the Talents that give a Reaction, each on the Talent's own row: the Evade and Guard sheets
 of `data/talents_defenses.xlsx` and the Melee sheet of `data/talents_martial.xlsx`. These eleven
@@ -2011,6 +2178,32 @@ for Initiative, because Awareness is the usual Constellation already. Scout's li
 with semicolons where his first draft had commas and without `LIMIT: 1 check`: Initiative is
 rolled once, so there is nothing to limit. An Endeavor has no words yet, and `N/A` is its mark.
 
+### How often a Maneuver may be used (0.44.0)
+
+The twelve rows whose Frequency cell says a limit, each with the block to add to its Automation
+cell, beside whatever the cell already holds.
+
+```
+  Tumbling Retreat     [LIMIT 1 round]
+  Kip Up               [LIMIT 1 round]
+  Command the Field    [LIMIT 1 round]
+  No Quarter           [LIMIT 1 round]
+  Battle Cry           [LIMIT 1 encounter]
+  Well-Read            [LIMIT 1 encounter]
+  Talk Them Down       [LIMIT 1 encounter per target]
+  Captivate            [LIMIT 1 encounter per target]
+  Anticipate           [LIMIT 1 round per target]
+  Bolster              [LIMIT 1 round per target]
+  Move Together        nothing to add: the `LIMIT: round` on its PERMIT line is read as the row's limit
+  Pass                 [LIMIT 1 round] [RESOLVE pass]      read the note below first
+```
+
+**Pass.** Holding your actions means Passing at every Opportunity until the round ends, so a
+second Pass in a round is ordinary play. With `[LIMIT 1 round]` on Pass, the row leaves the tab
+after the first Pass and each later one posts a "Past its limit" card. The round still ends on a
+full circuit of Passes. Whether Pass carries the block is Mike's to say; without it the cell is
+`[RESOLVE pass]` alone.
+
 ## 6. Character Effects
 
 The character sheet's **Effects** tab (0.16.0, the Overview's panel through 0.16.0; Mike: FG's
@@ -2071,6 +2264,13 @@ written on the Maneuver's row.
   spending a Skip on another player's Torchbearer line; an attacker's roll reading a body it does
   not own) hands the mark over the system socket to the GM's client, else to an active owner's
   (0.18.1); only a table with neither sees the rule apply again.
+- **A Maneuver's own limit is counted on its user** (0.44.0; the `limit` kind). One record for
+  each use, `flags.starwrought.uses.<maneuver>.<id>`, on the actor that is in the fight, written
+  where the use becomes final and taken off as its window ends: the user's next Opportunity, a
+  round from the use, the Combat's end, a night's rest. Nothing is refused: the row leaves the
+  Maneuvers tab, and a use past the limit goes ahead with a notice and one card. The sweep is
+  silent: a row coming back onto the tab is no change to a Condition or an Effect. An effect
+  line's own `LIMIT:` (above) is a different count, by the tracker's round, and is unchanged.
 - **A claim is the player's decision, at the roll** (ruling 174). A `CLAIM` bonus is a checkbox in
   the roll dialog, unticked, hint and all; ticked, it joins the roll and prints on the card by the
   Talent's name. Apply to next roll (the Effects tab) and the pin on the Talent's row arm it for
@@ -2281,8 +2481,9 @@ written on the Maneuver's row.
   Effect goes then with no card, and every window ends with the encounter. Outside an encounter a
   line with a window is not applied. `EFFECT(<name>, mine)` on a bonus line holds only for an
   Effect the creature rolling applied. Nothing is applied by a Maneuver the system runs another
-  way (a Strike, a Rush's drag), by an adversary's roll, from a blind roll by itself, or by a
-  check that had no Threshold.
+  way (a Strike, a Cast), by an adversary's roll, from a blind roll by itself, or by a
+  check that had no Threshold. A movement row's lines about the mover land with the drag that is
+  read as that row (0.43.0).
 - **A Condition may raise what a thing costs** (0.37.0; the `cost` kind). Heedless: a Maneuver
   with Concentrate takes 1 extra action. The raise is added where a Maneuver's cost is settled
   (its row on the Maneuvers tab) and by Recenter; a cost raised to three is Prepared. Strikes,
@@ -2313,8 +2514,8 @@ written on the Maneuver's row.
 | `<TAG> is an effect tag and takes a colon: write \`[EFFECT <TAG>: ...]\`` | a tag inside EFFECT with its colon lost, `[EFFECT SKILL 1 situation]` (0.36.0; any tag, where through 0.35.1 only `CHECK` was told so) |
 | `<TAG>: a comma with nothing after it; name the target after the comma, or take the comma out` | `[EFFECT CHECK: 1 situation, ]`: a target was deleted and its comma left. Refused, since with no target the line would mean every roll (0.36.0) |
 | `EFFECT is written \`[EFFECT <tag>: ...]\`, as in \`[EFFECT IMMUNE: prone; LIMIT: encounter]\`` | an empty `[EFFECT]` |
-| `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, AURA, TRAVEL, INIT, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
-| `VISIBLE is a block of its own, not an effect: write \`[VISIBLE prone]\`` | a feature keyword wrapped in `[EFFECT ...]` (0.28.0); every keyword is told the same in its own word |
+| `"<word>" is not a feature keyword: write TRAIT, SIZE, SPEED, REACH, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, LIMIT, AURA, TRAVEL, INIT, VISIBLE, CHECK, RESOLVE, EFFECT, or [<Constellation> trained]` | the block's first word, which is no keyword |
+| `VISIBLE is a block of its own, not an effect: write \`[VISIBLE prone]\`` | a feature keyword wrapped in `[EFFECT ...]` (0.28.0); every keyword is told the same in its own word (`LIMIT` in the words of its own rows, below) |
 | `VISIBLE is written on the Maneuver's own row: it says when the Maneuvers tab lists that Maneuver` | a `[VISIBLE ...]` block on a Talent or a custom effect |
 | `RESOLVE names what the system's own code runs, as in \`[RESOLVE strike]\`: <the words>` | an empty `[RESOLVE]` (0.40.0) |
 | `"<word>" is not something the system runs by a word; did you mean \`[RESOLVE <nearest>]\`? The words on a Maneuver's row: ...` | a word the list of section 4 does not hold. The nearest word of either list is offered when one is a slip away (one letter, for a word of five letters or fewer); when it is a word of the other row the message says so (`That is a Reaction, written on the row of the Talent that gives it.`). On a Talent's row the list is the Reactions |
@@ -2368,6 +2569,23 @@ written on the Maneuver's row.
 | `<row>: an Activity's INIT line is read once, when the encounter begins: LIMIT: is not read on an Activity's row ... ("<line>")` | the build, which stops: an Activity's `[EFFECT INIT: ...]` line with a distance, `FOR: enemies` or `all`, a `LIMIT`, an `IF`, an `IFT` or an `UNTIL`, or one written inside an `[AURA ...]` block (told `an AURA block is not read on an Activity's row ...`) |
 | WARNING: `<row>: the TRAVEL SPEED block says "half" and the row's Movement Speed column says "Double"; the block is the one read, so mend whichever is wrong` | a block and the sheet's column disagree. The same is said of `the Activity's CHECK block` (against the Check column, or the row's Constellation column and Effect) and of `the INIT OPTION block` (against the Initiative column) |
 | WARNING: `<row>: this line is read on a character who owns the row, and no Talent grants this Activity, so nothing reads it ("<line>"). ...` | a `CHECK`, `SKILL`, `ATK`, `DEF`, `SPEED`, `IMMUNE`, `REROLL`, `IGNORE` or `USE` line on an Activity that no Talent grants |
+| `how often a Maneuver's own row may be used is a block with no colon: write \`[LIMIT 1 round]\`. With a colon LIMIT is a component, after an effect and a semicolon, as in \`[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]\`` | `[LIMIT: round]` (Mike's Pass cell), `[LIMIT:round]` or `[EFFECT LIMIT: round]` on a Maneuver's row (0.44.0). The words typed are kept when they read: `[LIMIT: twice per encounter]` is told `[LIMIT 2 encounter]` |
+| `how often a Maneuver's own row may be used is a block with no colon, as in \`[LIMIT 1 round]\`. Of what was typed: "combat" is not a window LIMIT reads: write \`encounter\`, as in \`[LIMIT 1 encounter]\`. With a colon LIMIT is a component, ...` | the same slip with words that do not read (`[LIMIT: 1 combat]`, `[LIMIT: every 2 rounds]`, `[LIMIT: 0 round]`). "write" is said only of the limit that was typed, so the example is shown as an example and the reader's own message follows. With nothing typed (`[LIMIT:]`) the example stands alone |
+| `how often a Maneuver's own row may be used is a block in brackets: write \`[LIMIT 1 round]\`` | `limit: round` or `LIMIT 1 round` with no brackets, on a Maneuver's row (with words that do not read: `..., as in \`[LIMIT 1 round]\`. Of what was typed: ...`) |
+| `how often a Maneuver's own row may be used is a block of its own, not an effect: write \`[LIMIT 1 round]\`` | `[EFFECT LIMIT 1 round]`: the block wrapped in EFFECT, with no colon typed |
+| `after an effect LIMIT is written \`LIMIT: round\` or \`LIMIT: encounter\`. How often the row itself may be used, with a number, another window or \`per target\`, is a block of its own, \`[LIMIT 1 round]\`` | `[EFFECT PERMIT: move; FOR: allies 0; LIMIT 1 round]`: the block's words where the component goes, its colon lost. The colon is offered (`write \`LIMIT: round\``) only for the two words the component reads. Off a Maneuver's row the second sentence is left out |
+| `a Condition's row takes no LIMIT: its lines act for whoever has the Condition, every time` | `; LIMIT round` with its colon lost on a Condition's row, which takes no LIMIT with a colon either |
+| `with a colon LIMIT is a component: it follows an effect and a semicolon and limits that one line, as in \`[EFFECT IMMUNE: prone; LIMIT: encounter]\`. How often a row may be used is the block \`[LIMIT 1 round]\`, read on a Maneuver's own row alone` / `a Condition's row has no limit to count. ...` | the same three slips on a row that is no Maneuver's (a Talent, a custom effect, a Condition's row). No block reads there, so nothing is offered to write |
+| `a LIMIT block is written on a Maneuver's own row: it says how often that Maneuver may be used. After an effect and a semicolon, \`LIMIT: round\` limits that one line` | a `[LIMIT ...]` block on a Talent, a Constellation or a custom effect |
+| `LIMIT says how often the row may be used, as in \`[LIMIT 1 round]\`: ...` / `LIMIT names its window: opportunity, round, encounter or day, ...` / `LIMIT names one window: ...` / `in LIMIT the number comes first: ...` / `LIMIT's number is 1 to 99: ...` / `LIMIT takes one limit, since a row has one: ...` / `a limit counted for each creature ends \`per target\`, ...` / `a LIMIT block is the limit alone, and nothing follows it after a semicolon, ...` | the block's shape: empty, no window, two windows, the number after the window, a number out of range, two limits in one block (a comma, `or`, `and`; a comma before `per target` is read), `target` without `per` or a word left hanging at the end (`1 encounter each`), a component after the limit |
+| `"turn" is not a window LIMIT reads: write \`opportunity\`, as in \`[LIMIT 1 opportunity]\`` | a near word for a window: `turn` is `opportunity`; `combat`, `fight` and `battle` are `encounter`; `rest` and `night` are `day` |
+| `LIMIT reads one number, the uses in one window: a limit over more than one round is not read yet. The nearest that reads is \`[LIMIT 1 round]\`` | `[LIMIT every 2 rounds]`, `[LIMIT 1 2 rounds]`: a window of more than one round has no word yet. The message names the window typed: `[LIMIT every 2 encounters]` is told `more than one encounter` and `[LIMIT 1 encounter]` |
+| `"<word>" is not read after LIMIT yet: a limit is a number, then opportunity, round, encounter or day, then \`per target\` when each creature is counted apart, as in \`[LIMIT 1 round]\`` | any other word in the block (`fortnight`, `session`, `minute`) |
+| `<row>: a LIMIT block is written on an Activity's row. Only a Maneuver's uses are counted against a limit; take the block out` / `... on an Endeavor's row. ...` | the build, which stops: the block on a row whose Type cell says Activity or Endeavor |
+| `<row>: the row has 2 LIMIT blocks; a row has one limit, so keep one` | the build, which stops |
+| WARNING: `<row>: a LIMIT block is written on a row the system's own code runs (Strike), and such a row's uses are not counted yet (only Pass's are); nothing reads [LIMIT 1 round]` | the block on a Maneuver the system runs itself, by its `[RESOLVE ...]` block or its name, other than Pass |
+| WARNING: `<row>: the row carries a LIMIT block and a LIMIT on its PERMIT line; the block is the row's limit and the one counted, so take \`LIMIT: round\` off the PERMIT line` | both ways of writing the row's limit on one row (`SUBORDINATE` too) |
+| WARNING: `<row>: the LIMIT block says "once an encounter" and the row's Frequency cell ("Once per round") reads as "once a round"; the block is the one counted, so mend whichever is wrong` | the block and the sheet's Frequency cell disagree. A Frequency cell with no block beside it is never mentioned |
 | `checks: <n> rows declare the check with a CHECK block; <m> still read from the Effect's prose (<names>)` | not an error: which rows are left to declare |
 | `"<word>" is not something VISIBLE can check: write a Condition (...), supine, bind, spell, shield, shield raised, rigid, free hand, holding, weapon, ...` | a word section 4's table does not list |
 | `"<words>": say how near, as in \`foe adjacent\`, \`foe in reach\`, \`foe in sight\` or \`ally within 30\`` | `foe`, `ally` or `creature` with no distance, or one that is none |
@@ -2457,8 +2675,8 @@ written on the Maneuver's row.
 | `<TAG> does not take UNTIL` / `<TAG> does not take VALUE` | `UNTIL:` after any tag but `GIVE` and `APPLY`, or `VALUE:` after any tag but `ALTER` (0.22.0) |
 | `<TAG> does not take UNTIL: a bonus lasts as long as the thing that carries it. How long an Effect lasts is written after APPLY (\`APPLY: Taking Cover; UNTIL: 2 rounds\`), and a Condition's own value drops by \`UNTIL: each round -1\` on its row of the Conditions workbook` | `UNTIL:` after `CHECK`, `SKILL`, `ATK`, `DEF`, `INIT` or `SPEED` on a Talent or a Maneuver (0.39.0) |
 | `<TAG> does not take UNTIL: a custom effect lasts as its Duration says (until removed, the next roll, or the encounter), and a count of rounds is not read there yet` | the same on a custom effect row of the Effects tab |
-| `UNTIL is a component, not a line of its own: it follows an effect after a semicolon, as in ... A row with no such line to carry it cannot say how its value drops yet` / `<WORD> is a component, not a line of its own: ...` | `[EFFECT UNTIL: each round -1]` or `[UNTIL each round -1]`; any of `IF`, `IFT`, `FOR`, `LIMIT`, `VALUE` written the same way (0.39.0) |
-| `<WORD> is a component and takes a colon: write \`<WORD>: ...\`` | `; UNTIL each round -1`: a component with its colon lost |
+| `UNTIL is a component, not a line of its own: it follows an effect after a semicolon, as in ... A row with no such line to carry it cannot say how its value drops yet` / `<WORD> is a component, not a line of its own: ...` | `[EFFECT UNTIL: each round -1]` or `[UNTIL each round -1]`; any of `IF`, `IFT`, `FOR`, `VALUE` written the same way (0.39.0). `LIMIT` written so is a row's own limit since 0.44.0, and has rows of its own above |
+| `<WORD> is a component and takes a colon: write \`<WORD>: ...\`` | `; UNTIL each round -1`: a component with its colon lost. For `LIMIT` the colon is offered only when the word after it is `round` or `encounter` (0.44.0) |
 | `UNTIL is given twice` / `VALUE is given twice` | one window, one value |
 | `a window is written \`giver opportunity\`, \`recipient opportunity <N>\`, \`<N> rounds\` or \`encounter\`, not "<text>"` | the words after `UNTIL:`, or after `VALUE:` on an `ALTER` of a duration |
 | `"<text>": a round is counted from when the effect goes on, never from the round's start or end: write how many rounds it lasts, as in \`1 round\`` | `round end`, `end of the round`, `round start`, `next round` (0.39.0; rulings 393 and 394) |
@@ -2842,6 +3060,23 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   columns the sheet had (Movement Speed, Check, Initiative) are still read where a row has no
   block (437). A component written after a comma is told the semicolon, on every effect line, and
   is told to write the mended line only when that line reads.
+
+- **0.44.0** (2026-12-03): how often a Maneuver may be used (rulings 470 to 487). Mike wrote
+  `[LIMIT: round]` on Pass and was refused, then asked for a grammar "in line with our "don't
+  refuse... just notify" philosophy". One kind is new, the thirty-first, a feature block with no
+  hook, read on a Maneuver's own row: **`limit`** (`[LIMIT 1 round]`, `[LIMIT 1 encounter per
+  target]`; the windows `opportunity`, `round`, `encounter` and `day`). `LIMIT` is a keyword and a
+  component now: with a colon, after an effect and a semicolon, it is still that one line's own
+  count. A use is counted on its user where it becomes final; a used-up row leaves the Maneuvers
+  tab, and a use past the limit goes ahead and is said. The `LIMIT:` on a `PERMIT` or
+  `SUBORDINATE` line is read as the row's limit, and **neither kind refuses a second use any
+  more** (474): Move Together and Pay It Forward say it and go on. A round is counted from the
+  use (472), where Move Together's was the tracker's. `ALTER ... limit` changes the window of
+  either way of writing the limit (487). What the review added: a message says "write" only of
+  the limit that was typed (`[LIMIT: 1 combat]` was told to write `[LIMIT 1 round]`), the
+  component with its colon lost is offered its colon only for `round` and `encounter`, and one
+  trailing period, `[LIMIT:round]`, a comma before `per target`, a word left hanging and a
+  semicolon after the limit are each read or told what they are.
 
 ## 11. The Conditions workbook
 

@@ -200,7 +200,9 @@
     </div>
 
     {{!-- Movement, in feet. A Move ❶ carries you your Speed; a Step is half and never provokes;
-          a Rush ❸ is five Speeds in a straight line, less Load Strain; a Leap ❶ is ten feet, less Load Strain. --}}
+          a Rush ❷ is three Speeds in a straight line, less Load Strain; a Leap ❶ ❷ ❸ is half, once
+          and one and a half times your Speed, less Load Strain. Rush and Leap are selected before
+          the drag (0.43.0). --}}
     <div class="sw-movement">
       <div class="sw-move" data-tooltip="STARWROUGHT.Field.speedHint">
         <span class="sw-move-label">{{swActionGlyph 1}} {{localize "STARWROUGHT.Field.speed"}}</span>
@@ -218,7 +220,7 @@
         <span class="sw-move-label">{{localize "STARWROUGHT.Field.leap"}}</span>
         <strong>{{#each movement.leap as |l|}}{{#if @index}} <em>/</em> {{/if}}<small>{{l.glyph}}</small> {{l.feet}}{{/each}} ft</strong>
       </div>
-      {{#if system.cannotStand}}
+      {{#if movement.crawling}}
       <div class="sw-move" data-tooltip="STARWROUGHT.Field.crawlHint">
         <span class="sw-move-label">{{swActionGlyph 1}} {{localize "STARWROUGHT.Field.crawl"}}</span>
         <strong>{{movement.crawl}} ft</strong>

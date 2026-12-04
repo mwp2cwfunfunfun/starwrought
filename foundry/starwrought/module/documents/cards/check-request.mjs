@@ -82,7 +82,7 @@ const PRESSING = new Set();
  *                                     when a Condition raised it (0.37.0).
  * @returns {Promise<{pending: true, message: ChatMessage}|null>}
  */
-export async function postCheckRequest({ mode, user, item, token, rolled, line = "", defenses = [], cost = 0, label = "", gate = "none", applies = null, ally = null, prepared = false, paid = null, dialog, traits = null, glyph = null } = {}) {
+export async function postCheckRequest({ mode, user, item, token, rolled, line = "", defenses = [], cost = 0, label = "", gate = "none", applies = null, ally = null, prepared = false, paid = null, dialog, traits = null, glyph = null, tallied = false } = {}) {
   const target = token?.actor ?? null;
   if (!user || !item || !target || !rolled?.slug) return null;
   const userToken = user.tokenOnScene?.() ?? null;
@@ -108,6 +108,9 @@ export async function postCheckRequest({ mode, user, item, token, rolled, line =
     ally: ally ?? null,
     prepared: prepared === true,
     paid: Number.isInteger(paid) ? paid : null,
+    // 0.44.0: this use was counted against the row's limit already (a Reaction is counted where
+    // it pays, at the click), so the roll that follows the answer does not count it again.
+    tallied: tallied === true,
     dialog: dialog !== false,
     combat: combat?.id ?? null, round: combat?.round ?? null,
     // Where in the fight the Maneuver was used (0.39.0, ruling 400): what a duration in rounds

@@ -20,9 +20,10 @@
  * One descriptor, the Maneuver performed, by the name the action sheets print. `IF: EFFECT(<name>,
  * used)` is the trigger (../effects.mjs; ../given.mjs, the used Effect): a roll of the owner's, at
  * the owner's own Opportunity that is still running, has used up a bonus another creature's
- * Maneuver of that name gave. `LIMIT:` is the row's Frequency, which the owner's `ALTER:
- * <Maneuver>.limit` may replace (Reciprocal Effort; `limitOf`). `IF: RANK(...)` reads the owner's
- * rank. Written on a Maneuver's own row and nowhere else, as `GIVE` and `PERMIT` are.
+ * Maneuver of that name gave. `LIMIT:` is the row's Frequency, read as the ROW's limit since
+ * 0.44.0 (../limit.mjs, `rowLimitOf`: a `[LIMIT ...]` block on the row stands over it), which the
+ * owner's `ALTER: <Maneuver>.limit` may change (Reciprocal Effort). `IF: RANK(...)` reads the
+ * owner's rank. Written on a Maneuver's own row and nowhere else, as `GIVE` and `PERMIT` are.
  *
  * The stored rule: `{ kind: "subordinate", line, text, to: { name, slug, type: "action" | null },
  * used: { name, slug } | null, limit: { per } | null, when }`.
@@ -32,18 +33,23 @@
  * `hooks.use(entries, context, actor)`, on the `use` hook point (../engine.mjs, `ruleUses`): "the
  * owner used this Maneuver; what does the kind do?" A refusal (`{ item, refuse }`: nothing is paid
  * and nothing is performed), or `{ item, perform: { slug, name }, marks, say? }`. REFUSED (Mike:
- * "Refuse"): in a fight, when the trigger does not hold, and a second use within the limit. The
- * marks are the limit's, the alteration's (a Skip, a one-roll effect) and the used Effect's own
- * (`per: "effect"`: the Maneuver it triggers spends it); the Item's use hands them to the
- * subordinate's use, which files them when its roll is made, so a roll dialog that is closed has
+ * "Refuse"): in a fight, when the trigger does not hold. The mark is the used Effect's own
+ * (`per: "effect"`: the Maneuver it triggers spends it); the Item's use hands it to the
+ * subordinate's use, which files it when its roll is made, so a roll dialog that is closed has
  * spent nothing (documents/item.mjs). Outside an encounter the Maneuver is performed and nothing
  * is asked or counted.
+ *
+ * A SECOND USE WITHIN THE LIMIT IS NO LONGER REFUSED (0.44.0; Mike, 2026-12-03: "Say it and go
+ * on"). The limit is the row's, counted where the subordinate's use stands and said when the row
+ * was already used up (documents/actor/limits.mjs), so this hook neither tests it nor marks it.
+ * The trigger still refuses, and it is what holds Pay It Forward to one use for each Aid used up.
  *
  * `hooks.card(entries, context, actor)`, on the `card` hook point (`ruleCardOffers`): a button on
  * the card of the roll that used the Effect up, drawn for the roller's owner and the GM. Only a
  * rule with a trigger offers one, since nothing else ties a Maneuver to a card; the card must carry
  * the used result among its modifiers (`given: <maneuver>`, kept by the check card since 0.25.0),
- * the Effect must still be held and the limit unspent. The button's action is `ruleUse`: the chat
+ * the Effect must still be held and the row not used up (an OFFER is withheld once it is, ruling
+ * 484; the row itself is never refused). The button's action is `ruleUse`: the chat
  * dispatch uses the offering Item, which is the row's own path through the `use` hook above, so a
  * button that has gone stale can do nothing the row would refuse.
  *
@@ -52,8 +58,8 @@
  */
 
 import { RuleSyntaxError } from "../syntax.mjs";
-import { rankMeets, refuseComponents, refuseOutcome, summarizeOperators, readTargetName, limitKey, limitSpent } from "../operators.mjs";
-import { limitOf, usedOf, usedLive } from "../given.mjs";
+import { rankMeets, refuseComponents, refuseOutcome, summarizeOperators, readTargetName } from "../operators.mjs";
+import { usedOf, usedLive } from "../given.mjs";
 import { plainName, slugify } from "../../config.mjs";
 
 const SHAPE = "SUBORDINATE: <Maneuver>";
@@ -171,14 +177,8 @@ export default {
           marks.push({ key: String(record.id ?? `used:${rule.used.slug}`), per: "effect" });
         }
 
-        const key = limitKey(carrier, rule);
-        const limit = limitOf(rule, context?.alterations);
-        if (limitSpent(actor, key, limit.per, encounter)) {
-          out.push({ item: carrier, refuse: `${name}: already used this ${limit.per}.` });
-          continue;
-        }
-        if (limit.per) marks.unshift({ key, per: limit.per });
-        marks.push(...limit.marks);
+        // The LIMIT is the row's, and is neither tested nor marked here (0.44.0; the header): a
+        // second use within it goes on and is said where the subordinate's use stands.
         out.push({ item: carrier, perform, ...(marks.length ? { marks } : {}) });
       }
       return out;
@@ -211,8 +211,10 @@ export default {
         const used = m => m && (m.given === rule.used.slug) && (Number(m.value) > 0)
           && (!record.from || !m.givenFrom || (m.givenFrom === record.from));
         if (!modifiers.some(used)) continue;
-        const limit = limitOf(rule, entry.alterations);
-        if (limitSpent(actor, limitKey(carrier, rule), limit.per, encounter)) continue;
+        // An offer is withheld once the row is used up (ruling 484): the actor knows where it
+        // stands against the row's limit (documents/actor/limits.mjs, `limitStanding`). A plain
+        // test object has no such method and is offered the button.
+        if (actor?.limitStanding?.(carrier)?.spent === true) continue;
         const glyph = carrier.system?.glyph ?? "";
         out.push({
           item: carrier,

@@ -125,12 +125,15 @@ export async function postPreparedCard(actor, preparing, combat) {
     actorUuid: actor.uuid,
     glyph: SW.ACTION_GLYPHS[cost] ?? "",
     title: localize("STARWROUGHT.Condition.preparing"),
-    lines: [format("STARWROUGHT.Combat.preparedText", {
+    // (Its first line, too: the usual one says "Finish it now", and a Leap has no Finish.)
+    lines: [format(preparing.movement ? "STARWROUGHT.Movement.preparedText" : "STARWROUGHT.Combat.preparedText", {
       name: escapeHTML(actor.name), label: escapeHTML(label), cost, spent, reserved, round: combat.round
     })],
-    notes: [localize("STARWROUGHT.Combat.preparedNote")],
+    // A Prepared Leap (0.43.0, ruling 468) is finished by the mover's drag, so its card says to
+    // drag the token and offers no Finish.
+    notes: [localize(preparing.movement ? "STARWROUGHT.Movement.preparedReady" : "STARWROUGHT.Combat.preparedNote")],
     buttons: [
-      { action: "finishPrepared", icon: "fa-solid fa-check", label: localize("STARWROUGHT.Combat.preparedFinish") },
+      ...(preparing.movement ? [] : [{ action: "finishPrepared", icon: "fa-solid fa-check", label: localize("STARWROUGHT.Combat.preparedFinish") }]),
       { action: "abandonPrepared", icon: "fa-solid fa-xmark", label: localize("STARWROUGHT.Combat.preparedAbandon") }
     ]
   });

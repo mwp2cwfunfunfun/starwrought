@@ -24,7 +24,7 @@
  * degree's lines land; what it put on another creature stays for the GM to take off.
  *
  * A Maneuver with no check has no such card: its lines of no degree are applied by the use itself
- * and said on the Maneuver's own card (documents/item.mjs, `#applyOnUse`), through `applyLinesTo`
+ * and said on the Maneuver's own card (documents/item.mjs, `applyOnUse`), through `applyLinesTo`
  * below, which every path shares.
  *
  * TRIGGERED, so the three answers rules/README.md asks of a triggered moment:
@@ -187,8 +187,10 @@ export async function applyLinesTo(recipient, lines, { giver, maneuver, from = n
       if (line.op === "remove") {
         result = await removeEffectFrom(recipient, line);
       } else {
+        // `opened` (0.43.0): the Combat's server stamp as this client sees it, so the Opportunity
+        // now running is not counted by a sweep that runs a beat late (rules/given.mjs, `settle`).
         const until = (line.until && combat)
-          ? appliedWindow(line.until, { giverCombatant: combatantOf(giver), recipientCombatant: combatantOf(recipient), moment })
+          ? appliedWindow(line.until, { giverCombatant: combatantOf(giver), recipientCombatant: combatantOf(recipient), moment, opened: combat._stats?.modifiedTime ?? null })
           : null;
         record = appliedRecord({
           effect: line.effect, maneuver,

@@ -13,7 +13,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-hud: "0.42.0"; }
+:root { --sw-css-version-hud: "0.44.0"; }
 
 /* The combat tracker: actions left per combatant, the pass streak, and the Pass control. */
 /* The actions readout (0.5.3): a number you can read from across the table, the round's count
@@ -99,6 +99,8 @@ li.combatant.sw-in-crosshairs {
 #token-hud .col.left { transform: scale(var(--sw-hud-scale)); transform-origin: right center; }
 #token-hud .col.right { transform: scale(var(--sw-hud-scale)); transform-origin: left center; }
 #token-hud .col.middle { transform: scale(var(--sw-hud-scale)); transform-origin: center center; }
+/* SELECTED MOVEMENT (0.43.0): Rush, Leap and Squeeze on the Token HUD, lit while selected. */
+#token-hud .sw-hud-move.sw-lit { color: #e3b23c; box-shadow: 0 0 0 1px #e3b23c inset; }
 /* The action counter on the Token HUD (0.10.1): the free count over the round's count and the
    sheet's three-state pips beneath it, a readout and not a button, in an encounter only. */
 #token-hud .sw-hud-actions {

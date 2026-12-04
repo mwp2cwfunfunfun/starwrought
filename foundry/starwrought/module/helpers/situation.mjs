@@ -35,6 +35,8 @@ import { effectsOn, conditionIdsFor } from "../rules/effect-list.mjs";
 // 0.40.0: what the system's own code runs for a row (`nativeOf`), by the word the row declares.
 import { rowRaise, raisedCosts, raiseReason, nativeOf } from "../rules/cost.mjs";
 import { setting } from "./settings.mjs";
+// 0.44.0: a row that is used up says how often it may be used ("Used: once a round").
+import { limitWords } from "../rules/limit.mjs";
 
 /** The Bind states a character may be in; anything else is no Bind. */
 const BIND_STATES = Object.freeze(["neutral", "controlling", "controlled"]);
@@ -189,6 +191,9 @@ export function situationOf(actor) {
     encounter,
     // What a Condition adds to a row's cost (0.37.0), asked for each row as it is judged.
     raiseOf: (item, owned) => shownRaise(actor, item, { owned }),
+    // How often a row may be used, and how many uses stand (0.44.0; documents/actor/limits.mjs):
+    // asked for each row as it is judged, and null for a row with no limit, which is nearly all.
+    limitOf: item => actor.limitStanding?.(item) ?? null,
     tracking: !!setting("trackActions", true),
     actionsLeft: Math.max(0, Number(actor.system?.actions?.value) || 0),
     isTurn: !!actor.isTurn,
@@ -305,6 +310,14 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   // Reload costs what the weapon's Reload costs (0.42.0, ruling 449): the row's printed cost is
   // the range the book's weapons span, so the "cannot pay" test reads the weapons in hand.
   row.costs = costsFor(row, situation);
+  // The row's `[LIMIT ...]` and where the character stands against it (0.44.0), as plain data:
+  // `maneuverStatus` stays pure. A limit counted for each target is `known: false` here, since
+  // the tab cannot tell whom the player will name (ruling 480).
+  const standing = (typeof situation?.limitOf === "function") ? situation.limitOf(item) : null;
+  row.limit = standing?.limit ? {
+    n: standing.n, per: standing.limit.per, target: standing.limit.target === true,
+    used: standing.used ?? 0, spent: standing.spent === true, known: standing.known !== false
+  } : null;
   const status = maneuverStatus(row, situation);
   return {
     slug: row.slug, native: row.native, applicable: status.applicable, reasons: status.reasons.map(reasonText),
@@ -322,6 +335,8 @@ function reasonText(reason) {
     case "cost": return format(reason.left === 1 ? "STARWROUGHT.Maneuvers.reasonCostOne" : "STARWROUGHT.Maneuvers.reasonCost", {
       cost: SW.ACTION_GLYPHS[reason.cost] ?? String(reason.cost), left: reason.left
     });
+    // 0.44.0: "Used: once a round".
+    case "limit": return format("STARWROUGHT.Maneuvers.reasonLimit", { limit: limitWords(reason) });
     default: return "";
   }
 }

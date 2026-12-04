@@ -30,6 +30,7 @@ import { RuleSyntaxError } from "./syntax.mjs";
 import { EFFECT_TAGS, COMPONENTS, componentAsBlock } from "./effects.mjs";
 import { isBonusShape } from "./check.mjs";
 import { travelSpeedWords } from "./activity.mjs";
+import { noColon } from "./limit.mjs";
 
 /** The keywords a block may begin with, each to the kind that reads it. */
 export const FEATURE_KEYWORDS = Object.freeze({
@@ -46,6 +47,9 @@ export const FEATURE_KEYWORDS = Object.freeze({
   maneuver: "maneuver",
   talent: "talent",
   choice: "choice",
+  // 0.44.0: how often a Maneuver may be used, on the Maneuver's own row (`[LIMIT 1 round]`).
+  // `LIMIT:` with a colon stays the component it was, after an effect tag and a semicolon.
+  limit: "limit",
   aura: "aura",
   // 0.41.0: an Exploration Activity's own words, on the Activity's row: its Travel Speed
   // (`[TRAVEL SPEED half]`) and the Constellation it offers for Initiative (`[INIT OPTION
@@ -67,7 +71,7 @@ export const FEATURE_KEYWORDS = Object.freeze({
 export const EFFECT_KEYWORD = "effect";
 
 /** The keywords as the document lists them, one per kind, for messages. */
-export const FEATURE_KEYWORD_LIST = Object.freeze(["TRAIT", "SIZE", "SPEED", "REACH", "VIGOR", "SENSES", "LANGUAGE", "POINT", "MANEUVER", "TALENT", "CHOICE", "AURA", "TRAVEL", "INIT", "VISIBLE", "CHECK", "RESOLVE", "EFFECT"]);
+export const FEATURE_KEYWORD_LIST = Object.freeze(["TRAIT", "SIZE", "SPEED", "REACH", "VIGOR", "SENSES", "LANGUAGE", "POINT", "MANEUVER", "TALENT", "CHOICE", "LIMIT", "AURA", "TRAVEL", "INIT", "VISIBLE", "CHECK", "RESOLVE", "EFFECT"]);
 
 /** The keywords that are effect tags too (0.34.0 `check`, 0.41.0 `init`): a block, and a bonus's tag. */
 export const KEYWORD_AND_TAG = Object.freeze(["check", "init"]);
@@ -187,6 +191,12 @@ function readBlock(inner) {
       ? `TRAVEL has no colon: write \`[TRAVEL SPEED ${word}]\``
       : `TRAVEL has no colon: write ${speeds.map(s => `\`[TRAVEL SPEED ${s}]\``).join(", ").replace(/, ([^,]*)$/, " or $1")}`);
   }
+  // `[LIMIT: round]` (0.44.0; Mike's own Pass cell): LIMIT is a block AND a component, and the
+  // colon is the component's. A line that is nothing but the limit means the row's own, so it is
+  // told the block, in the words typed when they read.
+  if (tag === "limit") throw new RuleSyntaxError(noColon(inner.slice(words[0].length).trim()));
+  // `[LIMIT:round]`, the colon with no space after it (the review of 0.44.0): the same slip.
+  if (/^limit:./i.test(words[0])) throw new RuleSyntaxError(noColon(inner.slice(inner.indexOf(":") + 1).trim()));
   // The same word with no colon (`[SKILL 1 situation]`, `[IMMUNE prone]`; the review of 0.36.0):
   // an effect tag that is no feature keyword is told the EFFECT block and its colon, where the
   // keywords message below sent the red-cell tool looking for a kind that does not exist.

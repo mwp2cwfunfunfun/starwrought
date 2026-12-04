@@ -15,9 +15,10 @@ import { momentIn } from "../../rules/scene.mjs";
 /**
  * The started Combat a creature is a fighter in, by MEMBERSHIP and never by what this client
  * views (the rule of `runningCombat` in documents/cards/apply.mjs): the viewed one first, then
- * any other. Null outside a running encounter.
+ * any other. Null outside a running encounter. Exported since 0.44.0: a use is counted in the
+ * fight its user is in (./limits.mjs).
  */
-function fightOf(actor) {
+export function fightOf(actor) {
   const fights = combat => !!combat?.started && ((combat.getCombatantsByActor?.(actor)?.length ?? 0) > 0);
   const viewed = globalThis.game?.combat ?? null;
   if (fights(viewed)) return viewed;

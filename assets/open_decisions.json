@@ -1,5 +1,115 @@
 [
   {
+    "id": "0.44.0-limit-cells",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, data/actions_origin.xlsx, data/actions_skill.xlsx; foundry/starwrought/CHANGELOG.md (0.44.0), What to type; AUTOMATION_GRAMMAR.md section 5",
+    "question": "Since 0.44.0 a Maneuver's row says how often it may be used with a block, [LIMIT 1 round]. Twelve rows carry a limit in their Frequency cell and no block yet. Tumbling Retreat, Kip Up, Command the Field, No Quarter (and Pass, see its own row): [LIMIT 1 round]. Battle Cry, Well-Read: [LIMIT 1 encounter]. Talk Them Down, Captivate: [LIMIT 1 encounter per target]. Anticipate, Bolster: [LIMIT 1 round per target]. Move Together is already limited by the LIMIT on its PERMIT line. Until a row has its block its Frequency is printed and counted by nothing.",
+    "recommendation": "Type the cells when the rows are next open. Each was built in a scratch copy and reads.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.44.0-pass-cell",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "data/actions_basic.xlsx, the Pass row (Frequency: Once per round); foundry/starwrought/CHANGELOG.md (0.44.0), Worth knowing",
+    "question": "Pass says Once per round. But holding your actions means Passing at every Opportunity until the round ends, so a second Pass in a round is ordinary play. With [LIMIT 1 round] on Pass each of those Passes goes on and posts a Past its limit card, and the Pass row leaves the Maneuvers tab after the first (the sheet's and the tracker's Pass buttons stay). The round still ends on a full circuit of Passes.",
+    "recommendation": "Leave the block off Pass, and reword its Frequency cell if Once per round is not what is meant. If the limit is meant, type [LIMIT 1 round] beside [RESOLVE pass] and expect the cards.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.44.0-claudes-readings",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.44.0), rulings 476 to 487",
+    "question": "Twelve readings 0.44.0 makes that Mike did not rule on. 476: a use is counted when it becomes final (its cost paid, or a Prepared Maneuver finished); a closed dialog and an abandoned preparation count nothing. 477: counted now are rows used from their own row, Pass, and rows paid from a card's button. 478: a use made in someone else's Opportunity (a Reaction) is free again when that Opportunity comes round in a later round, as the clock counts every duration. 479: outside an encounter only a day limit is counted. 480: a per target row never leaves the Maneuvers tab, and a use of one with nobody targeted is counted and not said. 481: a LIMIT block stands over a LIMIT on the row's own PERMIT or SUBORDINATE line. 482: a use is counted under the limit that stood when it was made. 483: a counted use is never given back. 484: an offer (Pay It Forward's card button) is withheld once the row is used up. 485: an adversary has no night's rest, so a day limit on its row is not counted. 486: an unlinked adversary used from its sidebar sheet is counted on its token whose Opportunity is running, and not at all when none has it. 487: ALTER of a limit changes the window only, to round or encounter, as before.",
+    "recommendation": "Say if any should be otherwise. The three most visible: 478 (a Reaction limited to once a round is free again a round after the Opportunity it was used in, not at the user's own next turn), 480 (a per target row is never hidden) and 483 (nothing un-counts a use, so a mistaken click stays counted until its window ends).",
+    "decidedBy": ""
+  },
+  {
+    "id": "effect-line-limit-follows-the-tracker",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "module/rules/operators.mjs and module/rules/scene.mjs (the FIRST and ONCE marks); foundry/starwrought/CHANGELOG.md (0.44.0), Worth knowing",
+    "question": "A row's [LIMIT 1 round] is counted from the use, by Mike's word, the way durations are counted. An effect line's LIMIT: round (the first time each round, as the Rally Aura's) was not changed: it still resets when the tracker's round turns. So the two rounds are different, and a row that carries both a block and such a line counts each its own way.",
+    "recommendation": "Say whether an effect line's once a round should also be counted from its use. It is a change to every line that carries LIMIT: round, so it wants its own plan.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.44.0-not-built",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.44.0), What it leaves to the table or to Mike",
+    "question": "The limit leaves these uncounted or unbuilt. The Maneuvers the system runs itself other than Pass (Strike, Cast, Recenter, Gain Control, Reload, Raise a Shield, the visor, the six made by dragging) and an adversary's attack rows: a LIMIT block there is read by nothing, and the build and the Item window say so. A Talent's own row (a Reaction Talent such as Scar Ward, a Talent with a cost). A use given back. A window in minutes or sessions, once every two rounds, a limit shared by several rows. ALTER changing the number, or the window to opportunity or day. A reset button: a wrong count only dims a row and posts a card.",
+    "recommendation": "Leave them until a row asks. The first likely to be wanted is a limit on a Reaction Talent's own row, which needs the count to reach the Combat window's answers.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.44.0-move-together-one-record",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "module/rules/kinds/permit.mjs and module/rules/maneuver-move.mjs; foundry/starwrought/CHANGELOG.md (0.44.0), What the review added",
+    "question": "Since 0.44.0 a second Move Together in a round is not refused. One use stands at a time: used again in the SAME Opportunity while a Move of the first use is still to be made (the first ally's, or the user's own prepaid Move), the second use takes the first's place and that Move is lost. The second use's card says so. In a later Opportunity of the same round nothing is lost, since the first use ended with its own Opportunity.",
+    "recommendation": "Leave it: make the Moves of one use before using it again, and the card says when one was lost. If two uses in one Opportunity should both stand, the record becomes one for each use, which wants a short plan (the drag, the ruler and the sweep all read the one record).",
+    "decidedBy": ""
+  },
+  {
+    "id": "foundry-round-bumped-in-memory",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Decision",
+    "where": "Foundry v14's own Combat#setupTurns (scripts/foundry.mjs); module/documents/combat.mjs; found by the live drive of 0.44.0",
+    "question": "Older than 0.44.0 and Foundry's own. When the fighter whose Opportunity is running is removed from the tracker and was last in the order, every client moves the round on in memory only (this.round++ in setupTurns) and the server keeps the old round. The system then starts the new round as usual (fresh actions, the round's sweeps). The next write to the Combat brings the server level, but a round-ending write that comes first is swallowed: a lone fighter's Pass right after such a removal ends nothing once, and uses or durations stamped in that gap carry a round number one too high.",
+    "recommendation": "Leave it unless it bites at the table: it needs the GM to remove the current fighter when it is last in the order. The mend would be for the GM's client to write the round it shows after a fighter is removed, which wants a short plan of its own since it touches the turn events.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.43.0-rush-cell",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, the Rush row; foundry/starwrought/CHANGELOG.md (0.43.0), What to type",
+    "question": "Since 0.43.0 a drag is the use of the row it is read as, so the Rush row's own line puts the Off-Guard on. The line is [EFFECT APPLY: off-guard; UNTIL: giver opportunity], beside [RESOLVE rush]. Until it is in the sheet a Rush's card keeps its reminder sentence and puts nothing on.",
+    "recommendation": "Paste the line into the Rush row's Automation cell.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.43.0-squeeze-cell",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_basic.xlsx, the Squeeze row; foundry/starwrought/CHANGELOG.md (0.43.0), Worth knowing",
+    "question": "Squeeze's cell reads [VISIBLE prone or supine], which lists Squeeze only while Prone or Supine. Since 0.43.0 a Prone or Supine creature cannot select Squeeze, so with that cell it is on the Maneuvers tab only under Show every Maneuver. The Token HUD's button selects it either way.",
+    "recommendation": "If the cell is turned round by mistake, write [VISIBLE not prone] and [VISIBLE not supine], as on Move. If Squeeze is meant for a creature lying down, say so and ruling 461 changes for Squeeze.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.43.0-claudes-readings",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.43.0), rulings 460 to 469",
+    "question": "Ten readings 0.43.0 makes that Mike did not rule on. 460: selecting Rush, Leap or Squeeze is free and says nothing in chat, and the drag pays. 461: a Prone or Supine creature cannot select. 462: a selected drag that breaks its limits (bent, too long, too short for the run-up) is refused while One Maneuver per Opportunity on the map is on, and the selection stays; with it off the drag is charged as selected and its card says what it broke. 463: a short drag with Rush selected is still a Rush for 2. 464: a Leap and a Squeeze offer the Intercept as a Move does. 465: a Move made as part of a Maneuver (Move Together) wins over a selection. 466: a selection is made only where its drag would be read, at the creature's own Opportunity or with the GM's leave for one Maneuver outside it. 467: a GM with Foundry's Unconstrained Movement on may drag a Supine creature, free and unread. 468: the drag is the Finish of a Prepared Running Long Jump, and the Finish button only says to drag. 469: the Rush card's Off-Guard reminder stands only while the Rush row carries no line.",
+    "recommendation": "Say if any should be otherwise. The three most visible: 462 (say if a broken selected drag should rather fall back to an ordinary Move), 464 (a Leap into a foe's reach draws an Intercept) and 468 (a Prepared Leap has no Finish button to press).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.43.0-not-built",
+    "since": "2026-12-03",
+    "status": "open",
+    "category": "Decision",
+    "where": "foundry/starwrought/CHANGELOG.md (0.43.0), What it leaves to the table or to Mike",
+    "question": "Selected movement leaves five things to the table. Squeeze's own Off-Guard, cannot Evade and Close weapons only while in the space. Where the run-up of a Running Long Jump ends and the jump begins (the drag is one line with one length). A check on a Leap (a CHECK block on its row is rolled by nothing). A row that moves you as part of its own cost (Tumble Through, Sneak): the row pays and the drag still pays. And Prone and Supine are read in code for movement until the Conditions sheet has words for what a Condition forbids; Grabbed's cannot Move waits for those words too.",
+    "recommendation": "Leave them until one is wanted at the table. The words for what a Condition forbids of movement are already owed with the Conditions sheet's other new words.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.42.0-claudes-readings",
     "since": "2026-12-03",
     "status": "open",

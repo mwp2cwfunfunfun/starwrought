@@ -239,6 +239,13 @@ registerKind(travel);
 import initiative from "./initiative.mjs";
 registerKind(initiative);
 
+// 0.44.0: how often a Maneuver may be used, `[LIMIT 1 round]` on the Maneuver's own row. `limit`
+// has no hook and refuses nothing: a use counts itself where it becomes final
+// (documents/actor/limits.mjs), and the Maneuvers tab leaves a used-up row out. `LIMIT:` after an
+// effect tag stays the component it was. Its file imports ../syntax.mjs and ../limit.mjs alone.
+import limit from "./limit.mjs";
+registerKind(limit);
+
 // 0.16.0: the feature kinds, what owning a Talent does to the character, each read from a
 // `[KEYWORD data]` block (../features.mjs); none has an engine hook.
 import { FEATURE_KINDS } from "./features.mjs";

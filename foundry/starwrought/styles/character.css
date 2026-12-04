@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-character: "0.42.0"; }
+:root { --sw-css-version-character: "0.44.0"; }
 
 /* --------------------------------------------------------------------------
    Header: level and Milestones (0.5.1, T11), Hero Points (T9).
@@ -624,6 +624,9 @@
 .starwrought .sw-action-row.sw-inapplicable > .sw-why,
 .starwrought .sw-action-row.sw-inapplicable > .sw-favorite-on { opacity: 0.9; }
 .starwrought .sw-why { font-style: italic; border-style: dashed; white-space: normal; }
+/* SELECTED MOVEMENT (0.43.0): the Rush, Leap or Squeeze row that the next drag will be. */
+.starwrought .sw-action-row.sw-move-selected { box-shadow: inset 3px 0 0 var(--sw-gold); background: color-mix(in srgb, var(--sw-gold) 10%, transparent); }
+.starwrought .sw-move-selected-tag { color: var(--sw-gold); border-color: var(--sw-gold); font-weight: 600; opacity: 1; }
 .starwrought .sw-favorite { flex: 0 0 auto; font-size: 0.8rem; color: var(--sw-ink-dim); opacity: 0.3; }
 .starwrought a.sw-favorite { cursor: pointer; }
 .starwrought .sw-action-row:hover .sw-favorite:not(.sw-favorite-on) { opacity: 0.8; }

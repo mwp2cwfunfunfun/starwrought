@@ -1,0 +1,282 @@
+/**
+ * What a drag is (0.43.0; rulings 453 to 469): the one pure reading that the charge
+ * (module/documents/movement.mjs) and the ruler (module/canvas/ruler.mjs) share.
+ *
+ * Mike, 2026-12-03: "If a movement-changing maneuver hasn't been selected (currently Rush, Squeeze,
+ * and Leap?), then dragging will assume crawl if (prone or supine); step if (not prone) AND (not
+ * supine) AND <=50% speed; or else move". Then, by question: a Supine drag is refused (the Supine
+ * row: "You may not take Move actions"); Rush, Leap and Squeeze are selected from the Maneuvers tab
+ * or the Token HUD, for the next drag in that Opportunity; the Running Long Jump is one straight
+ * drag of a run-up and the Leap, and it is Prepared; a Leap is measured in plain feet.
+ *
+ * Through 0.42.0 `classifyMove` read a drag by its length and shape alone: a long straight line
+ * became a Rush by itself, a Leap and a Squeeze were never read, and Prone and Supine were not
+ * asked. It lived in documents/movement.mjs, which Node cannot import, and had no test.
+ *
+ * TWO TABLES.
+ *
+ *  A drag with nothing selected (`classifyMove`):
+ *    Supine                                   refused
+ *    Prone (or counting as Prone), Speed 0    a Crawl, one action for each half Speed
+ *    within half Speed, no Difficult terrain  a Step, one action
+ *    anything else                            a Move, one action for each Speed
+ *
+ *  A drag with a Maneuver selected (`chosenMove`):
+ *    Rush                 one straight line, up to three times Speed less Load Strain     2
+ *    Leap, version 1      straight, up to half Speed less Load Strain                    1
+ *    Leap, version 2      straight, up to Speed less Load Strain                         2
+ *    Leap, version 3      straight, longer than half Speed (the run-up), up to Speed
+ *                         plus one and a half times Speed less Load Strain               3, Prepared
+ *    Squeeze              up to half Speed                                                1
+ *
+ * A selected drag is ALWAYS answered as the selected Maneuver (a short Rush is still a Rush: the
+ * player chose it), with `broke` saying which limit it broke, if any: the caller refuses the drop
+ * while the "Cap moves" setting is on, and with it off charges it and says so on the card.
+ *
+ * A LEAP IS MEASURED IN PLAIN FEET (ruling 459): `distance`, the path's length, where every other
+ * kind reads `feet`, its cost with Difficult terrain counted.
+ *
+ * THE SELECTION is one record on the mover's own actor, `flags.starwrought.movementChoice`:
+ *
+ *   { nonce,                 // names this selection, so the client that used it can say so at once
+ *     kind,                  // "rush" | "leap" | "squeeze"
+ *     version,               // a Leap's version, 1 to 3 (also its cost); null for the others
+ *     cost,                  // what the drag will be charged
+ *     itemUuid, name,        // the row it was selected from, whose own lines land with the drag
+ *     tokenId,               // the token it is for: unlinked tokens share a base actor
+ *     combat, round, during } // the Opportunity it was made in
+ *
+ * LIVE only while that Combat, that round and that Opportunity are current, and only for that
+ * token. It is taken off its holder when the Opportunity ends (./effects-state.mjs,
+ * `endManeuverMoves`), for the reason the Move Together record is: the same combatant comes round
+ * again within a round. A PREPARED LEAP is the other selection: a preparation that carries
+ * `movement` and is `ready` (the mover's next Opportunity has begun) is read as the Leap, already
+ * paid, and the drag finishes it.
+ *
+ * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS: assets/test_rules.mjs drives it from Node.
+ */
+
+import { RUSH_COST } from "../config/movement.mjs";
+
+/** The flag on the mover that holds the selection. */
+export const CHOICE_FLAG = "movementChoice";
+
+/** The Maneuvers that change what a drag is, and are selected before it. */
+export const CHOSEN_KINDS = Object.freeze(["rush", "leap", "squeeze"]);
+
+/** A Leap's versions, which are also their costs: Quick Jump, Standing Long Jump, Running Long Jump. */
+export const LEAP_VERSIONS = Object.freeze([1, 2, 3]);
+
+/** The Leap that takes a run-up, and is Prepared. */
+export const RUNNING_LEAP = 3;
+
+/**
+ * The kinds of movement that may be Intercepted (ruling 464): a Move, a Rush, and the two the
+ * selection adds, which follow the Move. Never a Step, and never a Crawl.
+ */
+export const PROVOKING_KINDS = Object.freeze(["move", "rush", "leap", "squeeze"]);
+
+/**
+ * The rows a drag is read as, by their `[RESOLVE ...]` word (ruling 456): the drag is the USE of
+ * the row, so that row's own APPLY and REMOVE lines about the mover land with it. The build's
+ * census asks this list which rows those are (./applied.mjs, `effectCensus`).
+ */
+export const MOVEMENT_ROWS = Object.freeze(["crawl", "step", "move", "rush", "leap", "squeeze"]);
+
+const EPS = 1e-6;
+
+/* -------------------------------------------- */
+/*  Lying down                                  */
+/* -------------------------------------------- */
+
+/**
+ * Is the mover Prone, or Supine? Asked of its Effects list (./effect-list.mjs, `effectsOn`), which
+ * is closed over what a Condition counts as, so an Unconscious creature is Prone here. Supine is
+ * the Condition, or the named Effect of that name a world may still carry from before the
+ * Conditions sheet made it one (./visible.mjs reads it the same way).
+ * @param {{conditions?: {has: Function}, names?: {has: Function}}|null} list
+ * @returns {{prone: boolean, supine: boolean}}
+ */
+export function lyingOf(list) {
+  const has = (set, id) => !!set && (typeof set.has === "function") && (set.has(id) === true);
+  return {
+    prone: has(list?.conditions, "prone"),
+    supine: has(list?.conditions, "supine") || has(list?.names, "supine")
+  };
+}
+
+/* -------------------------------------------- */
+/*  A drag with nothing selected                */
+/* -------------------------------------------- */
+
+/**
+ * What a distance costs with nothing selected (the first table above).
+ * @param {number} feet      The path's cost in feet, Difficult terrain counted.
+ * @param {{speed: number, move?: number|null, step: number, crawl?: number}} numbers
+ * @param {object} [options]
+ * @param {boolean} [options.terrain=false]  Did the path cross Difficult terrain (cost above distance)?
+ * @param {boolean} [options.prone=false]    The mover is Prone, or counts as it.
+ * @param {boolean} [options.supine=false]   The mover is Supine. Asked first: a creature can be both.
+ * @returns {{kind: "none"|"crawl"|"step"|"move", actions: number, moves: number, refused?: string}}
+ */
+export function classifyMove(feet, { speed, move = null, step, crawl = 3 } = {}, { terrain = false, prone = false, supine = false } = {}) {
+  // "You may not take Move actions": nothing is read, and nothing would be charged.
+  if (supine) return { kind: "none", actions: 0, moves: 0, refused: "supine" };
+  // Prone ("The only Move action you may take is Crawl"), or the final Legs Wound, which is Prone
+  // and cannot Stand: Crawl is "while prone, Move up to half your Speed", one action for that many
+  // feet of the path's cost. Asked before the Step, so a short drag is still a Crawl.
+  if (prone || !(speed > 0)) {
+    const per = Math.max(1, Number(crawl) || 1);
+    const crawls = Math.max(1, Math.ceil((feet / per) - EPS));
+    return { kind: "crawl", actions: crawls, moves: crawls };
+  }
+  if ((feet <= step + EPS) && !terrain) return { kind: "step", actions: 1, moves: 1 };
+  // A Move reaches `move` feet (the Speed plus a rule's bonus, 0.15.0).
+  const perMove = (Number.isFinite(move) && (move > 0)) ? move : speed;
+  const moves = Math.max(1, Math.ceil((feet / perMove) - EPS));
+  return { kind: "move", actions: moves, moves };
+}
+
+/** More than one Maneuver carries: a second Move, or a second Crawl. A selected Maneuver is one. */
+export function moveCapped(move) {
+  return ((move?.kind === "move") || (move?.kind === "crawl")) && (move.moves > 1);
+}
+
+/* -------------------------------------------- */
+/*  A drag with a Maneuver selected             */
+/* -------------------------------------------- */
+
+/**
+ * How far a selected Maneuver carries, in feet: what its drag is measured against.
+ * @param {{kind: string, version?: number|null}} selection
+ * @param {{speed: number, step: number, rush: number, leap?: Record<string, number>}} numbers
+ * @returns {{limit: number, least: number}}  `least`: a Running Long Jump is longer than its run-up's
+ *          least, half Speed; nought for the others.
+ */
+export function chosenLimits(selection, numbers = {}) {
+  const speed = Math.max(0, Number(numbers.speed) || 0);
+  const step = Math.max(0, Number(numbers.step) || 0);
+  switch (selection?.kind) {
+    case "rush": return { limit: Math.max(0, Number(numbers.rush) || 0), least: 0 };
+    case "squeeze": return { limit: step, least: 0 };
+    case "leap": {
+      const version = leapVersion(selection.version);
+      const jump = Math.max(0, Number(numbers.leap?.[version]) || 0);
+      // The run-up is a Move of half Speed to Speed, in the Leap's own line (ruling 457).
+      return (version === RUNNING_LEAP) ? { limit: speed + jump, least: step } : { limit: jump, least: 0 };
+    }
+    default: return { limit: 0, least: 0 };
+  }
+}
+
+/** A Leap's version as one of the three; anything else is the Quick Jump. */
+export function leapVersion(version) {
+  const n = Math.floor(Number(version));
+  return LEAP_VERSIONS.includes(n) ? n : LEAP_VERSIONS[0];
+}
+
+/**
+ * The drag as the selected Maneuver (the second table above).
+ * @param {number} feet       The path's cost in feet, Difficult terrain counted.
+ * @param {{kind: string, version?: number|null, prepaid?: boolean}} selection  `selectionFrom`'s answer.
+ * @param {{speed: number, step: number, rush: number, leap?: Record<string, number>}} numbers
+ * @param {object} [facts]
+ * @param {boolean} [facts.straight=true]  Is the path one straight line?
+ * @param {number} [facts.distance]        The path's plain length, which a Leap is measured in.
+ * @returns {{kind: string, version: number|null, actions: number, moves: number, chosen: true, measured: number, limit: number, least: number, broke: "bent"|"long"|"short"|null, prepaid: number, charge: number}}
+ */
+export function chosenMove(feet, selection, numbers = {}, { straight = true, distance = null } = {}) {
+  const kind = CHOSEN_KINDS.includes(selection?.kind) ? selection.kind : "rush";
+  const leap = kind === "leap";
+  const version = leap ? leapVersion(selection.version) : null;
+  const actions = leap ? version : (kind === "rush") ? RUSH_COST : 1;
+  const { limit, least } = chosenLimits({ kind, version }, numbers);
+  const plain = Number.isFinite(distance) ? Number(distance) : Number(feet) || 0;
+  const measured = leap ? plain : (Number(feet) || 0);
+  let broke = null;
+  // A Rush and a Leap are one straight line; a Squeeze goes where the gap goes.
+  if ((kind !== "squeeze") && !straight) broke = "bent";
+  else if (measured > limit + EPS) broke = "long";
+  else if ((least > 0) && (measured <= least + EPS)) broke = "short";
+  // A Prepared Leap was paid for when it was selected: the drag costs nothing more.
+  const prepaid = (selection?.prepaid === true) ? actions : 0;
+  return { kind, version, actions, moves: 1, chosen: true, measured, limit, least, broke, prepaid, charge: actions - prepaid };
+}
+
+/* -------------------------------------------- */
+/*  The selection                               */
+/* -------------------------------------------- */
+
+/**
+ * The record a selection writes. Every key is written every time: a flag update merges, so a key
+ * left out would keep the last selection's value.
+ * @param {object} spec
+ * @returns {object}
+ */
+export function choiceRecord({ nonce = "", kind = "", version = null, cost = 0, itemUuid = "", name = "", tokenId = null, combat = null, round = 0, during = null } = {}) {
+  const leap = kind === "leap";
+  return {
+    nonce: String(nonce ?? ""),
+    kind: CHOSEN_KINDS.includes(kind) ? kind : "",
+    version: leap ? leapVersion(version) : null,
+    cost: Math.max(0, Math.floor(Number(cost) || 0)),
+    itemUuid: String(itemUuid ?? ""),
+    name: String(name ?? ""),
+    tokenId: tokenId ?? null,
+    combat: combat ?? null,
+    round: Number(round) || 0,
+    during: during ?? null
+  };
+}
+
+/**
+ * Is the record live: made in this Combat, this round, and during the Opportunity now running?
+ * @param {object|null} record
+ * @param {{combat: string|null, round: number, combatant: string|null}|null} encounter
+ * @returns {boolean}
+ */
+export function choiceLive(record, encounter) {
+  if (!record || !record.nonce || !CHOSEN_KINDS.includes(record.kind) || !record.combat || !record.during) return false;
+  if (!encounter?.combat || !encounter.combatant) return false;
+  return (record.combat === encounter.combat) && (record.round === (encounter.round ?? 0)) && (record.during === encounter.combatant);
+}
+
+/** What the client-side guard calls a selection it has used: its nonce, or the preparation it finished. */
+export function selectionKey(tokenId, selection) {
+  return (selection?.source === "prepared") ? `prepared:${tokenId ?? ""}:${selection.itemUuid ?? ""}` : `choice:${selection?.nonce ?? ""}`;
+}
+
+/**
+ * What a drag of this token has selected, if anything: the live record made for this token, else
+ * a Prepared Leap that is ready. Null with neither, or when this client has already used it (the
+ * flag and the preparation are cleared after the drag is let go, so a second quick drag would
+ * otherwise read them again).
+ * @param {object} facts
+ * @param {string} facts.tokenId
+ * @param {object|null} [facts.record]      The mover's `movementChoice` flag.
+ * @param {object|null} [facts.preparing]   The mover's `system.actions.preparing`.
+ * @param {object|null} [facts.encounter]
+ * @param {{has: Function}|null} [facts.used]  The keys this client has used (`selectionKey`).
+ * @returns {{source: "choice"|"prepared", kind: string, version: number|null, cost: number, itemUuid: string, name: string, nonce: string, prepaid: boolean}|null}
+ */
+export function selectionFrom({ tokenId, record = null, preparing = null, encounter = null, used = null } = {}) {
+  if (!tokenId) return null;
+  const spent = key => !!used && (typeof used.has === "function") && used.has(key);
+  if (choiceLive(record, encounter) && (record.tokenId === tokenId)) {
+    const selection = {
+      source: "choice", kind: record.kind, version: record.version ?? null, cost: Number(record.cost) || 0,
+      itemUuid: String(record.itemUuid ?? ""), name: String(record.name ?? ""), nonce: record.nonce, prepaid: false
+    };
+    if (!spent(selectionKey(tokenId, selection))) return selection;
+  }
+  // The one movement that is ever Prepared is the Running Long Jump (ruling 458): any other word
+  // on a preparation is nothing the system wrote, and is read as nothing.
+  if (preparing && (preparing.movement === "leap") && (preparing.ready === true)) {
+    const selection = {
+      source: "prepared", kind: "leap", version: RUNNING_LEAP, cost: RUNNING_LEAP,
+      itemUuid: String(preparing.itemUuid ?? ""), name: String(preparing.label ?? ""), nonce: "", prepaid: true
+    };
+    if (!spent(selectionKey(tokenId, selection))) return selection;
+  }
+  return null;
+}

@@ -639,7 +639,7 @@ export function visibleFor(rules, engine = []) {
 /* -------------------------------------------- */
 
 /** The reasons a row is left out of the tab, in the order they are said. */
-export const STATUS_REASONS = Object.freeze(["visible", "mode", "opportunity", "cost"]);
+export const STATUS_REASONS = Object.freeze(["visible", "mode", "opportunity", "cost", "limit"]);
 
 /**
  * Does this Maneuver apply now, and if not, why not?
@@ -677,6 +677,14 @@ export function maneuverStatus(row, situation) {
       const cheapest = Math.min(...costs);
       if (cheapest > s.actionsLeft) reasons.push({ code: "cost", cost: cheapest, left: s.actionsLeft });
     }
+  }
+  // USED UP (0.44.0; ./limit.mjs; ruling 471): the row's own `[LIMIT ...]` and the uses that
+  // stand against it, read by the caller. Asked outside the encounter test, since a day's limit
+  // is counted anywhere; a fight's limit is never `spent` outside one. A limit counted for each
+  // target is not known here and leaves the row listed.
+  const limit = row?.limit ?? null;
+  if (limit && (limit.spent === true) && (limit.known !== false)) {
+    reasons.push({ code: "limit", n: limit.n, per: limit.per, target: limit.target === true, used: limit.used ?? limit.n });
   }
   return { applicable: !reasons.length, reasons };
 }

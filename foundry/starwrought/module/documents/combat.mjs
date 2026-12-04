@@ -452,7 +452,10 @@ export class SwCombat extends Combat {
         // here (0.22.0): one Opportunity of the lone holder's ended and its next began, on this
         // client for the Actors it is responsible for and, told over the socket, on every other.
         await settleLoneStep(this, this.combatant.id);
+        // On this client when it is the one responsible for the fighter; every other client was
+        // told of the step just now, and the responsible one begins it there.
         await beginOpportunity(this, this.combatant);
+        Hooks.callAll("starwrought.loneStep", this, this.combatant, { local: true });
       }
       return this;
     }
@@ -586,7 +589,21 @@ export function registerCombatTracking() {
   if (registered) return;
   registered = true;
 
+  // The turn change's own server stamp, noted the moment it lands (0.43.0): `combatTurnChange`
+  // comes later on the active GM's client, which awaits core's turn events first. Every other
+  // client hears `combatTurnChange` first and reads the Combat's own stamp (`turnStampOf`).
+  Hooks.on("updateCombat", noteTurnStamp);
   Hooks.on("combatTurnChange", onTurnChange);
+  // A lone fighter's step, heard from another client (rules/effects-state.mjs, `onStepSocket`):
+  // the Opportunity begins HERE when this client is the one responsible for the fighter (the
+  // review of 0.43.0). Through 0.42.0 it began only on the client that stepped, which with a GM
+  // connected is not the one that may: a player's lone fighter kept its raised shield, and its
+  // Prepared Maneuver was never made ready, so a Prepared Leap could not be jumped at all.
+  Hooks.on("starwrought.loneStep", (combat, combatant, info) => {
+    // The client that stepped has begun it already, where it may (`nextTurn`).
+    if ((info?.local === true) || !(combat instanceof SwCombat) || !combat.started || !combatant) return;
+    beginOpportunity(combat, combatant).catch(err => console.error("STARWROUGHT | a lone fighter's Opportunity could not be begun", err));
+  });
   Hooks.on("deleteCombat", onCombatEnds);
   registerCardButtons();
   registerRoundCards();
@@ -610,6 +627,9 @@ async function onTurnChange(combat, previous, current) {
   // its own `previous` and `current` records and writes over them on the next turn change.
   const endedId = previous.combatantId ?? null;
   const beganId = current.combatantId ?? null;
+  // When this change happened, by the server's stamp (0.43.0): a window opened since is not
+  // counted by the Opportunity that was already running (rules/given.mjs, `settle`).
+  const beganAt = turnStampOf(combat, current);
   const endedAt = { round: previous.round ?? 0, turn: previous.turn ?? null };
   const beganRound = current.round ?? 0;
   const roundDelta = beganRound - endedAt.round;
@@ -656,7 +676,7 @@ async function onTurnChange(combat, previous, current) {
       // ... and may count, or close, as one begins.
       // The round rides along (0.39.0): a duration in rounds is over when its anchor begins its
       // first Opportunity of a later round (rules/clock.mjs).
-      await settleGivenResults(combat, { began: beganId, round: beganRound }, { sink });
+      await settleGivenResults(combat, { began: beganId, round: beganRound, at: beganAt }, { sink });
       await beginOpportunity(combat, combatant);
     }
   } catch (err) {
@@ -664,6 +684,59 @@ async function onTurnChange(combat, previous, current) {
   } finally {
     await postTimedLines(sink);
   }
+}
+
+/**
+ * The server stamp of each turn change the active GM's client has heard, by Combat and by where
+ * the turn went (0.43.0). Noted in `updateCombat`, which runs as the change lands, and read by
+ * `onTurnChange`, which on the active GM's client runs after core's own turn events: by then a
+ * later write may have moved the Combat's stamp on, and this hook's `current` is the one thing
+ * that still says which change it is for.
+ */
+const turnStamps = new Map();
+const turnKey = (round, turn, combatantId) => `${round ?? 0}:${turn ?? ""}:${combatantId ?? ""}`;
+
+/** The stamp of the last update of each Combat this client has heard, whatever the update was. */
+const lastUpdate = new Map();
+
+function noteTurnStamp(combat, changes) {
+  const stamp = Number(changes?._stats?.modifiedTime ?? combat?._stats?.modifiedTime);
+  if (!Number.isFinite(stamp) || !(stamp > 0)) return;
+  lastUpdate.set(combat.id, stamp);
+  if (!changes || !(("turn" in changes) || ("round" in changes))) return;
+  let stamps = turnStamps.get(combat.id);
+  if (!stamps) turnStamps.set(combat.id, stamps = new Map());
+  // The newest last and the oldest dropped, one at a time: a hook still waiting on core's turn
+  // events finds its own change (the review of 0.43.0: the whole map was thrown away at 24).
+  const key = turnKey(combat.round, combat.turn, combat.combatant?.id);
+  stamps.delete(key);
+  stamps.set(key, stamp);
+  while (stamps.size > 24) stamps.delete(stamps.keys().next().value);
+}
+
+/**
+ * The stamp of the turn change `onTurnChange` was called for. Asked in the hook's first breath,
+ * before anything is awaited.
+ *
+ * WHICH COMES FIRST DEPENDS ON THE CLIENT (the review of 0.43.0, from core's own code:
+ * `Combat#_onUpdate` calls `_manageTurnEvents`, which awaits its turn events only for the active
+ * GM). On the active GM's client `updateCombat` is heard first and the map holds this change. On
+ * every other client `combatTurnChange` is called inside `_onUpdate`, before `updateCombat`:
+ * nothing is noted yet (what the map holds for this turn is an earlier visit's), and the Combat's
+ * own stamp at that moment IS this change's. With no GM connected a player's client is the
+ * sweeper, so it must read the right one.
+ */
+function turnStampOf(combat, current) {
+  if (!game.user?.isActiveGM) {
+    const live = Number(combat?._stats?.modifiedTime);
+    // A turn change with no Combat update behind it (the current Combatant deleted, the order
+    // changed) carries no stamp of its own: the Combat's is its last update's, which this client
+    // has heard already. Read as this change's, every window opened since would be kept one
+    // Opportunity too long. Such a change settles unstamped, as before 0.43.0.
+    if (!Number.isFinite(live) || !(live > (lastUpdate.get(combat?.id) ?? 0))) return null;
+    return live;
+  }
+  return turnStamps.get(combat?.id)?.get(turnKey(current?.round, current?.turn, current?.combatantId)) ?? null;
 }
 
 /**
@@ -831,6 +904,8 @@ async function endRound(combat, round, sink = null) {
 async function onCombatEnds(combat) {
   localStreaks.delete(combat.id);
   roundEndSteps.delete(combat.id);
+  lastUpdate.delete(combat?.id);
+  turnStamps.delete(combat.id);
 }
 
 /**

@@ -264,6 +264,9 @@ export async function preventExposeFromCard(message, flags, button) {
   const cost = Number(button.dataset.cost) || 0;
   const talent = SW.plainName(item.name);
   if (cost) await preventer.spendActions(cost, { label: `${talent} ${SW.ACTION_GLYPHS[cost] ?? ""}${SW.REACTION_GLYPH}` });
+  // A Maneuver's row paid from this button is used here: counted against its `[LIMIT ...]`
+  // (0.44.0). A Talent carries no such block: nothing is counted.
+  await preventer.countUse?.(item);
   await sayPrevented(body, live, game.i18n.localize("STARWROUGHT.Condition.exposed"));
   if (live.mark) await writeRuleMarks(body, [live.mark]);
 

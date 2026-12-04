@@ -35,9 +35,10 @@
  *
  * WHAT A LIVE RECORD CHANGES (rulings 240 to 242): the drag is the Maneuver's Move. It asks nothing
  * of the GM off-turn, and the GM's own drag of that token counts; it is a Move however short, so it
- * can provoke an Intercept, unless `step` and the drag is within half Speed; it is never a Rush (a
- * longer straight drag is as many Moves as it needs, which the one-Maneuver cap then refuses); a
- * Speed 0 crawl stays a crawl; and the user's own is one Move's worth cheaper, since the click paid.
+ * can provoke an Intercept, unless `step` and the drag is within half Speed; it is never a Rush, a
+ * Leap or a Squeeze (it wins over a selection, 0.43.0, and a longer drag is as many Moves as it
+ * needs, which the one-Maneuver cap then refuses); a Prone mover's Crawl stays a Crawl; and the
+ * user's own is one Move's worth cheaper, since the click paid.
  *
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS: assets/test_rules.mjs drives it from Node.
  */
@@ -131,20 +132,23 @@ export function moveRoleFor(tokenId, { records = [], used = null, encounter = nu
 /**
  * The drag as the Maneuver's Move: `classifyMove`'s answer with the kind forced and the user's
  * prepaid Move counted. `charge` is what the mover pays.
- * @param {{kind: string, actions: number, moves: number, rushInstead?: boolean}} move
+ * @param {{kind: string, actions: number, moves: number}} move
  * @param {{role: "user"|"ally", record: object}} held
- * @returns {{kind: string, actions: number, moves: number, rushInstead: boolean, forced: boolean, prepaid: number, charge: number}}
+ * @returns {{kind: string, actions: number, moves: number, forced: boolean, prepaid: number, charge: number}}
  */
 export function asManeuverMove(move, held) {
-  const base = { kind: move?.kind ?? "move", actions: Number(move?.actions) || 0, moves: Number(move?.moves) || 0, rushInstead: false };
+  const base = { kind: move?.kind ?? "move", actions: Number(move?.actions) || 0, moves: Number(move?.moves) || 0 };
+  // A drag that is refused (a Supine mover's: rules/move-kinds.mjs) is refused as the Maneuver's
+  // Move too: nothing is forced into a Move, and nothing is paid or owed.
+  if (base.kind === "none") return { ...move, forced: false, prepaid: 0, charge: 0 };
   let out = base;
   let forced = false;
-  // A crawl is all a fighter at Speed 0 can do, and a Step is a Step when the alteration allows it;
-  // anything else is a Move, as many as the distance needs (never a Rush: "Move up to your Speed").
+  // A Crawl is all a Prone fighter can do, and a Step is a Step when the alteration allows it;
+  // anything else is a Move, as many as the distance needs ("Move up to your Speed").
   const kept = (base.kind === "crawl") || (base.kind === "move") || ((base.kind === "step") && (held?.record?.step === true));
   if (!kept) {
     const moves = Math.max(1, base.moves);
-    out = { kind: "move", actions: moves, moves, rushInstead: false };
+    out = { kind: "move", actions: moves, moves };
     forced = true;
   }
   const prepaid = (held?.role === "user") ? Math.min(1, out.actions) : 0;
