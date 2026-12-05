@@ -4184,6 +4184,25 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **His sheets as saved at 21:12 on 2026-12-04, which several bullets below predate** (read,
+  never written; `assets/open_decisions.json` was tidied against them that evening, at his word,
+  and is the current list of what waits). `data/actions_basic.xlsx` carries every cell the
+  releases through 0.48.0 printed for it (the `RESOLVE` blocks, Recenter, Gain Control, Aid's
+  `CHECK` and `GIVE` lines, Escape, Pass with `[LIMIT 1 round]`, Seek, Point Out with the trait
+  `Auditory or Visual`, Interact `N/A`, Recall Knowledge `[CHECK relevant]`, the eight Activity
+  cells, the two Endeavors' `N/A`) but two: **Rush has no `[EFFECT APPLY: off-guard; UNTIL: giver
+  opportunity]` line, and Squeeze still reads `[VISIBLE prone or supine]`**. Take Cover's cell is
+  red only for want of the Taking Cover row in `data/conditions.xlsx`. The Activities' speed words
+  still sit under the Frequency header. `data/actions_skill.xlsx` (saved 2026-12-02) and
+  `data/actions_origin.xlsx` still hold the old `[REQUIRES` keyword (25 blocks on 21 rows, 3 on
+  2), no `[LIMIT ...]` block, and no cell on Hide, Sneak or Lost in the Dark; the Conditions
+  sheet has no `X counts as` column. **Contract Literate is built as an every-roll line**: its
+  cell still says `CHECK` and his content runs have parsed it again (what the 0.36.0 entry warned
+  of), so `[EFFECT SKILL: ...]` and another content build are needed before the next Sync
+  content. His content build of 21:12 stopped at the style check, on the em-dash in Dwarf Lore
+  B13. **In `assets/open_decisions.json` one decided row is kept on purpose**,
+  `handbook-v4.25-changed-again`: it is the only line of the build report that says the handbook
+  sync is deferred, beside a drift finding whose own advice is to plan a sync.
 - Open rules question: halfling luck converts a critical failure into a failure, which removes the
   crit that would have Flared the Origin. Undecided whether a Flare triggers on the die or on the
   final result. (Halflings are not in the current data, so this is dormant until they return.)

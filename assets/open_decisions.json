@@ -4,9 +4,9 @@
     "since": "2026-12-04",
     "status": "open",
     "category": "Data",
-    "where": "data/conditions.xlsx (a new X counts as column; the Concealed, Hidden and Undetected rows); data/actions_basic.xlsx (Seek, Point Out); data/actions_skill.xlsx (Hide, Sneak, Lost in the Dark); foundry/starwrought/CHANGELOG.md (0.48.0), What to type; AUTOMATION_GRAMMAR.md section 5, Awareness",
-    "question": "Since 0.48.0 who perceives whom is held creature by creature. The display, Seek, Hide, Sneak, Point Out, the light, the fog, the walls and the attack rules work at once, from the shipped rows. The NUMBERS wait for the Conditions sheet: Concealed's +2, Hidden's +4 and Wrong-Footed to what you cannot see. As saved on 2026-12-04: the sheet has no X counts as column; Concealed's two IFT: X lines and Hidden's two read; Hidden and Undetected still carry [EFFECT APPLY: wrong-footed [actor]], which does not read; the five action rows carry no cell.",
-    "recommendation": "In data/conditions.xlsx add a column headed 'X counts as'; put Wrong-Footed in it on Hidden and on Undetected; delete [EFFECT APPLY: wrong-footed [actor]] from Hidden (keep its two DEF lines) and make Undetected's Automation N/A. In data/actions_basic.xlsx: Seek [RESOLVE seek]; Point Out [RESOLVE point out], with its Traits cell 'Auditory or Visual' (as two traits a Blinded ally is told nothing). In data/actions_skill.xlsx: Hide [RESOLVE hide]; Sneak [RESOLVE sneak]; Lost in the Dark [EFFECT SUBORDINATE: Hide] with its Cost cell ❶↺ (the Reaction trait alone does not make the row a Reaction to the system). Then sync_conditions.cmd, sync_content.cmd and Sync content. Restart Foundry after updating to 0.48.0: it adds a Region behavior and a stylesheet.",
+    "where": "data/conditions.xlsx (a new X counts as column; the Hidden and Undetected rows); data/actions_skill.xlsx (Hide, Sneak, Lost in the Dark); foundry/starwrought/CHANGELOG.md (0.48.0), What to type; AUTOMATION_GRAMMAR.md section 5, Awareness",
+    "question": "Since 0.48.0 who perceives whom is held creature by creature. The display, Seek, Hide, Sneak, Point Out, the light, the fog, the walls and the attack rules work at once, from the shipped rows. The NUMBERS wait for the Conditions sheet: Concealed's +2, Hidden's +4 and Wrong-Footed to what you cannot see. Done in data/actions_basic.xlsx as saved at 21:12 on 2026-12-04: Seek [RESOLVE seek], and Point Out [RESOLVE point out] with Traits 'Auditory or Visual'. Still to type: data/conditions.xlsx has no X counts as column, and Hidden and Undetected still carry [EFFECT APPLY: wrong-footed [actor]], which does not read (Concealed's two IFT: X lines and Hidden's two read); in data/actions_skill.xlsx Hide, Sneak and Lost in the Dark carry no cell.",
+    "recommendation": "In data/conditions.xlsx add a column headed 'X counts as'; put Wrong-Footed in it on Hidden and on Undetected; delete [EFFECT APPLY: wrong-footed [actor]] from Hidden (keep its two DEF lines) and make Undetected's Automation N/A. In data/actions_skill.xlsx: Hide [RESOLVE hide]; Sneak [RESOLVE sneak]; Lost in the Dark [EFFECT SUBORDINATE: Hide] with its Cost cell ❶↺ (the Reaction trait alone does not make the row a Reaction to the system). Then sync_conditions.cmd, sync_content.cmd and Sync content. Restart Foundry after updating to 0.48.0: it adds a Region behavior and a stylesheet.",
     "decidedBy": ""
   },
   {
@@ -92,12 +92,12 @@
   {
     "id": "0.46.0-gain-control-cell",
     "since": "2026-12-04",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/actions_basic.xlsx (Gain Control); foundry/starwrought/CHANGELOG.md (0.46.0), What to type; AUTOMATION_GRAMMAR.md section 5, Setting the Bind",
     "question": "Since 0.46.0 Gain Control can run from its own cell: APPLY takes bound, controlling and controlled on a Maneuver's row and sets the whole Bind. His content run of 10:15 on 2026-12-04 built the finished cell: Gain Control's row in the built files carries all seven lines, each reading, with no [RESOLVE gain control] block. A world still runs the system's own code for the row until its content is synced.",
     "recommendation": "Nothing to type or build. Run Sync content in Foundry: the row is then run by its own cell.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: the cell is typed (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04) and built by his content runs of that day; its lines read in the built row. Sync content in Foundry is the routine last step."
   },
   {
     "id": "0.46.0-claudes-readings",
@@ -142,12 +142,12 @@
   {
     "id": "0.45.0-condition-cells",
     "since": "2026-12-03",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/conditions.xlsx (Grabbed, Prone, Supine, Restrained); the actions workbook (Move, Step, Rush, Leap, Escape); foundry/starwrought/CHANGELOG.md (0.45.0), What to type",
     "question": "Since 0.45.0 a Condition's row says what it forbids. His Conditions sheet as saved on 2026-12-03 carries the four cells and they read: Grabbed [EFFECT CANNOT: evade] and [EFFECT CANNOT: movement], Restrained [EFFECT MUST: escape], Prone [EFFECT CANNOT: move, step, rush, leap, squeeze], Supine [EFFECT CANNOT: movement]. Escape's cell is in his actions workbook as saved, and reads. Neither is built yet, so in play nothing has changed. On Move, Step, Rush and Leap the [VISIBLE not grabbed], [VISIBLE not prone] and [VISIBLE not supine] blocks can go, since the Conditions say it now.",
     "recommendation": "Run sync_conditions.cmd (it now builds the sheet as saved, listing the 15 lines it cannot read yet and going on), then sync_content.cmd for Escape, then Sync content in Foundry. Take the three VISIBLE blocks off the movement rows when those rows are next open. Until a built sheet carries one of these words the system's own Prone and Supine rules stand.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: the four Conditions cells and Escape's cell are typed and were built by his content run of 21:12 (Grabbed, Restrained, Prone and Supine carry their CANNOT and MUST rules in the built file). Sync content in Foundry is the routine last step. The [VISIBLE not grabbed], [VISIBLE not prone] and [VISIBLE not supine] blocks are still on Move, Step, Rush and Leap, which is harmless."
   },
   {
     "id": "0.45.0-claudes-readings",
@@ -204,20 +204,20 @@
     "since": "2026-12-03",
     "status": "open",
     "category": "Data",
-    "where": "data/actions_basic.xlsx, data/actions_origin.xlsx, data/actions_skill.xlsx; foundry/starwrought/CHANGELOG.md (0.44.0), What to type; AUTOMATION_GRAMMAR.md section 5",
-    "question": "Since 0.44.0 a Maneuver's row says how often it may be used with a block, [LIMIT 1 round]. Twelve rows carry a limit in their Frequency cell and no block yet. Tumbling Retreat, Kip Up, Command the Field, No Quarter (and Pass, see its own row): [LIMIT 1 round]. Battle Cry, Well-Read: [LIMIT 1 encounter]. Talk Them Down, Captivate: [LIMIT 1 encounter per target]. Anticipate, Bolster: [LIMIT 1 round per target]. Move Together is already limited by the LIMIT on its PERMIT line. Until a row has its block its Frequency is printed and counted by nothing.",
+    "where": "data/actions_skill.xlsx (ten rows); foundry/starwrought/CHANGELOG.md (0.44.0), What to type; AUTOMATION_GRAMMAR.md section 5",
+    "question": "Since 0.44.0 a Maneuver's row says how often it may be used with a block, [LIMIT 1 round]. Pass has its block (data/actions_basic.xlsx as saved on 2026-12-04), and Move Together is limited by the LIMIT on its PERMIT line. Ten rows of data/actions_skill.xlsx carry a limit in their Frequency cell and no block yet. Tumbling Retreat, Kip Up, Command the Field, No Quarter: [LIMIT 1 round]. Battle Cry, Well-Read: [LIMIT 1 encounter]. Talk Them Down, Captivate: [LIMIT 1 encounter per target]. Anticipate, Bolster: [LIMIT 1 round per target]. Until a row has its block its Frequency is printed and counted by nothing.",
     "recommendation": "Type the cells when the rows are next open. Each was built in a scratch copy and reads.",
     "decidedBy": ""
   },
   {
     "id": "0.44.0-pass-cell",
     "since": "2026-12-03",
-    "status": "open",
+    "status": "decided",
     "category": "Rules decision",
     "where": "data/actions_basic.xlsx, the Pass row (Frequency: Once per round); foundry/starwrought/CHANGELOG.md (0.44.0), Worth knowing",
     "question": "Pass says Once per round. But holding your actions means Passing at every Opportunity until the round ends, so a second Pass in a round is ordinary play. With [LIMIT 1 round] on Pass each of those Passes goes on and posts a Past its limit card, and the Pass row leaves the Maneuvers tab after the first (the sheet's and the tracker's Pass buttons stay). The round still ends on a full circuit of Passes.",
     "recommendation": "Leave the block off Pass, and reword its Frequency cell if Once per round is not what is meant. If the limit is meant, type [LIMIT 1 round] beside [RESOLVE pass] and expect the cards.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: he typed [LIMIT 1 round] beside [RESOLVE pass] on Pass (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04), so the limit is meant: each further Pass in a round goes on with a Past its limit card."
   },
   {
     "id": "0.44.0-claudes-readings",
@@ -335,19 +335,19 @@
     "status": "open",
     "category": "Data",
     "where": "data/actions_basic.xlsx, the Exploration Activities tab; foundry/starwrought/CHANGELOG.md (0.41.0), What to type",
-    "question": "The eight Activity cells read since 0.41.0, in these words: Travel [TRAVEL SPEED full]; Hustle [TRAVEL SPEED double] [CHECK Endure] [INIT OPTION Endure]; Search [TRAVEL SPEED half] [CHECK Awareness]; Avoid Notice [TRAVEL SPEED half] [CHECK Stealth] [INIT OPTION Stealth]; Scout [TRAVEL SPEED half] [EFFECT INIT: 1 situation; FOR: allies]; Defend [TRAVEL SPEED half]; Look Harmless [TRAVEL SPEED half] [INIT OPTION Guile]; Investigate [TRAVEL SPEED half] [CHECK relevant] [INIT OPTION relevant]. As saved, five of your cells are red: [EFFECT INIT: OPTION ...] on four rows, and commas for semicolons on Scout's line.",
-    "recommendation": "Paste the eight cells. Empty the speed words under the Frequency header once the blocks are in, and put N/A in the two Endeavor cells, which hold prose.",
+    "question": "The eight Activity cells are typed and read (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04), and the two Endeavor cells are N/A. One thing is left on the tab: the speed words Full, Double and Half still sit under the Frequency header, so each Activity prints 'Frequency: Half' beside the Travel Speed its [TRAVEL SPEED ...] block already says.",
+    "recommendation": "Clear the eight Frequency cells of the Exploration Activities tab.",
     "decidedBy": ""
   },
   {
     "id": "0.41.0-look-harmless-roll",
     "since": "2026-12-03",
-    "status": "open",
+    "status": "decided",
     "category": "Decision",
     "where": "data/actions_basic.xlsx, the Look Harmless row; foundry/starwrought/CHANGELOG.md (0.41.0), What to type",
     "question": "The old Activities sheet had Guile in Look Harmless's Check column as well as its Initiative column, so the road tab had a Roll Guile button for it. The cell planned for 0.41.0, [TRAVEL SPEED half] [INIT OPTION Guile], follows your new Effect (the Guile roll is the Initiative roll) and so takes that button away.",
     "recommendation": "Leave the cell as planned if the Guile roll is only ever the Initiative roll. Add [CHECK Guile] to keep the button on the road, and with it the kept road roll.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: he typed [TRAVEL SPEED half] and [INIT OPTION Guile] with no [CHECK Guile] (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04): the Guile roll is the Initiative roll, and the road tab has no Roll button for Look Harmless."
   },
   {
     "id": "0.41.0-claudes-readings",
@@ -362,12 +362,12 @@
   {
     "id": "0.40.1-recenter-cell",
     "since": "2026-12-02",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/actions_basic.xlsx, the Recenter row; foundry/starwrought/CHANGELOG.md (0.40.1), What to type",
     "question": "The cell you wrote on Recenter, [VISIBLE bind or exposed], reads since 0.40.1, and the second word you named reads too. Recenter ends three things: a Bind, Exposed Zones and Critical Hit effects.",
     "recommendation": "Write [VISIBLE bind or exposed or critically hit] and, on a line of its own, [RESOLVE recenter] in the Recenter row's Automation cell.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: typed as recommended, [VISIBLE bind or exposed or critically hit] and [RESOLVE recenter] (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04)."
   },
   {
     "id": "0.40.1-claudes-readings",
@@ -404,20 +404,20 @@
     "since": "2026-12-02",
     "status": "open",
     "category": "Data",
-    "where": "data/actions_basic.xlsx (34 blocks), data/actions_origin.xlsx (3), data/actions_skill.xlsx (25); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
-    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). Your three actions workbooks hold 62 blocks on 42 rows in the old keyword, and each shows red until it is replaced. Three cells also use words that did not read before either: Gain Control's 'bind, not controlling', Reload's 'ranged weapon not loaded' and Raise a Shield's 'shield not raised'. Recenter's 'bind or exposed' reads since 0.40.1.",
-    "recommendation": "In Excel, in each of the three workbooks: Find [REQUIRES and Replace All with [VISIBLE. Then reword the three cells as the 0.40.0 changelog prints them: Gain Control [VISIBLE bind][VISIBLE not controlling]; Reload [VISIBLE weapon unloaded]; Raise a Shield [VISIBLE shield][VISIBLE not shield raised]. Recenter's cell is [VISIBLE bind or exposed or critically hit] (the 0.40.1 changelog).",
+    "where": "data/actions_origin.xlsx (3 blocks on 2 rows), data/actions_skill.xlsx (25 blocks on 21 rows); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
+    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). data/actions_basic.xlsx is done as saved at 21:12 on 2026-12-04: no block in the old keyword is left, and Gain Control, Reload, Raise a Shield and Recenter read. Two workbooks still hold the old keyword, and each such cell shows red: data/actions_origin.xlsx (3 blocks on 2 rows: Move Together, Rescue Haul) and data/actions_skill.xlsx (25 blocks on 21 rows).",
+    "recommendation": "In Excel, in data/actions_origin.xlsx and data/actions_skill.xlsx: Find [REQUIRES and Replace All with [VISIBLE.",
     "decidedBy": ""
   },
   {
     "id": "0.40.0-resolve-cells",
     "since": "2026-12-02",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/actions_basic.xlsx, fourteen rows; foundry/starwrought/CHANGELOG.md (0.40.0), What to type; AUTOMATION_GRAMMAR.md section 5",
     "question": "A row the system's own code runs says so with a [RESOLVE <word>] block since 0.40.0 (ruling 407). Fourteen Maneuver rows are run that way and none carries the block yet: Strike, Cast, Close, Gain Control, Reload, Raise a Shield, Recenter, Pass, Move, Step, Rush, Crawl, Squeeze, Leap. Each is still run by its name meanwhile, so nothing breaks. The eleven Reaction Talents' cells are already written, in data/talents_defenses.xlsx and data/talents_martial.xlsx.",
     "recommendation": "Add the block to each of the fourteen rows as the changelog prints it ([RESOLVE strike] on Strike, [RESOLVE pass] in place of Pass's N/A, and so on), after the row's VISIBLE blocks.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: thirteen of the fourteen rows carry their block (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04; Leap's is in data/actions_skill.xlsx, Athletics Actions). Gain Control carries none on purpose: since 0.46.0 it is run by its own cell. Seek and Point Out carry the two 0.48.0 words as well."
   },
   {
     "id": "0.40.0-name-fallback",
@@ -472,12 +472,12 @@
   {
     "id": "0.39.0-frightened-cell",
     "since": "2026-11-19",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/conditions.xlsx, the Frightened row's Automation and Effect cells; printed in foundry/starwrought/CHANGELOG.md (0.39.0)",
     "question": "Since 0.39.0 a Condition's row can say its value drops as rounds pass. Frightened's row does not say it yet, so Frightened still does not drop by itself.",
     "recommendation": "Type [EFFECT CHECK: -N condition; UNTIL: each round -1] in the Frightened row's Automation cell, and reword its Effect: \"You suffer a -N condition penalty to all checks. Reduce N by 1 for each round that passes.\" Then double-click sync_conditions.cmd and run Sync content in the open world. The row's Notes cell can lose \"It does not yet drop by 1 at the end of each round: lower it by hand.\"",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: Frightened's cell is [EFFECT CHECK: -N condition; UNTIL: each round -1] and its Effect is reworded (data/conditions.xlsx as saved at 14:49); his content run of 21:12 built it. Sync content in Foundry is the routine last step."
   },
   {
     "id": "0.39.0-claudes-readings",
@@ -520,16 +520,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.37.0-heedless-cell",
-    "since": "2026-11-19",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx, the Heedless row's Automation cell; printed in foundry/starwrought/CHANGELOG.md (0.37.0)",
-    "question": "Since 0.37.0 a Condition's row may raise what a thing costs: [EFFECT COST: 1; IF: TRAIT(Concentrate)]. Heedless's Automation cell is still N/A, so Heedless changes nothing until the line is in the sheet.",
-    "recommendation": "Type [EFFECT COST: 1; IF: TRAIT(Concentrate)] in place of the N/A, double-click sync_conditions.cmd, then run Sync content in the open world. Its Notes cell can then say that the extra action is the row's line.",
-    "decidedBy": "Mike, 2026-11-19: the line is in the sheet as saved at 18:45 (ruling 375), built with 0.38.0. Delete this row at the next build."
-  },
-  {
     "id": "0.37.0-claudes-readings",
     "since": "2026-11-19",
     "status": "open",
@@ -544,9 +534,9 @@
     "since": "2026-11-19",
     "status": "open",
     "category": "Data",
-    "where": "data/conditions.xlsx (Frightened); data/talents_cultures.xlsx, Serrovane (Contract Literate); data/talents_ancestries.xlsx, Human (Jack of All Trades); printed in foundry/starwrought/CHANGELOG.md (0.36.0)",
-    "question": "Since 0.36.0 a bare CHECK reaches every roll and Threshold, and SKILL is the word for checks that are no attack and no Defense. Three cells use a bare CHECK. Frightened's three lines (DEF, CHECK, ATK) were read again by the Conditions build of 2026-11-19: its CHECK line is every roll now, the numbers are the same, and the build says the DEF and ATK lines can go. Contract Literate's claimed +2 and Jack of All Trades' +1 mean the narrow scope, and keep it only until their cells are parsed again: at the next content build a cell that still says CHECK becomes an every-roll line (Contract Literate's claim would be offered on attack and Defense rolls and could be spent by a foe's attack). Sync content does not change them.",
-    "recommendation": "Frightened: leave the three lines, or write the one line [EFFECT CHECK: -N condition] to quiet the build's warning; either gives the same numbers. Contract Literate: write [EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)] BEFORE the next content build. Jack of All Trades: when its cell is written, [EFFECT SKILL: 1 situation; IF: RANK(roll = untrained)].",
+    "where": "data/talents_cultures.xlsx, Serrovane (Contract Literate); data/talents_ancestries.xlsx, Human (Jack of All Trades); printed in foundry/starwrought/CHANGELOG.md (0.36.0)",
+    "question": "Since 0.36.0 a bare CHECK reaches every roll and Threshold, and SKILL is the word for checks that are no attack and no Defense. Frightened is done: its row is the one line [EFFECT CHECK: -N condition; UNTIL: each round -1]. Contract Literate's cell still says CHECK, and the content runs since have parsed it again: in the built files (the content run of 21:12 on 2026-12-04 among them) its claimed +2 is now a bonus to EVERY roll, so once that content is synced the claim is offered on attack and Defense rolls and can be spent by a foe's attack. Jack of All Trades' cell is still a # PROPOSED comment, which reads as nothing.",
+    "recommendation": "Contract Literate: write [EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)] and run the content build again before the next Sync content. Jack of All Trades: when its cell is written, [EFFECT SKILL: 1 situation; IF: RANK(roll = untrained)].",
     "decidedBy": ""
   },
   {
@@ -558,16 +548,6 @@
     "question": "Three readings 0.36.0 makes that Mike did not rule on. 369: a line keeps the meaning it was read with, so a rule stored before 0.36.0 from a bare CHECK stays narrow until its cell is parsed again (a content build, the Conditions build, a change to the text in a world Item's Automation box, a change to a custom effect row's text or label; never by Sync content). 370: an every-roll line reaches a Defense rolled as a check (the Wind roll, a Recovery, a Search with Awareness, the default Initiative) once, through the Defense's own number; a SKILL line and a bonus to a Maneuver made without its Item still do not. 371: a claim on a bare CHECK is offered on every roll, attacks and Defense rolls included, and an armed one is spent by the next roll or Threshold read, a foe's attack among them. Also unbuilt: an every-roll line with IF: RANK(roll ...) does not reach Defenses. 374: one press of Ten minutes' rest is one stretch of ten minutes, so each press restores level x Presence Vigor and lowers Fatigued by 1 (thirty minutes are three presses), for a character and for an adversary alike.",
     "recommendation": "Leave them. The one to know is 369: Contract Literate must be rewritten with SKILL before the next content build, or its claim becomes an every-roll claim. Say so if SKILL should also reach checks rolled with a Defense's Constellation (a Search with Awareness): it does not today, as a bare CHECK did not.",
     "decidedBy": ""
-  },
-  {
-    "id": "conditions-x-cells",
-    "since": "2026-11-19",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx, the Effect cells of Bound, Controlled, Controlling and Wrong-Footed; printed in foundry/starwrought/CHANGELOG.md (0.35.1)",
-    "question": "Since 0.35.1 [X] in a Condition's Effect is the creature the Condition is about, and the sheet's tooltip and the token's hover card print its name. The four rows that take a creature still write a bare X (or 'that creature'), so nothing is filled in yet and the build warns on three of them.",
-    "recommendation": "In those four Effect cells write [X] for each X (Wrong-Footed: 'Off-Guard against [X] only.'), save, double-click sync_conditions.cmd, then run Sync content in the open world.",
-    "decidedBy": "Mike, 2026-11-19: Bound, Controlled and Controlling write [X] (rulings 361 to 365), built with 0.38.0; Wrong-Footed reads 'that creature', which is his wording. Delete this row at the next build."
   },
   {
     "id": "0.35.1-claudes-readings",
@@ -690,16 +670,6 @@
     "decidedBy": ""
   },
   {
-    "id": "equipment-sheet-enables-no-ranged-weapon",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/equipment.xlsx, the Enabled? column of the Weapons sheet; the converter's warning each build",
-    "question": "The saved equipment sheet enables one weapon, the Unarmed Strike. So the 0.30.0 equipment build took Dagger, Shortsword and Spear out of the Equipment pack (characters who hold one keep it), and Arrows, Bolts and Bullets ship with no weapon that takes them.",
-    "recommendation": "If that was not meant, set Enabled? = Yes on the weapons that should be usable in Foundry (the three melee ones, and a bow or a crossbow to use the ammunition) and double-click sync_equipment.cmd.",
-    "decidedBy": "Mike's sheet as saved after the 0.30.0 build: every row reads Yes (29 weapons, 27 armor, 3 shields, 3 ammunition). Built with the equipment build on 2026-11-17 and committed with 0.31.0"
-  },
-  {
     "id": "0.30.0-claudes-readings",
     "since": "2026-11-15",
     "status": "open",
@@ -730,26 +700,6 @@
     "decidedBy": ""
   },
   {
-    "id": "ammunition-counted",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Rules decision",
-    "where": "module/documents/actor/carrying.mjs, loadWeapon (the one place a weapon is loaded); data/equipment.xlsx (no ammunition rows); PHB v4.25 Chapter 5 (no arrows, bolts or bullets printed)",
-    "question": "0.29.0 tracks whether a ranged weapon is loaded and Mike chose to count ammunition too, as its own step. The book and the data have no ammunition: no item, no price, no bundle size. So a Reload never runs out today.",
-    "recommendation": "Plan it next, with four answers from Mike first: what the ammunition items are (arrows, bolts, sling bullets) and which weapon takes which; the bundle size and price; whether a Reload with none left is refused or warned (the empty weapon's rule is warn and go on); and whether a shot can be recovered after a fight. Then a gear row for each, a link from weapon to ammunition, and loadWeapon takes it from the pack.",
-    "decidedBy": "Mike, 2026-11-15: he added the Ammunition tab to data/equipment.xlsx (Arrows, Bolts and Bullets, ten to a stack, 1 gp, by Weapon Group) and chose, by question, warn and go on with none left and recovery left to the table; built as 0.30.0 (rulings 298 to 300)"
-  },
-  {
-    "id": "strike-requires-cell",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, the Strike row's Automation cell",
-    "question": "Strike's four conditions are in your saved sheet. Since 0.40.0 the keyword in front of each is VISIBLE, and the row also says what runs it with [RESOLVE strike].",
-    "recommendation": "Nothing more for this row than the two 0.40.0 rows ask (the Find and Replace, and the RESOLVE block).",
-    "decidedBy": "Mike pasted the cell; the keyword is VISIBLE by ruling 409"
-  },
-  {
     "id": "0.29.0-claudes-readings",
     "since": "2026-11-15",
     "status": "open",
@@ -760,26 +710,6 @@
     "decidedBy": ""
   },
   {
-    "id": "reload-trait-names-interact",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx, Chapter 5, Weapon Traits, Reload [N] (the text is in a table nested in the cell); data/maneuvers.xlsx, the Reload row",
-    "question": "The Reload [N] trait says \"After firing, you must spend N Interact actions before the weapon can fire again\", while data/maneuvers.xlsx has a Reload Maneuver of its own (none to six actions). The system pays the Reload Maneuver at N. The two agree on the cost and differ on the name.",
-    "recommendation": "One wording pass in Word when convenient: \"you must Reload (N actions) before the weapon can fire again\". The cell nests a table, which the redline tool will not edit, so it is a hand edit.",
-    "decidedBy": "Mike, 2026-11-15: \"The reload trait already does have words in the book\"; the trait's wording stands and the system pays the Reload Maneuver at N, so nothing changes"
-  },
-  {
-    "id": "maneuver-requires-cells",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, data/actions_origin.xlsx, data/actions_skill.xlsx",
-    "question": "A Maneuver's own conditions are blocks in its row's Automation cell, and your saved sheets carry them on 42 rows. Since 0.40.0 the keyword is VISIBLE.",
-    "recommendation": "See the 0.40.0 Find and Replace row: one replace in each of the three workbooks brings every block across.",
-    "decidedBy": "Mike wrote the blocks; the keyword is VISIBLE by ruling 409"
-  },
-  {
     "id": "maneuvers-tab-claudes-readings",
     "since": "2026-11-15",
     "status": "open",
@@ -788,16 +718,6 @@
     "question": "Four readings the Maneuvers tab makes that Mike did not rule on. 283: a row is left out only when the system KNOWS it does not apply (no token on the map, an unsure hand count and a Blinded character hide nothing). 286: a row with a Trigger and no Reaction mark in its Cost cell (Battle Cry, Sure Seat, Steady the Line) is kept on the list off-turn as a Reaction, though the engine still gates and charges it as a plain Maneuver. 287: who is near is every other token the character's own token can see, edge to edge, never one hidden from the players, a party token or a dead body; a free hand is an estimate. 289: nothing is refused (a dimmed row can be used), and an owned copy of a Basic Maneuver is listed in place of the Basic row.",
     "recommendation": "Leave all four. 286 goes away when the rows' Cost cells carry the Reaction mark, which also settles the open point of 0.23.0 for the engine.",
     "decidedBy": ""
-  },
-  {
-    "id": "bind-redline-0-27-0",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx, four tracked changes by Claude (assets/phb_propose.py, PROPOSALS[\"bind\"]); the file before them is in backup/pre-0.27.0/",
-    "question": "Four tracked changes wait in the edition: under Binds, \"A Quick Strike that is Stopped forms at most a neutral Bind.\" (ruling 272); under Ending a Bind, \"A Cast is such an attack. A shield that holds the Control is the exception ...\" (rulings 270 and 273); and the Conditions table's Bound [X] and Controlled [X] rows brought into line with Ending a Bind. Accept or reject each?",
-    "recommendation": "Accept all four in Word and save; the next build reports the same-numbered file changed, and Claude compares it with the committed copy and records it again.",
-    "decidedBy": "Mike, 2026-11-15: all four accepted in Word with nothing else changed (compared paragraph by paragraph with the committed file); recorded again with 0.29.0"
   },
   {
     "id": "bind-claudes-readings",
@@ -870,36 +790,6 @@
     "decidedBy": ""
   },
   {
-    "id": "murovian",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Index",
-    "where": "data/talents_cultures.xlsx, the _Tree Index tab (read by nothing since 0.40.0)",
-    "question": "Murovian was an index row with no sheet. No workbook's index is read any more, so the row costs nothing and warns of nothing.",
-    "recommendation": "Nothing to do. Write a Murovian tab and its Lore tab if the Culture is ever authored; delete the workbook's _Tree Index tab whenever you like.",
-    "decidedBy": "ruling 403 (no _Tree Index is read) and 404"
-  },
-  {
-    "id": "necromancer-root-text",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "PHB v4.24, Chapter 6, Death Echo",
-    "question": "Death Echo's text says 'you also gain 6 Vigor' while the Chapter 3 table and the Root's [VIGOR opening 8] say 8. The system reads 8 (ruling 212).",
-    "recommendation": "Change the root text to 8 in Word (the proposal tool could not place it: the sentence is shared by three Roots).",
-    "decidedBy": "v4.25 took every Talent's text out of the book (ruling 264); the data's 8 is the only figure left"
-  },
-  {
-    "id": "v4.24-redlines",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.24_preparing_proposal.docx; ..._consistency_proposal.docx",
-    "question": "Two redlines wait: Chapter 4's Preparing procedure and the Preparing condition to two actions with the cover to v4.24; the typos, the Modifiers paragraph and Chapter 4's 'Downtime Activities' to 'Endeavors'.",
-    "recommendation": "Accept them in Word (Track Changes, author Claude) and save as the next edition; the sync then follows by the handbook rule. Also by hand: 'forced movemt' (Blade Brake), 'side by sid' (the Lore blurb), the lowercase 'count each', the duplicate '### Kestrel Reach' heading in Chapter 3.",
-    "decidedBy": "ruling 265 (0.26.0): what was still wanted of both is among the tracked changes in v4.25 itself; the two v4.24 proposal files are spent"
-  },
-  {
     "id": "granted-rows-typed-maneuver",
     "since": "2026-11-08",
     "status": "open",
@@ -932,12 +822,12 @@
   {
     "id": "drop-prone-blank",
     "since": "2026-11-08",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/actions_maneuvers.xlsx Basic Actions / Drop Prone",
     "question": "Drop Prone's Enabled? cell is blank, so it ships nowhere while the book lists it (Drop Prone ⓿) and Stand and Kip Up refer to it.",
     "recommendation": "Set Enabled? = Yes unless the omission is deliberate.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-04: the row is now two, Go Prone and Go Supine, both enabled and each with its cell (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04, Moving & Positioning Maneuvers)."
   },
   {
     "id": "red-cells-want-kinds",
@@ -948,26 +838,6 @@
     "question": "Eight Automation lines want something the grammar has no kind for: a forced-movement cap (Hold Your Ground), a degree-of-success downgrade (Unclouded Mind), a Size condition (Small Opening), a Swim Speed (Riverkin), ending Persistent damage (Quench the Ember), a terrain kind 'roots' (Greenblood), a check target 'repair' (Small Ingenuity), a bare REROLL with a CLAIM (Halfling Fortune). In release mode parse_rules stops on the first of them.",
     "recommendation": "Pick the next kind to author with Claude, one at a time (ruling 119), from the Talent that wants it most; rewrite the others as prose (or blank the cell) until their kind exists, so the release pipeline passes. Greenblood's 'roots' is a terrainKinds row in assets/roster.json, no code.",
     "decidedBy": ""
-  },
-  {
-    "id": "cover-v4-23",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.24.docx, cover table",
-    "question": "The cover still reads PLAYTEST EDITION v4.23 in the v4.24 file.",
-    "recommendation": "Accept the preparing proposal (it rewrites the line) or change it by hand; the drift check reads the file name, so nothing blocks.",
-    "decidedBy": "ruling 265 (0.26.0): the cover's digit is a tracked change in v4.25 itself"
-  },
-  {
-    "id": "exploration-trait-vs-travel",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Rules decision",
-    "where": "PHB v4.24, Traits table (Exploration) and the Activities table",
-    "question": "The Exploration trait says 'you can Move up to half your Speed' while Travel is Full and Hustle Double in the Activities table.",
-    "recommendation": "Reword the trait to defer to the table's Speed column ('your Travel Speed is the Activity's Speed'); the system reads the table.",
-    "decidedBy": "ruling 265 (0.26.0): the Exploration trait's sentence is a tracked change in v4.25 itself, for Mike to accept or reword"
   },
   {
     "id": "caster-callings-disabled",
@@ -1040,16 +910,6 @@
     "decidedBy": ""
   },
   {
-    "id": "phb-v4-25-unsynced",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx on the shelf; data/SYNC.json says 4.24",
-    "question": "v4.25 is on the shelf with every Talent's details (Chapter 6) and every Maneuver's details (Chapter 8) removed, to be built from the sheets once they are final. The repository is synced to v4.24, so every build reports handbook drift. Mike chose to build system 0.25.0 first and sync after.",
-    "recommendation": "Plan the v4.25 sync next, on its own: read v4.25 against v4.24 as accepted, carry what changed in the general rules, and rewrite the standing rule 'when the two disagree, the handbook wins' so that the sheets are the one source for Talents and Maneuvers.",
-    "decidedBy": "the v4.25 sync, system 0.26.0, rulings 252 to 268 (v4.25-sync-report.md)"
-  },
-  {
     "id": "named-effects-step-two",
     "since": "2026-11-15",
     "status": "open",
@@ -1058,26 +918,6 @@
     "question": "Named Effects were built in two steps by Mike's choice. Step one ships: the system leaves 'Aid from Wren (used)' when a roll uses a bonus up, and IF: EFFECT(Aid, used) reads it. Step two is his Fantasy Grounds idea in full: a Maneuver puts a named Effect on its target for a duration, and CHECK, DEF and ATK lines apply IF: EFFECT(<name>) on the owner or IFT: EFFECT(<name>) on the other party.",
     "recommendation": "Plan it on its own when the first row wants it (Unbroken Courage and Rallying Word's options are candidates). It needs a tag for granting an Effect, a writer for another player's character (the Give relay is the model) and a decision on whether Oathbound's MARK folds into it.",
     "decidedBy": ""
-  },
-  {
-    "id": "subordinate-rule-in-the-handbook",
-    "since": "2026-11-15",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Chapter 4 of the handbook, beside 'A Strike made as part of another Maneuver'; ruling 245 (0.25.0)",
-    "question": "The Subordinate Maneuver rule is Mike's and the system runs on it since 0.25.0: a Maneuver performed as part of another is done at the first Maneuver's listed cost and costs no additional actions, unless otherwise specified. The handbook has no sentence for it.",
-    "recommendation": "Have Claude leave it as one tracked-change sentence against the current edition, for Mike to accept or reject, once v4.25 is synced.",
-    "decidedBy": "ruling 265 (0.26.0): a tracked change in Chapter 8's Maneuvers paragraph of v4.25 itself, Mike's choice of place"
-  },
-  {
-    "since": "2026-11-15",
-    "status": "decided",
-    "decidedBy": "Mike, 2026-11-15: all fourteen accepted in Word, with three edits of his own (a Subordinate Maneuvers heading in Chapter 8, the Supine cell reworked without the \"Supine is not Prone\" sentence, a second line in the Prone row); the file was recorded again with 0.26.1",
-    "id": "v4.25-redline-in-the-edition",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx, fourteen paragraphs with tracked changes by Claude; the untouched file is backup/pre-0.26.0/",
-    "question": "The sync redlined v4.25 itself, by Mike's instruction: the Subordinate Maneuver rule (Chapter 8), the cover's v4.25, Preparing's two actions in three places, the Modifiers paragraph's opening words, \"an Endeavor\", \"Attack Threshold\", \"Train Endeavor\", the Exploration trait, \"Serrovanians\" for a Golarion people, the Counter sentence struck, Prone's -2 typed, and the Supine cell. The sync read them as accepted and stamped the redlined file.",
-    "recommendation": "Accept or reject each in Word and save. The next build then reports the same-numbered file changed; `node assets/build_all.mjs --check --accept-phb` records it. A rejected change that the system already acts on (only the Subordinate rule and Preparing's two actions are rules) should be said, so the system can follow."
   },
   {
     "since": "2026-11-15",
