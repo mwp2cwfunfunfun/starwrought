@@ -314,17 +314,46 @@ RULES = [
      "Keep one [CHECK ...] block on the row. A choice is written inside it with 'or', as in [CHECK Athletics or Acrobatics vs Evade or Guard]."),
     (r"checks: \d+ rows? declare the check with a CHECK block; (\d+) still read from the Effect's prose", "Note", "Data",
      "{1} rows still have their check guessed from prose. AUTOMATION_GRAMMAR.md section 5, 'Declaring a check', prints the block for each; paste them when you reach those rows."),
+    # 0.49.0: RESOLVE on a Condition's row. ABOVE the older RESOLVE rows, whose opening words these
+    # messages share: on a Condition's row every refusal ends by saying the one block that reads
+    # there, or that the row takes none, and the advice is that ending. The census line of the
+    # Conditions build is a count and no finding, so it is skipped (it carries the words "RESOLVE
+    # block", which `is_finding` takes for a finding).
+    (r"^conditions: \d+ of \d+ Conditions the system runs say so with a RESOLVE block", None, None, None),
+    (r"On this row the block is `\[RESOLVE ([^\]]+)\]`", "Fix", "Automation cell",
+     "On a Condition's row the block names that row's own Condition and nothing else: there it is [RESOLVE {1}], beside any lines "
+     "the row carries. The block is a marker (the system runs the Condition with or without it), so the cell may also simply lose it."),
+    (r"so this row takes no RESOLVE block", "Fix", "Automation cell",
+     "Take the [RESOLVE ...] block off this row: the system's own code runs nothing for this Condition that its row does not say. "
+     "AUTOMATION_GRAMMAR.md section 4, `resolve`, lists the sixteen Conditions that take the block."),
+    (r"RESOLVE has no colon(?!: that is)", "Fix", "Automation cell",
+     "Take the colon out: the block is the keyword, a space and the word, as the message shows it."),
+    # An effect tag written as a block of its own, or with its colon lost (0.36.0; on a Condition's
+    # row since the review of 0.49.0: `[SPEED -N condition]`). Only the form that says "write": one
+    # whose mended line still does not read reaches the row for that reason.
+    (r"(?:is an effect tag, and an effect goes in an EFFECT block with a colon after the tag|begins an effect line, and an effect goes in an EFFECT block|is an effect tag and takes a colon): write ",
+     "Fix", "Automation cell",
+     "Write the line the message shows: an effect is [EFFECT <tag>: ...], with EFFECT in front of the tag and a colon after it."),
+    (r"the row has (\d+) RESOLVE blocks; the block says one thing", "Error", "Data",
+     "Keep one [RESOLVE ...] block on the Condition's row: it says one thing, that the system's own code runs the Condition."),
     # 0.40.0: RESOLVE, the row the system's own code runs. The first three are failures of a cell
     # (so "Automation cell", which the Red cells analysis fills); the rest are the build's.
     (r"is not something the system runs by a word", "Fix", "Automation cell",
      "RESOLVE names one of the words the system's own code runs (AUTOMATION_GRAMMAR.md section 4, `resolve`, lists them). Take the "
      "word the message offers, or take the block out: a row the table resolves by hand needs none."),
-    (r"RESOLVE takes one word|RESOLVE names what the system's own code runs|RESOLVE is a block of its own|RESOLVE is a feature and is written in brackets",
-     "Fix", "Automation cell", "Write one block with one word, as in [RESOLVE strike]. A row is run by one thing."),
-    (r"is a Maneuver the system runs, so `\[RESOLVE|is a Reaction, so `\[RESOLVE|RESOLVE is written on a Maneuver's own row, or on the row of the Talent that gives a Reaction: it says",
+    # The last two carry the guard `RESOLVE has no colon` has above (the review of 0.49.0): when
+    # the mended block still does not read, the row for THAT reason is the one reached. The
+    # advice names no example word, since `[RESOLVE strike]` reads on a Maneuver's row alone.
+    (r"RESOLVE takes one word|RESOLVE names what the system's own code runs|RESOLVE is a block of its own, not an effect(?!: that is)|RESOLVE is a feature and is written in brackets(?!: that is)",
+     "Fix", "Automation cell",
+     "Write one block: the keyword, a space and one word, in square brackets, with no EFFECT in front and no colon. Where the message "
+     "shows the block, that is the one to write. A row is run by one thing."),
+    (r"is a Maneuver the system runs, so `\[RESOLVE|is a Reaction, so `\[RESOLVE|is a Condition the system runs, so `\[RESOLVE"
+     r"|RESOLVE is written on a Maneuver's own row, (?:or )?on the row of the Talent that gives a Reaction",
      "Fix", "Automation cell",
      "Move the block: a Maneuver's word (strike, move, recenter) goes on that Maneuver's own row, a Reaction's word (parry, give "
-     "ground, posture) on the row of the Talent that gives it, and nowhere else."),
+     "ground, posture) on the row of the Talent that gives it, a Condition's word (dying, fatigued) on that Condition's own row of "
+     "data/conditions.xlsx, and nowhere else. Where the message offers a word of this row's own, that is most likely what was meant."),
     (r"the row has (\d+) RESOLVE blocks; a row is run by one thing", "Error", "Data",
      "Keep one [RESOLVE ...] block on the row."),
     (r"a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction\. An (Activity|Endeavor)", "Error", "Data",
@@ -366,8 +395,8 @@ RULES = [
     # 0.40.1: Critically Hit is a Condition (four statuses that mirror the Zones' Critical Hit
     # effects), and the one family a sheet may leave without a row. A warning: the sheet builds.
     (r"no row for Critically Hit\. The system puts its four statuses on by itself", "Fix", "Data",
-     "Add a row named Critically Hit to data/conditions.xlsx, with Takes Zone, System Yes and N/A in Automation: one row "
-     "describes the four statuses (Critically Hit: Head, Torso, Arms, Legs). Until then they show the system's own text."),
+     "Add a row named Critically Hit to data/conditions.xlsx, with Takes Zone and [RESOLVE critically hit] (or N/A) in Automation: "
+     "one row describes the four statuses (Critically Hit: Head, Torso, Arms, Legs). Until then they show the system's own text."),
     (r"row describes the four Zones' statuses together, and its Includes is read by nothing", "Fix", "Data",
      "Empty the row's Includes cell: the row describes four statuses that mirror the Zones, and nothing reads an Includes on it."),
     (r"takes a Zone: the system keeps one status for each Zone whatever the cell says", "Fix", "Data",
@@ -400,14 +429,15 @@ RULES = [
     (r"`each round -1` lowers a Condition's own value as rounds pass, and is written on that Condition's row", "Fix", "Automation cell",
      "`each round -1` is how a Condition's own number drops, and belongs on that Condition's row of data/conditions.xlsx. "
      "On a Maneuver's APPLY or GIVE line write how long the thing lasts instead: `UNTIL: 2 rounds`."),
-    (r"the row is marked System, and its value is told to drop as rounds pass", "Decision", "Automation",
+    (r"the system alone puts .+? on and takes it off, and its value is told to drop as rounds pass", "Decision", "Automation",
      "The system puts this Condition on and takes it off by its own rules (Dying, Wounded). A value that drops each round "
      "would end it at 0 behind those rules. If that is meant, nothing to do; otherwise take the UNTIL off the line."),
     (r"UNTIL is a component, not a line of its own|is a component, not a line of its own|is a component and takes a colon", "Fix", "Automation cell",
      "IF, IFT, FOR, LIMIT, UNTIL and VALUE follow an effect after a semicolon and take a colon: "
      "[EFFECT CHECK: -N condition; UNTIL: each round -1]. (LIMIT is also a block of its own on a Maneuver's row, [LIMIT 1 round], "
-     "with no colon.) A Condition's row with no modifier line (Slowed, Stunned) cannot say "
-     "how its value drops yet: tell Claude and the word comes with it; mark the cell N/A meanwhile."),
+     "with no colon.) A Condition's row with no modifier line (Stunned) cannot say "
+     "how its value drops yet: tell Claude and the word comes with it; mark the cell N/A meanwhile. (Slowed's line is "
+     "[EFFECT SPEED: -N condition; UNTIL: each round -1].)"),
     (r"on a Condition's row UNTIL says how its value drops as rounds pass|on a Condition's row write `each round -1`", "Fix", "Automation cell",
      "On a Condition's own row the one thing UNTIL reads is the value dropping: `UNTIL: each round -1` (or `each 2 rounds -1`), "
      "counted from when the Condition went on. There is no round's start or end to count to."),
@@ -570,17 +600,21 @@ RULES = [
     (r"cannot name a Condition|the name reads as a named Effect|would read the name as something else|the name cannot be written in a cell|cannot read the name",
      "Error", "Data", "Rename the Condition: the name already means something else where a cell is read (a VISIBLE word, a weapon or a "
      "creature phrase, Exposed, Critically Hit), so nothing could ever ask for it."),
-    (r"is marked System, and the system knows no Condition of that name", "Error", "Data",
-     "Clear the System cell: only the Conditions the system itself runs are System, and they are fixed in code."),
+    # 0.49.0: the System column is retired (Mike, 2026-12-04: "we have [RESOLVE] grammar for this
+    # now"). A sheet that still has one builds, and is told once.
+    (r"the System column is retired and read by nothing", "Fix", "Data",
+     "Delete the System column from the Conditions sheet of data/conditions.xlsx: nothing reads it. Which Conditions the system "
+     "runs is the system's own list, and a row may say so in its Automation cell with its own block, as [RESOLVE dying] on the Dying row."),
     # ("Error", "Data"), not "Automation cell" (the review of 0.40.1): the report puts the Red
     # cells analysis in the place of parse_rules' "Automation cell" findings that are no Error,
     # and such a line parses on a Condition's row, so the cell is not red and the one message that
     # stopped the build was on no sheet.
     (r"the Exposed row describes the four Zones' statuses together and carries no lines", "Error", "Data",
-     "Set the Exposed row's Automation cell to N/A: an Exposed Zone is read off the Zone, and the row only holds the text."),
+     "Set the Exposed row's Automation cell to [RESOLVE exposed] (or N/A) and nothing else: an Exposed Zone is read off the Zone, "
+     "and the row only holds the text."),
     (r"the Critically Hit row describes the four Zones' statuses together and carries no lines", "Error", "Data",
-     "Set the Critically Hit row's Automation cell to N/A: what a Critical Hit does to each Zone is the system's own, and the "
-     "row only holds the text."),
+     "Set the Critically Hit row's Automation cell to [RESOLVE critically hit] (or N/A) and nothing else: what a Critical Hit "
+     "does to each Zone is the system's own, and the row only holds the text."),
     (r"only the system's own Conditions take a Zone", "Error", "Data",
      "Only Exposed and Critically Hit take a Zone. If this row is meant to be one of them, name it exactly Exposed or "
      "Critically Hit; otherwise set its Takes cell to blank, N or X."),
@@ -644,8 +678,14 @@ RULES = [
     (r"takes nothing after it on a Condition's row yet", "Fix", "Automation cell",
      "Write the line alone, as [EFFECT IMMUNE: TRAIT(Visual)]: it acts for whoever has the Condition. If the immunity should be "
      "limited or conditional, say how and Claude will propose the word."),
+    # 0.49.0: SPEED on a Condition's row is the Speed itself. Above the general row, whose pattern
+    # ("a Condition's row takes") this message would match.
+    (r"SPEED on a Condition's row takes no IF, IFT, FOR or LIMIT", "Fix", "Automation cell",
+     "Take the IF, IFT, FOR or LIMIT off the line: a creature's Speed is worked out with no roll and no attack in hand, so nothing "
+     "can be asked there. The line stands alone, with a whole number or, on a row whose Takes is N, -N and UNTIL: each round -1 "
+     "(Slowed: [EFFECT SPEED: -N condition; UNTIL: each round -1])."),
     (r"is not read on a Condition's row yet|on a Condition's row does not take|on a Condition's row yet|a Condition's row takes", "Fix", "Automation cell",
-     "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement), MUST: <Maneuver> and COVER: +<n>, all of which act for whoever has "
+     "A Condition's row reads CHECK, SKILL, ATK, DEF, INIT and SPEED lines, its own [RESOLVE ...] block where the system runs the Condition, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement), MUST: <Maneuver> and COVER: +<n>, all of which act for whoever has "
      "the Condition; a modifier line may ask about the attack it answers (IFT: RANGED, MELEE, BLOW, BLAST, BLIGHT, BEGUILEMENT, TRAIT(...)) and, on a row whose Takes is X, about that creature (IFT: X). "
      "What this line asks for has no word there yet: say what the Condition should do and Claude will propose it, and "
      "mark the cell N/A meanwhile."),

@@ -107,6 +107,8 @@ export function prepareOffense(data) {
 
   // Speed, Step, Rush, Leap, after the Legs' Wounds and less Load Strain where the book says.
   // The Talents' `[SPEED +N]` lines (0.16.0) add to the chassis's Speed and the sheet's adjustment.
+  // What the character's Conditions put on the Speed itself (0.49.0: Slowed's row) is added
+  // inside `_prepareMovement`, before the Legs' Wounds.
   data._prepareMovement(data.details.ancestry.speed + data.bonuses.speed + (data.features?.speed ?? 0), data.loadStrain);
   data.speed = data.moveSpeed;
 

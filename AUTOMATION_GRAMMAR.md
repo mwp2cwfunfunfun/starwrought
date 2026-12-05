@@ -54,6 +54,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[RESOLVE strike]` | on a Maneuver's own row: the system's own code runs this row, whatever the row is called (0.40.0) | 2 |
 | `[RESOLVE seek]`, `[RESOLVE hide]`, `[RESOLVE sneak]`, `[RESOLVE point out]` | on a Maneuver's own row: the row is paid, counted and rolled as any row is, and the GM's screen then settles who perceives whom from that one roll, creature by creature (0.48.0) | 2 |
 | `[RESOLVE parry]`, `[RESOLVE posture]` | on a Talent's own row: the Talent gives that Reaction, which the system's own code runs; `posture` is the general Posture rule (0.40.0) | 2 |
+| `[RESOLVE dying]`, `[RESOLVE fatigued]` | on a **Condition's own row** of `data/conditions.xlsx`: the system's own code runs this Condition, alone (Dying) or beside the row's lines (Fatigued). A marker: it names the row's own Condition, changes nothing in play and is never required (0.49.0) | 4, 11 |
 | `[LIMIT 1 round]`, `[LIMIT 1 encounter per target]` | on a Maneuver's own row: how often it may be used, in one `opportunity`, `round`, `encounter` or `day`. A used-up row leaves the Maneuvers tab, and a use past the limit goes ahead and is said: nothing is refused (0.44.0) | 2, 4 |
 | `[CHECK Athletics vs Guard]` | on a Maneuver's own row: the check the Maneuver rolls, and the Defense it is read against (0.34.0) | 2 |
 | `[CHECK Athletics or Acrobatics vs Evade or Guard]` | ... `or` is a choice, made by whoever it affects: left of `vs` the one using the Maneuver, right of it the target | 2 |
@@ -68,6 +69,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[EFFECT INIT: 1 situation]` | a bonus to Initiative | 3 |
 | `[EFFECT INIT: 1 situation; FOR: allies]` | on an Exploration Activity's own row: the Activity's gift. When the encounter begins every other party member there gets it on their Initiative (Scout; 0.41.0) | 4 |
 | `[EFFECT SPEED: 1 situation]` | feet on a Move | 3 |
+| `[EFFECT SPEED: -N condition; UNTIL: each round -1]` | on a **Condition's own row**: the creature's Speed itself, in feet, while it has the Condition; here lowered by the Condition's value, which drops each round (Slowed; 0.49.0) | 11 |
 | `[EFFECT IMMUNE: prone]`, `[EFFECT IMMUNE: expose]` | a Condition, or an Expose, does not land | 3 |
 | `[EFFECT IMMUNE: TRAIT(Visual)]` | on a Condition's row: whoever has the Condition is immune to anything with the trait (0.35.0) | 4, 11 |
 | `[EFFECT MARK: enemies]` | using it names one creature | 3 |
@@ -83,7 +85,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[EFFECT APPLY: taking cover; UNTIL: movement or attack]` | ... or whenever the Maneuver is used, when no result is named; here until the creature moves or attacks (Take Cover; 0.47.0) | 3 |
 | `[EFFECT REMOVE: prone]` | on a Maneuver's own row: using it takes the Condition or the named Effect off (0.32.0) | 3 |
 | `[EFFECT APPLY: controlling; IF: RESULT(success)]` | on a Maneuver's own row: that result of its check sets the Bind its user is in, both sides. `controlling`: you Control the other fighter's weapon. `bound`: the Bind is neutral. `controlled`: the other fighter Controls yours (Gain Control; 0.46.0) | 3 |
-| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0), `CANNOT` (0.38.0), `MUST` (0.45.0) and `COVER` (0.47.0) | 11 |
+| `[EFFECT DEF: -N condition]` | on a **Condition's own row** of `data/conditions.xlsx`: what the Condition does to whoever has it, with `N` for its own value (Frightened 2 is -2). A Condition's row reads `CHECK`, `SKILL`, `ATK`, `DEF` and `INIT` (0.33.0), `IMMUNE: TRAIT(...)` (0.35.0), `COST` (0.37.0), `CANNOT` (0.38.0), `MUST` (0.45.0), `COVER` (0.47.0) and `SPEED` (0.49.0), and its own `[RESOLVE ...]` block where the system runs the Condition (0.49.0) | 11 |
 | `[EFFECT COST: 1; IF: TRAIT(Concentrate)]` | on a **Condition's own row**: while a creature has the Condition, what it uses that carries the trait costs that many more actions (Heedless; 0.37.0) | 3 |
 | `[EFFECT CANNOT: evade]` | on a **Condition's own row**: while a creature has the Condition it cannot answer an attack, or a Maneuver's check, with that Defense (Grabbed; 0.38.0) | 3 |
 | `[EFFECT CANNOT: move, step]` | ... or it cannot make those kinds of movement: `move`, `step`, `crawl`, `rush`, `leap`, `squeeze`, or `movement` for all six. A drag of a forbidden kind is refused (Grabbed, Prone, Supine; 0.45.0) | 3 |
@@ -119,6 +121,9 @@ Every block the cell reads, one example each. Case never matters.
 - A line is one or more blocks in square brackets. A cell may hold any number of lines; a
   `[EFFECT ...]` block is best on a line of its own, for reading.
 - A blank line is nothing. A line beginning with `#` is a comment.
+- **What a row still does by hand** goes in a comment that begins `# Not automated:` (the skill
+  sheets, 2026-12-05). It is the mark for an Effect, or a part of one, that no word says yet,
+  and it is skipped like any comment.
 - **`N/A` means the row needs no automation** (0.26.1). Type it alone in the cell of a Talent or a
   Maneuver you have looked at and decided needs none. It is no rule and no error: the pipeline
   treats the cell as empty, the Foundry Item's Automation box stays empty, and the red-cell tool
@@ -126,7 +131,9 @@ Every block the cell reads, one example each. Case never matters.
   `N/A` cell is one you have. `n/a`, `NA`, `N.A.`, `None` and a lone dash read the same, with or
   without brackets (`[N/A]`). It is the whole line: `N/A` inside a block (`[EFFECT N/A]`) is a
   mistyped effect and is still refused. A cell that says `N/A` and also carries rules is warned
-  about, and the rules are what the build uses.
+  about, and the rules are what the build uses. On a Condition's row its own `[RESOLVE ...]`
+  block is a marker and no rule (0.49.0), so `N/A` on a line beside it is no clash and is not
+  warned about: the two together say "the system runs this, and the row has no lines".
 - Case does not matter anywhere: `[effect check: 1 Condition, Aid]`, `[trait human]` and
   `IF: rank(ORIGIN >= Trained)` all read.
 - Spaces are free around commas, colons and semicolons. One trailing period inside a block is tolerated.
@@ -1698,14 +1705,15 @@ that the Automation cell does not otherwise fully say.
 [RESOLVE gain control]      a word of several is written with spaces
 [RESOLVE parry]             on the Parry Talent's row of the Guard sheet
 [RESOLVE posture]           on a free Reaction Talent's row: the general Posture rule
+[RESOLVE dying]             on the Dying row of the Conditions sheet (0.49.0)
 ```
 
 - **One block to a row, one word from the fixed list below.** A word the list does not hold is
   refused, with the nearest one when one is close. Two `RESOLVE` blocks on one row stop the build.
-- **Maneuver words are read on a Maneuver's own row, Reaction words on a Talent's own row.** Each
-  is refused on the other, and told where it belongs. On a Condition's row and a custom effect
-  the block is refused, and on an Activity's or an Endeavor's row the build stops: those have no
-  word yet.
+- **Maneuver words are read on a Maneuver's own row, Reaction words on a Talent's own row, and
+  a Condition's word on that Condition's own row of the Conditions sheet** (0.49.0). Each is
+  refused on the others, and told where it belongs. On a custom effect the block is refused, and
+  on an Activity's or an Endeavor's row the build stops: those have no word yet.
 - **Spaces, hyphens and case do not matter:** `gain control`, `gain-control` and `Gain Control`
   are one word.
 - **The block wins over the name** (ruling 416). A row called "Attack" with `[RESOLVE strike]`
@@ -1793,9 +1801,65 @@ The words on a **Talent's own row**, each a Reaction:
 | `[RESOLVE intercept]` | a ❶ Reaction: when a foe's movement leaves your reach, the move's card offers a Quick Strike (Melee Training's) |
 | `[RESOLVE posture]` | the general Posture rule (ruling 408): a free answer worth +2 on the Defense whose Constellation the Talent is filed under, Evade or Guard, with a Zone of your choice Exposed (ruling 419). Catch the Blade |
 
+The words on a **Condition's own row** of `data/conditions.xlsx` (0.49.0; rulings 561, 562, 564,
+565 and 569). Mike, deleting the sheet's System column: "since we have [RESOLVE] grammar for
+this now", and by question: "Also the partly coded" and "No, a marker only". Ten Conditions are
+the system's alone: only its code puts them on and takes them off, and their rows carry no other
+line.
+
+| write | what the system's own code does |
+|---|---|
+| `[RESOLVE bound]` | put on and taken off with the Bind itself, while neither fighter Controls it |
+| `[RESOLVE controlled]` | put on and taken off with the Bind itself, while the other fighter Controls it: the Zone they chose is Exposed, and attacks with the bound implement take -2 |
+| `[RESOLVE controlling]` | put on and taken off with the Bind itself, while this fighter Controls it |
+| `[RESOLVE critically hit]` | one status for each Zone, put on by a Critical Hit's damage with that Zone's own effect and taken off by a Recenter. One row describes all four |
+| `[RESOLVE dead]` | put on when a Dying creature dies: it takes no Opportunity, gives no cover and no Support, and its other Conditions stop counting rounds |
+| `[RESOLVE dying]` | put on by the Torso's or the Head's last Wound and counted by the system: a Dying creature takes no Opportunity and gives no cover and no Support |
+| `[RESOLVE exposed]` | one status for each Zone, kept level with the Zone itself, which the attack and the damage read. One row describes all four |
+| `[RESOLVE preparing]` | put on while a Maneuver of three or more actions is Prepared, and taken off when it is finished, abandoned or expires |
+| `[RESOLVE spent]` | put on at 0 Vigor and taken off when Vigor returns: while it stands every Hit Wounds |
+| `[RESOLVE wounded]` | put on while any Zone carries a Wound: the Wounds themselves are counted on the Zones |
+
+Six more are **partly coded** (ruling 564): the row carries lines of its own, and the system's
+code also gives the Condition an effect on whoever has it, or runs its value, that no line of
+the row says. Their block sits beside the row's lines.
+
+| write | what the system's own code does, beside the row's lines |
+|---|---|
+| `[RESOLVE blinded]` | whatever a Blinded creature looks at is at best Hidden to it, and it cannot tell who is near |
+| `[RESOLVE concealed]` | who perceives the creature: the status on its token counts as Concealed to everyone, and each screen draws it so |
+| `[RESOLVE hidden]` | who perceives the creature: the status on its token counts as Hidden to everyone; it is not drawn for those it is Hidden to, gives no cover, draws no Intercept, and an attack may reveal it |
+| `[RESOLVE undetected]` | who perceives the creature: the status on its token counts as Undetected to everyone; it is drawn for nobody it is Undetected to and no guess at a square finds it |
+| `[RESOLVE fatigued]` | raised by a failed Wind check, to a maximum of 3; lowered by ten minutes' rest and ended by a night's; a Fatigued creature is held to Travel on the road |
+| `[RESOLVE unconscious]` | an Unconscious creature takes no Opportunity, perceives nothing, and gives no cover and no Support |
+
+- **The block names the row's own Condition, and nothing else.** `[RESOLVE dying]` reads on the
+  Dying row and on no other. Another Condition's word, a Maneuver's or a Reaction's word, and
+  any word on a row the system runs nothing for (Frightened, Prone, Supine, Slowed: their rows
+  say all they do) are refused, and each refusal ends by saying the one block that reads on
+  that row, or that the row takes none. The row's name is read as the sheet writes it: the
+  suffix of a table (`Bound [X]`, `Fatigued N`), an alias (`Blind`) and the casing never matter.
+- **A marker only** (ruling 562). The block runs nothing and stops nothing: the system knows its
+  Conditions by their own ids, whatever a cell says. It does not rename a Condition, and a row
+  may not borrow another Condition's code with it.
+- **Never required** (ruling 565). A row without its block is run exactly as before, and the
+  build does not complain of a missing one. It prints one line of count, which is no finding:
+  `conditions: 6 of 16 Conditions the system runs say so with a RESOLVE block (without one, and
+  run just the same: ...)`.
+- **The block is no line.** It is lifted out of the row's lines when the row is registered, so a
+  row that carries only its block changes no number, and the lines beside a block act as they
+  did. Two `RESOLVE` blocks on one row stop the build.
+- **Exposed and Critically Hit** (ruling 569) each describe four statuses with one row and carry
+  no lines: their cell holds the block, `N/A` or nothing, and anything else stops the build.
+- **On screen.** The tooltip of such a Condition on a sheet's Effects tab, and the token's hover
+  card, end with one line saying what the system's code does for it, whether or not the row
+  carries the block.
+
 Stored `{ kind: "resolve", what, name, family }`. As read: `run by the system's own code: Strike`,
-`the Parry Reaction, run by the system's own code`. No hook and no hook point: the block is read
-by the code that already ran these rows.
+`the Parry Reaction, run by the system's own code`, and for a Condition `Spent is the system's
+own: put on at 0 Vigor ...` or `beside the row's lines, the system's own code: raised by a failed
+Wind check ...`. No hook and no hook point: the block is read by the code that already ran
+these rows.
 
 **What the block does not do.** It names the code and writes none of it. A Reaction's cost, its
 Defense and its bonus are the system's table for that word, not the Talent's Cost cell. And a word
@@ -2374,13 +2438,13 @@ Automation cell, beside any `[VISIBLE ...]` block the row has.
   Trip ❶ to ❷      [EFFECT APPLY: prone, target; IF: RESULT(critical success)]
                    [EFFECT APPLY: prone, target; IF: RESULT(success)]
                    [EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]
-                   [EFFECT APPLY: wrong-footed; UNTIL: giver opportunity; IF: RESULT(failure); IF: COST(2)]
+                   (a Failure at ❷ leaves you Wrong-Footed to the target: by hand, see below)
 
   Shove ❶ to ❷     [EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]
-                   [EFFECT APPLY: wrong-footed; UNTIL: giver opportunity; IF: RESULT(failure); IF: COST(2)]
+                   (a Failure at ❷ leaves you Wrong-Footed to the target: by hand, see below)
 
   Disarm ❷ to ❸    [EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]
-                   [EFFECT APPLY: wrong-footed; UNTIL: giver opportunity; IF: RESULT(failure); IF: COST(3)]
+                   (a Failure at ❸ leaves you Wrong-Footed to the target: by hand, see below)
 
   Grapple          [EFFECT APPLY: restrained, target; UNTIL: giver opportunity; IF: RESULT(critical success)]
                    [EFFECT APPLY: grabbed, target; UNTIL: giver opportunity; IF: RESULT(success)]
@@ -2389,7 +2453,7 @@ Automation cell, beside any `[VISIBLE ...]` block the row has.
                    [EFFECT APPLY: prone; IF: RESULT(success); IF: COST(2)]
                    [EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure); IF: COST(1)]
                    [EFFECT APPLY: prone; IF: RESULT(critical failure); IF: COST(2)]
-                   (its Cost cell reads 0 today; the COST lines wait for it to read "1 to 2")
+                   (its Cost cell reads "1 to 2" since 2026-12-05, so the COST lines are read)
 
   Demoralize       [EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]
   ❶ to ❸           [EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]
@@ -2400,7 +2464,7 @@ Automation cell, beside any `[VISIBLE ...]` block the row has.
 
   Feint ❶          [EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]
                    [EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]
-                   [EFFECT APPLY: wrong-footed; UNTIL: giver opportunity; IF: RESULT(critical failure)]
+                   (a Critical Failure leaves you Wrong-Footed to that creature: by hand, see below)
 
   Escape ❶ to ❷    [EFFECT REMOVE: grabbed; IF: RESULT(critical success)]
                    [EFFECT REMOVE: restrained; IF: RESULT(critical success)]
@@ -2415,12 +2479,21 @@ And on a Talent, a line that reads what a Maneuver of yours put on a creature:
   [EFFECT DEF: 1 situation; IF: EFFECT(Taking Cover)]             +1 to Defenses while you have Taking Cover
 ```
 
-What these rows say that a line cannot yet: "Wrong-Footed TO a creature" on yourself (the
-Condition goes on you; whom it is to is the table's), a window that ends with ANOTHER creature's
+What these rows say that a line cannot yet: "Wrong-Footed TO a creature" on yourself (a line
+with no `target` would put the Condition on you, but Wrong-Footed is Off-Guard against whoever
+applied it, section 11, and you applied it: it would count against nobody and name you in its
+tooltip. So no row carries that line, and Trip's, Shove's, Disarm's and Feint's Wrong-Footed on
+yourself is by hand until there is a word), a window that ends with ANOTHER creature's
 Opportunity on an Effect that is on you (Tumble Through's Critical Failure), damage, pushes and
 movement, a result applied to each of several creatures (Hide, Sneak, Captivate), "its next Attack
 against you" (Talk Them Down, Anticipate, Bolster: a Basic row cannot carry the line that reads
 it), and a degree raised by an Exposed Zone (Trip's Special).
+
+Since 2026-12-05 the Skill rows carry their cells in `data/actions_skill.xlsx` itself, and the
+sheet is the word where it differs from the block above: Grapple's Tackle (the target knocked
+Prone or Supine, the user's choice) is a note there, Demoralize has lines for its ❷ version and
+for No Quarter's free use, and each row says what it still does by hand in a comment line that
+begins `# Not automated:`.
 
 ### The Conditions (0.33.0)
 
@@ -2455,12 +2528,50 @@ Frightened is shown as the one line it can be since 0.36.0; the three lines it w
 "Cannot Move or Step" and "no action other than Escape" have words since 0.45.0: `CANNOT` with
 kinds of movement, and `MUST`.
 
+**Since 0.49.0 a row of a Condition the system runs may say so, and Slowed is its row** (rulings
+561 to 570). The cells, in the Automation column of `data/conditions.xlsx`; a row not listed
+stays as it is. Mike's sheet as saved at 22:31 on 2026-12-04 already carries them (read, never
+written), and waits for the Conditions build:
+
+```
+  Condition        Automation
+  Blinded          [RESOLVE blinded]
+                   [EFFECT IMMUNE: TRAIT(Visual)]
+  Bound            [RESOLVE bound]
+  Concealed        [RESOLVE concealed]
+                   (and its two DEF lines, as they are)
+  Controlled       [RESOLVE controlled]
+  Controlling      [RESOLVE controlling]
+  Critically Hit   [RESOLVE critically hit]
+  Dead             [RESOLVE dead]                   (its two lines go: ACTIONS and DROP are no words yet)
+  Dying            [RESOLVE dying]
+  Exposed          [RESOLVE exposed]
+  Fatigued         [RESOLVE fatigued]
+                   [EFFECT DEF: -N condition]
+                   [EFFECT ATK: -N condition]
+  Hidden           [RESOLVE hidden]
+                   (and its two DEF lines; the APPLY line goes)
+  Preparing        [RESOLVE preparing]
+  Slowed           [EFFECT SPEED: -N condition; UNTIL: each round -1]
+  Spent            [RESOLVE spent]
+  Unconscious      [RESOLVE unconscious]
+                   [EFFECT CANNOT: awareness]
+                   [EFFECT CANNOT: guard]
+                   [EFFECT CANNOT: evade]
+                   [EFFECT IMMUNE: TRAIT(Auditory)]
+                   [EFFECT IMMUNE: TRAIT(Visual)]
+  Undetected       [RESOLVE undetected]
+  Wounded          [RESOLVE wounded]
+```
+
+The block is never required: a row without it is run exactly as before.
+
 What these rows say that a line cannot yet: Supine's "except melee Attacks against adjacent
-creatures" (its -2 reaches those too), Slowed's value dropping (Frightened's is a line since
-0.39.0; Slowed has no line to carry one, its lost actions being the system's own),
-Stunned's and Slowed's lost actions, what Blinded and Deafened cannot
-perceive (their immunity to Visual and Auditory effects is a line since 0.35.0), and Fatigued's
-maximum, Wind check and rests, which stay the system's.
+creatures" (its -2 reaches those too), Stunned's lost actions (Slowed's Speed and its drop are
+its row's line since 0.49.0, and the system takes no action for Slowed any longer), what
+Blinded and Deafened cannot perceive (their immunity to Visual and Auditory effects is a line
+since 0.35.0), and Fatigued's maximum, Wind check and rests, which stay the system's and which
+its row may now say with `[RESOLVE fatigued]`.
 
 ### Declaring a check (0.34.0)
 
@@ -3092,12 +3203,23 @@ written on the Maneuver's row.
 | `<what the slip is>: that is \`[EFFECT <TAG>: ...]\`, which still does not read: <why>` | any slip of the rows above whose mended line is not read where it stands (0.45.0): a `MUST` or a `CANNOT` typed on a Talent or a Maneuver in any of its slipped forms, `SPEED` with its colon lost on a Condition's row, a keyword wrapped in EFFECT on a Condition's row. **A message says "write" only of a line that reads on the row it was typed on.** Mend what the reason after the colon names; the red-cell tool files the cell by that reason |
 | `square brackets do not nest: "[actor]" stands inside another block. A block is \`[KEYWORD data]\` or \`[EFFECT <tag>: ...]\`, with no brackets inside it` | a bracket inside a block, `[EFFECT APPLY: wrong-footed [actor]]` (0.45.0). Take the inner brackets out |
 | `VISIBLE is written on the Maneuver's own row: it says when the Maneuvers tab lists that Maneuver` | a `[VISIBLE ...]` block on a Talent or a custom effect |
-| `RESOLVE names what the system's own code runs, as in \`[RESOLVE strike]\`: <the words>` | an empty `[RESOLVE]` (0.40.0) |
+| `RESOLVE names what the system's own code runs, as in \`[RESOLVE strike]\`: <the words>` | an empty `[RESOLVE]` (0.40.0). On a Talent's row the example is `[RESOLVE parry]` and the words are the Reactions (0.49.0): the example is always a block that reads on the row it is shown on. The empty block in any other shape (`[RESOLVE:]`, `[EFFECT RESOLVE]`, the bare word `resolve`) is told its slip and then the same: `RESOLVE has no colon: that is \`[RESOLVE]\`, which still does not read: RESOLVE names what the system's own code runs, ...` |
 | `"<word>" is not something the system runs by a word; did you mean \`[RESOLVE <nearest>]\`? The words on a Maneuver's row: ...` | a word the list of section 4 does not hold. The nearest word of either list is offered when one is a slip away (one letter, for a word of five letters or fewer); when it is a word of the other row the message says so (`That is a Reaction, written on the row of the Talent that gives it.`). On a Talent's row the list is the Reactions |
 | `"strike" is a Maneuver the system runs, so \`[RESOLVE strike]\` is written on that Maneuver's own row. On a Talent's row RESOLVE names a Reaction: ...` | a Maneuver's word on a Talent's row |
 | `"parry" is a Reaction, so \`[RESOLVE parry]\` is written on the row of the Talent that gives it. On a Maneuver's row RESOLVE names: ...` | a Reaction's word on a Maneuver's row |
-| `RESOLVE takes one word: a row is run by one thing, as in \`[RESOLVE strike]\`` | a comma, an `or` or an `and` inside the block |
-| `RESOLVE is written on a Maneuver's own row, or on the row of the Talent that gives a Reaction: it says the system's own code runs that row` | the block on a custom effect |
+| `RESOLVE takes one word: a row is run by one thing, as in \`[RESOLVE strike]\`` | a comma, an `or` or an `and` inside the block (on a Talent's row the example is `[RESOLVE parry]`) |
+| `RESOLVE is written on a Maneuver's own row, on the row of the Talent that gives a Reaction, or on the row of a Condition the system runs: it says the system's own code runs that row` | the block on a custom effect |
+| `RESOLVE has no colon: write \`[RESOLVE dying]\`` | `[RESOLVE: dying]` (0.49.0). The block is the keyword, a space and the word. When the block without its colon still does not read on that row, the message shows it and says why |
+| `\`[RESOLVE dying]\` is written on the Dying row: on a Condition's row the block names that row's own Condition and nothing else. On this row the block is \`[RESOLVE fatigued]\`` | on a Condition's row (0.49.0): another Condition's word. EVERY refusal of the block on a Condition's row ends the same way: with the one block that reads on that row, or with `The system's own code runs nothing for <Name> that its row does not say, so this row takes no RESOLVE block` |
+| `"strike" is a Maneuver the system runs, so \`[RESOLVE strike]\` is written on that Maneuver's own row. On this row the block is ...` / `"parry" is a Reaction, so ...` | on a Condition's row: a Maneuver's or a Reaction's word |
+| `"<word>" is not something the system runs by a word. On this row the block is ...` / `RESOLVE names the Condition the system's own code runs. ...` / `RESOLVE takes one word: a row is run by one thing. ...` | on a Condition's row: a word no list holds (`[RESOLVE supine]`, `[RESOLVE frightened]`: the system's code runs nothing for those that their rows do not say), an empty block, two words. The empty block in a wrong shape (`[RESOLVE:]`, `[EFFECT RESOLVE]`, `resolve`) ends the same way, after its slip: `RESOLVE has no colon: that is \`[RESOLVE]\`, which still does not read: RESOLVE names the Condition the system's own code runs. On this row the block is \`[RESOLVE dying]\`` |
+| `"hidden" is a Condition the system runs, so \`[RESOLVE hidden]\` is written on that Condition's own row of the Conditions sheet; did you mean \`[RESOLVE hide]\`? On a Maneuver's row RESOLVE names: ...` | a Condition's word on a Maneuver's or a Talent's row (0.49.0). The word of that row's own that is a slip away is offered when there is one |
+| `<row>: the row has 2 RESOLVE blocks; the block says one thing, that the system's own code runs <Name>, so keep one` | the Conditions build, which stops: two blocks on one Condition's row |
+| `conditions: 6 of 16 Conditions the system runs say so with a RESOLVE block (without one, and run just the same: ...)` | the Conditions build's count, every run (0.49.0). No finding, and not on the build report: the block is never required (ruling 565) |
+| `WARNING: ... / Conditions: the System column is retired and read by nothing. ... Delete the column` | the converter (0.49.0): a Conditions sheet that still has a System column. It builds, and the column is ignored (ruling 568) |
+| `<row>: the Exposed row describes the four Zones' statuses together and carries no lines; an Exposed Zone is the Zone's own. Its cell holds \`[RESOLVE exposed]\`, N/A or nothing` (the same for Critically Hit) | the Conditions build, which stops: anything but its one block on a row that describes four statuses (ruling 569) |
+| `SPEED on a Condition's row takes no IF, IFT, FOR or LIMIT: a creature's Speed is worked out with no roll and no attack in hand, so a condition could never hold. Write the line alone, as \`SPEED: -N condition\`, or with \`UNTIL: each round -1\` on a row that takes N` | a condition after `SPEED` on a Condition's row (0.49.0). The line it shows is the one typed, without its condition. When that line carries `-N` and the row takes no N, the `-N` message is said in its place (`\`-N\` is the Condition's own value, and this Condition takes none: ...`), since the line alone would not read there either |
+| `"SPEED" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write \`[EFFECT SPEED: -N condition]\`` | on a Condition's row (0.49.0): a tag the row reads that is also a feature keyword, written as a block with its EFFECT and its colon lost (`[SPEED -N condition]`, `[CHECK -N condition]`), as `[DEF -N condition]` always was. `[SPEED: -N condition]`, a stray colon and a bonus after it, is told the same on any row (`"SPEED:" begins an effect line, ...`). `[SPEED 6]` and `[SPEED: 6]` are the feature, and are told what they were |
 | `<row>: the row has 2 RESOLVE blocks; a row is run by one thing, so keep one` | the build, which stops: two `[RESOLVE ...]` blocks on one row (in a world Item's window the second is marked and does nothing) |
 | `<row>: a RESOLVE block is written on a Maneuver's row, or on the row of the Talent that gives a Reaction. An Activity the system runs has no word yet, so take the block out` | the build, which stops: the block on an Activity's or an Endeavor's row |
 | `WARNING: <row>: the row is named for Strike and its block says [RESOLVE recenter]; the block is the one read ...` | the build: a row (or a Talent) named for one word that declares another. The block wins |
@@ -3309,7 +3431,7 @@ written on the Maneuver's row.
 | `` `UNTIL: each round -1` lowers a Condition's own value, and this Condition takes none: put N in the row's Takes cell `` | the drop on a row whose Takes is not N |
 | `<row>: lines <a> and <b>: two lines say different things of how the value drops (UNTIL: each ... on both). A Condition has one value and one clock: keep the UNTIL on one line` | the Conditions build: two lines of one row with different drops (ruling 398). It stops the build |
 | WARNING: `<row>: lines <a> and <b>: <N> lines carry the same UNTIL: each ... ; the Condition has one value, so once is enough` | the Conditions build: the same drop written on more than one line. It builds |
-| WARNING: `<row>: the row is marked System, and its value is told to drop as rounds pass (UNTIL: each ...): at 0 the clock would take the Condition off behind the system's own rules for it` | the Conditions build: a drop on a Condition the system itself runs (Dying). It builds |
+| WARNING: `<row>: the system alone puts <Name> on and takes it off, and its value is told to drop as rounds pass (UNTIL: each ...): at 0 the clock would take the Condition off behind the system's own rules for it` | the Conditions build: a drop on one of the ten Conditions the system alone runs (Dying). It builds. Through 0.48.0 this was asked of the System column |
 | `"<word>" is not a count of Opportunities: write a whole number from 1 to 9, as in \`recipient opportunity 2\`` | the count in a window |
 | `GIVE is written on the Maneuver's own row: it says what a result of that Maneuver's check gives. A Talent changes it with ALTER, as in \`[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]\`` | a `GIVE` in a Talent's cell or on a custom effect row |
 | `GIVE says which result of the check gives it: add \`IF: RESULT(<degree>)\`, as in \`GIVE: 1 situation, chosen; IF: RESULT(success)\`` | a `GIVE` with no degree |
@@ -3384,7 +3506,7 @@ written on the Maneuver's row.
 | `[AURA ... visible]: every ring is preview-only and the Auras window shows one; drop the word` | drop `visible` |
 | `"N" is a Condition's own value and is written on that Condition's row of the Conditions workbook, as in \`DEF: -N condition\` on Frightened; here write a whole number` | `-N` on a Talent, a Maneuver or a custom effect (0.33.0) |
 | `\`-N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number` | `-N` on a row of the Conditions workbook whose Takes is not N |
-| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER); this block is not read on a Condition's row yet` | another tag, or a feature block, on a Condition's row |
+| `<TAG> is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, COST, CANNOT, MUST, COVER` / `a Condition's row takes \`[EFFECT ...]\` lines (CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, COST, CANNOT, MUST, COVER) and, for a Condition the system runs, its own \`[RESOLVE ...]\` block; this block is not read on a Condition's row yet` | another tag, or another feature block, on a Condition's row |
 | `SKILL takes no descriptor: to name a Constellation or a Maneuver write \`CHECK: 1 situation, stealth\`` | a target after `SKILL` (0.36.0) |
 | `for checks that are no attack and no Defense write the tag: \`SKILL: 1 situation\`` | `skill` or `skill checks` written as the target of a `CHECK` |
 | `"<word>" is a scope word; CHECK takes a Constellation or a Maneuver, or no descriptor for every roll and Threshold (SKILL, ATK, DEF and INIT are the narrower tags)` | `rolls`, `checks`, `attacks`, `defenses` or `initiative` as the target of a `CHECK` |
@@ -3400,7 +3522,7 @@ written on the Maneuver's row.
 | `WARNING: ... / Conditions / <Name>: X counts as is not read on this row yet: it is read on the Concealed, Hidden and Undetected rows, where X is the creature that does not see you` | not a failure: the cell is kept and does nothing (ruling 558). If the row should make X count as something, say so |
 | `WARNING: ... / Conditions / <Name>: the <Family> row describes the four Zones' statuses together, and its X counts as is read by nothing; ...` | Exposed and Critically Hit carry no lines and no `X counts as`: empty the cell |
 | `"<Name>" would be read as the Condition "<Other>" wherever a cell names it: the two names differ only by a mark; rename the row` | a row whose name is another Condition's but for an apostrophe or the like |
-| `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses (Head, Torso, Arms, Legs)` (the same for Exposed; 0.40.1) / `"<Name>": only the system's own Conditions take a Zone (Exposed, Critically Hit)` / `"<Name>" is marked System, and the system knows no Condition of that name` | a row the registry cannot take; nothing is written |
+| `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses (Head, Torso, Arms, Legs)` (the same for Exposed; 0.40.1) / `"<Name>": only the system's own Conditions take a Zone (Exposed, Critically Hit)` | a row the registry cannot take; nothing is written. (`"<Name>" is marked System, and the system knows no Condition of that name` went with the System column in 0.49.0) |
 | `WARNING: ... / Conditions / <Name>: lines 1 and 2 both reach Defenses; lines 2 and 3 both reach attacks. A Condition counts once on a roll, so only the stronger of two such lines applies there; a bare CHECK reaches every roll and Threshold, so a line of the same size beside it can go` | not a failure: two lines of one row, of one sign, reach one roll. Since 0.36.0 only the stronger counts there (through 0.35.1 both did, and the warning said so). The last clause is printed only when one of the lines is a bare `CHECK`: two narrower lines each still count where the other does not reach (a `SKILL` line does not reach the default Initiative, so an `INIT` line beside it is not spare) |
 | `WARNING: CHECK with IF: RANK(roll ...) is not read on a Defense yet: ... For checks alone write SKILL` / `WARNING: DEF with IF: RANK(roll ...) is not read on a Defense yet: ...` | not a failure: a line that reaches Defenses asks about the roll's own rank, and a Defense's number is read with no roll in hand. The line counts on checks, attacks and an Initiative rolled with a Skill (a `DEF` line never counts). Write `SKILL` if the bonus is for checks (0.36.0) |
 | `CONDITION ERRORS (nothing written)` / `CONDITION ERRORS (a warning in content mode)` | the Conditions workbook did not read: `assets/conditions.json` and the roster's `conditions` block are left as they were. Since 0.45.0 a line that cannot be read stops only a release; in the Conditions build and the content loop what stops the sheet is a fault in its structure (a Condition the system needs with no row, a name a cell cannot write, `against X` on a row that takes no X). The lines that did not read are listed under the same banner, so one run says all of it |
@@ -3775,6 +3897,23 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   the Condition to it, read on the Concealed, Hidden and Undetected rows. **`[SENSES ...]` is
   read** for low-light vision and darkvision. A Sneak is a selected movement that is paid and
   rolled as it is selected (551), and a Move to everything that asks about movement.
+- **0.49.0** (2026-12-04): `RESOLVE` on a Condition's row, and Slowed as its row says (rulings
+  561 to 570). Mike, deleting the Conditions sheet's System and Notes columns: "I also want to
+  get rid of the SYSTEM column, since we have [RESOLVE] grammar for this now", and by question:
+  "Also the partly coded" and "No, a marker only"; then of Slowed: "Slowed should do what is in
+  the spreadsheet: Your Speed has a -N condition penalty, reducing it by N feet. Reduce the
+  penalty by 1 each round." **No kind and no hook point is new.** **`RESOLVE` has a third
+  family of words, sixteen Conditions**: the ten the system alone runs (bound, controlled,
+  controlling, critically hit, dead, dying, exposed, preparing, spent, wounded) and the six
+  that are partly coded (blinded, concealed, hidden, undetected, fatigued, unconscious; 564).
+  On a Condition's row the block names that row's own Condition and nothing else, is a marker
+  (562), is never required (565), and is lifted out of the row's lines. Exposed and Critically
+  Hit take their one block and still carry no lines (569). **`SPEED` is read on a Condition's
+  row** (567), with `-N` and `UNTIL: each round -1` and no condition, and there it is the
+  creature's Speed itself, in feet, lowered before the Legs' Wounds and never below 0 (566);
+  a Talent's `SPEED` line is feet on a Move, as it was. **Slowed is its row** (563, 570): the
+  actions the system took each round are gone, with no fallback. **The System column is
+  retired** (568): a sheet that still has one builds, with one warning.
 
 ## 11. The Conditions workbook
 
@@ -3791,17 +3930,21 @@ follows. One sheet, `Conditions`, one row for each Condition:
 | Effect | the rules text players read: the tooltip on the Condition's row of a sheet and on the token's hover card, and the reference tables. Through 0.34.0 this column was headed Description; the build now requires it under this name. On a row whose Takes is `X`, write `[X]` where the creature's name should appear (0.35.1, below) |
 | Includes | other Conditions this one also counts as, comma separated |
 | X counts as | optional (0.48.0), on a row whose Takes is `X`: Conditions the creature X counts as against whoever has this Condition to it, comma separated (Hidden: `Wrong-Footed`). Read on the Concealed, Hidden and Undetected rows; below |
-| Automation | lines in this grammar, one to a line; `N/A` for a row that needs none |
-| System | `Yes` for the Conditions the system itself puts on and takes off (Dying, Wounded, Spent, Preparing, the Bind's three, Exposed, Critically Hit, Dead). Their rows hold the text; the system runs them |
+| Automation | lines in this grammar, one to a line; `N/A` for a row that needs none. The row of a Condition the system runs may carry its own block, `[RESOLVE dying]` (0.49.0; below) |
 | Listed? | `Yes` prints the row in the reference tables; anything else keeps it in the system and out of the tables |
 | Icon | optional, a path to an image; blank keeps the system's icon |
-| Notes | yours: what the code still does for the row, or does not do yet. The system never reads it |
+| Notes | optional, yours: what the code still does for the row, or does not do yet. The system never reads it |
+
+**There is no System column since 0.49.0** (Mike, 2026-12-04: "since we have [RESOLVE] grammar
+for this now"; ruling 568). Which Conditions the system runs is the system's own list, and a
+row may say so in its Automation cell (below). A sheet that still has the column builds, with
+one warning that it is retired and read by nothing.
 
 **A row's lines act for whoever has the Condition**, a character or an adversary. So a row reads
-the five modifier tags (`CHECK`, `SKILL`, `ATK`, `DEF`, `INIT`), `IMMUNE: TRAIT(...)` (0.35.0),
-`COST: <n>; IF: TRAIT(...)` (0.37.0), `CANNOT: <Defense>` (0.38.0), `CANNOT` with kinds of
-movement and `MUST: <Maneuver>` (0.45.0), `COVER: +<n>` (0.47.0), and nothing that asks about an
-owner:
+the five modifier tags (`CHECK`, `SKILL`, `ATK`, `DEF`, `INIT`), `SPEED` (0.49.0),
+`IMMUNE: TRAIT(...)` (0.35.0), `COST: <n>; IF: TRAIT(...)` (0.37.0), `CANNOT: <Defense>`
+(0.38.0), `CANNOT` with kinds of movement and `MUST: <Maneuver>` (0.45.0), `COVER: +<n>`
+(0.47.0), and nothing that asks about an owner:
 
 ```
 [EFFECT DEF: -2 situation, evade]              Off-Guard
@@ -3818,7 +3961,34 @@ owner:
 [EFFECT COVER: +1]                             Taking Cover: the cover you have is a grade better (0.47.0)
 [EFFECT DEF: 4 situation, evade; IFT: X]       Hidden: +4 Evade against the creature you are Hidden to (0.48.0)
 [EFFECT CHECK: -N condition; UNTIL: each round -1]   Frightened, with its value dropping (0.39.0)
+[EFFECT SPEED: -N condition; UNTIL: each round -1]   Slowed: Speed lowered by its value, which drops (0.49.0)
+[RESOLVE dying]                                Dying: the system's own code runs it (0.49.0)
 ```
+
+- **`[RESOLVE <the row's own Condition>]`** (0.49.0; rulings 561, 562, 565). The row of a
+  Condition the system's own code runs may say so: alone on the ten rows only the system puts
+  on and takes off, beside the row's lines on the six that are partly coded (section 4,
+  `resolve`, lists the sixteen and what the code does for each). It is a marker: it changes
+  nothing in play, is never required, and is no line of the row. On any other row it is
+  refused, and told so.
+- **`SPEED` on a row is the creature's Speed itself** (0.49.0; rulings 563, 566, 567). `[EFFECT
+  SPEED: -N condition]` lowers the Speed of whoever has the Condition by its value, in feet, and
+  everything worked out from the Speed follows: a Move, a Step, a Rush, a Leap, a Crawl, the
+  ruler, the party's Travel Speed. It is taken off before the Legs' Wounds divide the Speed, and
+  the Speed never falls below 0; at 0 the creature has no Speed left and can only Crawl, a foot
+  for each action (a Crawl is never less, whatever the Speed).
+  A whole number reads on any row (`[EFFECT SPEED: 2 condition]` for a Condition that quickens),
+  `-N` on a row whose Takes is N, and `UNTIL: each round -1` beside it. The line takes no `IF`,
+  `IFT`, `FOR` or `LIMIT`: a Speed is worked out with no roll in hand. An adversary's typed Speed
+  is never changed: its sheet shows the number in effect beside it (what its Conditions leave,
+  and then what its Legs leave of that). On a Talent the same tag is feet on a Move (section
+  3), as it always was, and the two never count for each other; As read says which a line is,
+  "penalty to Speed" on a Condition's row and "penalty to the feet of a Move" on a Talent's.
+  **Outside an encounter no rounds pass**, so Slowed keeps its value there and goes on lowering
+  the Speed, the party's Travel Speed with it, until it is taken off by hand.
+- **Slowed does only what its row says** (ruling 570). Through 0.48.0 the system took N actions
+  from a Slowed creature at each round's start, whatever the row said; that is gone, with no
+  fallback. A sheet whose Slowed row carries no line that reads leaves Slowed doing nothing.
 
 - **`N` is the Condition's own value.** `-N` on Frightened is -2 at Frightened 2 and -3 at
   Frightened 3. It is read only on a row whose Takes is `N`; on a Talent or a Maneuver, or on a
@@ -3836,8 +4006,8 @@ owner:
   `INIT`. Like the Threat conditions it is read where the other party is known, and is not in
   the number on the sheet.
 - **Nothing else is read on a row yet**: `IF: RANK(...)`, `FOR:`, `IF: ALLIES(...)`, `IF: SEEN`,
-  `LIMIT:`, `IF: CLAIM(...)`, `IFT: MARKED`, `EFFECT(...)`, any other tag (`SPEED`, `APPLY`)
-  and every feature block are refused by name. `IMMUNE` is read in its `TRAIT(...)` form alone,
+  `LIMIT:`, `IF: CLAIM(...)`, `IFT: MARKED`, `EFFECT(...)`, any other tag (`APPLY`, `REMOVE`)
+  and every other feature block are refused by name. `IMMUNE` is read in its `TRAIT(...)` form alone,
   with nothing after it (section 4, `prevent`); `IMMUNE: <Condition>` is not read on a row yet.
   `COST` takes a whole number from 1 to 6 and one `IF: TRAIT(...)` (section 4, `cost`).
   `CANNOT` takes one Defense, or a list of kinds of movement, and nothing after it (section 4,
@@ -3868,8 +4038,8 @@ owner:
   - **Counted from the Maneuver's use** when a card's button put it on (ruling 400).
   - **Chat says each drop**, to the table for a token everyone can see.
   - How long a Condition ITSELF lasts (`UNTIL: 2 rounds` on its row) is not read yet, and a
-    row with no modifier line (Slowed, Stunned) has no line to carry a drop: `[EFFECT UNTIL:
-    ...]` on its own is told so.
+    row with no modifier line (Stunned) has no line to carry a drop: `[EFFECT UNTIL: ...]` on
+    its own is told so. Slowed's drop rides on its `SPEED` line (0.49.0).
 - **One Condition is one circumstance.** A creature that is Off-Guard three ways (the status,
   Prone, a Torso Wound) takes Off-Guard's -2 once. And since 0.36.0 (ruling 367) a row's own
   lines count once on a roll: where two of them reach it, the strongest penalty and the
@@ -3968,8 +4138,9 @@ Arms, Legs, and Critically Hit: Head, Torso, Arms, Legs. A status MIRRORS its Zo
 the record, the system puts the status on and takes it off with it, and a status toggled on the
 token writes the Zone.
 
-- **The row holds the text and the icon, for all four.** Its Takes is `Zone`, its System is `Yes`
-  and its Automation is `N/A`. Lines on such a row stop the build: an Exposed Zone is the Zone's
+- **The row holds the text and the icon, for all four.** Its Takes is `Zone` and its Automation
+  is its one block (`[RESOLVE exposed]`, `[RESOLVE critically hit]`; 0.49.0), `N/A` or nothing.
+  Anything else on such a row stops the build: an Exposed Zone is the Zone's
   own, and what a Critical Hit does to each Zone is the system's (Arms, a -2 Situation penalty to
   attack rolls; Legs, Speed halved; Head, no Reactions; Torso, Off-Guard). An Includes on it is
   read by nothing, and the build says so.

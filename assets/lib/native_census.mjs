@@ -30,7 +30,7 @@
 import * as SW from "../../foundry/starwrought/module/config.mjs";
 import { nativeOf } from "../../foundry/starwrought/module/rules/cost.mjs";
 import { reactionRunBy, postureDefenseOf } from "../../foundry/starwrought/module/helpers/answers.mjs";
-import { MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, nativeEntry, nativeWords, writtenWord, cellRunWordOf } from "../../foundry/starwrought/module/rules/native.mjs";
+import { MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, nativeEntry, itemWords, writtenWord, cellRunWordOf } from "../../foundry/starwrought/module/rules/native.mjs";
 
 /** The row types of an actions sheet that are not Maneuvers. */
 const NOT_MANEUVERS = Object.freeze({ activity: "An Activity", endeavor: "An Endeavor" });
@@ -144,7 +144,9 @@ export function nativeCensus(rows, { takesUse = () => false, constellationName =
     warnings.push(`${block(word)}: ${sources.length} Basic rows are run as ${nativeEntry(word)?.name ?? word} (${sources.join(", ")}); for a character who owns none of them the first stands, so keep one`);
   }
 
-  const unused = nativeWords().filter(word => !used.has(word));
+  // The words an ITEM's row may declare (0.49.0): a Condition's word is written on the Conditions
+  // sheet, which the Conditions build counts for itself, and is never "unused" here.
+  const unused = itemWords().filter(word => !used.has(word));
   const lines = [];
   const total = declared.length + byName.length;
   if (total) {

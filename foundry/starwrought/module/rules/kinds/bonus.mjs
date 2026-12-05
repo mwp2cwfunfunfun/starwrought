@@ -89,10 +89,21 @@ export const SCOPES = Object.freeze({
   checks: { name: "Skill checks", kinds: ["check", "initiative"] },
   attacks: { name: "Attacks", kinds: ["attack"] },
   initiative: { name: "Initiative", kinds: ["initiative"] },
-  speed: { name: "Speed", kinds: ["move"] }
+  // `said` (0.49.0, the review): how As read names it, apart from the Speed itself below. The
+  // stored name stays "Speed", so no rule built before changes.
+  speed: { name: "Speed", said: "the feet of a Move", kinds: ["move"] },
+  // THE SPEED ITSELF (0.49.0; rulings 563 and 566): what `SPEED` is read as ON A CONDITION'S ROW
+  // (Slowed: "Your Speed has a -N condition penalty"). Asked where a creature's Speed is worked
+  // out (`kind: "speed"`; data/actor.mjs, `conditionSpeed`), so a Step, a Rush, a Leap, a Crawl
+  // and the Travel Speed follow. A scope of its own, so that a Talent's `SPEED` line keeps the
+  // meaning it was read with (feet on a Move) and neither is ever counted for the other.
+  "speed-itself": { name: "Speed", kinds: ["speed"] }
 });
 
-/** Does a scope reach a kind of roll (`check`, `initiative`, `attack`, `defense`, `move`)? */
+/** The scope a Condition's own `SPEED` line is stored under (0.49.0). */
+export const SPEED_ITSELF = "speed-itself";
+
+/** Does a scope reach a kind of roll (`check`, `initiative`, `attack`, `defense`, `move`, `speed`)? */
 export function scopeReaches(slug, kind) {
   return !!SCOPES[slug]?.kinds.includes(kind);
 }
@@ -181,7 +192,9 @@ export default {
         }
       } else {
         if (e.descriptors.length) throw new RuleSyntaxError(`${TAG} takes no descriptor: \`${TAG}: ${written} ${type}\``);
-        const slug = { atk: "attacks", init: "initiative", speed: "speed" }[e.tag];
+        // On a Condition's row SPEED is the Speed itself (0.49.0); anywhere else, feet on a Move.
+        const slug = ((e.tag === "speed") && (context?.itemType === CONDITION_ROW)) ? SPEED_ITSELF
+          : { atk: "attacks", init: "initiative", speed: "speed" }[e.tag];
         to = { name: SCOPES[slug].name, slug, type: "scope" };
       }
       refuseOutcome(e.ops);
@@ -217,7 +230,9 @@ export default {
       // drops an offer.
       const other = (e.ops.has ?? []).find(h => h.on === "other");
       if (other && ["init", "speed"].includes(e.tag)) {
-        throw new RuleSyntaxError(`${TAG} has no other party, so IFT: EFFECT(${other.name}) could never hold; for an Effect of your own write \`IF: EFFECT(${other.name})\``);
+        // The other form is offered only where it reads (0.49.0): a Condition's row takes no EFFECT(...).
+        const own = (context?.itemType === CONDITION_ROW) ? "" : `; for an Effect of your own write \`IF: EFFECT(${other.name})\``;
+        throw new RuleSyntaxError(`${TAG} has no other party, so IFT: EFFECT(${other.name}) could never hold${own}`);
       }
       if (other && e.ops.claim) {
         throw new RuleSyntaxError(`${TAG} does not read IFT: EFFECT(${other.name}) beside IF: CLAIM(...): a claim is asked at the die, before the other party is known`);
@@ -273,6 +288,18 @@ export default {
       // is refused by name, since this kind reads its ops with no refusal list.
       if (context?.itemType === CONDITION_ROW) {
         const whens = Array.isArray(e.ops.when) ? e.ops.when : (e.ops.when ? [e.ops.when] : []);
+        // SPEED (0.49.0): a creature's Speed is worked out when its sheet is prepared, with no
+        // roll and no attack in hand, so a condition of any sort could never hold there. Said in
+        // the tag's own words, before the row's general refusal offers it the Threat conditions.
+        // The line it offers is the one typed without its condition, so `-N` on a row that takes no
+        // N is told THAT first (the review of 0.49.0: it was offered `SPEED: -N condition`, which
+        // the same row refuses).
+        const takesN = (context.takes === undefined) || (String(context.takes ?? "").trim().toLowerCase() === "n");
+        const noValue = `\`${e.value < 0 ? "-" : ""}N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number`;
+        if ((e.tag === "speed") && (whens.length || e.ops.against || e.ops.for || e.ops.while || e.ops.seen || e.ops.limit || e.ops.claim || e.ops.marked || e.ops.has)) {
+          if (e.scale && !takesN) throw new RuleSyntaxError(noValue);
+          throw new RuleSyntaxError(`SPEED on a Condition's row takes no IF, IFT, FOR or LIMIT: a creature's Speed is worked out with no roll and no attack in hand, so a condition could never hold. Write the line alone, as \`SPEED: ${written} ${type}\`, or with \`UNTIL: each round -1\` on a row that takes N`);
+        }
         const refused = whens.some(w => !w?.trait) ? "IF: RANK(...)"
           : e.ops.for ? "FOR:"
             : e.ops.while ? "IF: ALLIES(...), ENEMIES(...) or ALL(...)"
@@ -285,9 +312,7 @@ export default {
         if (refused) {
           throw new RuleSyntaxError(`${TAG} on a Condition's row does not take ${refused} yet: the line acts for whoever has the Condition, and may ask only about the attack it answers (IFT: RANGED, MELEE, BLOW, BLAST, BLIGHT, BEGUILEMENT, TRAIT(...)) and, on a row that takes X, about that creature (IFT: X)`);
         }
-        if (e.scale && (context.takes !== undefined) && (String(context.takes ?? "").trim().toLowerCase() !== "n")) {
-          throw new RuleSyntaxError(`\`${e.value < 0 ? "-" : ""}N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number`);
-        }
+        if (e.scale && !takesN) throw new RuleSyntaxError(noValue);
         // 0.39.0 (ruling 395): `UNTIL: each round -1` says how the Condition's own value drops as
         // rounds pass. It is the one window a Condition's row reads: how long the Condition itself
         // lasts is not read here yet (ruling 402), and a value needs a Condition that takes one.
@@ -335,7 +360,8 @@ export default {
     const shown = (rule?.scale === "N") ? `${value < 0 ? "-" : "+"}N` : signed(value);
     // A scope is named as it is known NOW, whatever name the rule was stored with: a line read
     // before 0.36.0 says "to Skill checks", which is what it does (it was stored "Checks").
-    const target = ((rule?.to?.type === "scope") ? SCOPES[rule.to.slug]?.name : null) ?? rule?.to?.name ?? "";
+    const scope = (rule?.to?.type === "scope") ? SCOPES[rule.to.slug] : null;
+    const target = scope?.said ?? scope?.name ?? rule?.to?.name ?? "";
     // A Condition's own value dropping as rounds pass (0.39.0): "...; its value drops by 1 each
     // round". After a semicolon, so it is not read as one more condition of the line.
     const fades = rule?.until?.each ? `; ${untilWords(rule.until)}` : "";

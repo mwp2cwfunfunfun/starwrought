@@ -196,7 +196,10 @@ export const ActionsMixin = Base => class extends Base {
   /**
    * A fresh round: six actions (an adversary's own number), nothing reserved, nothing Preparing.
    * Unspent actions expired with the old round; a Prepared Maneuver that never reached its next
-   * Opportunity expires with them. Slowed N loses N actions at the start of the round.
+   * Opportunity expires with them. NO CONDITION TAKES ACTIONS HERE since 0.49.0 (ruling 563;
+   * Mike: "Slowed should do what is in the spreadsheet"): through 0.48.0 Slowed N lost N actions
+   * at this reset, in code, whatever its row said. Its row lowers the Speed now, and a Condition
+   * that costs actions waits for a word of its own (Stunned).
    * @param {object} [options]
    * @param {boolean} [options.byHand=false]  The sheet's reset arrow rather than the round's turn:
    *                                           a player's hand adjustment, which the audit announces
@@ -206,10 +209,9 @@ export const ActionsMixin = Base => class extends Base {
     const sys = this.system;
     if (!sys.actions) return;
     const per = this.actionsPerRound;
-    const slowed = this.conditionValue("slowed");
     const hadPreparation = sys.actions.preparing;
     await this.update({
-      "system.actions.value": Math.max(0, per - slowed),
+      "system.actions.value": Math.max(0, per),
       "system.actions.reserved": 0,
       "system.actions.preparing": null
     }, { swAnnounced: !byHand });

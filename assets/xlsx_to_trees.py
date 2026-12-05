@@ -1025,10 +1025,14 @@ def equipment_only():
 #                "Off-Guard against X": only against the creature that put this Condition on)
 #   X counts as  (0.48.0; optional) on a row whose Takes is X: the Conditions the creature X counts
 #                as against whoever has this one to it ("Hidden to X": X is Wrong-Footed)
-#   Automation   lines in the grammar, as on a Talent; N/A for a row that needs none
-#   System       Yes for the Conditions the system itself puts on and takes off
+#   Automation   lines in the grammar, as on a Talent; N/A for a row that needs none. The row of a
+#                Condition the system's own code runs may say so here with its own block
+#                (0.49.0: [RESOLVE dying] on the Dying row)
 #   Listed?      Yes to print the row in the reference tables (web app, compendium, journal)
 #   Icon, Notes  optional; Notes is for the author and is carried, never read
+#   (System      RETIRED in 0.49.0. Mike, 2026-12-04: "I also want to get rid of the SYSTEM column,
+#                since we have [RESOLVE] grammar for this now." Which Conditions the system runs is
+#                the system's own list; a sheet that still has the column builds, with one warning.)
 #
 # The converter reads the cells and knows nothing of the grammar or of which Conditions the system
 # has: it STAGES the rows (build/conditions.staged.json) and assets/parse_rules.mjs parses every
@@ -1057,12 +1061,18 @@ def parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined):
     """One Condition per row of the Conditions sheet, appended to `conditions` as the staged rows
     assets/parse_rules.mjs reads: name (the table's suffix off), takes, effect (the rules text),
     description (the flavor line), includes (a list, as written), automation (the cell's text),
-    system, listed, icon, notes, and `row`, the
+    listed, icon, notes, and `row`, the
     sheet row, for a message. `defined` is shared across workbooks (bare lower-case name -> file).
     Returns how many rows this workbook gave."""
     ws = wb[CONDITIONS_SHEET]
     where_sheet = f"{fname} / {CONDITIONS_SHEET}"
     cm = header_map(ws, CONDITION_COLUMNS, unknown=warnings, where=where_sheet)
+    # THE SYSTEM COLUMN IS RETIRED (0.49.0): still known by its header, so that it is said to be
+    # retired rather than called an unknown column, and read by nothing.
+    if "system" in cm:
+        warnings.append(f"{where_sheet}: the System column is retired and read by nothing. Which Conditions the system runs "
+                        f"is the system's own list, and a row may say so in its Automation cell with its own block "
+                        f"(as [RESOLVE dying] on the Dying row). Delete the column")
     # An Effect column is required and never guessed at: a sheet with only "Description" is the
     # shape of 0.34.0, where that column was the rules text, and reading it as flavor (or as rules,
     # under a header that now means flavor) would ship the wrong text in silence.
@@ -1104,11 +1114,10 @@ def parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined):
         # which the grammar reads for itself; the text is carried so the report can tell the two apart.
         v = cellv("automation")
         automation = "" if v is None or v.value is None else re.sub(r"\r\n?", "\n", str(v.value)).strip()
-        system = raw("system").lower() == "yes"
         # Listed?: a sheet without the column lists every row; with it, only a Yes.
         listed = enabled_flag(cellv("listed"), "listed" in cm)
         staged = {"name": name, "takes": takes, "description": description, "effect": effect, "includes": includes,
-                  "automation": automation, "system": system, "listed": listed,
+                  "automation": automation, "listed": listed,
                   "icon": raw("icon"), "notes": raw("notes"), "row": i, "workbook": fname}
         # "X counts as" (0.48.0): comma separated names, carried only when the cell says something.
         counts = [t for t in (blank_none(x) for x in raw("counts").split(",")) if t]
@@ -1123,7 +1132,7 @@ def write_conditions_staged(conditions, condition_files):
     os.makedirs(os.path.dirname(CSTAGED), exist_ok=True)
     json.dump({"source": condition_files, "conditions": conditions}, open(CSTAGED, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"staged {os.path.relpath(CSTAGED, ROOT)}: {len(conditions)} Conditions from {', '.join(condition_files)} "
-          f"({sum(1 for c in conditions if c['listed'])} listed, {sum(1 for c in conditions if c['system'])} the system's own); "
+          f"({sum(1 for c in conditions if c['listed'])} listed); "
           f"assets/parse_rules.mjs reads the cells and writes assets/conditions.json")
 
 def conditions_only():

@@ -374,7 +374,7 @@ def why(message, text, data, vocab, item_name=""):
         return "no kind yet", f"the grammar has no keyword \"{bare}\""
     # `[SKILL 1 situation]`, `[EFFECT SKILL 1 situation]`: an effect tag with its EFFECT or its colon
     # lost (0.36.0). The message already says what to write.
-    m = re.search(r"is an effect tag(?:, and an effect goes in an EFFECT block with a colon after the tag| and takes a colon): (write `[^`]+`)", message)
+    m = re.search(r"(?:is an effect tag(?:, and an effect goes in an EFFECT block with a colon after the tag| and takes a colon)|begins an effect line, and an effect goes in an EFFECT block): (write `[^`]+`)", message)
     if m:
         return "mis-typed", m.group(1)
     # The tag alone in a block, `[MUST]` (0.45.0): there is nothing to offer but the shape.
@@ -528,6 +528,21 @@ def why(message, text, data, vocab, item_name=""):
             or "the drop is a minus and a whole number" in low or "does not say how many: write `1 round`" in low
             or "a duration in rounds is written" in low):
         return "mis-typed", "on a Condition's own row write `UNTIL: each round -1`; after APPLY or GIVE write `UNTIL: 2 rounds`"
+    # RESOLVE on a Condition's row (0.49.0). Every refusal there ends with the one block that reads
+    # on that row, or says the row takes none, and the hint is that ending. First, since these
+    # messages open with the words the older RESOLVE hints below are keyed on.
+    here = re.search(r"On this row the block is (`\[RESOLVE [^`]+\]`)", message)
+    if here:
+        return "wrong shape", f"on this Condition's row the block is {here.group(1)}: it names the row's own Condition and nothing else"
+    if "so this row takes no resolve block" in low:
+        return "wrong shape", "take the block off: the system's own code runs nothing for this Condition that its row does not say"
+    if low.startswith("resolve has no colon"):
+        offer = re.search(r"write (`\[RESOLVE [^`]+\]`)", message)
+        return "mis-typed", (f"no colon after RESOLVE: write {offer.group(1)}" if offer
+                             else "no colon after RESOLVE: the block is the keyword, a space and the word")
+    # SPEED on a Condition's row (0.49.0) is the Speed itself, worked out with no roll in hand.
+    if low.startswith("speed on a condition's row takes no if, ift, for or limit"):
+        return "wrong shape", "take the IF, IFT, FOR or LIMIT off the line: a creature's Speed is worked out with no roll in hand, so nothing can be asked there"
     # What the system's own code runs (0.40.0). The message names the nearest word of either row
     # and says where it is written, so the hint is the message's own offer.
     if "is not something the system runs by a word" in low:
@@ -536,9 +551,20 @@ def why(message, text, data, vocab, item_name=""):
             return "mis-typed", f"did you mean {offer.group(1)}?{offer.group(2) or ''}"
         return "names nothing", "the system's own code runs nothing by that word; a row the table resolves by hand takes no RESOLVE block"
     if "so `[resolve" in low or low.startswith("resolve is written on a maneuver's own row"):
-        return "wrong shape", "a Maneuver's word goes on that Maneuver's own row and a Reaction's on the row of the Talent that gives it"
+        # A Condition's word on a Maneuver's or a Talent's row (0.49.0) is most often a slip for a
+        # word of that row's own, which the message then offers (`hidden` on Hide's row).
+        offer = re.search(r"did you mean (`\[RESOLVE [^`]+\]`)\?", message)
+        if offer:
+            return "mis-typed", f"did you mean {offer.group(1)}? The word typed is a Condition's, written on that Condition's own row of data/conditions.xlsx"
+        return "wrong shape", ("a Maneuver's word goes on that Maneuver's own row, a Reaction's on the row of the Talent that gives it, "
+                               "and a Condition's on that Condition's own row of data/conditions.xlsx")
     if low.startswith("resolve takes one word") or low.startswith("resolve names what") or low.startswith("resolve is a block of its own") or low.startswith("resolve is a feature"):
-        return "wrong shape", "write one block with one word, as in `[RESOLVE strike]`"
+        # The block the message itself shows is the one that reads on this row (the review of
+        # 0.49.0: the hint named `[RESOLVE strike]` on a Condition's and on a Talent's row).
+        shown = re.search(r"(?:write |brackets: )(`\[RESOLVE [^`]+\]`)", message)
+        if shown:
+            return "mis-typed", f"write {shown.group(1)}"
+        return "wrong shape", "write one block: the keyword, a space and one word, in square brackets, with no EFFECT in front and no colon"
     # A Defense a Condition takes away (0.38.0), read on a row of data/conditions.xlsx alone. Before
     # the immunity hints, whose wording ("is read on a Condition's row for now") this one shares.
     # What a Condition forbids (0.45.0): the movement lines of CANNOT, and MUST. Before the

@@ -33,6 +33,18 @@
  * is how the row is FOUND, by the Bind line's button and Parry's free attempt); `nativeOf`
  * (./cost.mjs), which is what every reader of "does the system run this row" asks, answers no.
  *
+ * A THIRD FAMILY, THE CONDITIONS (0.49.0; rulings 561, 562, 564). Mike, 2026-12-04, deleting the
+ * Conditions sheet's System column: "since we have [RESOLVE] grammar for this now". A Condition
+ * word is written on that Condition's own row of the Conditions sheet (`[RESOLVE dying]`), and it
+ * is a MARKER ONLY: the word must be the row's own Condition, and nothing is run or not run by it
+ * (the system knows its Conditions by id; renaming one stays a code change). Sixteen words. Ten
+ * are Conditions the system alone puts on and takes off (`alone`); six carry lines on their rows
+ * and have code of their own behind them too (ruling 564: the code gives the Condition an effect
+ * on its holder, or runs its value, that no line of its row says). Each carries one plain line
+ * saying what the code does (`does`), which the sheet shows under the Condition.
+ * AN ITEM IS NEVER A CONDITION: `nativeWordOf` passes the family by whatever it is asked, so a
+ * Maneuver named "Hidden" is run by nothing.
+ *
  * The code says "native" where the cell says RESOLVE: every kind's parse context already carries
  * a `resolve` function, the resolver of a target's name, which is something else.
  *
@@ -50,6 +62,12 @@ export const MANEUVER_FAMILY = "maneuver";
 /** A word written on the row of the Talent that gives a Reaction. */
 export const REACTION_FAMILY = "reaction";
 
+/** A word written on a Condition's own row of the Conditions sheet (0.49.0). */
+export const CONDITION_FAMILY = "condition";
+
+/** The two families an Item's row may declare. A Condition's word is never an Item's. */
+export const ITEM_FAMILIES = Object.freeze([MANEUVER_FAMILY, REACTION_FAMILY]);
+
 /** The general Posture rule's word (ruling 408). No Talent is a Posture by its name alone. */
 export const POSTURE_WORD = "posture";
 
@@ -57,7 +75,7 @@ export const POSTURE_WORD = "posture";
  * @typedef {object} NativeWord
  * @property {string} word        The word, as a slug: what a rule stores and every table is keyed by.
  * @property {string} name        The word as the book prints it ("Gain Control").
- * @property {string} family      `MANEUVER_FAMILY` or `REACTION_FAMILY`.
+ * @property {string} family      `MANEUVER_FAMILY`, `REACTION_FAMILY` or `CONDITION_FAMILY`.
  * @property {readonly string[]} aliases  Other slugs that read as this word.
  * @property {boolean} byName     Does an Item of this name stand for the word while it declares
  *                                no block? False for `posture` alone.
@@ -65,18 +83,31 @@ export const POSTURE_WORD = "posture";
  *                                this name, with no RESOLVE block, to be run by its own cell
  *                                and not by the word (0.46.0). Null for a word that never
  *                                gives way.
+ * @property {string|null} does   A Condition's word alone (0.49.0): what the system's own code
+ *                                does for the Condition, in one plain line. Null for the rest.
+ * @property {boolean} alone      A Condition's word alone: the system alone puts the Condition on
+ *                                and takes it off. False for one whose row carries lines too.
+ * @property {boolean} zones      A Condition's word alone: one row stands for four statuses, one
+ *                                for each Zone (Exposed, Critically Hit).
  */
 
 /** @returns {NativeWord} */
-function entry(word, name, family, { aliases = [], byName = true, cell = null } = {}) {
-  return Object.freeze({ word, name, family, aliases: Object.freeze([...aliases]), byName, cell });
+function entry(word, name, family, { aliases = [], byName = true, cell = null, does = null, alone = false, zones = false } = {}) {
+  return Object.freeze({ word, name, family, aliases: Object.freeze([...aliases]), byName, cell, does, alone, zones });
+}
+
+/** A Condition's word: the Condition's name, and what the system's own code does for it. */
+function condition(word, name, does, options = {}) {
+  return entry(word, name, CONDITION_FAMILY, { ...options, does });
 }
 
 /**
- * Every word, in the order the document lists them: twenty Maneuvers, eleven Reactions. A new
- * word is a row here, its entry in the table of what it runs (documents/maneuvers.mjs for a
- * Maneuver; `REACTIONS` in config/exchange.mjs for a Reaction, which the self-test holds level
- * with this list), its row in AUTOMATION_GRAMMAR.md, and its check.
+ * Every word, in the order the document lists them: twenty Maneuvers, eleven Reactions, sixteen
+ * Conditions. A new word is a row here, its entry in the table of what it runs
+ * (documents/maneuvers.mjs for a Maneuver; `REACTIONS` in config/exchange.mjs for a Reaction,
+ * which the self-test holds level with this list; for a Condition the self-test holds the ten
+ * `alone` words level with the registry's own `system` flag), its row in AUTOMATION_GRAMMAR.md,
+ * and its check.
  * @type {readonly NativeWord[]}
  */
 export const NATIVE_WORDS = Object.freeze([
@@ -113,7 +144,26 @@ export const NATIVE_WORDS = Object.freeze([
   entry("kneel-behind-the-shield", "Kneel Behind the Shield", REACTION_FAMILY),
   entry("deflecting-palms", "Deflecting Palms", REACTION_FAMILY),
   entry("intercept", "Intercept", REACTION_FAMILY),
-  entry(POSTURE_WORD, "Posture", REACTION_FAMILY, { byName: false })
+  entry(POSTURE_WORD, "Posture", REACTION_FAMILY, { byName: false }),
+
+  // THE CONDITIONS (0.49.0). First the ten the system alone puts on and takes off, in the order
+  // the sheet lists them; then the six whose rows carry lines and that have code behind them too.
+  condition("bound", "Bound", "put on and taken off with the Bind itself, while neither fighter Controls it", { alone: true }),
+  condition("controlled", "Controlled", "put on and taken off with the Bind itself, while the other fighter Controls it: the Zone they chose is Exposed, and attacks with the bound implement take -2", { alone: true }),
+  condition("controlling", "Controlling", "put on and taken off with the Bind itself, while this fighter Controls it", { alone: true }),
+  condition("critically-hit", "Critically Hit", "one status for each Zone, put on by a Critical Hit's damage with that Zone's own effect and taken off by a Recenter", { alone: true, zones: true, aliases: ["criticallyhit"] }),
+  condition("dead", "Dead", "put on when a Dying creature dies: it takes no Opportunity, gives no cover and no Support, and its other Conditions stop counting rounds", { alone: true }),
+  condition("dying", "Dying", "put on by the Torso's or the Head's last Wound and counted by the system: a Dying creature takes no Opportunity and gives no cover and no Support", { alone: true }),
+  condition("exposed", "Exposed", "one status for each Zone, kept level with the Zone itself, which the attack and the damage read", { alone: true, zones: true }),
+  condition("preparing", "Preparing", "put on while a Maneuver of three or more actions is Prepared, and taken off when it is finished, abandoned or expires", { alone: true }),
+  condition("spent", "Spent", "put on at 0 Vigor and taken off when Vigor returns: while it stands every Hit Wounds", { alone: true }),
+  condition("wounded", "Wounded", "put on while any Zone carries a Wound: the Wounds themselves are counted on the Zones", { alone: true }),
+  condition("blinded", "Blinded", "whatever a Blinded creature looks at is at best Hidden to it, and it cannot tell who is near", { aliases: ["blind"] }),
+  condition("concealed", "Concealed", "who perceives the creature: the status on its token counts as Concealed to everyone, and each screen draws it so"),
+  condition("hidden", "Hidden", "who perceives the creature: the status on its token counts as Hidden to everyone; it is not drawn for those it is Hidden to, gives no cover, draws no Intercept, and an attack may reveal it"),
+  condition("undetected", "Undetected", "who perceives the creature: the status on its token counts as Undetected to everyone; it is drawn for nobody it is Undetected to and no guess at a square finds it"),
+  condition("fatigued", "Fatigued", "raised by a failed Wind check, to a maximum of 3; lowered by ten minutes' rest and ended by a night's; a Fatigued creature is held to Travel on the road"),
+  condition("unconscious", "Unconscious", "an Unconscious creature takes no Opportunity, perceives nothing, and gives no cover and no Support")
 ]);
 
 /** Slug (the word's own, or an alias) to its entry. A Map, so no word is read off a prototype. */
@@ -143,12 +193,50 @@ export function readNativeWord(written) {
 }
 
 /**
- * The words of a family (both, with none named), as slugs, in the list's order.
+ * The words of a family (all three, with none named), as slugs, in the list's order.
  * @param {string} [family]
  * @returns {string[]}
  */
 export function nativeWords(family) {
   return NATIVE_WORDS.filter(item => !family || (item.family === family)).map(item => item.word);
+}
+
+/** The words an Item's row may declare (a Maneuver's, a Reaction's), in the list's order. */
+export function itemWords() {
+  return NATIVE_WORDS.filter(item => ITEM_FAMILIES.includes(item.family)).map(item => item.word);
+}
+
+/** Lower-cased, with spaces, hyphens and every other mark out: the form a Condition's name is matched in. */
+function squeezed(text) {
+  return String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/** The four Zones a Zone's own status is named for (`exposedHead`, "Critically Hit: Arms"). */
+const ZONE_WORDS = Object.freeze(["head", "torso", "arms", "legs"]);
+
+/**
+ * The Condition word a Condition's name stands for (0.49.0), or null when the system's own code
+ * runs nothing for a Condition of that name: the row's name as the sheet writes it ("Critically
+ * Hit", "Bound [X]", "Fatigued N", "Blind"), or a status's own id (`dying`, `exposedHead`,
+ * `criticallyHitArms`). A Zone's status is its family's word. Matched whole, never by how a name
+ * begins: "Hidden Blade" is no Condition's word.
+ * @param {string} name  A row's name, a Condition's label or a Condition's id.
+ * @returns {NativeWord|null}
+ */
+export function conditionWordOf(name) {
+  // The suffix the handbook's table prints after a name is no part of it ("Bound [X]", "Fatigued N").
+  const bare = String(name ?? "").replace(/\s*\[[^\]]*\]\s*$/, "").replace(/\s+N$/, "");
+  const key = squeezed(bare);
+  if (!key) return null;
+  for (const item of NATIVE_WORDS) {
+    if (item.family !== CONDITION_FAMILY) continue;
+    for (const candidate of [item.word, ...item.aliases]) {
+      const word = squeezed(candidate);
+      if (key === word) return item;
+      if (item.zones && key.startsWith(word) && ZONE_WORDS.includes(key.slice(word.length))) return item;
+    }
+  }
+  return null;
 }
 
 /**
@@ -170,14 +258,18 @@ export function writtenWord(item) {
  * other go to the family named.
  * @param {string} written
  * @param {string} [prefer]  The family that wins a tie: the row's own.
+ * @param {object} [options]
+ * @param {string} [options.only]  Look at one family alone (0.49.0): what a word of another
+ *                                 family is offered on this row, when it is a slip for one of its own.
  * @returns {NativeWord|null}
  */
-export function nearestNativeWord(written, prefer) {
+export function nearestNativeWord(written, prefer, { only = null } = {}) {
   const slug = slugify(String(written ?? ""));
   if (!slug) return null;
   let best = null;
   let bestDistance = Infinity;
   for (const item of NATIVE_WORDS) {
+    if (only && (item.family !== only)) continue;
     for (const candidate of [item.word, ...item.aliases]) {
       const d = editDistance(slug, candidate);
       const tie = (d === bestDistance) && !!prefer && (item.family === prefer) && (best?.family !== prefer);
@@ -209,11 +301,13 @@ export function nativeWordOf(item, family) {
     for (const rule of rules) {
       if (!rule || rule.error || (rule.kind !== "resolve")) continue;
       const found = nativeEntry(rule.what);
-      if (found && (!family || (found.family === family))) return { word: found.word, declared: true, entry: found };
+      if (found && ITEM_FAMILIES.includes(found.family) && (!family || (found.family === family))) return { word: found.word, declared: true, entry: found };
     }
   }
+  // An Item is never a Condition (0.49.0): a Maneuver named "Hidden" or a Talent named "Bound"
+  // is run by nothing, whatever family is asked for.
   const named = nativeEntry(slugify(plainName(item.name ?? "")));
-  if (named && named.byName && (!family || (named.family === family))) return { word: named.word, declared: false, entry: named };
+  if (named && named.byName && ITEM_FAMILIES.includes(named.family) && (!family || (named.family === family))) return { word: named.word, declared: false, entry: named };
   return null;
 }
 

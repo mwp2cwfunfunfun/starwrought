@@ -90,8 +90,10 @@ import {
 // The Maneuvers the system implements and the ones it pays for elsewhere (0.23.0): the module
 // imports nothing, which this import is the check of.
 import { RESOLVERS, resolverOf } from "../foundry/starwrought/module/documents/maneuvers.mjs";
+// The build's Markdown converter (the Grammar journal's pages): pure, Node built-ins only.
+import { inline as markdownInline, markdownToHtml, splitSections } from "./lib/markdown.mjs";
 // 0.40.0: the words of `[RESOLVE <word>]`, and what a row or a Talent is run by.
-import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, nativeWordOf, nativeEntry, writtenWord, cellRunWordOf } from "../foundry/starwrought/module/rules/native.mjs";
+import { NATIVE_WORDS, MANEUVER_FAMILY, REACTION_FAMILY, CONDITION_FAMILY, ITEM_FAMILIES, POSTURE_WORD, readNativeWord, nearestNativeWord, nativeWords, itemWords, conditionWordOf, nativeWordOf, nativeEntry, writtenWord, cellRunWordOf } from "../foundry/starwrought/module/rules/native.mjs";
 import { readVisible, visibleWords, termWords, checkCondition, availability, visibleFor, maneuverStatus, freeHands, arrangeManeuvers, STATUS_REASONS, BIND_STATES, reloadable as weaponReloadable, reloadCosts, costsFor } from "../foundry/starwrought/module/rules/visible.mjs";
 import { effectList, effectsOn, readEffectName, listHas, namedEffects, namedEffectOf, effectSlug, conditionTitle } from "../foundry/starwrought/module/rules/effect-list.mjs";
 // 0.29.0: what a ranged weapon holds to shoot, and what a Strike does to it.
@@ -136,7 +138,9 @@ import { buildConditions, registryRows, listedName, listedRows, listedText, text
 import { buildResolver } from "./lib/rule_targets.mjs";
 import { nativeCensus } from "./lib/native_census.mjs";
 // The scopes of the `bonus` kind (0.36.0): what a bare CHECK and the SKILL tag each reach.
-import { SCOPES, scopeReaches } from "../foundry/starwrought/module/rules/kinds/bonus.mjs";
+import { SCOPES, scopeReaches, SPEED_ITSELF } from "../foundry/starwrought/module/rules/kinds/bonus.mjs";
+// 0.49.0: a row's own `[RESOLVE ...]` block, and the Conditions the system alone runs.
+import { conditionDeclared, conditionIsSystems } from "../foundry/starwrought/module/config.mjs";
 import { conditionNameFree, conditionNameKey, conditionEffect, conditionFlavor, conditionHasRow, CONDITION_TEXT_X, conditionTakesCreature, hasConditionTextX, fillConditionText } from "../foundry/starwrought/module/config.mjs";
 import { FATIGUED_MAX, FATIGUED_REST_STEP, fatiguedAfterRest } from "../foundry/starwrought/module/config.mjs";
 // 0.40.0: the table of Reactions, which the Reaction words of `[RESOLVE ...]` are held level with.
@@ -5217,7 +5221,8 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
   refused([{ name: "Dazed" }, { name: "Da'zed" }], /two rows describe|would be read as the Condition "Dazed"/, "and a new Condition's");
   refused([{ name: "Dazed", includes: ["Nothing"] }], /includes "Nothing", which is no Condition/, "an Includes that names none");
   refused([{ name: "Dazed", includes: ["Dazed"] }], /includes itself/, "itself");
-  refused([{ name: "Dazed", system: true }], /marked System, and the system knows no Condition of that name/, "a System row with no built-in");
+  // (0.49.0: a `system` key on a row is read by nothing, the sheet's System column being retired;
+  // through 0.48.0 a new Condition's row that carried it was refused. Checked with RESOLVE below.)
   refused([{ name: "Dazed", takes: "Y" }], /Takes is blank, N, Zone or X/, "a Takes nobody knows");
   refused([{ name: "Dazed", takes: "Zone" }], /only the system's own Conditions take a Zone/, "a new Condition with a Zone");
   refused([{ name: "2nd Wind" }], /begins with a letter/, "a name that makes no id");
@@ -5258,7 +5263,7 @@ check("conditions: a row the registry cannot take is refused in words, and nothi
 });
 
 check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` for its own value (ruling 326)", () => {
-  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must", "cover"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0; MUST since 0.45.0; COVER since 0.47.0)");
+  same(CONDITION_ROW_TAGS, ["check", "skill", "atk", "def", "init", "speed", "immune", "cost", "cannot", "must", "cover"], "the tags a row may carry (IMMUNE since 0.35.0, in its TRAIT form alone; SKILL since 0.36.0; COST since 0.37.0; CANNOT since 0.38.0; MUST since 0.45.0; COVER since 0.47.0; SPEED since 0.49.0)");
   const frightened = conditionCell("Frightened", "n", "[EFFECT DEF: -N condition]\n[EFFECT CHECK: -N condition]\n[EFFECT ATK: -N condition]\n[EFFECT INIT: N situation]");
   same(frightened.map(r => [r.kind, r.value, r.scale, r.type, r.to.slug]), [["bonus", -1, "N", "condition", "defenses"], ["bonus", -1, "N", "condition", "rolls"], ["bonus", -1, "N", "condition", "attacks"], ["bonus", 1, "N", "situation", "initiative"]], "N is stored as a sign and a scale");
   same(frightened.map(summarize), ["-N Condition penalty to Defenses", "-N Condition penalty to every roll and Threshold", "-N Condition penalty to Attacks", "+N Situation bonus to Initiative"], "and said as N");
@@ -5281,7 +5286,7 @@ check("conditions: a Condition's row reads CHECK, ATK, DEF and INIT, with `-N` f
     const message = conditionRowError(cell);
     must(/on a Condition's row does not take/.test(message) && message.includes(what), `${what} is refused on a Condition's row: ${message}`);
   }
-  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
+  must(/is not read on a Condition's row yet: a Condition's lines are CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, COST, CANNOT, MUST, COVER$/.test(conditionRowError("[EFFECT APPLY: prone]")), "another tag");
   // IMMUNE on a Condition's row (0.35.0): a trait, alone.
   const immune = conditionCell("Blinded", "", "[EFFECT IMMUNE: TRAIT(Visual)]");
   same(immune, [{ effect: "trait", trait: "visual", name: "Visual", kind: "prevent", line: 1, text: "[EFFECT IMMUNE: TRAIT(Visual)]" }], "the stored rule: the trait's key and its name as written");
@@ -5494,7 +5499,7 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     // before Critically Hit was a Condition.
     const without = buildConditions({ staged: sheet(rows => rows.filter(r => r.name !== "Critically Hit")) });
     same([without.errors, without.warnings.length, without.json?.conditions.length, without.created], [[], 1, 26, ["Supine"]], "a sheet with no Critically Hit row builds");
-    must(/Conditions: no row for Critically Hit\. The system puts its four statuses on by itself \(Critically Hit: Head, Torso, Arms, Legs\).*add one named Critically Hit, with Takes Zone and System Yes/.test(without.warnings[0]), `and says so once: ${without.warnings[0]}`);
+    must(/Conditions: no row for Critically Hit\. The system puts its four statuses on by itself \(Critically Hit: Head, Torso, Arms, Legs\).*add one named Critically Hit, with Takes Zone, to say what players read$/.test(without.warnings[0]), `and says so once: ${without.warnings[0]}`);
     same([conditionEffect("criticallyHitArms"), conditionFlavor("criticallyHitArms"), CONDITION_REGISTRY.criticallyHitArms.takes], ["", "", "zone"], "the four then run on the system's own text");
     // Two things such a row may say that nothing reads, and one that is refused.
     const unread = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Critically Hit") ? { ...r, includes: ["Off-Guard"], takes: "N" } : r)) });
@@ -5616,7 +5621,7 @@ check("conditions: the build reads the staged rows, refuses a sheet with a slip,
     const sameClock = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Fatigued") ? { ...r, automation: "[EFFECT DEF: -N condition; UNTIL: each round -1]\n[EFFECT ATK: -N condition; UNTIL: each round -1]" } : r)) });
     must(!sameClock.errors.length && sameClock.warnings.some(w => /Fatigued: lines 1 and 2: 2 lines carry the same UNTIL: each/.test(w)), "the same clock twice builds, and is said");
     const systemClock = buildConditions({ staged: sheet(rows => rows.map(r => (r.name === "Dying") ? { ...r, takes: "N", automation: "[EFFECT CHECK: -N condition; UNTIL: each round -1]" } : r)) });
-    must(systemClock.warnings.some(w => /Dying: the row is marked System, and its value is told to drop as rounds pass/.test(w)), "a clock on a Condition the system runs is said");
+    must(systemClock.warnings.some(w => /Dying: the system alone puts Dying on and takes it off, and its value is told to drop as rounds pass/.test(w)), "a clock on a Condition the system runs is said");
     // A row that makes a second new Condition, and a new one that takes a value.
     const more = buildConditions({ staged: sheet(rows => [...rows, row("Dazed", { takes: "N", automation: "[EFFECT ATK: -N condition]" })]) });
     same([more.errors, more.created, CONDITION_REGISTRY.dazed?.numeric], [[], ["Supine", "Dazed"], true], "a new Condition may take a value of its own");
@@ -6663,14 +6668,14 @@ check("rounds: the drop is read on a Condition's row alone, and a count after AP
   must(summarize(frightened) === "-N Condition penalty to every roll and Threshold; its value drops by 1 each round", `As read says it: ${summarize(frightened)}`);
   must(/against a ranged Blow; its value drops by 1 every 2 rounds$/.test(summarize(conditionCell("Row", "n", "[EFFECT DEF: -N condition, guard; IFT: RANGED; UNTIL: each 2 rounds -1]")[0])), "the drop is set apart from the line's conditions");
   must(!("until" in conditionCell("Frightened", "n", "[EFFECT CHECK: -N condition]")[0]), "a line with none is stored as it was before 0.39.0");
-  for (const tag of ["SKILL", "ATK", "DEF", "INIT"]) {
+  for (const tag of ["SKILL", "ATK", "DEF", "INIT", "SPEED"]) {
     same(conditionCell("Row", "n", `[EFFECT ${tag}: -N condition; UNTIL: each round -1]`)[0].until?.each, true, `${tag} carries it too`);
   }
   for (const takes of ["", "x", "zone"]) {
     must(/^`UNTIL: each round -1` lowers a Condition's own value, and this Condition takes none/.test(conditionRowError("[EFFECT DEF: -2 situation; UNTIL: each round -1]", takes)), `a Condition that takes "${takes}"`);
   }
   // A tag the row does not read is told so, whatever its UNTIL says.
-  for (const [cell, tag] of [["[EFFECT SPEED: -1 condition; UNTIL: each round -1]", "SPEED"], ["[EFFECT GIVE: 1 situation, chosen; IF: RESULT(success); UNTIL: each round -1]", "GIVE"], ["[EFFECT APPLY: prone; UNTIL: each round -1]", "APPLY"]]) {
+  for (const [cell, tag] of [["[EFFECT GIVE: 1 situation, chosen; IF: RESULT(success); UNTIL: each round -1]", "GIVE"], ["[EFFECT APPLY: prone; UNTIL: each round -1]", "APPLY"]]) {
     must(conditionRowError(cell, "n").startsWith(`${tag} is not read on a Condition's row yet`), `${tag} with a drop on a Condition's row: ${conditionRowError(cell, "n")}`);
   }
   // A component written as a line of its own, or with its colon lost.
@@ -6949,9 +6954,10 @@ check("resolve: every slip is told what to write", () => {
   must(/^"parry" is a Reaction, so `\[RESOLVE parry\]` is written on the row of the Talent that gives it\. On a Maneuver's row RESOLVE names: strike, /.test(onRow("[RESOLVE parry]")), `a Reaction word on a Maneuver: ${onRow("[RESOLVE parry]")}`);
   must(/^"posture" is a Reaction, /.test(onRow("[RESOLVE posture]")), "the general Posture is a Talent's too");
   for (const itemType of ["effect", "constellation", "weapon"]) {
-    must(/^RESOLVE is written on a Maneuver's own row, or on the row of the Talent that gives a Reaction/.test(bonusError("[RESOLVE strike]", { resolve, itemType })), `refused on a ${itemType}`);
+    must(/^RESOLVE is written on a Maneuver's own row, on the row of the Talent that gives a Reaction, or on the row of a Condition the system runs: /.test(bonusError("[RESOLVE strike]", { resolve, itemType })), `refused on a ${itemType}`);
   }
-  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines/.test(conditionRowError("[RESOLVE strike]")), "and on a Condition's row, as every feature block is");
+  // A Condition's row reads the block since 0.49.0, for its own Condition alone (checked below).
+  same(conditionRowError("[RESOLVE strike]"), "\"strike\" is a Maneuver the system runs, so `[RESOLVE strike]` is written on that Maneuver's own row. The system's own code runs nothing for Row that its row does not say, so this row takes no RESOLVE block", "a Maneuver's word on a Condition's row");
   same(onRow("[EFFECT RESOLVE: strike]"), "RESOLVE is a block of its own, not an effect: write `[RESOLVE strike]`", "wrapped in EFFECT it is told its own block");
   const ringed = parseAutomation("[AURA 15 allies; RESOLVE: parry]", onTalentRow);
   must((ringed.errors.length === 1) && /an AURA block carries one effect/.test(ringed.errors[0].message) && !ringed.rules.some(r => r.kind === "resolve"), "an aura cannot carry it");
@@ -6962,7 +6968,8 @@ check("resolve: every slip is told what to write", () => {
 });
 
 check("resolve: the words are level with the code that runs them", () => {
-  same([nativeWords(MANEUVER_FAMILY).length, nativeWords(REACTION_FAMILY).length, NATIVE_WORDS.length], [20, 11, 31], "twenty Maneuver words (Seek, Hide, Point Out and Sneak since 0.48.0) and eleven Reaction words");
+  same([nativeWords(MANEUVER_FAMILY).length, nativeWords(REACTION_FAMILY).length, nativeWords(CONDITION_FAMILY).length, NATIVE_WORDS.length, itemWords().length], [20, 11, 16, 47, 31],
+    "twenty Maneuver words (Seek, Hide, Point Out and Sneak since 0.48.0), eleven Reaction words and sixteen Condition words (0.49.0)");
   same([...nativeWords(MANEUVER_FAMILY)].sort(), Object.keys(RESOLVERS).sort(), "every Maneuver word has its entry in the table of what it runs, and every entry its word");
   same([...nativeWords(REACTION_FAMILY)].filter(word => word !== POSTURE_WORD).sort(), Object.keys(REACTIONS).filter(key => key !== "cover-the-angle").sort(),
     "every Reaction word but `posture` is a row of the table of Reactions, and every row but Cover the Angle has its word (ruling 418)");
@@ -7142,7 +7149,7 @@ check("resolve: the build says which rows the system runs, and how it knows", ()
     "Tree / Soft Step: [RESOLVE posture] is the general Posture rule, for a Talent of Evade or Guard; this one is filed under Stealth, so it is offered nowhere",
     "Tree / Still Mind: [RESOLVE posture] is the general Posture rule, for a Talent of Evade or Guard; this one is filed under Awareness, where it is offered as a free +2 with a Zone Exposed all the same"
   ], "posture outside Evade and Guard: nowhere under a Skill, and said plainly under another Defense");
-  same([nativeCensus(null).lines, nativeCensus([null, { type: "weapon", name: "Strike" }]).lines], [["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${nativeWords().map(writtenWord).join(", ")}`], ["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${nativeWords().map(writtenWord).join(", ")}`]],
+  same([nativeCensus(null).lines, nativeCensus([null, { type: "weapon", name: "Strike" }]).lines], [["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${itemWords().map(writtenWord).join(", ")}`], ["resolve: no shipping row is run by the system's own code", `resolve: no shipping row is run as: ${itemWords().map(writtenWord).join(", ")}`]],
     "nothing read, and things that are neither a Maneuver nor a Talent, are passed by");
 
   // The older census is handed the carrier, so it can read a declared row.
@@ -8641,10 +8648,15 @@ check("forbid: a message says \"write\" only of a line that reads where it stand
     must(written(message).length === 1, `one cell to write: ${message}`);
   }
   // On a Condition's row the same slips are told the mended line still does not read, and why.
+  // Slowed's line as the sheet had it on 2026-12-04 (the colon lost): SPEED reads on a Condition's
+  // row since 0.49.0, so the mended line is offered, and it reads there.
   same(bonusError("[EFFECT SPEED -N situation; UNTIL: each round -1]", onForbidRow("Slowed", "n")),
-    "SPEED is an effect tag and takes a colon: that is `[EFFECT SPEED: -N situation; UNTIL: each round -1]`, which still does not read: SPEED is not read on a Condition's row yet", "Slowed's line as the sheet has it");
+    "SPEED is an effect tag and takes a colon: write `[EFFECT SPEED: -N situation; UNTIL: each round -1]`", "Slowed's line as the sheet has it");
+  same(parseAutomation("[EFFECT SPEED: -N situation; UNTIL: each round -1]", onForbidRow("Slowed", "n")).errors, [], "and what it is told to write reads on Slowed's row");
+  same(bonusError("[EFFECT SPEED -N situation]", onForbidRow("Prone", "")),
+    "SPEED is an effect tag and takes a colon: that is `[EFFECT SPEED: -N situation]`, which still does not read: `-N` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number", "and on a row that takes no value it is shown with why not");
   same(forbidError("[EFFECT VISIBLE prone]"),
-    "VISIBLE is a block of its own, not an effect: that is `[VISIBLE prone]`, which still does not read: a Condition's row takes `[EFFECT ...]` lines (CHECK, SKILL, ATK, DEF, INIT, IMMUNE, COST, CANNOT, MUST, COVER); this block is not read on a Condition's row yet", "a keyword wrapped in EFFECT");
+    "VISIBLE is a block of its own, not an effect: that is `[VISIBLE prone]`, which still does not read: a Condition's row takes `[EFFECT ...]` lines (CHECK, SKILL, ATK, DEF, INIT, SPEED, IMMUNE, COST, CANNOT, MUST, COVER) and, for a Condition the system runs, its own `[RESOLVE ...]` block; this block is not read on a Condition's row yet", "a keyword wrapped in EFFECT");
   // Square brackets do not nest (`APPLY: wrong-footed [actor]` on the sheet as saved).
   same([forbidError("[EFFECT APPLY: wrong-footed [actor]]"), bonusError("[EFFECT CHECK: 1 situation, [aid]]", { resolve, itemType: "talent" })], [
     "square brackets do not nest: \"[actor]\" stands inside another block. A block is `[KEYWORD data]` or `[EFFECT <tag>: ...]`, with no brackets inside it",
@@ -11408,6 +11420,394 @@ check("awareness: the pure rules import the degree table alone, touch no Foundry
   const text = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/combat/awareness-rules.mjs", import.meta.url)), "utf8");
   same([...text.matchAll(/^import .*$/gm)].map(m => m[0]), ["import { degreeOf, invertDegree } from \"../config/degrees.mjs\";"], "one import");
   must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "no Foundry global");
+});
+
+/* -------------------------------------------- */
+/*  RESOLVE on a Condition's row, and Slowed (0.49.0) */
+/* -------------------------------------------- */
+
+console.log("\nRESOLVE on a Condition's row, and Slowed as its row says (0.49.0)");
+
+/** Every cell a message shows between backticks. */
+const offeredCells = message => [...String(message ?? "").matchAll(/`(\[[^`]*\])`/g)].map(m => m[1]);
+/** The whole sheet as the converter stages it, with no `system` key: the column is retired. */
+function stagedSheet049(cells = {}, extra = []) {
+  const row = (name, more = {}) => ({ name, takes: "", description: "", effect: `${name}.`, includes: [], automation: "N/A", listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...more });
+  const base = {
+    "Off-Guard": { automation: "[EFFECT DEF: -2 situation, evade]\n[EFFECT DEF: -2 situation, guard]" },
+    Frightened: { takes: "N", automation: "[EFFECT CHECK: -N condition]" },
+    Fatigued: { takes: "N", automation: "[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]" },
+    Grabbed: { includes: ["Off-Guard"], automation: "[EFFECT CANNOT: evade]" }, Restrained: { includes: ["Grabbed"] },
+    "Wrong-Footed": { takes: "X", includes: ["Off-Guard against X"] },
+    Stunned: { takes: "N" }, Slowed: { takes: "N" }, Wounded: { takes: "Zone" }
+  };
+  const names = builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror).map(id => conditionLabel(id));
+  const rows = [...names.map(n => row(n, { ...(base[n] ?? {}), ...(cells[n] ?? {}) })),
+    row("Exposed", { takes: "Zone", ...(cells.Exposed ?? {}) }), row("Critically Hit", { takes: "Zone", ...(cells["Critically Hit"] ?? {}) }),
+    ...extra.map(([name, more]) => row(name, more))];
+  return { source: ["conditions.xlsx"], conditions: rows };
+}
+
+check("resolve: a Condition's row reads its own block, and no other (rulings 561 and 562)", () => {
+  const words = nativeWords(CONDITION_FAMILY);
+  same(words, ["bound", "controlled", "controlling", "critically-hit", "dead", "dying", "exposed", "preparing", "spent", "wounded", "blinded", "concealed", "hidden", "undetected", "fatigued", "unconscious"],
+    "the sixteen words: the ten the system alone runs, then the six whose rows carry lines too");
+  same(NATIVE_WORDS.filter(e => e.family === CONDITION_FAMILY && e.alone).map(e => e.word), words.slice(0, 10), "the ten are marked `alone`");
+  must(NATIVE_WORDS.filter(e => e.family === CONDITION_FAMILY).every(e => (typeof e.does === "string") && e.does.length > 20 && !/[.!]$/.test(e.does)), "each Condition's word says what the code does, in one line with no full stop");
+  must(NATIVE_WORDS.filter(e => e.family !== CONDITION_FAMILY).every(e => (e.does === null) && (e.alone === false) && (e.zones === false)), "and no other word carries one");
+  same(ITEM_FAMILIES, [MANEUVER_FAMILY, REACTION_FAMILY], "the two families an Item's row may declare");
+  // Each word reads on its own row, as the sheet names the row, and is stored whole.
+  for (const word of words) {
+    const entry = nativeEntry(word);
+    const parsed = parseAutomation(`[RESOLVE ${writtenWord(entry)}]`, onConditionRow(entry.name, entry.zones ? "zone" : ""));
+    same([parsed.errors, parsed.rules], [[], [{ what: word, name: entry.name, family: "condition", kind: "resolve", line: 1, text: `[RESOLVE ${writtenWord(entry)}]` }]], `[RESOLVE ${writtenWord(entry)}] on the ${entry.name} row`);
+  }
+  // The row's name as a sheet may write it: the table's suffix, an alias, another casing.
+  same([["Bound [X]", "bound"], ["Fatigued N", "fatigued"], ["Blind", "blinded"], ["critically hit", "critically hit"], ["CRITICALLY-HIT", "criticallyhit"], ["Exposed [Zone]", "exposed"]]
+    .map(([row, cell]) => parseAutomation(`[RESOLVE ${cell}]`, onConditionRow(row)).rules[0]?.what), ["bound", "fatigued", "blinded", "critically-hit", "critically-hit", "exposed"], "the suffix, an alias and the casing never matter");
+  same(["dying", "Dying", "exposedHead", "criticallyHitArms", "Critically Hit: Legs", "Bound [X]", "blind"].map(n => conditionWordOf(n)?.word), ["dying", "dying", "exposed", "critically-hit", "critically-hit", "bound", "blinded"], "a status's own id reads too, a Zone's as its family's");
+  same(["Supine", "Frightened", "Slowed", "Stunned", "Prone", "Off-Guard", "Grabbed", "Wrong-Footed", "Hidden Blade", "Exposed Flank", "Dead Tired", "Dyin", "Undying", "Exposed Head Wound", "", null].map(n => conditionWordOf(n)), Array(16).fill(null),
+    "a Condition whose row says all it does has no word, and a name is matched whole: never by how it begins or ends");
+  // The review of 0.49.0: "whole" is the name with its spaces and marks out, which is how the
+  // registry reads every Condition's name ("Off Guard" is Off-Guard there), so these are the word.
+  same(["Dy-ing", "critically  hit", "Critically.Hit", "un conscious"].map(n => conditionWordOf(n)?.word), ["dying", "critically-hit", "critically-hit", "unconscious"],
+    "spaces, hyphens and other marks inside a name never matter, as for the registry");
+  // As read.
+  same([summarize(parseAutomation("[RESOLVE spent]", onConditionRow("Spent")).rules[0]), summarize(parseAutomation("[RESOLVE fatigued]", onConditionRow("Fatigued", "n")).rules[0])],
+    ["Spent is the system's own: put on at 0 Vigor and taken off when Vigor returns: while it stands every Hit Wounds",
+      "beside the row's lines, the system's own code: raised by a failed Wind check, to a maximum of 3; lowered by ten minutes' rest and ended by a night's; a Fatigued creature is held to Travel on the road"], "As read: the system's own, or beside the row's lines");
+  // A whole row: the block beside the lines.
+  const fatigued = parseAutomation("[RESOLVE fatigued]\n[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]", onConditionRow("Fatigued", "n"));
+  same([fatigued.errors, fatigued.rules.map(r => r.kind)], [[], ["resolve", "bonus", "bonus"]], "Fatigued's cell: its block and its two lines");
+  same(parseAutomation("[RESOLVE dying]", {}).rules[0]?.family, "condition", "with no carrier named a Condition's word reads, as a Maneuver's and a Reaction's do");
+  same(parseAutomation("[RESOLVE dying]", { itemType: CONDITION_ROW }).errors, [], "and on a Condition's row with no name given, any Condition's word reads");
+
+  // EVERY REFUSAL ENDS WITH THE ONE THING THAT READS ON THAT ROW.
+  const on = (row, cell, takes = "") => bonusError(cell, onConditionRow(row, takes));
+  same(on("Fatigued", "[RESOLVE dying]", "n"), "`[RESOLVE dying]` is written on the Dying row: on a Condition's row the block names that row's own Condition and nothing else. On this row the block is `[RESOLVE fatigued]`", "another Condition's word");
+  same(on("Frightened", "[RESOLVE dying]", "n"), "`[RESOLVE dying]` is written on the Dying row: on a Condition's row the block names that row's own Condition and nothing else. The system's own code runs nothing for Frightened that its row does not say, so this row takes no RESOLVE block", "on a row the system runs nothing for");
+  same(on("Dying", "[RESOLVE strike]"), "\"strike\" is a Maneuver the system runs, so `[RESOLVE strike]` is written on that Maneuver's own row. On this row the block is `[RESOLVE dying]`", "a Maneuver's word");
+  same(on("Dying", "[RESOLVE parry]"), "\"parry\" is a Reaction, so `[RESOLVE parry]` is written on the row of the Talent that gives it. On this row the block is `[RESOLVE dying]`", "a Reaction's word");
+  same(on("Dying", "[RESOLVE dyin]"), "\"dyin\" is not something the system runs by a word. On this row the block is `[RESOLVE dying]`", "a slip");
+  same(on("Supine", "[RESOLVE supine]"), "\"supine\" is not something the system runs by a word. The system's own code runs nothing for Supine that its row does not say, so this row takes no RESOLVE block", "a Condition a row made");
+  same(on("Dying", "[RESOLVE]"), "RESOLVE names the Condition the system's own code runs. On this row the block is `[RESOLVE dying]`", "an empty block");
+  same(on("Slowed", "[RESOLVE]", "n"), "RESOLVE names the Condition the system's own code runs. The system's own code runs nothing for Slowed that its row does not say, so this row takes no RESOLVE block", "an empty block where none is taken");
+  same(on("Dying", "[RESOLVE dying, dead]"), "RESOLVE takes one word: a row is run by one thing. On this row the block is `[RESOLVE dying]`", "two words");
+  // The same block mistyped: each is read on this row before it is offered.
+  same([on("Dying", "[EFFECT RESOLVE: dying]"), on("Dying", "[RESOLVE: dying]"), on("Dying", "[RESOLVE:dying]"), on("Dying", "resolve: dying"), on("Dying", "resolve dying")], [
+    "RESOLVE is a block of its own, not an effect: write `[RESOLVE dying]`",
+    "RESOLVE has no colon: write `[RESOLVE dying]`",
+    "RESOLVE has no colon: write `[RESOLVE dying]`",
+    "RESOLVE is a feature and is written in brackets: `[RESOLVE dying]`",
+    "RESOLVE is a feature and is written in brackets: `[RESOLVE dying]`"
+  ], "wrapped in EFFECT, with a stray colon, with no brackets");
+  must(/^RESOLVE is a block of its own, not an effect: that is `\[RESOLVE dying\]`, which still does not read: `\[RESOLVE dying\]` is written on the Dying row: .* On this row the block is `\[RESOLVE fatigued\]`$/.test(on("Fatigued", "[EFFECT RESOLVE: dying]", "n")), `wrapped in EFFECT on the wrong row: ${on("Fatigued", "[EFFECT RESOLVE: dying]", "n")}`);
+  must(/^RESOLVE has no colon: that is `\[RESOLVE dying\]`, which still does not read: /.test(on("Frightened", "[RESOLVE: dying]", "n")) && /^RESOLVE is a feature and is written in brackets: that is `\[RESOLVE dying\]`, which still does not read: /.test(on("Frightened", "resolve: dying", "n")),
+    "a stray colon or no brackets on a row that takes none is shown with why not, never told to write it");
+  same([bonusError("[RESOLVE: strike]", onRowOf), bonusError("[RESOLVE:strike]", onRowOf), bonusError("[RESOLVE: parry]", onRowOf).startsWith("RESOLVE has no colon: that is `[RESOLVE parry]`, which still does not read: \"parry\" is a Reaction")],
+    ["RESOLVE has no colon: write `[RESOLVE strike]`", "RESOLVE has no colon: write `[RESOLVE strike]`", true], "the stray colon on a Maneuver's row, the same way");
+  // What a message shows as this row's block reads where it stands.
+  for (const [row, takes, cell] of [["Fatigued", "n", "[RESOLVE dying]"], ["Dying", "", "[RESOLVE strike]"], ["Dying", "", "[RESOLVE parry]"], ["Dying", "", "[RESOLVE dyin]"], ["Dying", "", "[RESOLVE]"], ["Dying", "", "[RESOLVE dying, dead]"], ["Exposed", "zone", "[RESOLVE critically hit]"], ["Blind", "", "[RESOLVE deaf]"]]) {
+    const message = on(row, cell, takes);
+    const last = offeredCells(message).at(-1);
+    must(!!last && (parseAutomation(last, onConditionRow(row, takes)).errors.length === 0), `on ${row}, "${cell}" is told a block that reads there: ${message}`);
+  }
+  for (const [row, cell] of [["Frightened", "[RESOLVE dying]"], ["Supine", "[RESOLVE supine]"], ["Slowed", "[RESOLVE]"], ["Prone", "[RESOLVE strike]"]]) {
+    must(/so this row takes no RESOLVE block$/.test(on(row, cell, "n")), `on ${row}, "${cell}" is told the row takes none`);
+  }
+  // Every other feature block is still refused on a Condition's row, in words that admit this one.
+  must(/^a Condition's row takes `\[EFFECT \.\.\.\]` lines \(CHECK, .*\) and, for a Condition the system runs, its own `\[RESOLVE \.\.\.\]` block; this block is not read on a Condition's row yet$/.test(on("Dying", "[VISIBLE prone]")), "another block");
+
+  // A CONDITION'S WORD ON AN ITEM'S ROW is told where it belongs, and what was likely meant.
+  const onRow = cell => bonusError(cell, onRowOf);
+  const onTalent = cell => bonusError(cell, onTalentRow);
+  must(/^"hidden" is a Condition the system runs, so `\[RESOLVE hidden\]` is written on that Condition's own row of the Conditions sheet; did you mean `\[RESOLVE hide\]`\? On a Maneuver's row RESOLVE names: strike, cast, /.test(onRow("[RESOLVE hidden]")), `Hidden on Hide's row: ${onRow("[RESOLVE hidden]")}`);
+  must(/^"dead" is a Condition the system runs, so `\[RESOLVE dead\]` is written on that Condition's own row of the Conditions sheet\. On a Talent's row RESOLVE names a Reaction: give ground, /.test(onTalent("[RESOLVE dead]")), `a Condition's word that is near nothing: ${onTalent("[RESOLVE dead]")}`);
+  must(/^"dyin" is not something the system runs by a word; did you mean `\[RESOLVE dying\]`\? That is a Condition the system runs, written on that Condition's own row of the Conditions sheet\. The words on a Maneuver's row: strike, /.test(onRow("[RESOLVE dyin]")), `a Condition misspelt on a Maneuver's row: ${onRow("[RESOLVE dyin]")}`);
+  same([nearestNativeWord("hiden", MANEUVER_FAMILY)?.word, nearestNativeWord("hiden", CONDITION_FAMILY)?.word, nearestNativeWord("hidden", MANEUVER_FAMILY, { only: MANEUVER_FAMILY })?.word, nearestNativeWord("dead", MANEUVER_FAMILY, { only: MANEUVER_FAMILY })],
+    ["hide", "hidden", "hide", null], "a tie goes to the row's own family, and `only` looks at one family alone");
+
+  // AN ITEM IS NEVER A CONDITION: a Maneuver or a Talent named for one is run by nothing.
+  const named = name => ({ name, type: "action", system: { rules: [] } });
+  same([nativeWordOf(named("Hidden"), MANEUVER_FAMILY), nativeWordOf(named("Bound"), REACTION_FAMILY), nativeWordOf(named("Dying")), nativeWordOf({ name: "Odd", system: { rules: [{ kind: "resolve", what: "dying" }] } }), cellRunWordOf(named("Hidden"))],
+    [null, null, null, null, null], "by its name or by a stored block, whatever family is asked");
+  same(nativeOf(named("Hidden")), null, "so nothing that asks whether the system runs a row is told yes");
+  const census = nativeCensus([{ type: "action", name: "Hidden", source: "Sheet / Hidden", system: { rules: [] } }, { type: "talent", name: "Spent", source: "Tree / Spent", system: { rules: [] } }]);
+  same([census.declared, census.byName, census.errors, census.lines.some(l => /hidden|spent|dying/.test(l))], [[], [], [], false], "and the Maneuvers' census neither counts them nor calls a Condition's word unused");
+});
+
+check("resolve: the ten `alone` words are the registry's own list, and a row's block is lifted out of its lines (rulings 561 and 568)", () => {
+  // The words are level with the code: the Conditions the registry marks as the system's alone.
+  const systems = [...new Set(builtInConditionIds().filter(id => CONDITION_REGISTRY[id].system).map(id => conditionWordOf(id)?.word))].sort();
+  same(systems, NATIVE_WORDS.filter(e => e.family === CONDITION_FAMILY && e.alone).map(e => e.word).sort(), "every Condition the registry marks `system` has an `alone` word, and every `alone` word such a Condition");
+  must(nativeWords(CONDITION_FAMILY).every(word => nativeEntry(word).zones || builtInConditionIds().includes(conditionIdOf(writtenWord(word)))), "every Condition's word names a Condition the system's code knows by id");
+  same(NATIVE_WORDS.filter(e => e.zones).map(e => e.word), ["critically-hit", "exposed"], "the two rows that stand for four statuses");
+  must(builtInConditionIds().every(id => CONDITION_REGISTRY[id].declared === false) && !conditionDeclared("dying") && conditionIsSystems("dying") && !conditionIsSystems("fatigued") && !conditionIsSystems("nothing"), "no built-in declares anything until a row does");
+  const block = (name, takes = "", cell = `[RESOLVE ${name.toLowerCase()}]`) => parseAutomation(cell, onConditionRow(name, takes)).rules;
+  seeded(() => {
+    same([conditionDeclared("dying"), CONDITION_REGISTRY.dying.rules, conditionHasRules("dying"), conditionHasRow("dying")], [true, [], false, true], "Dying's block sets `declared` and is no line");
+    same([conditionDeclared("fatigued"), CONDITION_REGISTRY.fatigued.rules.map(r => r.kind), conditionHasRules("fatigued")], [true, ["bonus", "bonus"], true], "Fatigued keeps its two lines, without the block");
+    same(["exposedHead", "exposedTorso", "exposedArms", "exposedLegs"].map(conditionDeclared), [true, true, true, true], "the Exposed row's block is noted on all four statuses");
+    same([conditionDeclared("frightened"), conditionDeclared("dead"), CONDITION_REGISTRY.dead.system, CONDITION_REGISTRY.dazed.system, CONDITION_REGISTRY.dazed.declared], [false, false, true, false, false],
+      "a row without the block declares nothing, and is the system's own all the same; a `system` key on a new Condition's row is read by nothing");
+    // Nothing that reads a Condition's lines meets the block: no carrier for a row that has only it.
+    const dying = creature({ statuses: ["dying", "fatigued"], values: { fatigued: 2 } });
+    same(conditionCarriers(dying).map(c => c.condition.id), ["fatigued"], "a Condition whose row carries only its block is no carrier");
+    same(lines(conditionModifiers(dying, { kind: "attack", slug: "" })), [["Fatigued", -2, "condition"]], "and the lines beside a block act as they did");
+  }, [
+    ...seedRows().filter(r => !["Dying", "Fatigued N", "Exposed [Zone]"].includes(r.name)),
+    { name: "Dying", system: false, rules: block("Dying") },
+    { name: "Fatigued N", takes: "N", rules: [...block("Fatigued", "n"), ...conditionCell("Fatigued", "n", "[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]")] },
+    { name: "Exposed [Zone]", takes: "Zone", effect: EXPOSED_TEXT, rules: block("Exposed", "zone") },
+    { name: "Dazed", system: true }
+  ]);
+  must(!conditionDeclared("dying"), "and the registry is the system's own again");
+  // An unread block stays among the lines as the error entry it is, and declares nothing.
+  seeded(() => {
+    same([conditionDeclared("dying"), CONDITION_REGISTRY.dying.rules.length, conditionHasRules("dying")], [false, 1, false], "a block that did not read is an unread line, never a declaration");
+  }, [...seedRows().filter(r => r.name !== "Dying"), { name: "Dying", rules: [{ error: "not read", line: 1, text: "[RESOLVE dyin]" }] }]);
+});
+
+check("resolve: the Conditions build takes the block, counts it apart, and builds the same file with or without the retired column (rulings 565, 568, 569)", () => {
+  try {
+    const plain = buildConditions({ staged: stagedSheet049() });
+    same([plain.errors, plain.warnings, plain.rules, plain.cells], [[], [], 6, 4], `a sheet with no block reads: ${plain.errors.join(" | ")}`);
+    must(/^conditions: 0 of 16 Conditions the system runs say so with a RESOLVE block \(without one, and run just the same: /.test(plain.census) && ["Dying", "Fatigued", "Exposed", "Critically Hit", "Hidden"].every(n => plain.census.includes(n)) && !/Frightened|Slowed|Prone|Supine/.test(plain.census), `the census names the rows without one, and no row the system does not run: ${plain.census}`);
+    // `system` on a built record is the registry's word, whatever a row's own key says.
+    const systemOf = built => Object.fromEntries(built.json.conditions.map(c => [c.name, c.system]));
+    const flagged = buildConditions({ staged: { ...stagedSheet049(), conditions: stagedSheet049().conditions.map(r => ({ ...r, system: ["Frightened", "Slowed"].includes(r.name) })) } });
+    same([flagged.errors, JSON.stringify(flagged.json) === JSON.stringify(plain.json)], [[], true], "a sheet whose rows carry a `system` key, right or wrong, builds the very same file");
+    same(["Dying", "Wounded", "Spent", "Bound", "Controlled", "Controlling", "Preparing", "Dead", "Exposed", "Critically Hit", "Frightened", "Fatigued", "Blinded", "Hidden"].map(n => systemOf(plain)[n]),
+      [true, true, true, true, true, true, true, true, true, true, false, false, false, false], "true for the ten the system alone runs, a family's row among them, and for no other");
+    must(plain.json.conditions.every(c => !("declared" in c)), "no key is added to a built record: the block rides in its `rules`");
+
+    // The cells as 0.49.0 prints them.
+    const cells = {
+      Dying: { automation: "[RESOLVE dying]" }, Spent: { automation: "[RESOLVE spent]" }, Bound: { takes: "X", automation: "[RESOLVE bound]" },
+      Fatigued: { takes: "N", automation: "[RESOLVE fatigued]\n[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]" },
+      Exposed: { automation: "[RESOLVE exposed]" }, "Critically Hit": { automation: "[RESOLVE critically hit]" }
+    };
+    const built = buildConditions({ staged: stagedSheet049(cells) });
+    same([built.errors, built.warnings, built.rules, built.cells], [[], [], 6, 4], `the blocks build, and are counted as no line: ${built.errors.join(" | ")}`);
+    must(/^conditions: 6 of 16 Conditions the system runs say so with a RESOLVE block \(without one, and run just the same: /.test(built.census) && !/Dying|Spent|Bound,|Fatigued|Exposed|Critically Hit/.test(built.census.replace(/^[^(]*/, "")), `the census: ${built.census}`);
+    const byName = Object.fromEntries(built.json.conditions.map(c => [c.name, c]));
+    same([byName.Dying.rules.map(r => r.kind), byName.Fatigued.rules.map(r => r.kind), byName.Exposed.rules.map(r => [r.kind, r.what]), byName["Critically Hit"].rules.map(r => r.what), byName.Exposed.system],
+      [["resolve"], ["resolve", "bonus", "bonus"], [["resolve", "exposed"]], ["critically-hit"], true], "what each record carries");
+    same([conditionDeclared("dying"), conditionDeclared("exposedArms"), conditionDeclared("criticallyHitHead"), conditionDeclared("dead"), CONDITION_REGISTRY.fatigued.rules.length], [true, true, true, false, 2], "the registry the build leaves holds the declarations, and the lines without the block");
+    const again = registerConditions(registryRows(built.json));
+    same([again.missing, conditionDeclared("dying"), conditionDeclared("exposedLegs"), CONDITION_REGISTRY.dying.rules, CONDITION_REGISTRY.fatigued.rules.length], [[], true, true, [], 2], "and conditions.json registers as the build did");
+    const all = buildConditions({ staged: stagedSheet049(Object.fromEntries(nativeWords(CONDITION_FAMILY).map(word => {
+      const entry = nativeEntry(word);
+      const row = stagedSheet049().conditions.find(r => conditionWordOf(r.name)?.word === word);
+      return [row.name, { automation: `[RESOLVE ${writtenWord(entry)}]${isNotApplicableCell(row.automation) ? "" : `\n${row.automation}`}` }];
+    }))) });
+    same([all.errors, all.census, all.rules, all.cells], [[], "conditions: 16 of 16 Conditions the system runs say so with a RESOLVE block", 6, 4], "every row declaring: the census says so and names nobody");
+
+    // What stops the build.
+    const bad = (cellsOf, pattern, what) => {
+      const b = buildConditions({ staged: stagedSheet049(cellsOf) });
+      must(b.errors.some(e => pattern.test(e)) && (b.json === null), `${what}: ${b.errors.join(" | ") || "no error"}`);
+    };
+    bad({ Dying: { automation: "[RESOLVE dying]\n[RESOLVE dying]" } }, /Dying: the row has 2 RESOLVE blocks; the block says one thing, that the system's own code runs Dying, so keep one$/, "two blocks on a row");
+    bad({ Exposed: { automation: "[RESOLVE exposed]\n[EFFECT DEF: -2 situation]" } }, /the Exposed row describes the four Zones' statuses together and carries no lines; an Exposed Zone is the Zone's own\. Its cell holds `\[RESOLVE exposed\]`, N\/A or nothing$/, "a line beside the block on the Exposed row");
+    bad({ "Critically Hit": { automation: "[RESOLVE exposed]" } }, /the Critically Hit row describes the four Zones' statuses together and carries no lines; .*Its cell holds `\[RESOLVE critically hit\]`, N\/A or nothing$/, "another family's block on the Critically Hit row");
+    bad({ Fatigued: { takes: "N", automation: "[RESOLVE dying]" } }, /automation: data\/conditions\.xlsx \/ Conditions \/ Fatigued, line 1: `\[RESOLVE dying\]` is written on the Dying row: .*On this row the block is `\[RESOLVE fatigued\]`/, "a block on the wrong row, in a release");
+    bad({ Frightened: { takes: "N", automation: "[RESOLVE frightened]" } }, /Frightened, line 1: "frightened" is not something the system runs by a word\. The system's own code runs nothing for Frightened that its row does not say/, "a block on a row the system runs nothing for");
+    // The lenient build goes on past a block that does not read, and never calls it a declaration.
+    const lenient = buildConditions({ staged: stagedSheet049({ Fatigued: { takes: "N", automation: "[RESOLVE dying]\n[EFFECT DEF: -N condition]" }, Dying: { automation: "[RESOLVE dying]" } }), lenient: true });
+    same([lenient.errors, lenient.unread.length, /^conditions: 1 of 16 /.test(lenient.census), /Fatigued/.test(lenient.census), lenient.json.conditions.find(c => c.name === "Fatigued").rules.map(r => r.error ? "unread" : r.kind)],
+      [[], 1, true, true, ["unread", "bonus"]], "lenient: the row keeps its line, the block is listed unread, and the census counts it as a row without one");
+    const strictFamily = buildConditions({ staged: stagedSheet049({ Exposed: { automation: "[RESOLVE expozed]" } }), lenient: true });
+    must(strictFamily.errors.some(e => /the Exposed row describes the four Zones' statuses together and carries no lines/.test(e)), "a family's row with anything but its block stops even the lenient build");
+    // A value told to drop on a Condition the system alone runs is said, by the system's own list.
+    const systemClock = buildConditions({ staged: stagedSheet049({ Dying: { takes: "N", automation: "[RESOLVE dying]\n[EFFECT CHECK: -N condition; UNTIL: each round -1]" } }) });
+    must(!systemClock.errors.length && systemClock.warnings.some(w => /Dying: the system alone puts Dying on and takes it off, and its value is told to drop as rounds pass/.test(w)), `the drop warning asks the system's own list, with no column to ask: ${systemClock.errors.join(" | ")} ${systemClock.warnings.join(" | ")}`);
+    const ownClock = buildConditions({ staged: stagedSheet049({ Fatigued: { takes: "N", automation: "[RESOLVE fatigued]\n[EFFECT DEF: -N condition; UNTIL: each round -1]" } }) });
+    same([ownClock.errors, ownClock.warnings.filter(w => /told to drop/.test(w))], [[], []], "and is not said of a Condition whose row carries lines too");
+  } finally {
+    registerConditions([]);
+  }
+});
+
+check("speed: SPEED on a Condition's row is the Speed itself, with -N and the drop (rulings 563, 566, 567)", () => {
+  const [slowed] = conditionCell("Slowed", "n", "[EFFECT SPEED: -N condition; UNTIL: each round -1]");
+  same([slowed.kind, slowed.value, slowed.scale, slowed.type, slowed.to, slowed.until], ["bonus", -1, "N", "condition", { name: "Speed", slug: "speed-itself", type: "scope" }, { who: "round", n: 1, step: 1, each: true }],
+    "Slowed's line as stored: the Speed itself, scaled by N, dropping each round");
+  same([summarize(slowed), fadeOf([slowed]), SPEED_ITSELF, SCOPES[SPEED_ITSELF]], ["-N Condition penalty to Speed; its value drops by 1 each round", { every: 1, step: 1 }, "speed-itself", { name: "Speed", kinds: ["speed"] }], "As read, its clock, and its scope");
+  // The review: the two scopes read apart under As read, so a line copied off Slowed's row into a
+  // custom effect (feet on a Move there) does not say the words Slowed's own line says.
+  same([summarize(bonusRule("[EFFECT SPEED: -2 condition]", { resolve, itemType: "talent" })), summarize(conditionCell("Mired", "", "[EFFECT SPEED: -2 condition]")[0]), SCOPES.speed.name],
+    ["-2 Condition penalty to the feet of a Move", "-2 Condition penalty to Speed", "Speed"], "a Talent's line is said as feet on a Move, a Condition's as the Speed; the stored name is unchanged");
+  same([scopeReaches("speed-itself", "speed"), scopeReaches("speed-itself", "move"), scopeReaches("speed", "speed"), scopeReaches("speed", "move"), scopeReaches("rolls", "speed")], [true, false, false, true, false], "the Speed itself and feet on a Move never answer for each other");
+  same([bonusRule("[EFFECT SPEED: 1 situation]").to, bonusRule("[EFFECT SPEED: 1 situation]", { resolve, itemType: "talent" }).to], [{ name: "Speed", slug: "speed", type: "scope" }, { name: "Speed", slug: "speed", type: "scope" }], "a Talent's SPEED line is stored as it always was");
+  same([conditionCell("Hasted", "", "[EFFECT SPEED: 2 condition]")[0].value, conditionCell("Mired", "", "[EFFECT SPEED: -3 situation]")[0].to.slug], [2, "speed-itself"], "a whole number, and a bonus, read on any Condition's row (ruling 567)");
+  // What the line may not carry there: a creature's Speed is worked out with no roll in hand.
+  for (const tail of ["IFT: RANGED", "IFT: TRAIT(Fear)", "IF: RANK(Origin >= trained)", "FOR: allies 15", "LIMIT: round", "IF: SEEN", "IF: CLAIM(when it suits)"]) {
+    const said = conditionRowError(`[EFFECT SPEED: -N condition; ${tail}]`, "n");
+    must(/^SPEED on a Condition's row takes no IF, IFT, FOR or LIMIT: a creature's Speed is worked out with no roll and no attack in hand, so a condition could never hold\. Write the line alone, as `SPEED: -N condition`, or with `UNTIL: each round -1` on a row that takes N$/.test(said), `${tail}: ${said}`);
+  }
+  same(parseAutomation("[EFFECT SPEED: -N condition]", onConditionRow("Slowed", "n")).errors, [], "and the line it is told to write reads");
+  same([conditionRowError("[EFFECT SPEED: -N condition; IFT: X]", "n"), conditionRowError("[EFFECT SPEED: -1 condition; IFT: EFFECT(prone)]", "n")],
+    ["SPEED has no other party, so IFT: X could never hold", "SPEED has no other party, so IFT: EFFECT(Prone) could never hold"], "no other party, and on a Condition's row no `IF: EFFECT` is offered in its place");
+  must(/for an Effect of your own write `IF: EFFECT\(Prone\)`$/.test(bonusError("[EFFECT SPEED: 1 situation; IFT: EFFECT(prone)]", { resolve, itemType: "talent" })), "which a Talent's line still is");
+  must(/^SPEED takes no descriptor: `SPEED: -N condition`$/.test(conditionRowError("[EFFECT SPEED: -N condition, athletics]", "n")), "no descriptor");
+  must(/takes none: put N in the row's Takes cell/.test(conditionRowError("[EFFECT SPEED: -N condition]", "")) && /^`UNTIL: each round -1` lowers a Condition's own value, and this Condition takes none/.test(conditionRowError("[EFFECT SPEED: -2 condition; UNTIL: each round -1]", "")), "-N and the drop want a row that takes N");
+  must(/^SPEED on a Condition's row reads `UNTIL: each round -1`/.test(conditionRowError("[EFFECT SPEED: -N condition; UNTIL: 2 rounds]", "n")), "how long the Condition lasts is still not read on its row");
+  must(/is not a component: after the tag come UNTIL:$/.test(conditionRowError("[EFFECT SPEED: -N condition; DROP: 1]", "n")), "an unknown component is told the one a SPEED line takes there");
+  must(/^"speed itself" is a scope word/.test(bonusError("[EFFECT CHECK: 1 situation, speed itself]", { resolve, itemType: "talent" })), "the scope's own name is no target");
+
+  // IN PLAY: asked with `kind: "speed"`, and by nothing else.
+  seeded(() => {
+    const slow = creature({ statuses: ["slowed", "frightened"], values: { slowed: 2, frightened: 1 } });
+    same([lines(conditionModifiers(slow, { kind: "speed", slug: "", item: null })), conditionModifiers(slow, { kind: "move", slug: "" }), lines(conditionModifiers(slow, { kind: "check", slug: "stealth" }))],
+      [[["Slowed", -2, "condition"]], [], [["Frightened", -1, "condition"]]], "Slowed 2 is -2 to the Speed itself, nothing on a Move, and no part of a check");
+    same(resolveModifiers(conditionModifiers(slow, { kind: "speed", slug: "", item: null })).total, -2, "the total the Speed is lowered by");
+    same(conditionModifiers(creature({ statuses: ["frightened"] }), { kind: "speed", slug: "" }), [], "a creature that is not Slowed");
+    // A Talent's SPEED line is feet on a Move still, and never the Speed itself.
+    const river = talentWith("Riverfoot", "[EFFECT SPEED: 1 situation]", { resolve });
+    const swift = creature({ statuses: ["slowed"], values: { slowed: 1 }, items: [river] });
+    same([lines(ruleModifiers(swift, { kind: "move", slug: "", item: null }).applied), lines(conditionModifiers(swift, { kind: "speed", slug: "", item: null })), ruleModifiers(swift, { kind: "speed", slug: "", item: null }).applied.map(m => m.label)],
+      [[["Riverfoot", 1, "situation"]], [["Slowed", -1, "condition"]], ["Slowed"]], "the Talent's line reaches the Move, the Condition's the Speed, and neither is counted for the other");
+  }, [...seedRows(), { name: "Slowed N", takes: "N", rules: [slowed] }]);
+
+  // The sheet builds with Slowed's cell, and the drop is in the built file.
+  try {
+    const built = buildConditions({ staged: stagedSheet049({ Slowed: { takes: "N", automation: "[EFFECT SPEED: -N condition; UNTIL: each round -1]" } }) });
+    same([built.errors, built.warnings, built.rules, built.cells, built.json.conditions.find(c => c.name === "Slowed").rules.map(r => [r.to.slug, r.scale, r.until.each])], [[], [], 7, 5, [["speed-itself", "N", true]]], "Slowed's row builds");
+    const asSaved = buildConditions({ staged: stagedSheet049({ Slowed: { takes: "N", automation: "[EFFECT SPEED -N situation; UNTIL: each round -1]" } }), lenient: true });
+    same([asSaved.errors, asSaved.unread.length, /SPEED is an effect tag and takes a colon: write `\[EFFECT SPEED: -N situation; UNTIL: each round -1\]`/.test(asSaved.unread[0] ?? "")], [[], 1, true], "the cell as the sheet had it on 2026-12-04 is listed unread, and told the colon");
+  } finally {
+    registerConditions([]);
+  }
+
+  // What Node cannot drive is held to its source: where the Speed is worked out, and that no
+  // Condition takes actions at the round's reset any longer.
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const code = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const model = code("module/data/actor.mjs");
+  must(/const lines = this\._conditionSpeed\(\);\s*const own = Math\.max\(0, typed \+ lines\.total\);/.test(model) && /SW\.speedAfterLegs\(own, \{/.test(model), "the Conditions' lines are added to the Speed before the Legs' Wounds, never below 0");
+  must(/SW\.resolveModifiers\(conditionModifiers\(this\.parent, \{ kind: "speed", slug: "", item: null \}\)\)/.test(model) && /this\._prepareMovement\(this\.speed, 0\);/.test(model) && !/this\.speed = this\.moveSpeed/.test(model), "one reading for a character and an adversary, and an adversary's typed Speed is never written");
+  const reset = code("module/documents/actor/actions.mjs");
+  must(!/conditionValue\("slowed"\)/.test(reset) && /"system\.actions\.value": Math\.max\(0, per\),/.test(reset), "the round's reset takes no action for Slowed");
+  const lang = JSON.parse(readFileSync(fileURLToPath(new URL("lang/en.json", root)), "utf8"));
+  must(/Speed has a -N condition penalty/.test(lang["STARWROUGHT.Condition.slowedHint"]) && !/action/i.test(lang["STARWROUGHT.Condition.slowedHint"]) && !/Slowed/.test(lang["STARWROUGHT.Hint.actionsBonus"]), "and the words a sheet falls back on say Speed, not actions");
+  same([...String(lang["STARWROUGHT.Conditions.systemRuns"] ?? "").matchAll(/\{(\w+)\}/g)].map(m => m[1]), ["does"], "the tooltip's one new line takes what the code does");
+  const shown = code("module/helpers/effects.mjs");
+  must(/const word = conditionWordOf\(id\);\s*return word\?\.does \? F\("STARWROUGHT\.Conditions\.systemRuns", \{ does: word\.does \}\) : "";/.test(shown) && /esc\(conditionSystemLine\(record\.id\)\)/.test(shown) && /conditionSystemLine\(condition\.id\)/.test(code("module/canvas/glance.mjs")), "the sheet's tooltip and the hover card say what the system's code does for a Condition it runs");
+});
+
+check("resolve and speed: what the review of 0.49.0 added: a slip is told a line that reads where it stands", () => {
+  const on = (row, cell, takes = "") => bonusError(cell, onConditionRow(row, takes));
+  // 1. SPEED with a condition and `-N` on a row that takes no N is told the N first: the line the
+  //    older refusal offered (`SPEED: -N condition`) is refused on that very row.
+  const noN = "`-N` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number";
+  same([on("Prone", "[EFFECT SPEED: -N condition; IFT: RANGED]"), on("Grabbing", "[EFFECT SPEED: -N condition; FOR: allies 10]", "x"), on("Prone", "[EFFECT SPEED: -N condition]")], [noN, noN, noN],
+    "-N on a row whose Takes is blank or X, with a condition or without");
+  must(/^SPEED on a Condition's row takes no IF, IFT, FOR or LIMIT: .* as `SPEED: -2 condition`, or with/.test(on("Prone", "[EFFECT SPEED: -2 condition; LIMIT: round]"))
+    && /as `SPEED: -N condition`, or with/.test(on("Slowed", "[EFFECT SPEED: -N condition; IFT: RANGED]", "n")), "a whole number, or -N on a row that takes N, is still told the line alone");
+  same([parseAutomation("[EFFECT SPEED: -2 condition]", onConditionRow("Prone")).errors, parseAutomation("[EFFECT SPEED: -N condition]", onConditionRow("Slowed", "n")).errors], [[], []], "and each line it shows reads on the row it was said on");
+
+  // 2. RESOLVE with nothing after it, in every wrong shape, ends with what reads on that row.
+  for (const cell of ["[RESOLVE:]", "[EFFECT RESOLVE]", "[EFFECT RESOLVE:]", "resolve", "RESOLVE", "resolve:"]) {
+    const dying = on("Dying", cell);
+    must(/: that is `\[RESOLVE\]`, which still does not read: RESOLVE names the Condition the system's own code runs\. On this row the block is `\[RESOLVE dying\]`$/.test(dying), `"${cell}" on Dying: ${dying}`);
+    must(parseAutomation(offeredCells(dying).at(-1), onConditionRow("Dying")).errors.length === 0, `"${cell}": the block shown reads on Dying`);
+    must(/so this row takes no RESOLVE block$/.test(on("Slowed", cell, "n")), `"${cell}" on Slowed: ${on("Slowed", cell, "n")}`);
+    const hide = bonusError(cell, { resolve: groupResolve, itemType: "action", itemName: "Hide" });
+    must(/: that is `\[RESOLVE\]`, which still does not read: RESOLVE names what the system's own code runs, as in `\[RESOLVE strike\]`: strike, cast, /.test(hide), `"${cell}" on a Maneuver's row: ${hide}`);
+    const parry = bonusError(cell, { resolve, itemType: "talent", itemName: "Parry" });
+    must(/as in `\[RESOLVE parry\]`: give ground, /.test(parry) && !/strike/.test(parry), `"${cell}" on a Talent's row names a Reaction, never a Maneuver's word: ${parry}`);
+  }
+  // The example a Talent's row is shown reads on a Talent's row.
+  same([bonusError("[RESOLVE]", onTalentRow).startsWith("RESOLVE names what the system's own code runs, as in `[RESOLVE parry]`: give ground, "), bonusError("[RESOLVE parry, riposte]", onTalentRow), bonusError("[RESOLVE strike, cast]", onRowOf)],
+    [true, "RESOLVE takes one word: a row is run by one thing, as in `[RESOLVE parry]`", "RESOLVE takes one word: a row is run by one thing, as in `[RESOLVE strike]`"], "the example is the row's own family's");
+  same([parseAutomation("[RESOLVE parry]", onTalentRow).errors, parseAutomation("[RESOLVE strike]", onRowOf).errors], [[], []], "and each example reads where it is shown");
+
+  // 5. A tag a Condition's row reads, written as a block with its EFFECT and its colon lost.
+  same([on("Slowed", "[SPEED -N condition]", "n"), on("Slowed", "[SPEED: -N condition]", "n"), on("Frightened", "[CHECK -N condition]", "n")], [
+    "\"SPEED\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write `[EFFECT SPEED: -N condition]`",
+    "\"SPEED:\" begins an effect line, and an effect goes in an EFFECT block: write `[EFFECT SPEED: -N condition]`",
+    "\"CHECK\" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag: write `[EFFECT CHECK: -N condition]`"
+  ], "[SPEED -N condition], [SPEED: -N condition] and [CHECK -N condition] on a Condition's row");
+  same([parseAutomation("[EFFECT SPEED: -N condition]", onConditionRow("Slowed", "n")).errors, parseAutomation("[EFFECT CHECK: -N condition]", onConditionRow("Frightened", "n")).errors], [[], []], "what each is told to write reads there");
+  must(/^"SPEED" is an effect tag, .*: that is `\[EFFECT SPEED: -N condition\]`, which still does not read: `-N` is the Condition's own value, and this Condition takes none/.test(on("Prone", "[SPEED -N condition]")), "and on a row that takes no N the mended line is shown with why not, never told to be written");
+  // The feature's own forms are untouched: on a Condition's row the general refusal, on a Talent's the keyword's.
+  must(/this block is not read on a Condition's row yet$/.test(on("Slowed", "[SPEED 6]", "n")) && /^"SPEED:" is not a feature keyword: /.test(on("Slowed", "[SPEED: 6]", "n")), "[SPEED 6] and [SPEED: 6] on a Condition's row are told what they were");
+  same([parseAutomation("[SPEED 6]", onTalentRow).rules.map(r => r.kind), parseAutomation("[SPEED +1]", onTalentRow).rules.map(r => r.kind), bonusError("[SPEED: 1 situation]", onTalentRow), /^"SPEED:" is not a feature keyword: /.test(bonusError("[SPEED: 6]", onTalentRow))],
+    [["speed"], ["speed"], "\"SPEED:\" begins an effect line, and an effect goes in an EFFECT block: write `[EFFECT SPEED: 1 situation]`", true], "on a Talent's row the feature reads as it did, and a bonus after a stray colon is told the effect line");
+
+  // 6. N/A beside a Condition's own block is no clash: the block is a marker, and the row has no lines.
+  const beside = parseAutomation("[RESOLVE dying]\nN/A", onConditionRow("Dying"));
+  same([beside.errors, beside.warnings, beside.rules.map(r => r.kind)], [[], [], ["resolve"]], "[RESOLVE dying] beside N/A on its own row");
+  const withLines = parseAutomation("N/A\n[RESOLVE fatigued]\n[EFFECT DEF: -N condition]", onConditionRow("Fatigued", "n"));
+  same([withLines.errors, withLines.warnings.length, /says "no automation" \(N\/A\) and also carries rules/.test(withLines.warnings[0]?.message ?? "")], [[], 1, true], "N/A beside a LINE is still said, on a Condition's row too");
+  same(parseAutomation("[RESOLVE strike]\nN/A", { resolve: groupResolve, itemType: "action", itemName: "Strike" }).warnings.length, 1, "and on a Maneuver's row the block is a rule, so N/A beside it is still said");
+  try {
+    const built = buildConditions({ staged: stagedSheet049({ Dying: { automation: "[RESOLVE dying]\nN/A" }, Spent: { automation: "N/A\n[RESOLVE spent]" } }) });
+    same([built.errors, built.warnings, /^conditions: 2 of 16 /.test(built.census)], [[], [], true], `the Conditions build takes the two together in silence: ${built.errors.join(" | ")} ${built.warnings.join(" | ")}`);
+  } finally {
+    registerConditions([]);
+  }
+
+  // 4. The pack build's count of a Condition's lines leaves the marker out (held to its source).
+  const packBuild = readFileSync(fileURLToPath(new URL("build_foundry.mjs", import.meta.url)), "utf8");
+  must(/const lines = entries\.filter\(rule => rule && !rule\.error && \(rule\.kind !== "resolve"\)\)\.length;/.test(packBuild), "build_foundry counts a Condition's lines without its RESOLVE block");
+});
+
+/* -------------------------------------------- */
+/*  The Grammar journal's converter             */
+/* -------------------------------------------- */
+
+/* assets/lib/markdown.mjs turns AUTOMATION_GRAMMAR.md into the Grammar journal's pages. Through
+   0.48.0 it styled the text between two code spans piece by piece, so a bold phrase that holds a
+   code span was never found and was printed with its asterisks (87 phrases of the document). */
+
+check("grammar journal: bold and italic read across a code span, and never inside one", () => {
+  same([
+    markdownInline("**`N/A` means the row needs none** (0.26.1)"),
+    markdownInline("**`a`**"),
+    markdownInline("**a** `b` **c**"),
+    markdownInline("*`x` twice*"),
+    markdownInline("`**not bold**` and `*nor this*`"),
+    markdownInline("a `x*` b `*y` c"),
+    markdownInline("**open only `x`"),
+    markdownInline("\\`tick\\` and `unclosed"),
+    markdownInline("2 * 3 * 4 and a *word*, * not * this"),
+    markdownInline("[[Wiki]] <b> & **`<i>`**")
+  ], [
+    "<strong><code>N/A</code> means the row needs none</strong> (0.26.1)",
+    "<strong><code>a</code></strong>",
+    "<strong>a</strong> <code>b</code> <strong>c</strong>",
+    "<em><code>x</code> twice</em>",
+    "<code>**not bold**</code> and <code>*nor this*</code>",
+    "a <code>x*</code> b <code>*y</code> c",
+    "**open only <code>x</code>",
+    "`tick` and `unclosed",
+    "2 * 3 * 4 and a <em>word</em>, * not * this",
+    "Wiki &lt;b&gt; &amp; <strong><code>&lt;i&gt;</code></strong>"
+  ], "inline(): bold around code, bold that is all code, italics around code, asterisks inside code, a bold never closed, a backtick never closed, lone asterisks, and what HTML escapes");
+  // The characters a code span stands behind while the text is styled are taken out of the text first.
+  same(markdownInline(`x${String.fromCharCode(0xE000)}0${String.fromCharCode(0xE001)}y \`z\``), "x0y <code>z</code>", "a placeholder typed into the text is no code span");
+  // The same through the blocks: a table cell, and a list item that runs over two lines.
+  must(markdownToHtml("| a | b |\n|---|---|\n| **`x` y** | `p\\|q` |").includes("<td><strong><code>x</code> y</strong></td><td><code>p|q</code></td>"), "in a table cell");
+  must(markdownToHtml("- **`A`\n  goes on** here").includes("<li><strong><code>A</code> goes on</strong> here</li>"), "in a list item that runs over two lines");
+});
+
+check("grammar journal: the document leaves no bold marker showing on any page", () => {
+  const grammarDocument = readFileSync(fileURLToPath(new URL("../AUTOMATION_GRAMMAR.md", import.meta.url)), "utf8");
+  const parts = splitSections(grammarDocument);
+  must(parts.sections.length >= 12, `the document is cut into its pages (${parts.sections.length})`);
+  const left = [];
+  let strong = 0;
+  for (const [name, body] of [["the lead", parts.intro], ...parts.sections.map(section => [section.name, section.body])]) {
+    const html = markdownToHtml(body);
+    strong += (html.match(/<strong>/g) ?? []).length;
+    const text = html.replace(/<pre><code>[\s\S]*?<\/code><\/pre>/g, "").replace(/<code>[\s\S]*?<\/code>/g, "");
+    const at = text.indexOf("**");
+    if (at >= 0) left.push(`${name}: ...${text.slice(Math.max(0, at - 40), at + 60).replace(/\s+/g, " ")}...`);
+  }
+  same(left, [], "a `**` outside code is a bold phrase the converter did not read, or one the document left open");
+  must(strong > 500, `and the bold is there (${strong} phrases)`);
 });
 
 /* -------------------------------------------- */

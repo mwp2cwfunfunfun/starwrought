@@ -13,11 +13,12 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
 469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
-515, the 0.47.0 entry 516 to 532 and the 0.48.0 entry 533 to 560). Since
+515, the 0.47.0 entry 516 to 532, the 0.48.0 entry 533 to 560 and the 0.49.0 entry 561 to
+570). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.48.0**.
+too (section 5). System version **0.49.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -595,8 +596,9 @@ and stable at 0 Vigor (so Spent), Wounds intact.
 Every combatant receives **six actions at the start of each round** (an adversary receives its own
 number, `actionsPerRound`, 1 to 12 on its sheet; a character receives six plus the **Actions a
 round** adjustment on the Overview's Adjustments panel, 0.10.1, which is what a haste-like effect
-targets through an Active Effect and may be negative; Slowed N loses N of them at the start of
-each round), and unspent actions expire at the end of the round. Twelve is the system's ceiling
+targets through an Active Effect and may be negative; through 0.48.0 Slowed N lost N of them at
+the start of each round, and since 0.49.0 Slowed lowers Speed, as its row says, and takes no
+action), and unspent actions expire at the end of the round. Twelve is the system's ceiling
 (`ACTIONS_MAX`): the data model's fields, the adversary's field and the pips stop there, and the
 pips have glyphs to ⓬. The sheet shows them as six pips in three states: gold while free, violet while reserved
 for a Prepared Maneuver, dim once spent, with the counts of all three in the tooltip ("2
@@ -2935,7 +2937,8 @@ N, Slowed N, Fatigued N, Blinded, Deafened, Concealed, Hidden, Undetected, Uncon
 Wounded, Spent, Bound, Controlled, Controlling, Preparing, Dead, Exposed: Head, Torso, Arms and
 Legs, and since 0.40.1 Critically Hit: Head, Torso, Arms and Legs. A new row in the sheet is a
 new Condition on the palette at the next build. Two rows describe four statuses each: the one
-Exposed row and the one Critically Hit row (Takes Zone, System Yes, no automation lines). A sheet
+Exposed row and the one Critically Hit row (Takes Zone, and no automation lines: the cell holds
+the row's own block, `[RESOLVE exposed]` or `[RESOLVE critically hit]`, `N/A` or nothing). A sheet
 with no Critically Hit row still builds, with one warning, and the four statuses then show the
 system's own text.
 
@@ -2952,6 +2955,48 @@ What the sheet's rows do today, for a character and for an adversary alike:
 | Restrained | counts as Grabbed, and so as Off-Guard |
 | Unconscious | counts as Prone, and so as Off-Guard |
 | Wrong-Footed [X] | Off-Guard against the creature that put it on, and nobody else |
+| Slowed N | once its row carries `[EFFECT SPEED: -N condition; UNTIL: each round -1]` (0.49.0): Speed lowered by N feet, and N drops by 1 for each round that passes. As shipped the row carries no line, so Slowed does nothing; Mike's sheet as saved on 2026-12-04 carries it and waits for the Conditions build |
+
+- **Slowed is its row** (0.49.0; rulings 563, 566, 567, 570; Mike: "Slowed should do what is in
+  the spreadsheet: Your Speed has a -N condition penalty, reducing it by N feet. Reduce the
+  penalty by 1 each round."). On a Condition's row `SPEED` is the creature's Speed itself, in
+  feet. It is taken off the Speed before the Legs' Wounds divide it, never below 0, and
+  everything worked out from the Speed follows: a Move, a Step (half), a Rush, a Leap, a Crawl,
+  the ruler's colours and its cap, the party's Travel Speed. At Speed 0 the creature has no
+  Speed left: it can only Crawl, a foot for each action, which is the least a Crawl ever is
+  (seen live: Slowed 7 on a Speed of 6), and the Overview's movement row then reads "Crawl
+  1 ft". The Overview's Speed is underlined
+  while a Condition moves it, with the line on hover ("Changed by a Condition: Slowed -2"); an
+  adversary's sheet keeps the typed Speed in its field and shows "4 in effect" beside it, as
+  for its Defenses, and the typed number is never written over. The number shown there is the
+  one the adversary moves at, so with a Legs Wound or a Legs Critical Hit effect as well it is
+  what the Legs leave of the slowed Speed, and its tooltip says both ("Its Legs (a Wound or a
+  Critical Hit effect there) leave 2 ft of 4."). The value drops as
+  Frightened's does, with the "As time passes" card. **No action is lost**: the N actions the
+  system took at each round's start through 0.48.0 are gone, with no fallback, so a sheet whose
+  Slowed row carries no line that reads leaves Slowed doing nothing. A whole number reads on
+  any Condition's row, as a bonus too (`[EFFECT SPEED: 2 condition]`), so a Condition that
+  quickens needs no code. A Talent's `SPEED` line is feet on a Move, as it always was, and the
+  two never count for each other.
+- **A Condition the system runs says so** (0.49.0; rulings 561, 562, 564, 565, 569; Mike, taking
+  the System column out of the sheet: "since we have [RESOLVE] grammar for this now"). The row
+  of a Condition the system's own code runs may carry a block that names it, `[RESOLVE dying]`
+  on the Dying row. Sixteen rows take one. Ten are the system's alone (Bound, Controlled,
+  Controlling, Critically Hit, Dead, Dying, Exposed, Preparing, Spent, Wounded): only its code
+  puts them on and takes them off. Six are partly coded (Blinded, Concealed, Hidden,
+  Undetected, Fatigued, Unconscious): the row carries lines, and the code also does something
+  for the Condition that no line says, so the block sits beside the lines. **It is a marker.**
+  It changes nothing in play, is never required (a row without it is run exactly as before,
+  and no build complains), names the row's own Condition and nothing else, and is lifted out
+  of the row's lines when the sheet is read, so nothing that reads a Condition's lines meets
+  it. On any other row it is refused, and the message ends with the one block that reads on
+  that row, or says the row takes none. **What it adds on screen** is one line at the end of
+  such a Condition's tooltip, on the Effects tab and on the token's hover card, saying what the
+  system's code does ("The system's own code: raised by a failed Wind check, to a maximum of
+  3; lowered by ten minutes' rest and ended by a night's; a Fatigued creature is held to
+  Travel on the road."). That line is the system's and shows whether or not the row carries
+  the block. The sheet's System column is retired: a sheet that still has one builds, with one
+  warning, and nothing reads it.
 
 - **Counts as.** A Condition that includes another IS that Condition to every rule, once: a
   Prone creature takes Off-Guard's -2 once however many ways it came to be Off-Guard, `[VISIBLE
@@ -3077,9 +3122,10 @@ Visual. Deafened's row waits for `[EFFECT IMMUNE: TRAIT(Auditory)]`.
 Beyond the sheet's lines the system still runs these itself (a failed Wind check raises
 Fatigued one step at a time to its maximum of 3; every ten minutes of rest lower it by 1, as the
 row says since 2026-11-19, and the table says when those have passed: the Ten minutes' rest
-button lowers it, a night's rest ends it, and the Combat's end does neither); Slowed N takes its
-actions at the start of the round. (Evade being unusable while Grabbed or Restrained left this
-list in 0.38.0: Grabbed's row says it, `[EFFECT CANNOT: evade]`.) The system keeps
+button lowers it, a night's rest ends it, and the Combat's end does neither). (Evade being
+unusable while Grabbed or Restrained left this list in 0.38.0: Grabbed's row says it, `[EFFECT
+CANNOT: evade]`. Slowed's lost actions left it in 0.49.0: Slowed is its row, which lowers Speed.)
+The system keeps
 Dying, Wounded, Spent, Bound, Controlled, Controlling, Preparing and the four Exposed in step
 between the sheet and the token, sets Prone from a final Legs Wound, Unconscious from Dying and
 Dead at Dying 5, and clears Spent when Vigor returns. Every condition effect sits under a static
@@ -4343,9 +4389,9 @@ before; the sources and the index are.
 - **What the Conditions workbook leaves to the table** (0.33.0): what a Condition FORBIDS beyond
   a Defense (0.38.0, `CANNOT`), movement and all but a few Maneuvers (0.45.0, `CANNOT` and
   `MUST`, which act once Mike's rows are built), and how it FADES, have no word yet, so Supine's
-  -2 to attacks has no exception for melee Attacks against adjacent creatures, Slowed does not drop (Frightened
-  drops by its row since 0.39.0, `UNTIL: each round -1`, once Mike pastes the line; Slowed has
-  no line to carry one), Stunned takes no actions, and Blinded and Deafened stop no perception
+  -2 to attacks has no exception for melee Attacks against adjacent creatures (Frightened
+  drops by its row since 0.39.0, `UNTIL: each round -1`, and Slowed by its `SPEED` line since
+  0.49.0, each once Mike's row carries the line), Stunned takes no actions, and Blinded and Deafened stop no perception
   beyond what the system already read. (Heedless has its word since 0.37.0, `COST`; its row
   carries the line once Mike pastes it.) Roll
   Over has no row yet, and a rule that names Prone still means Prone and not Supine. Wrong-Footed
@@ -4615,7 +4661,8 @@ before; the sources and the index are.
   outside one keeps its value until a hand lowers it; "1 round" is not a fixed amount of play
   (put on late in a round by the first fighter in the order, it ends as the next round opens);
   when the fighter it is counted by was last in the order and is gone, the first fighter stands
-  in, up to a circuit early; Slowed and Stunned have no line to carry a drop; how long a
+  in, up to a circuit early; Stunned has no line to carry a drop (Slowed's rides on its `SPEED`
+  line since 0.49.0); how long a
   Condition itself lasts is not read on its row, nor a count of rounds on a custom effect row;
   a raised shield coming down and the "(used)" marker of an Aid lapsing are still not said in
   chat, nor is a Condition toggled by hand on a token or a death (the next release); an Effect
@@ -4744,6 +4791,18 @@ before; the sources and the index are.
   GMs connected, Reveal all pressed on the second GM's screen does not list what it revealed.
   Cover (section 2, Cover on an attack) is found from a creature in the line, a raised tower
   shield and, since 0.48.0, a wall; terrain is the GM's buttons.
+- **What RESOLVE on a Condition's row and Slowed leave to the table** (0.49.0; section 5;
+  rulings 564 to 570 are Claude's readings). The block is a marker and changes nothing in
+  play: it does not rename a Condition, lend one Condition another's code, or make a build ask
+  for a missing one. Stunned still does nothing (its row needs a word for lost actions, the
+  next step), and so do Dead's and Unconscious's lost actions and dropped items. Slowed does
+  nothing until its row carries the line, and outside an encounter it keeps its value, since
+  no rounds pass there: it goes on lowering the Speed, and the party's Travel Speed with it,
+  until it is taken off by hand. A Slowed creature at Speed 0 still Crawls a foot for each action,
+  since a Crawl is never less than that; nothing makes it unable to move. A
+  Talent's `SPEED` line cannot lower the Speed itself, and a Condition's cannot be feet on a
+  Move alone. The party's Travel Speed follows a Slowed member only while the Condition
+  stands on that character.
 - **Levelling is manual.** Change the level field; everything recomputes. There is no level-up
   wizard yet.
 - **Talent effects are prose the sheet displays**, not rules the system acts on, except where a

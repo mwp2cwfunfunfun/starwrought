@@ -1,4 +1,54 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0; awareness: the pair read at the roll, `IFT: X`, and four `RESOLVE` words that are plain rows, 0.48.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0; awareness: the pair read at the roll, `IFT: X`, and four `RESOLVE` words that are plain rows, 0.48.0; `RESOLVE` on a Condition's row, and `SPEED` there as the Speed itself, 0.49.0)
+
+**0.49.0 (2026-12-04).** `RESOLVE` ON A CONDITION'S ROW, AND SLOWED AS ITS ROW SAYS (rulings 561
+to 570; no kind and no hook point is new; thirty-three kinds). Mike, deleting the Conditions
+sheet's System column: "since we have [RESOLVE] grammar for this now", then by question "Also
+the partly coded" and "No, a marker only", and of Slowed: "Slowed should do what is in the
+spreadsheet: Your Speed has a -N condition penalty, reducing it by N feet. Reduce the penalty
+by 1 each round."
+
+- **A THIRD FAMILY OF WORDS** (`native.mjs`): `CONDITION_FAMILY`, sixteen entries, each with
+  `does` (one plain line of what the code does, with no full stop: it is printed inside a
+  sentence), `alone` (the ten Conditions only the system puts on and takes off; the self-test
+  holds them level with the registry's `system: true`) and `zones` (Exposed and Critically Hit,
+  one row for four statuses). `ITEM_FAMILIES` is the two families an Item may declare, and
+  `itemWords()` their words. **EVERYTHING THAT WALKS THE WORD LIST FOR AN ITEM IS HELD TO THOSE
+  TWO**: `nativeWordOf` (a stored block and the name fallback), `nearestNativeWord(written,
+  prefer, { only })`, and the build's census (`assets/lib/native_census.mjs`), or a Maneuver
+  named "Hidden" would be run as a Condition and all sixteen would be called unused on every
+  build. `conditionWordOf(name)` is the one reading of "which word is this Condition's": a
+  row's name with its table suffix, an alias, any casing, or a status's own id (a Zone's as its
+  family's), matched WHOLE, so "Hidden Blade" is no word.
+- **THE KIND** (`kinds/resolve.mjs`): on `itemType: "condition"` the word must be the row's own
+  (`conditionWordOf(context.itemName)`), and every refusal there ends with the one thing that
+  reads on that row: its block, or that the row takes none. A message never says "write" of a
+  block that does not read where it stands: `offerBlock(lead, cell, verb)` in `grammar.mjs`
+  parses the mended block on this carrier first, for `[EFFECT RESOLVE: x]`, `[RESOLVE: x]` (a
+  slip of its own in `features.mjs`, handed on as `error.block`) and a bare `resolve: x`.
+- **THE BLOCK IS LIFTED OUT WHERE THE ROW IS REGISTERED** (`registerConditions` in
+  `config/conditions.mjs`): a rule of kind `resolve` that read sets `declared` on the record
+  (on all four statuses of a family's row) and is taken out of `rules`, so NOTHING THAT READS A
+  CONDITION'S LINES EVER MEETS IT (`conditionHasRules`, the carriers, the Effects tab's list).
+  An unread block stays among the lines as the error entry it is, and declares nothing.
+  `conditionDeclared(id)` and `conditionIsSystems(id)` are in the barrel. A built record
+  carries no new key: the block rides in its `rules`, and `system` on it is the registry's word
+  (true for a family's row), never a column. The System column is retired: the converter warns
+  once of a leftover one and stages nothing from it.
+- **`SPEED` ON A CONDITION'S ROW IS A SCOPE OF ITS OWN** (`kinds/bonus.mjs`): `SCOPES["speed-
+  itself"] = { name: "Speed", kinds: ["speed"] }`, `SPEED_ITSELF`. The tag's branch picks it
+  when `context.itemType` is a Condition's row, and the scope `speed` (kind `move`, feet on a
+  Move) everywhere else, so a Talent's line keeps the meaning it was read with and the two
+  never answer for each other. `speed` is in `CONDITION_ROW_TAGS` (`syntax.mjs`) and
+  `CONDITION_DROP_TAGS` (`effects.mjs`), so `-N` and `UNTIL: each round -1` read there; any
+  `IF`, `IFT`, `FOR` or `LIMIT` is refused in one sentence, since a Speed is worked out with no
+  roll in hand. The scope's slug joins `SCOPE_WORDS` of `give` and `substitute`. **ONE READER**:
+  `_conditionSpeed()` on the shared actor model asks `conditionModifiers(actor, { kind:
+  "speed", slug: "", item: null })` inside `_prepareMovement`, before the Legs' Wounds, never
+  below 0, and never throws; it keeps `speedBase`, `speedShift` and `speedModifiers` for the
+  sheets. An adversary's stored `speed` is never assigned. **A new reader of "what moves this
+  creature's Speed" asks that context, and a new kind of roll must not use the kind `speed`.**
+- **NO FALLBACK** (ruling 570): `resetActions` no longer reads Slowed. A Condition's row that
+  carries no line that reads does nothing.
 
 **0.48.0 (2026-12-04).** AWARENESS: THE PAIR IS READ AT THE ROLL (rulings 533 to 560; no kind
 and no hook point is new; thirty-three kinds). Mike: "even allies should not automatically be

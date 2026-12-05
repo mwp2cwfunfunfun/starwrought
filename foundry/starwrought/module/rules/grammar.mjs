@@ -190,19 +190,25 @@ export function parseAutomation(text, context = {}) {
       const key = String(tag ?? "").toLowerCase();
       return (!onConditionRow && Object.hasOwn(ROW_ONLY_SAMPLES, key)) ? `${key.toUpperCase()}: ${ROW_ONLY_SAMPLES[key]}` : null;
     };
-    // A feature keyword wrapped in EFFECT is told its own block, read first as any offered line is.
-    const asBlock = (keyword, args) => {
-      const data = String(args ?? "").replace(/^:\s*/, "").trim();
-      const lead = `${keyword} is a block of its own, not an effect`;
-      if (!data) return `${lead}: write \`[${keyword} ...]\``;
-      const cell = `[${keyword} ${data}]`;
+    // A BLOCK that is offered is read first too, on this carrier (`[RESOLVE dying]` reads on the
+    // Dying row alone; 0.49.0): said to be written only when it reads, else shown with why not.
+    const offerBlock = (lead, cell, verb = "write ") => {
       let failed = null;
       try {
         failed = parseAutomation(cell, context).errors[0]?.message ?? null;
       } catch {
         failed = null;
       }
-      return failed ? `${lead}: that is \`${cell}\`, which still does not read: ${failed}` : `${lead}: write \`${cell}\``;
+      return failed ? `${lead}: that is \`${cell}\`, which still does not read: ${failed}` : `${lead}: ${verb}\`${cell}\``;
+    };
+    // A feature keyword wrapped in EFFECT is told its own block, read first as any offered line is.
+    const asBlock = (keyword, args) => {
+      const data = String(args ?? "").replace(/^:\s*/, "").trim();
+      const lead = `${keyword} is a block of its own, not an effect`;
+      // RESOLVE with nothing after it (the review of 0.49.0): the empty block is asked of this
+      // carrier, whose refusal says which words read here (on a Condition's row, that row's own).
+      if (!data) return (keyword === "RESOLVE") ? offerBlock(lead, "[RESOLVE]") : `${lead}: write \`[${keyword} ...]\``;
+      return offerBlock(lead, `[${keyword} ${data}]`);
     };
 
     const parseEffect = (effectText, blockText, extra = {}, ring = null) => {
@@ -272,7 +278,12 @@ export function parseAutomation(text, context = {}) {
         // An effect written as a block of its own carries the line it would be (./features.mjs,
         // `effectSlip`): read here, on this carrier, before the author is told to write it.
         const slip = (error instanceof RuleSyntaxError) ? error.offer : null;
-        errors.push({ line, text: trimmed, message: slip ? offer(slip.lead, slip.cell, slip.effect, slip.tail) : limitSlip(kindFailure(null, error)) });
+        // A block written with a stray colon carries the block it would be (`[RESOLVE: dying]`, 0.49.0).
+        const asked = (error instanceof RuleSyntaxError) ? error.block : null;
+        errors.push({
+          line, text: trimmed,
+          message: slip ? offer(slip.lead, slip.cell, slip.effect, slip.tail) : asked ? offerBlock(asked.lead, asked.cell) : limitSlip(kindFailure(null, error))
+        });
         return;
       }
       for (const block of blocks) {
@@ -321,9 +332,22 @@ export function parseAutomation(text, context = {}) {
           continue;
         }
         // A Condition's row carries effect lines alone (0.33.0): a feature block says what owning
-        // a Talent makes a character, and a Condition is owned by nobody.
-        if (onConditionRow) {
-          errors.push({ line, text: block.text, message: `a Condition's row takes \`[EFFECT ...]\` lines (${CONDITION_ROW_TAGS.map(t => t.toUpperCase()).join(", ")}); this block is not read on a Condition's row yet` });
+        // a Talent makes a character, and a Condition is owned by nobody. THE ONE BLOCK IT READS
+        // IS `[RESOLVE ...]` (0.49.0; ruling 561), on the row of a Condition the system's own code
+        // runs: the kind holds the word to the row's own Condition (./kinds/resolve.mjs).
+        if (onConditionRow && (kind.id !== "resolve")) {
+          // A TAG THIS ROW READS that is a feature keyword too (`[SPEED -N condition]`, `[CHECK -N
+          // condition]`; the review of 0.49.0): the line that lost its EFFECT and its colon is told
+          // them, as `[DEF -N condition]` is, and is read on this row before it is offered.
+          const word = String(block.keyword ?? "").toLowerCase();
+          const lost = CONDITION_ROW_TAGS.includes(word) && Object.hasOwn(EFFECT_TAGS, word) && isBonusShape(block.data);
+          const data = String(block.data ?? "").replace(/^:\s*/, "");
+          errors.push({
+            line, text: block.text,
+            message: lost
+              ? offer(`"${word.toUpperCase()}" is an effect tag, and an effect goes in an EFFECT block with a colon after the tag`, `\`[EFFECT ${word.toUpperCase()}: ${data}]\``, `${word.toUpperCase()}: ${data}`)
+              : `a Condition's row takes \`[EFFECT ...]\` lines (${CONDITION_ROW_TAGS.map(t => t.toUpperCase()).join(", ")}) and, for a Condition the system runs, its own \`[RESOLVE ...]\` block; this block is not read on a Condition's row yet`
+          });
           continue;
         }
         // An aura block may carry its effect after a semicolon (0.18.0; Mike: "the Effects should
@@ -423,6 +447,14 @@ export function parseAutomation(text, context = {}) {
         errors.push({ line, text: trimmed, message: limitSlip(inBrackets(args)) });
         return;
       }
+      // `resolve: dying` (0.49.0): the block reads on one row alone (a Maneuver's, a Talent's, a
+      // Condition's own), so it is read here first and shown with why not when it does not.
+      // With nothing after the word (the review) the empty block is asked of this carrier, whose
+      // refusal names the words that read here.
+      if (shown === "RESOLVE") {
+        errors.push({ line, text: trimmed, message: offerBlock("RESOLVE is a feature and is written in brackets", args ? `[RESOLVE ${args}]` : "[RESOLVE]", "") });
+        return;
+      }
       errors.push({ line, text: trimmed, message: `${shown} is a feature and is written in brackets: \`[${shown} ${args || "..."}]\`` });
       return;
     }
@@ -431,7 +463,10 @@ export function parseAutomation(text, context = {}) {
 
   // A cell cannot both need no automation and carry some: the likeliest slip is an N/A left behind
   // when the rules were written. The rules stand; the pipeline says so once.
-  if (notApplicable && rules.length) {
+  // On a Condition's row the `[RESOLVE ...]` block is a marker and no rule (0.49.0, the review):
+  // `N/A` beside it says the row carries no LINES, which is what the ten the system alone runs do.
+  const marker = rule => (context?.itemType === CONDITION_ROW) && (rule?.kind === "resolve");
+  if (notApplicable && rules.some(rule => !marker(rule))) {
     warnings.push({ line: notApplicable.line, text: notApplicable.text, message: NOT_APPLICABLE_WITH_RULES });
   }
 

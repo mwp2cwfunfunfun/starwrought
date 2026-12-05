@@ -25,6 +25,8 @@ import { claimsOf, isArmed } from "../rules/claims.mjs";
 import { conditionTitle, readEffectName } from "../rules/effect-list.mjs";
 // What a Condition also counts as (0.33.0), for the lines listed under its row.
 import { closeConditions } from "../rules/condition-set.mjs";
+// 0.49.0: the Conditions the system's own code runs, by the word their rows may declare.
+import { conditionWordOf } from "../rules/native.mjs";
 
 // The sheet's action (`armClaimLine`) is the one writer in module/rules/claims.mjs.
 export { armClaim as armClaimLine } from "../rules/claims.mjs";
@@ -303,6 +305,20 @@ export function conditionZoneLine(id) {
 }
 
 /**
+ * What the system's own code does for a Condition (0.49.0; rulings 561 and 564): one line for the
+ * sixteen it runs ("The system's own code: put on at 0 Vigor ..."), "" for the rest. Said
+ * whether or not the row carries its `[RESOLVE ...]` block: the block is the row's own word for
+ * this, and the code runs the Condition either way. The words are the word list's
+ * (module/rules/native.mjs), plain English as every As read line is.
+ * @param {string} id  A key of CONDITIONS (a Zone's own status reads as its family's).
+ * @returns {string}  Raw: the caller escapes it.
+ */
+export function conditionSystemLine(id) {
+  const word = conditionWordOf(id);
+  return word?.does ? F("STARWROUGHT.Conditions.systemRuns", { does: word.does }) : "";
+}
+
+/**
  * What a sheet says of a Condition's own effect (0.33.0): the texts its row of the Conditions
  * workbook gives it (the flavor line, then the Effect; 0.35.0), as the row's tooltip, and under
  * the row, read-only, what the
@@ -333,7 +349,8 @@ export function conditionInfo(actor, effect) {
   const texts = conditionTexts(actor, record.id, effect);
   // A Critically Hit status says its row's text and then what the Critical Hit does to THAT
   // Zone (0.40.1): the row is one for the four, and the Zone's effect is the system's own.
-  const effectText = [esc(texts.effect || fallback), esc(conditionZoneLine(record.id))].filter(Boolean).join("<br>");
+  // Then, for a Condition the system's own code runs, the one line that says what it does (0.49.0).
+  const effectText = [esc(texts.effect || fallback), esc(conditionZoneLine(record.id)), esc(conditionSystemLine(record.id))].filter(Boolean).join("<br>");
   const flavor = esc(texts.flavor);
   const description = flavor ? `<em>${flavor}</em>${effectText ? `<br>${effectText}` : ""}` : effectText;
   const lines = [];

@@ -1985,7 +1985,8 @@ function writeContentIndex() {
     // A line the lenient Conditions build could not read rides on its row as an error entry
     // (0.45.0): counted apart, since it does nothing in play.
     const entries = conditions.flatMap(c => (Array.isArray(c.rules) ? c.rules : []));
-    const lines = entries.filter(rule => rule && !rule.error).length;
+    // A row's `[RESOLVE ...]` block rides in its `rules` and is a marker, no line (0.49.0).
+    const lines = entries.filter(rule => rule && !rule.error && (rule.kind !== "resolve")).length;
     const unreadLines = entries.filter(rule => rule?.error).length;
     console.log(`  conditions.json  ${conditions.length} Conditions, ${lines} lines${unreadLines ? `, ${unreadLines} unread` : ""}, ${conditionsRegistered?.created.length ?? 0} new, build ${build}`);
   } else {

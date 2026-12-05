@@ -19,7 +19,7 @@
 import * as SW from "../config.mjs";
 import { effectsOn, namedEffects } from "../rules/effect-list.mjs";
 // A Condition's text as it reads on this creature (0.35.1): `[X]` filled in with who it is about.
-import { conditionTexts, conditionZoneLine } from "../helpers/effects.mjs";
+import { conditionTexts, conditionZoneLine, conditionSystemLine } from "../helpers/effects.mjs";
 
 const ELEMENT_ID = "sw-glance";
 const TEMPLATE = "systems/starwrought/templates/actor/glance.hbs";
@@ -123,9 +123,10 @@ export function glanceData(actor, { full = false } = {}) {
         // The text its row of the Conditions workbook gives it (0.33.0), for the tag's tooltip.
         // The rules text alone (0.35.0: a row's flavor line is the journal's and the sheet's).
         // `[X]` is the creature the Condition is about (0.35.1), filled in before the escape.
-        // A Critically Hit status adds what the Critical Hit does to its own Zone (0.40.1).
+        // A Critically Hit status adds what the Critical Hit does to its own Zone (0.40.1), and a
+        // Condition the system's own code runs the one line that says what it does (0.49.0).
         description: condition
-          ? foundry.utils.escapeHTML([conditionTexts(actor, condition.id).effect, conditionZoneLine(condition.id)].filter(Boolean).join("\n")).replace(/\n+/g, "<br>")
+          ? foundry.utils.escapeHTML([conditionTexts(actor, condition.id).effect, conditionZoneLine(condition.id), conditionSystemLine(condition.id)].filter(Boolean).join("\n")).replace(/\n+/g, "<br>")
           : ""
       };
     })

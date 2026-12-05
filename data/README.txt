@@ -209,13 +209,45 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  GOES ON, never to the round's start or end: it has passed when the fighter
                  whose Opportunity it was begins their first Opportunity of the next round.
                  A raise starts the count again; lowering by hand does not. Only a fighter in
-                 a running encounter is counted. A row with no such line (Slowed, Stunned)
-                 cannot say its drop yet.
-    System       Yes for the Conditions the system itself puts on and takes off (Dying, Wounded,
-                 Spent, Preparing, the Bind's three, Exposed, Critically Hit, Dead): the row holds
-                 their text.
+                 a running encounter is counted. A row with no such line (Stunned) cannot say
+                 its drop yet.
+                 THE SPEED ITSELF (0.49.0; Mike: "Slowed should do what is in the spreadsheet:
+                 Your Speed has a -N condition penalty, reducing it by N feet. Reduce the penalty
+                 by 1 each round."): [EFFECT SPEED: -N condition; UNTIL: each round -1] on Slowed.
+                 On a Condition's row SPEED is the creature's Speed itself, in feet: a Move, a
+                 Step, a Rush, a Leap, a Crawl, the ruler and the party's Travel Speed all follow.
+                 It is taken off before the Legs' Wounds divide the Speed, and the Speed never
+                 falls below 0 (at 0 the creature can only Crawl, a foot for each action: a Crawl
+                 is never less, whatever the Speed). A whole number reads on
+                 any row, -N on a row whose Takes is N, with UNTIL: each round -1 beside it and
+                 nothing else: no IF, IFT, FOR or LIMIT. An adversary's typed Speed is never
+                 changed; its sheet shows the number in effect beside it. SLOWED DOES ONLY WHAT ITS
+                 ROW SAYS: the actions the system used to take each round are gone, with no
+                 fallback. (On a Talent, SPEED is feet on a Move, as it always was.)
+                 THE SYSTEM'S OWN CODE (0.49.0; Mike: "I also want to get rid of the SYSTEM column,
+                 since we have [RESOLVE] grammar for this now"): [RESOLVE dying] on the Dying row.
+                 The row of a Condition the system's own code runs may say so with a block that
+                 names THAT ROW'S OWN CONDITION and nothing else. Sixteen rows take it. Ten are the
+                 system's alone, and carry nothing else: Bound, Controlled, Controlling, Critically
+                 Hit, Dead, Dying, Exposed, Preparing, Spent, Wounded. Six carry lines beside code
+                 of their own, and keep their lines: Blinded, Concealed, Hidden, Undetected,
+                 Fatigued, Unconscious. The block is A MARKER: it changes nothing in play, is NEVER
+                 REQUIRED (a row without it is run exactly as before, and the build does not
+                 complain), and is no line of the row. On any other row (Frightened, Prone,
+                 Supine, Slowed: their rows say all they do) it is refused, and the message ends
+                 with the one block that reads on that row, or says the row takes none. The build
+                 prints one count: "conditions: 6 of 16 Conditions the system runs say so with a
+                 RESOLVE block (without one, and run just the same: ...)". Two blocks on one row
+                 stop the build.
+    (System)     RETIRED in 0.49.0, and read by nothing. A sheet that still has the column builds,
+                 with one warning that says to delete it. Which Conditions the system runs is the
+                 system's own list; the block above is how a row says so.
     Listed?      Yes prints the row in the reference tables. A sheet without the column lists all.
-    Icon, Notes  optional. Notes is yours (what the code still does for the row); never read.
+    (Enabled?)   NOT A COLUMN OF THIS SHEET (Mike, 2026-12-05): every Condition ships to Foundry. Most
+                 rows are Conditions the system's own code uses, so none can be left out the way a
+                 Talent can. A column of that name is read by nothing, and the build says so.
+    Icon, Notes  optional. Notes is yours (what the code still does for the row); never read, and
+                 a sheet without the column builds the same.
   A NEW ROW MAKES A NEW CONDITION: its own status on the token palette, and a name every cell can
   write ([EFFECT APPLY: Supine], [VISIBLE supine]). The build prints NEW CONDITION: "<Name>" for
   each, every time, so a slip in a name is seen at once. A row deleted from the sheet is gone at
@@ -231,8 +263,9 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
   each status MIRRORS its Zone: the system puts it on and takes it off with the Zone, and a
   status toggled on the token writes the Zone. Critically Hit goes on the Zone a Critical Hit
   strikes when it deals damage and comes off at a Recenter, or by the burst beside the Zone on a
-  sheet. The row is  Critically Hit | Takes Zone | System Yes | Automation N/A : it holds the text
-  and the icon for all four. Lines on it stop the build (what a Critical Hit does to each Zone is
+  sheet. The row is  Critically Hit | Takes Zone | Automation [RESOLVE critically hit] (or N/A,
+  or nothing; 0.49.0) : it holds the text and the icon for all four, and Exposed's is the same
+  with [RESOLVE exposed]. Anything else in its cell stops the build (what a Critical Hit does to each Zone is
   the system's own: Arms -2 to attacks, Legs half Speed, Head no Reactions, Torso Off-Guard), and
   an Includes on it is read by nothing. Its Takes is printed as Zone whatever the cell says, with
   a warning when the cell says anything else. A SHEET WITH NO CRITICALLY HIT ROW STILL BUILDS, with one
@@ -426,7 +459,9 @@ Tree columns:   Talent | Tier (T/E/M/L) | Root | Requires | Prerequisites | Desc
         row you have looked at and decided needs none. It is no rule and no error: the cell is an
         empty one to the pipeline (nothing reaches the Foundry Item), highlight_automation.py never
         paints it and counts it apart ("12 marked N/A"), and a blank cell stays what it was, a row
-        not reached yet. n/a, NA, N.A., None and a lone dash read the same, bracketed or not
+        not reached yet. A comment line that begins "# Not automated:" says what a row still
+        does by hand (the skill sheets, 2026-12-05); it is skipped like any comment.
+        n/a, NA, N.A., None and a lone dash read the same, bracketed or not
         ([N/A]). It is the whole line: N/A inside a block ([EFFECT N/A]) is still a mistyped
         effect. A cell that says N/A and also carries rules WARNS, and the rules are used.
         The converter copies the cell through as text

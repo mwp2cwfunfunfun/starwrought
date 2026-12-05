@@ -505,8 +505,13 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const strain = sys.loadStrain ?? 0;
     const leap = sys.leap ?? {};
     const cannotMove = forbiddenMoves(actor);
+    // What the character's Conditions put on the Speed itself (0.49.0: Slowed), said on hover.
+    const speedBy = (sys.speedModifiers ?? []).map(m => `${foundry.utils.escapeHTML(String(m.label ?? ""))} ${m.value > 0 ? "+" : ""}${m.value}`).join(", ");
     context.movement = {
       speed,
+      speedMoved: !!sys.speedShift,
+      speedTip: game.i18n.localize("STARWROUGHT.Field.speedHint")
+        + (sys.speedShift ? ` ${game.i18n.format("STARWROUGHT.Field.speedMovedHint", { by: speedBy })}` : ""),
       step: sys.step ?? Math.floor(speed / SW.STEP_DIVISOR),
       rush: sys.rush ?? Math.max(0, speed * SW.RUSH_MULTIPLIER - strain),
       rushGlyph: SW.ACTION_GLYPHS[SW.RUSH_COST],
@@ -514,10 +519,14 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         glyph: SW.ACTION_GLYPHS[cost],
         feet: leap[cost] ?? Math.max(0, Math.floor(speed * factor) - strain)
       })),
-      crawl: sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR),
+      // A Crawl is never less than a foot for each action, whatever the Speed: the number the
+      // charge uses (`classifyMove`), so the one shown (0.49.0, the review: Slowed can bring the
+      // Speed to 0, where half of it is nothing).
+      crawl: Math.max(1, sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR)),
       // The Crawl is shown while it is what a drag would be (0.43.0): unable to Stand, or (0.45.0)
-      // able neither to Move nor to Step and still allowed to Crawl, which is a Prone character.
-      crawling: !!sys.cannotStand || (cannotWalk(cannotMove) && !cannotMove.crawl)
+      // able neither to Move nor to Step and still allowed to Crawl, which is a Prone character,
+      // or (0.49.0) with no Speed left, which a drag reads as a Crawl too.
+      crawling: !!sys.cannotStand || (!cannotMove.crawl && (!(speed > 0) || cannotWalk(cannotMove)))
     };
 
     context.totalReachHint = sys.reachWeapon

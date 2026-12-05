@@ -204,7 +204,7 @@
           and one and a half times your Speed, less Load Strain. Rush and Leap are selected before
           the drag (0.43.0). --}}
     <div class="sw-movement">
-      <div class="sw-move" data-tooltip="STARWROUGHT.Field.speedHint">
+      <div class="sw-move {{#if movement.speedMoved}}sw-move-moved{{/if}}" data-tooltip="{{movement.speedTip}}">
         <span class="sw-move-label">{{swActionGlyph 1}} {{localize "STARWROUGHT.Field.speed"}}</span>
         <strong>{{movement.speed}} ft</strong>
       </div>

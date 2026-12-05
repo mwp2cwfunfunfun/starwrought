@@ -206,7 +206,9 @@ function readBlock(inner) {
   // not effect lines, and a word that is also a feature keyword (`[SPEED: 6]`) is as likely the
   // feature with a stray colon, so those keep the message below (the review of 0.34.0).
   const tag = keyword.endsWith(":") ? keyword.slice(0, -1) : "";
-  if (tag && Object.hasOwn(EFFECT_TAGS, tag) && (KEYWORD_AND_TAG.includes(tag) || !Object.hasOwn(FEATURE_KEYWORDS, tag))) {
+  // A keyword that is a tag too with a BONUS after its colon (`[SPEED: -N condition]`; the review
+  // of 0.49.0) is the effect line, not the feature: `[SPEED: 6]` is still told the keyword's own.
+  if (tag && Object.hasOwn(EFFECT_TAGS, tag) && (KEYWORD_AND_TAG.includes(tag) || !Object.hasOwn(FEATURE_KEYWORDS, tag) || isBonusShape(inner.slice(words[0].length)))) {
     // `[INIT: OPTION Endure]` (0.41.0): the offer with a stray colon. Told its own block at once,
     // where the EFFECT form would only have been sent back here.
     const after = inner.slice(words[0].length).trim();
@@ -233,6 +235,18 @@ function readBlock(inner) {
   if (tag === "limit") throw new RuleSyntaxError(noColon(inner.slice(words[0].length).trim()));
   // `[LIMIT:round]`, the colon with no space after it (the review of 0.44.0): the same slip.
   if (/^limit:./i.test(words[0])) throw new RuleSyntaxError(noColon(inner.slice(inner.indexOf(":") + 1).trim()));
+  // `[RESOLVE: dying]`, `[RESOLVE:dying]` (0.49.0): the keyword with a stray colon. The block it
+  // would be rides on the error (`block`), and the grammar reads it on this carrier before the
+  // author is told to write it, so a word that is not this row's is never offered.
+  if ((tag === "resolve") || /^resolve:./i.test(words[0])) {
+    const after = inner.slice(inner.indexOf(":") + 1).trim();
+    const lead = "RESOLVE has no colon";
+    const error = new RuleSyntaxError(after ? `${lead}: write \`[RESOLVE ${after}]\`` : `${lead}: it names what the system's own code runs, as in \`[RESOLVE strike]\``);
+    // With nothing after the colon the EMPTY block rides (the review of 0.49.0): the grammar asks
+    // it of this carrier, whose refusal says which words read here.
+    error.block = { lead, cell: after ? `[RESOLVE ${after}]` : "[RESOLVE]" };
+    throw error;
+  }
   // The same word with no colon (`[SKILL 1 situation]`, `[IMMUNE prone]`; the review of 0.36.0):
   // an effect tag that is no feature keyword is told the EFFECT block and its colon, where the
   // keywords message below sent the red-cell tool looking for a kind that does not exist.

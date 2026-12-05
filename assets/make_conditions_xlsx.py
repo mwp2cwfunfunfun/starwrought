@@ -32,16 +32,21 @@ OUT = os.path.join(DATA, "conditions.xlsx")
 # reader wants them. The first word of each header is what is matched.
 # 0.35.0 (Mike, 2026-11-19: "to bring it in line with other spreadsheets"): Description is one
 # line of flavor and Effect the rules text. Through 0.34.0 the one column, Description, was the rules.
-COLUMNS = ["Condition", "Takes", "Description", "Effect", "Includes", "Automation", "System", "Listed?", "Icon", "Notes"]
-WIDTHS = {"Condition": 16, "Takes": 8, "Description": 50, "Effect": 78, "Includes": 22, "Automation": 46, "System": 9,
+# 0.49.0 (Mike, 2026-12-04: "I also want to get rid of the SYSTEM column, since we have [RESOLVE]
+# grammar for this now"): no System column. A row the system runs says so in its Automation cell.
+COLUMNS = ["Condition", "Takes", "Description", "Effect", "Includes", "Automation", "Listed?", "Icon", "Notes"]
+WIDTHS = {"Condition": 16, "Takes": 8, "Description": 50, "Effect": 78, "Includes": 22, "Automation": 46,
           "Listed?": 9, "Icon": 14, "Notes": 70}
 WRAPPED = ("Description", "Effect", "Includes", "Automation", "Notes")
 
 SUFFIX = re.compile(r"\s*(?:\[\s*(Zone|X)\s*\]|\s(N))\s*$")
 
-# The Conditions the system itself puts on and takes off from other data: their rows hold the
-# text, the system runs them (config/conditions.mjs, `system: true`).
-SYSTEM = {"Dying", "Wounded", "Spent", "Preparing", "Bound", "Controlled", "Controlling", "Exposed", "Dead"}
+# The Conditions whose rows take a `[RESOLVE <own name>]` block (0.49.0; the Condition words of
+# foundry/starwrought/module/rules/native.mjs): the ten the system alone puts on and takes off
+# from other data, and the six whose rows carry lines beside code of their own. The block leads
+# the row's cell, and is a marker: the system runs the Condition with or without it.
+RESOLVED = {"Dying", "Wounded", "Spent", "Preparing", "Bound", "Controlled", "Controlling", "Exposed", "Critically Hit", "Dead",
+            "Blind", "Blinded", "Concealed", "Hidden", "Undetected", "Fatigued", "Unconscious"}
 
 PRONE_LINES = "[EFFECT ATK: -2 situation]\n[EFFECT DEF: 2 situation, evade; IFT: RANGED]"
 
@@ -58,6 +63,9 @@ SEED = {
     "Blind": ("Off-Guard", "N/A"),
     "Unconscious": ("Prone", "N/A"),
     "Wrong-Footed": ("Off-Guard against X", "N/A"),
+    # 0.49.0: Slowed is its row (Mike: "Your Speed has a -N condition penalty, reducing it by N
+    # feet. Reduce the penalty by 1 each round."). The handbook's table may still word it otherwise.
+    "Slowed": ("", "[EFFECT SPEED: -N condition; UNTIL: each round -1]"),
 }
 
 # The Icon cell of a row the system has no icon for: a Condition a row makes wears a plain one
@@ -79,7 +87,7 @@ NOTES = {
     "Wrong-Footed": "Off-Guard against the creature that put it on, and nobody else. Toggled from the token it names nobody and does nothing; one a Maneuver applies (Feint) does.",
     "Heedless": "The extra action is this row's line. It reaches Maneuvers paid from their own row, and Recenter; Strikes, Casts, movement and Reactions cost what they always cost.",
     "Stunned": "Nothing is automated yet.",
-    "Slowed": "The system takes the actions at the start of each round. It does not yet drop by 1 at the end of each round.",
+    "Slowed": "The Speed penalty and its drop each round are this row's line. No action is lost.",
     "Deafened": "Nothing is automated yet.",
     "Dying": "The system's own: the Dying count, the Recovery check, death.",
     "Wounded": "The system's own: the Wounds are per Zone on the creature.",
@@ -121,7 +129,9 @@ ABOUT = [
     "And [EFFECT COST: 1; IF: TRAIT(Concentrate)]: while a creature has the Condition, a Maneuver that carries the trait costs that many more actions. "
     "And [EFFECT CANNOT: evade]: whoever has the Condition cannot answer an attack, or a Maneuver's check, with that Defense. "
     "-N is the Condition's own value: [EFFECT DEF: -N condition] on Frightened is -2 at Frightened 2. N/A is a row that needs none.",
-    "System: Yes for the Conditions the system itself puts on and takes off (Dying, Wounded, Spent, Preparing, the Bind's three, Exposed, Dead). Their rows hold the text; the system runs them.",
+    "A Condition's row also reads [EFFECT SPEED: -N condition; UNTIL: each round -1] (Slowed): the creature's Speed itself, in feet. "
+    "And [RESOLVE dying] on the Dying row: the row of a Condition the system's own code runs may say so with a block that names it. "
+    "The block is a marker and never required; the system runs those Conditions with or without it (there is no System column since 0.49.0).",
     "Listed?: Yes prints the row in the reference tables. Anything else keeps it in the system and out of the tables.",
     "Icon: optional, a path to an image. Blank keeps the system's icon (a new Condition gets a plain one).",
     "Notes: yours. It says what the code still does for the row, or does not do yet. The system never reads it.",
@@ -187,10 +197,13 @@ def build(rows):
     col = {name: j for j, name in enumerate(COLUMNS, 1)}
     for i, (name, takes, description, listed) in enumerate(rows, 2):
         includes, automation = SEED.get(name, ("", "N/A"))
+        if name in RESOLVED:
+            block = f"[RESOLVE {name.lower()}]"
+            automation = block if automation == "N/A" else f"{block}\n{automation}"
         values = {
             # The handbook's table gives the rules text; the flavor line is the author's to write.
             "Condition": name, "Takes": takes, "Description": "", "Effect": description, "Includes": includes,
-            "Automation": automation, "System": "Yes" if name in SYSTEM else "", "Listed?": "Yes" if listed else "No",
+            "Automation": automation, "Listed?": "Yes" if listed else "No",
             "Icon": ICONS.get(name, ""), "Notes": NOTES.get(name, ""),
         }
         for key, value in values.items():
@@ -198,7 +211,7 @@ def build(rows):
             c.alignment = Alignment(wrap_text=key in WRAPPED, vertical="top")
         ws.cell(i, col["Condition"]).font = Font(bold=True)
     last = len(rows) + 60
-    for key, choices in (("Takes", '"N,Zone,X"'), ("System", '"Yes"'), ("Listed?", '"Yes,No"')):
+    for key, choices in (("Takes", '"N,Zone,X"'), ("Listed?", '"Yes,No"')):
         dv = DataValidation(type="list", formula1=choices, allow_blank=True)
         dv.error, dv.errorTitle = "Pick from the list, or leave the cell blank.", key
         ws.add_data_validation(dv)

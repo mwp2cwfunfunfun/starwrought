@@ -422,13 +422,29 @@ export class SwActorData extends foundry.abstract.TypeDataModel {
    * ❷ three times Speed less Load Strain; Leap ❶ half Speed, ❷ Speed, ❸ one and a half times it,
    * each less Load Strain; Crawl ❶ half Speed, the Speed being the one the final Legs Wound took
    * away (ruling 138), since a fighter who cannot Stand still crawls on the legs they had.
-   * @param {number} base        Speed before Wounds.
+   *
+   * WHAT THE CONDITIONS PUT ON THE SPEED ITSELF (0.49.0; rulings 563 and 566). Mike, of Slowed:
+   * "Slowed should do what is in the spreadsheet: Your Speed has a -N condition penalty, reducing
+   * it by N feet." A Condition's row may carry `[EFFECT SPEED: -N condition]`, and its lines are
+   * added HERE, to the Speed before the Legs' Wounds divide it and never below 0, so everything
+   * worked out from the Speed follows: the Step, the Rush, the Leaps, the Crawl, the Travel
+   * Speed, the ruler. One place for a character and an adversary. Kept beside the result:
+   * `speedBase` (the Speed before the Conditions), `speedShift` (what they took or gave, after
+   * the floor) and `speedModifiers` (the lines that counted, one Condition counting once).
+   * NOTHING IS WRITTEN BACK: an adversary's stored `speed` stays the number typed.
+   * @param {number} base        Speed before the Conditions and the Wounds.
    * @param {number} loadStrain  The wearer's Load Strain.
    */
   _prepareMovement(base, loadStrain = 0) {
     const legs = this.zones.legs;
+    const typed = Math.max(0, Number(base) || 0);
+    const lines = this._conditionSpeed();
+    const own = Math.max(0, typed + lines.total);
+    this.speedBase = typed;
+    this.speedShift = own - typed;
+    this.speedModifiers = lines.applied;
     // What the Legs allow, and what they allowed before the last Wound (config/movement.mjs).
-    const { speed, beforeFinal } = SW.speedAfterLegs(base, {
+    const { speed, beforeFinal } = SW.speedAfterLegs(own, {
       critical: !!legs.critical, wounds: legs.wounds, final: !!legs.final
     });
     this.cannotStand = !!legs.final;
@@ -445,6 +461,25 @@ export class SwActorData extends foundry.abstract.TypeDataModel {
       milesPerHour: Math.floor(speed * SW.TRAVEL.milesPerHour),
       milesPerDay: speed * SW.TRAVEL.milesPerDay
     };
+  }
+
+  /**
+   * What the creature's Conditions put on its Speed itself (0.49.0): the `SPEED` lines of the
+   * rows of the Conditions it has, through the one reading every Condition's line has
+   * (`conditionModifiers`, asked with `kind: "speed"`, which a Talent's `SPEED` line never
+   * answers: that one is feet on a Move). One Condition counts once, the stronger of its lines.
+   * Never throws: it runs while the sheet is prepared, and a Speed must come out either way.
+   * @returns {{total: number, applied: object[]}}
+   */
+  _conditionSpeed() {
+    try {
+      if (!this.parent) return { total: 0, applied: [] };
+      const { total, applied } = SW.resolveModifiers(conditionModifiers(this.parent, { kind: "speed", slug: "", item: null }));
+      return { total: Number(total) || 0, applied: Array.isArray(applied) ? applied : [] };
+    } catch (error) {
+      console.error("STARWROUGHT | what the creature's Conditions put on its Speed could not be read", error);
+      return { total: 0, applied: [] };
+    }
   }
 
   /* -------------------------------------------- */
@@ -1010,7 +1045,8 @@ export class SwNpcData extends SwActorData {
     this.reactions = { owned, rigid: true, blocked, blockedBy: held.by };
     for (const key of Object.keys(SW.REACTIONS)) this.reactions[key] = key in owned;
 
-    // Movement. The stored `speed` is the creature's own; `moveSpeed` is what its Legs allow.
+    // Movement. The stored `speed` is the creature's own, as typed; `moveSpeed` is what its
+    // Conditions (0.49.0: Slowed) and its Legs allow, and the stored number is never written.
     this._prepareMovement(this.speed, 0);
     this.conscious = !statuses.has("unconscious") && !this.isDying;
     // Every ring the map can draw (0.5.1): reach from the attacks above, and the auras of any

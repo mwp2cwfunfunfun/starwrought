@@ -959,6 +959,175 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.49.0 (Mike, 2026-12-04; rulings 561 to 573): `RESOLVE` on a Condition's row, and Slowed as its
+row says.** Mike, deleting the Conditions sheet's System and Notes columns: "I also want to get rid
+of the SYSTEM column, since we have [RESOLVE] grammar for this now. And I don't need the Notes
+column so will delete that.", then "Yes, plan it" (`dazzling-floating-simon.md`; his decisions by
+question: which rows take the block "Also the partly coded"; whether it may rename a Condition "No,
+a marker only"; and of Slowed, his own words: "Slowed should do what is in the spreadsheet: Your
+Speed has a -N condition penalty, reducing it by N feet. Reduce the penalty by 1 each round."). **No
+kind and no hook point is new (thirty-three kinds stand). `RESOLVE` has a THIRD FAMILY of words,
+sixteen Conditions; `SPEED` is a tag a Condition's row reads; the sheet's System column is
+retired.** **THE WORDS** (`module/rules/native.mjs`): `CONDITION_FAMILY`, sixteen entries made by
+`condition(word, name, does, options)`, each with `does` (ONE plain line of what the system's code
+does, with no full stop: it is printed inside a sentence), `alone` (the ten only the system puts on
+and takes off: bound, controlled, controlling, critically-hit, dead, dying, exposed, preparing,
+spent, wounded; the self-test holds them level with the registry's `system: true`) and `zones`
+(critically-hit and exposed: one row, four statuses); the six without `alone` are the PARTLY CODED
+(ruling 564: the code gives the Condition an effect on its holder, or runs its value, that no line
+of its row says: blinded, concealed, hidden, undetected, fatigued, unconscious; NOT Prone,
+Off-Guard, Grabbed or Wrong-Footed, which the code only puts on). `ITEM_FAMILIES` is the two
+families an Item may declare and `itemWords()` their words. **AN ITEM IS NEVER A CONDITION:
+everything that walks the word list for an Item is held to those two families** (`nativeWordOf`, for
+a stored block and for the name; `nearestNativeWord( written, prefer, { only })`;
+`assets/lib/native_census.mjs`), or a Maneuver named "Hidden" would be run as a Condition and the
+census would call all sixteen unused on every build. **A new reader of the word list for an Item
+filters by `ITEM_FAMILIES`.** `conditionWordOf(name)` is THE ONE READING of "which word is this
+Condition's": a row's name with its table suffix (`Bound [X]`, `Fatigued N`), an alias (`Blind`),
+any casing, or a status's own id (a Zone's as its family's: `exposedHead`), matched WHOLE ("Hidden
+Blade" is no word). **THE KIND** (`module/rules/kinds/resolve.mjs`): on `itemType: "condition"` the
+block must name THAT ROW'S OWN CONDITION (`conditionWordOf(context.itemName)`), is a MARKER (ruling
+562: it runs nothing, stops nothing and renames nothing) and is NEVER REQUIRED (ruling 565: a row
+without it is run exactly as before, and a missing one is no finding); **every refusal on a
+Condition's row ends with the one thing that reads on that row**, `On this row the block is
+\`[RESOLVE <word>]\`` or `The system's own code runs nothing for <Name> that its row does not say,
+so this row takes no RESOLVE block`; a Condition's word on a Maneuver's or a Talent's row is told
+where it belongs, with the word of that row's own family it is a slip for when there is one
+(`hidden` on Hide's row). As read: `Spent is the system's own: <does>` for an `alone` word, `beside
+the row's lines, the system's own code: <does>` for the others. **A message never says "write" of a
+block that does not read where it stands**: `offerBlock(lead, cell, verb)` in
+`module/rules/grammar.mjs` parses the mended block on this carrier first, for `[EFFECT RESOLVE: x]`,
+for `[RESOLVE: x]` (a slip of its own in `module/rules/features.mjs`, handed on as `error.block`)
+and for a bare `resolve: x`; the grammar lets this one block through on a Condition's row and still
+refuses every other block there. **THE BLOCK IS LIFTED OUT WHERE THE ROW IS REGISTERED**:
+`registerConditions` (`module/config/conditions.mjs`) takes a `kind: "resolve"` rule that READ out
+of the row's `rules` and sets `declared` on the record (on all four statuses of a family's row), so
+NOTHING THAT READS A CONDITION'S LINES EVER MEETS IT (`conditionHasRules`, the carriers, the Effects
+tab's list); an unread block stays among the lines as the error entry it is and declares nothing;
+`conditionDeclared(id)` and `conditionIsSystems(id)` are in the barrel. **A reader of a Condition's
+`rules` that does NOT go through the registry (a built record of `assets/conditions.json`) must pass
+a `resolve` rule over.** **THE BUILD** (`assets/lib/conditions_build.mjs`): a family's row (Exposed,
+Critically Hit) takes its one block, `N/A` or nothing, and anything else stops every build (ruling
+569); two blocks on a row stop the build; the lines are counted without the block; `system` on a
+built record is the registry's word (TRUE FOR A FAMILY'S ROW, whose pseudo-id is no registry key)
+and never a column; NO KEY IS ADDED TO A BUILT RECORD (the block rides in its `rules`), so the
+committed sheet builds the same `assets/conditions.json`; the drop warning is keyed on the word's
+`alone` ("the system alone puts <Name> on and takes it off, and its value is told to drop ..."); and
+ONE CENSUS LINE, `conditions: <n> of <m> Conditions the system runs say so with a RESOLVE block
+(without one, and run just the same: ...)`, printed by `assets/parse_rules.mjs`, which is a count
+and NO FINDING (it carries the words "RESOLVE block", which `is_finding` in `assets/build_report.py`
+takes for a finding, so `RULES` has a skip row for it, above the older RESOLVE rows). **THE SYSTEM
+COLUMN IS RETIRED** (ruling 568): `assets/xlsx_to_trees.py` stages nothing from it and warns once of
+a leftover one; the registry's throw "is marked System, and the system knows no Condition of that
+name" is gone; Notes stays optional and carried; the scaffolder (`assets/make_conditions_xlsx.py`)
+has no System column and seeds the blocks. **`SPEED` ON A CONDITION'S ROW IS THE CREATURE'S SPEED
+ITSELF** (rulings 563, 566, 567): `speed` is in `CONDITION_ROW_TAGS` (`module/rules/syntax.mjs`) and
+`CONDITION_DROP_TAGS` (`module/rules/effects.mjs`), so a whole number reads on any Condition's row
+(a bonus too), `-N` on a row whose Takes is N, and `UNTIL: each round -1` beside it; **the tag's
+branch in `module/rules/kinds/bonus.mjs` stores it under A SCOPE OF ITS OWN, `SCOPES["speed-itself"]
+= { name: "Speed", kinds: ["speed"] }` (`SPEED_ITSELF`), when `context.itemType` is a Condition's
+row, and under the scope `speed` (kind `move`, feet on a Move) everywhere else**, so a Talent's line
+keeps the meaning it was read with and the two never answer for each other; any `IF`, `IFT`, `FOR`
+or `LIMIT` there is refused in one sentence ("SPEED on a Condition's row takes no IF, IFT, FOR or
+LIMIT: a creature's Speed is worked out with no roll and no attack in hand"); the slug joins
+`SCOPE_WORDS` of `give` and `substitute`. **ONE READER**: `_conditionSpeed()` on the shared actor
+model (`module/data/actor.mjs`) asks `SW.resolveModifiers(conditionModifiers( this.parent, { kind:
+"speed", slug: "", item: null }))` INSIDE `_prepareMovement(base, loadStrain)`, adds the total to
+the typed Speed BEFORE the Legs' Wounds (`SW.speedAfterLegs`), never below 0, never throws, and
+keeps `speedBase`, `speedShift` and `speedModifiers` for the sheets; both callers follow (the
+character through `data/character/offense.mjs`, the adversary's model), and with them every number
+worked out from the Speed (Step, Rush, Leap, Crawl, `movementNumbers`, the ruler, the cap, the
+party's Travel Speed). **AN ADVERSARY'S STORED `system.speed` IS NEVER ASSIGNED**: its sheet keeps
+the typed number in the field and shows "4 in effect" beside it (`speedInEffect` in
+`module/apps/npc-sheet.mjs`, `npc-header.hbs`), as for its Defenses; a character's Overview
+underlines the Speed (`movement.speedMoved`, `speedTip`, `.sw-move-moved` in `styles/character.css`,
+`Field.speedMovedHint`). **A new reader of "what moves this creature's Speed" asks that context, and
+NO ROLL MAY USE THE KIND `speed`.** **SLOWED DOES ONLY WHAT ITS ROW SAYS** (ruling 570):
+`resetActions` (`module/documents/actor/actions.mjs`) no longer reads `conditionValue("slowed")`,
+with NO FALLBACK, so a sheet whose Slowed row carries no line that reads leaves Slowed doing
+nothing; its value drops by the 0.39.0 clock (`fadeOf` reads the `UNTIL` off the SPEED line). **AT
+SPEED 0 A CREATURE STILL CRAWLS A FOOT FOR EACH ACTION** (`per = Math.max(1, crawl)` in
+`classifyMove`, older than this release; found by the live drive against what the plan had told
+Mike, "it cannot move", and left: the records say what happens, and it is his to overrule;
+**HE OVERRULED IT ON 2026-12-05, RULING 572, "Speed 0 means no movement at all", WHICH 0.49.0
+DOES NOT BUILD: it is the next change**). **ON
+SCREEN**: `conditionSystemLine(id)` in `module/helpers/effects.mjs` ("The system's own code:
+<does>.", `Conditions.systemRuns`) ends the tooltip of a Condition the system runs on the Effects
+tab (`conditionInfo`) and on the token's hover card (`module/canvas/glance.mjs`), from the word's
+`does` and whether or not the row carries the block. **The build's report and the red-cell tool**:
+each new or changed message has its `RULES` row (the Condition-row RESOLVE rows and the census skip
+ABOVE the 0.40.0 RESOLVE rows; the SPEED row above the general "a Condition's row takes" row) and
+its hint in `assets/highlight_automation.py`. **The grammar document's gate** (`build_all.mjs`)
+holds each of the sixteen words to a table row of the `resolve` section, written as a cell writes
+it. **What the reviews of 0.49.0 added (two readers, one for the grammar and the build, one for the
+runtime; no high finding, two medium, ten low; all mended but what is stated), and a later change
+must keep**: **the line a refusal offers must pass EVERYTHING the row would refuse about it**: the
+SPEED refusal on a Condition's row says the `-N` message first when the row takes no N (`takesN`,
+`noValue` in `kinds/bonus.mjs`), since `SPEED: -N condition` alone is refused there too; **RESOLVE
+with nothing after it, in any wrong shape (`[RESOLVE:]`, `[EFFECT RESOLVE]`, a bare `resolve`), is
+asked of its carrier as the EMPTY block** (`offerBlock(lead, "[RESOLVE]")` in `grammar.mjs`;
+`error.block` is always set for the stray colon in `features.mjs`), so the kind's own refusal says
+which words read there; the kind's example on a Talent's row is `[RESOLVE parry]` (`example` in
+`kinds/resolve.mjs`); **a tag a Condition's row reads that is a feature keyword too (`SPEED`,
+`CHECK`), written as a block with a bonus after it, is offered the EFFECT form, read on the row
+first** (`CONDITION_ROW_TAGS.includes(word) && Object.hasOwn(EFFECT_TAGS, word) &&
+isBonusShape(block.data)` in the grammar's Condition-row refusal; `[SPEED: -N condition]` through
+the stray-colon test of `features.mjs`, on any row; `[SPEED 6]` and `[SPEED: 6]` are told what they
+were); **`N/A` on a line beside a Condition's own block is no clash** (`marker` in
+`parseAutomation`: the warning wants a rule that is not a Condition row's `resolve`);
+`assets/build_foundry.mjs` counts a Condition's lines without its `resolve` marker; **in `RULES` and
+the red-cell hints no advice names an example word for RESOLVE** (the block the message shows is the
+one to write), the "that is ..., which still does not read" forms are guarded so the row for THAT
+reason is reached, and the messages for an effect tag written as a block of its own have a row
+(keyed on `: write ` directly after the lead); `SCOPES.speed.said` is "the feet of a Move" (As read
+tells a Talent's `SPEED` line from a Condition's; the stored `name` is unchanged); the Overview's
+Crawl row is `Math.max(1, ...)` and is shown when the Speed is 0 (`apps/actor-sheet.mjs`); the
+adversary sheet's `speedInEffect` shows `moveSpeed` (what the Legs leave of the slowed Speed) with
+`Field.speedLegsHint` after the Conditions' hint, so an adversary with a Legs Wound alone now shows
+"3 in effect" too. `conditionWordOf` reads a name with its spaces and marks out, as the registry
+reads every name ("Dy-ing" is Dying; the self-test says so and shows it). **Stated and not
+changed**: until his sheet is built and synced Slowed does nothing; outside an encounter Slowed
+never fades and goes on lowering the Speed, and the party's Travel Speed, until it is taken off by
+hand; `[RESOLVE dying] N/A` typed on ONE line is told the older feature-line message. **Live-drive
+facts**: a round ends only when every fighter has Passed (`combat.combatant.actor.pass()` for each;
+`nextTurn()` past the last fighter does not end it); the join form takes the user name typed into
+its text box; after a reload the GM's "Sync content" window is closed with the app's own `close()`
+(never Yes). **The release carries the code and the records**: his Conditions sheet as saved at
+22:31 on 2026-12-04 (read, never written) already carries the sixteen blocks and Slowed's line and
+has no System and no Notes column; it is NOT BUILT, and two lines of it are his own notes (`ALTER
+strike - weapon w/ close trait?`, Grabbed line 3 and Grabbing line 1), which the Conditions build
+and the content loop skip and list and a release stops on. **The repository's built files were not
+rebuilt**: only the Grammar journal's source was brought across from a scratch build.
+`build-report.xlsx` was rewritten by this release's `--check` runs, and his report of 21:12 is kept
+beside it as `build-report.20261204-2112.xlsx`. His workbooks in progress, the Conditions sheet and
+the handbook among them, were not converted, built, staged or written. **Ruling 571 (Mike,
+2026-12-05): EVERY CONDITION SHIPS, and the Conditions sheet has no `Enabled?` column** ("let's
+assume all conditions are enabled then, and i will delete that column"): a Condition cannot be
+left out of Foundry the way a Talent can, since most rows are Conditions the system's own code
+uses. A `Listed?` column is still read. No code moved. **The same day, AT HIS WORD ("can you edit
+the conditions.xlsx sheet?"), Claude added the `X counts as` column to `data/conditions.xlsx`**,
+with `Wrong-Footed` on Hidden and Undetected: through Excel itself (COM, with the workbook closed
+and no Excel running), the file as he saved it kept in `backup/pre-0.49.0/`, and every other cell
+compared and unchanged. That is how his workbook is written, and only when he asks. **Rulings
+572 and 573 (Mike, 2026-12-05, at the commit)**: "Speed 0 means no movement at all" (572; not
+built in 0.49.0, where a creature at Speed 0 still Crawls a foot for each action) and "Slowed
+outside an encounter can be removed by hand" (573; it does not fade there, as built). **The
+Conditions sheet went into the 0.49.0 commit at his word ("conditions.xlsx can go in"), with the
+files built from it**: `assets/conditions.json`, the roster's `conditions` block, the web app, `content/conditions.json` and the Rules Reference journal's Conditions and Exposed pages.
+**HOW A BUILT WORKBOOK IS COMMITTED WHILE THE WORKING TREE'S BUILT FILES ARE HIS CONTENT RUNS'**
+(they then hold workbooks in progress, and a mixed file such as `roster.json` cannot be staged
+whole): `git worktree add --detach <scratch> HEAD`; copy the release's own files in (and the
+workbook); junction `node_modules`; run `build_all.mjs --conditions` there with
+`STARWROUGHT_PYTHON` set; `git add -A` there but for `build-report.xlsx`, `build/` and
+`automation-cells-report.md` (a bare `git status` there lists every file the build rewrote with
+other line endings, 548 of them: only what `git diff --cached` shows after the add really
+changed, 61); run the self-test, `check_style.py`, the smoke test and `build_all.mjs --check`
+there (all clean on the committed tree: no Dwarf Lore dash and no handbook drift, which are his
+working tree's); commit there; in the main checkout, with nothing staged, `git reset --mixed
+<commit>` moves `main` and the index and leaves every working file as it is; tag; **take the
+`node_modules` junction out of the scratch checkout BEFORE `git worktree remove`**, or the
+removal follows it into the real folder.
+
 **0.48.0 (Mike, 2026-12-04; rulings 533 to 560): awareness: who perceives whom.** Mike: "can/should
 we automate Seek? Ideally, I would like to automate teh awareness table so there is correct
 representation ... Ideally it would be on an Actor by Actor basis --- that is, even allies should
@@ -4000,7 +4169,9 @@ content build writes them again.
   line per rule, copied through as text by the converter and parsed by `assets/parse_rules.mjs` and
   `build_foundry.mjs`, which fail on a line they do not know; **`N/A` alone in the cell is Mike's
   mark that the row needs no automation** (0.26.1: skipped by the grammar, an empty cell to the
-  build, never red, counted apart by the red-cell tool; a blank cell is a row not reached yet); **on a Maneuver's row the
+  build, never red, counted apart by the red-cell tool; a blank cell is a row not reached yet;
+  a comment line that begins `# Not automated:` says what a row still does by hand, the skill
+  sheets' convention since 2026-12-05); **on a Maneuver's row the
   cell also declares the check it rolls, `[CHECK Athletics vs Evade or Guard]`** (0.34.0;
   a row with no block rolls what the build guesses from its Constellation column and Effect),
   **and how often it may be used, `[LIMIT 1 round]`** (0.44.0; a row's Frequency cell is still
@@ -4077,12 +4248,21 @@ content build writes them again.
   `[X]` in it is the creature the Condition is about, on a row whose Takes is X, 0.35.1;
   the column headed Description through 0.34.0) | Includes | X counts as (0.48.0, optional: what
   the creature X counts as against whoever has the Condition to it, read on the Concealed, Hidden
-  and Undetected rows) | Automation | System | Listed? |
-  Icon | Notes, one row for each
+  and Undetected rows) | Automation | Listed? |
+  Icon | Notes (optional, read by nothing), one row for each
   Condition; the suffix the handbook's table prints ("Frightened N", "Bound [X]") reads off the
   name and is put back from Takes wherever a table is printed. Two rows describe four statuses
   each, one for each Zone, and carry no lines: Exposed, and since 0.40.1 Critically Hit (Takes
-  Zone, System Yes, `N/A`); a sheet with no Critically Hit row still builds, with one warning. The converter STAGES the rows
+  Zone; the cell holds the row's one block, `[RESOLVE exposed]` or `[RESOLVE critically hit]`,
+  `N/A` or nothing); a sheet with no Critically Hit row still builds, with one warning. **The
+  sheet has no `Enabled?` column, and every row ships (Mike, 2026-12-05; ruling 571)**: a
+  Condition cannot be left out of Foundry the way a Talent can, and a column of that name is
+  read by nothing. **The
+  System column is retired (0.49.0, ruling 568)**: which Conditions the system runs is the
+  system's own list, a sheet that still has the column builds with one warning, and the row of
+  a Condition the system runs may say so with its own block, `[RESOLVE dying]`, beside any lines
+  it carries (a marker, never required; `AUTOMATION_GRAMMAR.md` section 4, `resolve`, lists the
+  sixteen). The converter STAGES the rows
   (`build/conditions.staged.json`) and `assets/parse_rules.mjs` writes `assets/conditions.json`
   (every row, with its parsed `rules`, and a new Condition's static status id) and the roster's
   `conditions` block (the Listed rows, `[name, effect]`) together, only when the whole sheet
@@ -4098,7 +4278,9 @@ content build writes them again.
   use (`[EFFECT MUST: escape]`), since 0.47.0 `COVER` for cover made better while a creature has
   the Condition (`[EFFECT COVER: +1]` on Taking Cover), since 0.48.0 a modifier line on a row
   whose Takes is X may end `; IFT: X`, counting only against the creature the Condition is about
-  (`[EFFECT DEF: 4 situation, evade; IFT: X]` on Hidden), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
+  (`[EFFECT DEF: 4 situation, evade; IFT: X]` on Hidden), since 0.49.0 `SPEED` for the Speed
+  itself of whoever has the Condition (`[EFFECT SPEED: -N condition; UNTIL: each round -1]` on
+  Slowed; a whole number on any row, a bonus too), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
   own value dropping for each round that passes since it went on, on a row whose Takes is N;
   a row's lines count once on a roll, the stronger (0.36.0); Includes is how
   one Condition counts as another, with
@@ -4193,16 +4375,104 @@ content build writes them again.
   cells, the two Endeavors' `N/A`) but two: **Rush has no `[EFFECT APPLY: off-guard; UNTIL: giver
   opportunity]` line, and Squeeze still reads `[VISIBLE prone or supine]`**. Take Cover's cell is
   red only for want of the Taking Cover row in `data/conditions.xlsx`. The Activities' speed words
-  still sit under the Frequency header. `data/actions_skill.xlsx` (saved 2026-12-02) and
-  `data/actions_origin.xlsx` still hold the old `[REQUIRES` keyword (25 blocks on 21 rows, 3 on
-  2), no `[LIMIT ...]` block, and no cell on Hide, Sneak or Lost in the Dark; the Conditions
-  sheet has no `X counts as` column. **Contract Literate is built as an every-roll line**: its
+  still sit under the Frequency header. `data/actions_origin.xlsx` still holds the old
+  `[REQUIRES` keyword (3 blocks on 2 rows); `data/actions_skill.xlsx` and
+  `data/talents_skills.xlsx` were filled in on 2026-12-05 (the skills pass, the next bullet), so
+  the skill rows no longer hold it and carry their `LIMIT`, Hide, Sneak and Lost in the Dark
+  cells. **As saved at 21:17
+  that evening `data/actions_basic.xlsx` has those two as well** (Rush's line, and Squeeze reading
+  `[VISIBLE not grabbed]`, `[VISIBLE not prone]`, `[VISIBLE not supine]`), and no cell of it is
+  unread once the Conditions sheet below is built. **The Conditions sheet as it stands at 13:40 on
+  2026-12-05** has no System, Notes or `Enabled?` column (every Condition ships, ruling 571) and no
+  `Listed?` column (so all 29 rows are listed); it carries the sixteen `[RESOLVE ...]` blocks,
+  Slowed's `SPEED` line, his Taking Cover row, and the `X counts as` column with `Wrong-Footed` on
+  Hidden and Undetected, which Claude added at his word (the file as he saved it at 13:37 is in
+  `backup/pre-0.49.0/`); the two note lines are gone and no line is unread: built strictly in a
+  scratch copy it gives 29 Conditions, 29 rules on 15 rows. **It is in the 0.49.0 commit since
+  2026-12-05, with the files built from it.** Grabbing and Taking
+  Cover have no icon of their own, and Supine's is the scaffolder's placeholder. **Contract Literate is built as an every-roll line**: its
   cell still says `CHECK` and his content runs have parsed it again (what the 0.36.0 entry warned
   of), so `[EFFECT SKILL: ...]` and another content build are needed before the next Sync
   content. His content build of 21:12 stopped at the style check, on the em-dash in Dwarf Lore
   B13. **In `assets/open_decisions.json` one decided row is kept on purpose**,
   `handbook-v4.25-changed-again`: it is the only line of the build report that says the handbook
   sync is deferred, beside a drift finding whose own advice is to plan a sync.
+- **The skills pass (2026-12-05; no release, no code, no ruling).** Mike: "go through each skill
+  action and skill talent; complete missing fields (description, automation, etc.)"; planned first
+  (`dazzling-floating-simon.md`; his decisions by question: what cannot be said gets a `#` note,
+  half an Effect gets the lines that read and a note for the rest, clear slips are mended, and
+  Claude writes the workbooks). **Claude wrote 151 cells on 91 rows, through Excel, with both
+  files closed: 103 cells on 44 of the 45 rows of `data/actions_skill.xlsx` and 48 cells on 47 of
+  the 60 rows of `data/talents_skills.xlsx`**; the files as he saved them (13:53 and 13:52) are in
+  `backup/pre-0.49.0/`, every other cell was compared with them afterwards (no value, format or
+  column width changed), and `skill-fields-report.md` in the project root lists every cell, old
+  and new. Written: 35 Descriptions (34 actions, and Society Training); every Automation cell of
+  the actions sheet in words the grammar has (`VISIBLE` in place of the old keyword on 21 rows, a
+  `CHECK` block on every row that rolls, `APPLY` and `REMOVE` on Trip, Shove, Disarm, Grapple,
+  Demoralize, Feint, Kip Up, Grab an Edge and Reliable Anchor, the ten `LIMIT` blocks,
+  `SUBORDINATE` on Battle Cry, No Quarter, Lost in the Dark, Well-Read and Feinting Step,
+  `[RESOLVE hide]` and `[RESOLVE sneak]`); `N/A` on the 15 Roots and on Train Animal; lines on
+  seven Talents (Slip the Grasp, Gentle Hand, Tool Sense, Practical Application, Practiced Act,
+  Weather Eye, Coordinated Effort); and 65 lines that begin `# Not automated:` (39 on actions, 26
+  on Talents). **That is the convention for "what this row still does by hand"** (Mike, by
+  question: `N/A` keeps meaning "needs none" and blank "not reached"; the pipeline skips the line
+  as any comment). Mended: Grapple's Cost `1 to 2` and its trait `Attack` (it was `0` and
+  `Reaction`); `Talent Maneuver` on the twelve rows a Talent grants; `❶↺` or `⓿↺` on the six
+  Reaction rows whose Cost had no glyph; Cost `N/A` on four Activities and Endeavors; `Motion` on
+  Tumbling Retreat and Kip Up. **What the second reader caught, and a later cell must keep**: (1)
+  **a self `APPLY: wrong-footed` counts against nobody** (Wrong-Footed is "Off-Guard against X",
+  X is whoever applied it, and the user applied it to itself; its tooltip then names the user), so
+  "you are Wrong-Footed to the target" is a NOTE on Disarm, Shove, Trip, Feint and Tumble
+  Through, **and `AUTOMATION_GRAMMAR.md` section 5 no longer prints that line for Trip, Shove,
+  Disarm and Feint** (corrected the same day at his word, "Yes, correct it", with the paragraph
+  under the block saying why, Grapple's stale Cost remark mended, a pointer to the sheet for the
+  Skill rows' cells, and the `# Not automated:` convention listed with the cell's other
+  conventions; the Grammar journal's source was rebuilt from the document in a scratch root and
+  brought across, two of its twelve pages changed; the 0.49.0 changelog entry has a section for
+  it); (2) **`GIVE ... chosen` cannot say "+1 to its next
+  Defense"** (the card offers the Constellation rolled first, every Constellation after it, and a
+  Wind check or an Initiative would use the result up), so Rally's bonus is a note, as Bolster's
+  is; (3) **a `SUBORDINATE` reads the PARENT's cost against the performed row's `IF: COST(n)`
+  lines**, so Demoralize carries `COST(0)` lines for No Quarter's free Demoralize, and Bull Rush
+  performs nothing (Shove's `COST(2)` lines would land at Bull Rush's ❷): its row pays ❷ and is a
+  note. Open for him (`assets/open_decisions.json`, the `skills-pass-` rows): Well-Read
+  (Concentrate) is no longer raised by Heedless, since its rule acts when it is used, and the
+  build warns each run; Grapple with the Attack trait ends Taking Cover (ruling 526 assumed it
+  carried none); Battle Cry is `❶↺` from his `1`, where the book before v4.25 printed it free.
+  Listed in the report and not touched: the second Brace an Object (Guile tab), Sneak's trait
+  `Move`, Anticipate's Effect cell carrying its own Frequency and Requirements, Battle Dressing's
+  "+3 instead of +2", five Effect cells where a result runs into the line before it, "vs.
+  against" in Captivate, "CriticalFailure" in Overextending Feint. **Not built**: proven in
+  scratch copies only (every cell written reads; `checks: 31 rows declare the check with a CHECK
+  block; 4 still read from the Effect's prose (Seek, Rescue Haul, Hide, Sneak)`; no skill row is
+  reported as mistyped; the content loop still stops at the style check on Dwarf Lore B13, with
+  five unread lines in `data/talents_ancestries.xlsx` and three old-keyword blocks in
+  `data/actions_origin.xlsx`). `sync_content.cmd` and Sync content are his. **The 26 Talent notes
+  are a list of the words to build next**: a Maneuver's result changed by a Talent (9), more
+  targets, more range or a bigger Size (6), a cost made cheaper (4), a penalty on another
+  creature's roll (3), something set off by a Strike (2), movement that draws no Reaction (1), a
+  bonus handed on after an Activity (1). Converter facts the pass leaned on: a Description cell
+  in italics is built as `<i>` in the Item (every Description of his is), and a cell that holds
+  only `#` lines builds as an Item with its text and no rules. **Found beside the correction and
+  mended the same day at his word ("Yes, plan it"; planned in `dazzling-floating-simon.md`)**:
+  the Grammar journal printed a bold phrase that holds a code span with its asterisks (the
+  document's ``**`N/A` means the row needs no automation**``; 87 phrases on eight of the twelve
+  pages, since the journal was first built, 0.17.0), because `inline()` in
+  `assets/lib/markdown.mjs` styled the text between two code spans piece by piece. **It now sets
+  each code span aside behind a placeholder (two private-use characters around the span's
+  number, written as character codes, never typed), styles the WHOLE text once and puts the spans
+  back**, so bold and italic read across code and never inside it; and italics need something
+  that is no space right inside each asterisk, so `2 * 3 * 4` stays as written and two stray
+  asterisks cannot pair up across a paragraph. The same inputs built through the old and the new
+  converter differ in the journal alone (and the index's hash of it): 509 bold phrases became
+  596, the one italic stands, and no other character of the twelve pages moved. The self-test
+  has two checks of the converter, its first (416 checks): the cases, and **that the real
+  document leaves no `**` showing outside code on any page**, so a bold phrase left open in
+  `AUTOMATION_GRAMMAR.md` now fails the self-test. Looked at as a picture of two rebuilt pages
+  (headless Edge on a scratch file: the browser pane shows a local file as a snapshot its tools
+  cannot read); not driven inside Foundry, where the journal arrives only through Sync content.
+  Seen and left, his to ask for: the converter has no nested lists, so the six sub-bullets of
+  section 11 ("a Condition's value that drops") are drawn level with the bullet above them.
 - Open rules question: halfling luck converts a critical failure into a failure, which removes the
   crit that would have Flared the Origin. Undecided whether a Flare triggers on the die or on the
   final result. (Halflings are not in the current data, so this is dormant until they return.)
@@ -4326,7 +4596,7 @@ content build writes them again.
   `subordinate`, `apply`, `cost`, `cannot`, `must`, `cover`, the creation kinds `grant` and `aura`,
   the feature kinds `trait`, `size`, `speed`, `reach`, `vigor`, `sense`, `language`, `maneuver`,
   `talent`, `choice`, and `visible`, `check`, `resolve` and `limit`, the blocks on a Maneuver's own row (and,
-  for `resolve`, a Reaction Talent's) that the Maneuvers tab, the use and the Combat window read, and
+  for `resolve`, a Reaction Talent's and, since 0.49.0, the row of a Condition the system runs) that the Maneuvers tab, the use and the Combat window read, and
   `travel` and `initiative`, the blocks on an Exploration Activity's own row that the party's road
   and Begin the encounter read; the
   level-1 Human, the two Cultures, the
@@ -4466,6 +4736,37 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.49.0 leaves to the table or to Mike** (RESOLVE on a Condition's row, and Slowed): **nothing
+  waits for him to type**: his Conditions sheet carries the sixteen blocks and Slowed's line, and
+  **it is committed with its built files since 2026-12-05. A world needs Foundry restarted on
+  0.49.0 and Sync content, and until then Slowed does nothing at all there** (the lost actions
+  went with the release, and a world's content holds Slowed's old cell as an unread line). As saved on 2026-12-05 the two note
+  lines are gone and the sheet reads whole. Rulings 564 to 570 are
+  Claude's readings and his to overrule (`assets/open_decisions.json`); the two to know are 566
+  (Slowed lowers the Speed itself, before the Legs divide it, never below 0) and 570 (no fallback).
+  **Both questions were answered on 2026-12-05**: Speed 0 means no movement at all (ruling 572;
+  the plan he approved had said so, the code Crawls a foot for each action, and **0.49.0 does not
+  build it: the next change, a row in `assets/open_decisions.json`**); and Slowed does not fade
+  outside an encounter, where it is taken off by hand (ruling 573; it keeps its value there and
+  goes on lowering the Speed, and the party's Travel Speed). His Slowed Effect text
+  says "penality". **`Enabled?` is settled (ruling 571, 2026-12-05): every Condition ships, and the
+  column is gone from his sheet**; with no `Listed?` column all 29 rows are in the reference tables. **His copy of the sheet is the committed one since 2026-12-05.** Not built: words for lost actions and dropped items (Stunned, Dead,
+  Unconscious: the next step, with him); `REMOVE`, `APPLY` and `ALTER` on a Condition's row; a row
+  renamed by its block; a build that asks for a missing block; a Talent's `SPEED` line lowering the
+  Speed itself; a Condition's `SPEED` line that waits on anything. Stated by the reviews and not
+  changed: `[RESOLVE dying] N/A` on one line is told the older feature-line message; an adversary
+  with a Legs Wound and no Condition now shows its moving Speed beside the field too. Not driven
+  live: the ruler's label on screen (it reads the numbers the drag was charged by), the party's
+  Travel Speed (the world has no party Actor), a table with no GM, the sheet built from his workbook
+  itself (the cells were given in memory). The test world was driven on 0.49.0 with a GM tab and a
+  player tab (**Foundry restarted for the manifest**) and left as found (452 messages, his Combat
+  with testpc8 active at round 4 and the game paused, every token where it was, the Bandit Prone),
+  **its pending "Sync content" offer closed and NOT applied**, and no fixture added. To try 0.49.0
+  there once his sheet is built and synced: start a Combat with Tess and the Bandit, toggle Slowed
+  on Tess's token and set its value to 2 on her Effects tab, read her Overview's Speed and drag her;
+  step through a round (every fighter Passes) and watch it drop; toggle Slowed on the Bandit and
+  read "4 in effect" beside its Speed; hover Fatigued or Dying on an Effects tab for the system's
+  line.
 - **0.48.0 leaves to the table or to Mike** (awareness): **five cells and one column wait for him
   to type** (the 0.48.0 changelog entry, What to type): in `data/conditions.xlsx` a column headed
   `X counts as`, with `Wrong-Footed` in it on Hidden and on Undetected, the line `[EFFECT APPLY:
@@ -5353,6 +5654,57 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-04 (`RESOLVE` on a Condition's row, and Slowed as its row says, system 0.49.0;
+rulings 561 to 571 in the 0.49.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's
+decisions by question: also the partly coded, a marker only, and Slowed doing what the spreadsheet
+says): the Conditions sheet's System column, which said which Conditions the system runs, now
+retired, the system's own list deciding and a row saying so in its own cell with `[RESOLVE <its own
+name>]` (a third family of sixteen words: the ten the system alone puts on and takes off, and the
+six whose rows carry lines beside code of their own), a marker that is never required, lifted out of
+the row's lines where the row is registered, with every refusal on a Condition's row ending in the
+one thing that reads there; Slowed taking N actions away each round in the system's code whatever
+its row said, now doing what its row says, `[EFFECT SPEED: -N condition; UNTIL: each round -1]`: the
+Speed itself lowered by N feet before the Legs divide it, never below 0, for a character and an
+adversary alike, N dropping by 1 for each round that passes, and no action lost; `SPEED` on a
+Condition's row stored under a scope of its own, so a Talent's `SPEED` line is feet on a Move as it
+was; an adversary's typed Speed never written, its sheet showing the number in effect beside it; the
+tooltip of a Condition the system runs ending with one line of what the code does. No kind and no
+hook point is new. Checked by 414 self-test checks, `node --check` on every changed module,
+`build_all.mjs --check` (handbook drift alone), the style check (the em-dash in Dwarf Lore B13 and
+its copies in his own built files), scratch builds of the committed sheet (the same
+`conditions.json` and roster, one new warning), of a copy of his sheet as saved (strict stops on his
+two note lines alone; lenient 28 Conditions, 28 rules on 14 rows, sixteen of sixteen rows
+declaring), of the wrong cases and of the pack sources (the Grammar journal alone moves), a second
+reader on the design before the plan was shown (four corrections that mattered), live in the test
+world with a GM tab and a player tab (which found the plan wrong about Speed 0: a creature there
+still Crawls a foot for each action), two independent reviews of the finished change (no high
+finding; two medium, a refusal that offered a line the same row refuses and Slowed doing nothing
+until the sheet is built, and ten low; all mended but three stated) and a second live pass for the
+mends (the 0.49.0 changelog entry lists what, and what was not driven). Not built, and said so:
+words for lost actions and dropped items (Stunned, Dead, Unconscious), `REMOVE`, `APPLY` and `ALTER`
+on a Condition's row, the handbook sync (deferred by Mike until the module is finalized). The
+release carries the code and the records: his saved sheet already carries the cells and is his to
+build and sync, and his workbooks in progress, the Conditions sheet and the handbook among them,
+were not converted, built, staged or written. `data/SYNC.json` is untouched. On 2026-12-05 he ruled that
+every Condition ships (571; the `Enabled?` column left his sheet), and at his word Claude added the
+`X counts as` column to `data/conditions.xlsx` (the 0.49.0 paragraph, above). **Committed on
+2026-12-05 at his word ("commit. conditions.xlsx can go in") and tagged `v0.49.0`**, in one commit
+with that day's records (the skills pass and its report, the grammar document's correction, the
+journal converter's mend) and with his two answers recorded as rulings 572 and 573. **The
+Conditions sheet went in, with the files built from it in a scratch checkout of the committed
+tree** (the 0.49.0 paragraph says how, and why the working tree's own built files could not be
+staged): `assets/conditions.json`, the roster's `conditions` block, the web app, `content/
+conditions.json` and the Rules Reference journal, beside the Grammar journal; on that tree the
+self-test (416 checks), the style check, the smoke test and `build_all.mjs --check` are all clean.
+Left out: his other workbooks in progress (the three new actions workbooks, `talents_ancestries`,
+`talents_callings`, `talents_cultures`, `talents_skills`), the deletion of the three old actions
+workbooks, the handbook and his deletion of the older editions, and the built files his own content
+runs left (the viewer, `trees.json`, `actions.json`, the other pack sources, the system's other
+content files, the plates, the build reports, `automation-cells-report.md` and
+`build/report-seen.json`; and, in the working tree, his runs' copies of the files the commit
+carries from the scratch build, which show as changed until his next content build is committed).
+Not pushed until he says.
 
 Cleared 2026-12-04 (awareness: who perceives whom, system 0.48.0; rulings 533 to 560 in the
 0.48.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question:

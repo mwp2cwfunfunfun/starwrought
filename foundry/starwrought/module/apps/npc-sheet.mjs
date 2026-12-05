@@ -120,6 +120,21 @@ export class SwNpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // creature has move it, the one IN EFFECT beside it, with what moved it (0.33.0, ruling 335).
     const signed = n => (n > 0 ? `+${n}` : String(n));
     const movedBy = mods => (mods ?? []).map(m => `${foundry.utils.escapeHTML(String(m.label ?? ""))} ${signed(m.value)}`).join(", ");
+    // THE SPEED IN EFFECT (0.49.0; ruling 563): the field is the Speed as typed; beside it, the
+    // Speed the creature MOVES at whenever that differs, as the Defenses below show theirs. Two
+    // things may stand between the two (the review: with Slowed 2 and a Legs Wound "4 in effect"
+    // was not what it moved at): what its Conditions leave of the typed number (Slowed), and what
+    // the Legs' Wounds and Critical Hit effect leave of that. The hint says each.
+    const typedSpeed = Number(sys.speedBase ?? sys.speed) || 0;
+    const slowedTo = Math.max(0, typedSpeed + (Number(sys.speedShift) || 0));
+    const movesAt = Number.isFinite(Number(sys.moveSpeed)) ? Number(sys.moveSpeed) : slowedTo;
+    context.speedInEffect = (movesAt !== typedSpeed) ? {
+      text: game.i18n.format("STARWROUGHT.Conditions.inEffect", { n: movesAt }),
+      hint: [
+        sys.speedShift ? game.i18n.format("STARWROUGHT.Conditions.inEffectHint", { typed: typedSpeed, n: slowedTo, by: movedBy(sys.speedModifiers) }) : "",
+        (movesAt !== slowedTo) ? game.i18n.format("STARWROUGHT.Field.speedLegsHint", { n: movesAt, from: slowedTo }) : ""
+      ].filter(Boolean).join(" ")
+    } : null;
     context.defenses = Object.values(sys.defenses).map(def => ({
       ...def,
       label: game.i18n.localize(def.label),

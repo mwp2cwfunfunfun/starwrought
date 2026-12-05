@@ -210,6 +210,9 @@ function writeConditions({ block = false, saveRoster = false, file = false } = {
     console.log(`NEW CONDITION: "${name}" is made by its row (the system has no Condition of that name). If it is a slip for another row's name, mend the row.`);
   }
   console.log(`wrote assets/conditions.json and the roster's conditions block: ${conditionNotes.summary.replace(/^conditions: /, "")}`);
+  // 0.49.0 (ruling 565): which rows say the system's own code runs their Condition. A count, and
+  // never a finding: a row without its `[RESOLVE ...]` block is run just the same.
+  if (built.census) console.log(built.census);
 }
 
 /**

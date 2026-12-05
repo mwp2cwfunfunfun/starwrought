@@ -48,9 +48,12 @@ export const CONDITION_ROW = "condition";
  * rest, ./kinds/prevent.mjs). `cost` since 0.37.0, which is read on a Condition's row and nowhere
  * else yet (Heedless: `[EFFECT COST: 1; IF: TRAIT(Concentrate)]`; ./kinds/cost.mjs). `cannot`
  * since 0.38.0, the same (Grabbed: `[EFFECT CANNOT: evade]`; ./kinds/cannot.mjs). `must` since
- * 0.45.0, the same (Restrained: `[EFFECT MUST: escape]`; ./kinds/must.mjs).
+ * 0.45.0, the same (Restrained: `[EFFECT MUST: escape]`; ./kinds/must.mjs). `speed` since 0.49.0
+ * (Slowed: `[EFFECT SPEED: -N condition; UNTIL: each round -1]`; ruling 563), where it moves the
+ * creature's Speed ITSELF, which a Talent's `SPEED` line (feet on a Move) does not
+ * (./kinds/bonus.mjs).
  */
-export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "immune", "cost", "cannot", "must", "cover"]);
+export const CONDITION_ROW_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "speed", "immune", "cost", "cannot", "must", "cover"]);
 
 /* -------------------------------------------- */
 /*  "No automation"                             */

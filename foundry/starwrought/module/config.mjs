@@ -93,6 +93,8 @@ export {
   conditionsRegistered, builtInConditionIds, conditionLabel, conditionHasRules, newStatusId,
   newConditionId, conditionRowName, readInclude, RESERVED_CONDITION_FIRST_WORDS, conditionNameFree,
   conditionNameKey, conditionEffect, conditionFlavor, conditionHasRow,
+  // 0.49.0: a row's own `[RESOLVE ...]` block, and the Conditions the system alone runs.
+  conditionDeclared, conditionIsSystems,
   // 0.45.0: has a registered sheet said what a creature cannot do (a movement CANNOT, a MUST)?
   conditionsSayMovement,
   // `[X]` in a Condition's text (0.35.1): the creature the Condition is about.

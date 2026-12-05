@@ -89,9 +89,9 @@ export const MODIFIER_TAGS = Object.freeze(["check", "skill", "atk", "def", "ini
 /**
  * The tags whose line, ON A CONDITION'S ROW, may carry `UNTIL: each round -1` (0.39.0; ruling 395):
  * the modifier tags a Condition's row reads. The drop is the Condition's own value falling as
- * rounds pass, written on the line that reads that value.
+ * rounds pass, written on the line that reads that value. `speed` since 0.49.0 (Slowed).
  */
-const CONDITION_DROP_TAGS = Object.freeze(["check", "skill", "atk", "def", "init"]);
+const CONDITION_DROP_TAGS = Object.freeze(["check", "skill", "atk", "def", "init", "speed"]);
 
 /**
  * The component words after the tag. `UNTIL` is read after GIVE (0.22.0) and APPLY (0.32.0), and
@@ -110,8 +110,8 @@ const NO_BLOCK_CARRIERS = Object.freeze(["effect", CONDITION_ROW]);
  * What a COMPONENT is told when it is written as a line of its own, in a block or inside EFFECT
  * (`[UNTIL each round -1]`, `[EFFECT UNTIL: each round -1]`; the review of 0.39.0, where the
  * answers were the list of feature keywords and the list of tags). `UNTIL` is the one a
- * Condition's row with no modifier line reaches for (Slowed), so it is also told that such a row
- * cannot say its drop yet.
+ * Condition's row with no modifier line reaches for (Stunned; Slowed too until 0.49.0 gave it
+ * `SPEED`), so it is also told that such a row cannot say its drop yet.
  * @param {string} word  The component, in capitals.
  * @returns {string}
  */
@@ -445,7 +445,7 @@ function readComponent(component, ops, context, tag = "") {
       if (none) throw new RuleSyntaxError(none);
       // A Condition's row is told its own two (0.39.0): FOR and LIMIT are refused there.
       const rowLine = (context?.itemType === CONDITION_ROW) && CONDITION_DROP_TAGS.includes(tag);
-      throw new RuleSyntaxError(`"${component}" is not a component: after the tag come ${(tag === "give") || (tag === "apply") ? "IF: and UNTIL:" : tag === "remove" ? "IF:" : tag === "alter" ? "VALUE: and IF:" : rowLine ? "IFT: and UNTIL:" : "IF:, IFT:, FOR: and LIMIT:"}${component.includes(":") ? "" : " (descriptors are separated by commas; a semicolon begins a component)"}`);
+      throw new RuleSyntaxError(`"${component}" is not a component: after the tag come ${(tag === "give") || (tag === "apply") ? "IF: and UNTIL:" : tag === "remove" ? "IF:" : tag === "alter" ? "VALUE: and IF:" : rowLine ? ((tag === "speed") ? "UNTIL:" : "IFT: and UNTIL:") : "IF:, IFT:, FOR: and LIMIT:"}${component.includes(":") ? "" : " (descriptors are separated by commas; a semicolon begins a component)"}`);
     }
   }
 }

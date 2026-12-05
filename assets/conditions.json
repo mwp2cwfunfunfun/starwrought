@@ -15,21 +15,29 @@
      "against": false
     }
    ],
-   "automation": "[EFFECT IMMUNE: TRAIT(Visual)]",
+   "automation": "[RESOLVE blinded]\n[EFFECT IMMUNE: TRAIT(Visual)]",
    "rules": [
+    {
+     "what": "blinded",
+     "name": "Blinded",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE blinded]"
+    },
     {
      "effect": "trait",
      "trait": "visual",
      "name": "Visual",
      "kind": "prevent",
-     "line": 1,
+     "line": 2,
      "text": "[EFFECT IMMUNE: TRAIT(Visual)]"
     }
    ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The system reads it for sight (SEEN, who is near).",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -39,12 +47,87 @@
    "description": "Your weapon or shield presses against your foe’s, neither of you yet holding the advantage.",
    "effect": "Your implement is in a neutral Bind with [X]’s. The Bind ends if either of you Moves, Steps, or Recenters, or when either of you attacks. Gain Control to get the upper hand in this contest.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE bound]",
+   "rules": [
+    {
+     "what": "bound",
+     "name": "Bound",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE bound]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "Hard-coded",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "concealed",
+   "name": "Concealed",
+   "takes": "x",
+   "description": "Your foe knows where you are, but whatever veils you makes a clean strike uncertain.",
+   "effect": "[X] knows exactly what squares you are in, but something is preventing them from seeing or otherwise detecting all of you.\n\nYou gain a +2 situation bonus to Evade and Guard against [X]'s attacks.",
+   "includes": [],
+   "automation": "[EFFECT DEF: 2 situation, evade; IFT: X]\n[EFFECT DEF: 2 situation, guard; IFT: X]\n[RESOLVE concealed]",
+   "rules": [
+    {
+     "value": 2,
+     "type": "situation",
+     "to": {
+      "name": "Evade",
+      "slug": "evade",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "x": true,
+     "kind": "bonus",
+     "line": 1,
+     "text": "[EFFECT DEF: 2 situation, evade; IFT: X]"
+    },
+    {
+     "value": 2,
+     "type": "situation",
+     "to": {
+      "name": "Guard",
+      "slug": "guard",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "x": true,
+     "kind": "bonus",
+     "line": 2,
+     "text": "[EFFECT DEF: 2 situation, guard; IFT: X]"
+    },
+    {
+     "what": "concealed",
+     "name": "Concealed",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 3,
+     "text": "[RESOLVE concealed]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -54,12 +137,21 @@
    "description": "Your foe forces your weapon out of line, opening a dangerous gap in your defenses.",
    "effect": "[X] Controls your weapon. You have an Exposed Zone of [X]’s choice while the Bind lasts, and your attacks with that weapon take a -2 Situation penalty. Recenter ❶, Move, or Step to end it.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE controlled]",
+   "rules": [
+    {
+     "what": "controlled",
+     "name": "Controlled",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE controlled]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "Hard-coded",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -69,12 +161,69 @@
    "description": "You hold your foe’s weapon out of line, keeping their defenses open to attack.",
    "effect": "You Control [X]’s weapon: [X] has an Exposed Zone of your choice. You may Close ❶ on [X]. The Bind ends if a third party attacks you.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE controlling]",
+   "rules": [
+    {
+     "what": "controlling",
+     "name": "Controlling",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE controlling]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "Hard-coded",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "criticallyHit",
+   "name": "Critically Hit",
+   "takes": "zone",
+   "description": "You have been critically hit.",
+   "effect": "You have been critically hit. A special effect may be applied to you, depending on what hit you.",
+   "includes": [],
+   "automation": "[RESOLVE critically hit]",
+   "rules": [
+    {
+     "what": "critically-hit",
+     "name": "Critically Hit",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE critically hit]"
+    }
+   ],
+   "system": true,
+   "listed": true,
+   "icon": "",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "dead",
+   "name": "Dead",
+   "takes": "",
+   "description": "Your life has ended, leaving others to reckon with your absence.",
+   "effect": "You are dead.",
+   "includes": [],
+   "automation": "[RESOLVE dead]",
+   "rules": [
+    {
+     "what": "dead",
+     "name": "Dead",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE dead]"
+    }
+   ],
+   "system": true,
+   "listed": true,
+   "icon": "",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -82,14 +231,14 @@
    "name": "Deafened",
    "takes": "",
    "description": "The world falls silent, cutting off shouted warnings and the telltale sounds of approaching danger.",
-   "effect": "You cannot hear. You are Immune to Auditory effects. You are Off-Guard.",
+   "effect": "You cannot hear. You are Immune to Auditory effects. You suffer a -2 condition penalty to Awareness checks. You are Off-Guard.",
    "includes": [
     {
      "name": "Off-Guard",
      "against": false
     }
    ],
-   "automation": "[EFFECT IMMUNE: TRAIT(Auditory)]",
+   "automation": "[EFFECT IMMUNE: TRAIT(Auditory)]\n[EFFECT DEF: -2 condition, awareness]",
    "rules": [
     {
      "effect": "trait",
@@ -98,6 +247,26 @@
      "kind": "prevent",
      "line": 1,
      "text": "[EFFECT IMMUNE: TRAIT(Auditory)]"
+    },
+    {
+     "value": -2,
+     "type": "condition",
+     "to": {
+      "name": "Awareness",
+      "slug": "awareness",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "kind": "bonus",
+     "line": 2,
+     "text": "[EFFECT DEF: -2 condition, awareness]"
     }
    ],
    "system": false,
@@ -111,14 +280,23 @@
    "name": "Dying",
    "takes": "",
    "description": "Your life is slipping away, and each passing moment brings death closer.",
-   "effect": "You’re Dying. You may not necessarily be unconscious; you may merely be bleeding out or suffering a similar effect.",
+   "effect": "You’re Dying. You are not necessarily unconscious; you may merely be bleeding out or suffering a similar effect.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE dying]",
+   "rules": [
+    {
+     "what": "dying",
+     "name": "Dying",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE dying]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "Hard-coded: the Dying count, the Recovery check, death.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -126,14 +304,23 @@
    "name": "Exposed",
    "takes": "zone",
    "description": "A gap in your defenses offers a clear path past your armor to a vulnerable part of your body.",
-   "effect": "That Zone is Exposed: Hits can land there instead of your Torso. Protection counts as 0. Recenter ❶ to clear unless otherwise stated.",
+   "effect": "That Zone is Exposed: Focused or Committed attacks can land there instead of your Torso. Protection counts as 0 against all attacks.\n\nRecenter ❶ to clear unless otherwise stated.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE exposed]",
+   "rules": [
+    {
+     "what": "exposed",
+     "name": "Exposed",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE exposed]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "Hard-coded: one status for each Zone, which mirror the Zones. This one row describes all four.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -141,9 +328,9 @@
    "name": "Fatigued",
    "takes": "n",
    "description": "Weariness drags at your limbs, making each attack and defense an effort.",
-   "effect": "You suffer a -N condition (maximum of 3) penalty to all Defense (Awareness, Endure, Evade, Guard) and Attack checks (checks with the Attack trait). You can Travel, but you may take no other Exploration Mode Activity. You cannot Sustain spells.\n\nReduce by 1 after every ten minutes of uninterrupted rest, unless otherwise specified.",
+   "effect": "You suffer a -N condition penalty to all Defense (Awareness, Endure, Evade, Guard) and Attack checks (checks with the Attack trait). You can Travel, but you may take no other Exploration Mode Activity. You cannot Sustain spells.\n\nReduce by 1 after every ten minutes of uninterrupted rest, unless otherwise specified.",
    "includes": [],
-   "automation": "[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]",
+   "automation": "[EFFECT DEF: -N condition]\n[EFFECT ATK: -N condition]\n[RESOLVE fatigued]",
    "rules": [
     {
      "value": -1,
@@ -186,12 +373,20 @@
      "kind": "bonus",
      "line": 2,
      "text": "[EFFECT ATK: -N condition]"
+    },
+    {
+     "what": "fatigued",
+     "name": "Fatigued",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 3,
+     "text": "[RESOLVE fatigued]"
     }
    ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The numbers are this row's lines. The maximum of 3, the Wind check, the rests that end it and the lock to Travel are Hard-coded.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -199,9 +394,9 @@
    "name": "Frightened",
    "takes": "n",
    "description": "Fear tightens its grip, making every danger loom larger and every decision harder.",
-   "effect": "You suffer a -N condition penalty to all checks.\n\nReduce by 1 at the end of each round.",
+   "effect": "You suffer a -N condition penalty to all checks.\n\nReduce by 1 each round.",
    "includes": [],
-   "automation": "[EFFECT CHECK: -N condition]",
+   "automation": "[EFFECT CHECK: -N condition; UNTIL: each round -1]",
    "rules": [
     {
      "value": -1,
@@ -220,30 +415,36 @@
      "claim": null,
      "marked": false,
      "scale": "N",
+     "until": {
+      "who": "round",
+      "n": 1,
+      "step": 1,
+      "each": true
+     },
      "kind": "bonus",
      "line": 1,
-     "text": "[EFFECT CHECK: -N condition]"
+     "text": "[EFFECT CHECK: -N condition; UNTIL: each round -1]"
     }
    ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The numbers are this row's lines. It does not yet drop by 1 at the end of each round: lower it by hand.",
+   "notes": "",
    "builtIn": true
   },
   {
    "id": "grabbed",
    "name": "Grabbed",
-   "takes": "",
+   "takes": "x",
    "description": "A firm grip holds you in place, leaving you to struggle for room to move.",
-   "effect": "You are Off-Guard and can't Move or Step. You must successfully Escape ❶ to break free.",
+   "effect": "You have been Grabbed by [X]. You are Off-Guard and can't Move. You must successfully Escape ❶ to break free.\n\nYou may only attack with weapons that have the Close trait.\n\nLasts 1 round unless [X]",
    "includes": [
     {
      "name": "Off-Guard",
      "against": false
     }
    ],
-   "automation": "[EFFECT CANNOT: evade]",
+   "automation": "[EFFECT CANNOT: evade]\n[EFFECT CANNOT: movement]",
    "rules": [
     {
      "defense": "evade",
@@ -251,13 +452,43 @@
      "kind": "cannot",
      "line": 1,
      "text": "[EFFECT CANNOT: evade]"
+    },
+    {
+     "moves": [
+      "move",
+      "step",
+      "crawl",
+      "rush",
+      "leap",
+      "squeeze"
+     ],
+     "name": "movement",
+     "kind": "cannot",
+     "line": 2,
+     "text": "[EFFECT CANNOT: movement]"
     }
    ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "Evade is marked unavailable by the system; \"can't Move or Step\" is the table's.",
+   "notes": "",
    "builtIn": true
+  },
+  {
+   "id": "grabbing",
+   "name": "Grabbing",
+   "takes": "x",
+   "description": "You have a firm hold on your foe, and they’ll have to break it to get away.",
+   "effect": "The hand, limb, or implement holding [X] is occupied. You can use it to maintain the hold or perform a Maneuver that uses the hold.\n\nYou may let go for ⓿ on your Opportunity. The hold ends if [X] successfully Escapes from you, you become unable to maintain it, or either of you moves beyond the reach of the hold.\n\nYou may only attack with weapons that have the Close trait.\n\nMoving [X] with you requires a Maneuver that allows it (e.g., Reposition).",
+   "includes": [],
+   "automation": "N/A",
+   "rules": [],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
+   "builtIn": false,
+   "statusId": "sw04uch8x149mi6j"
   },
   {
    "id": "heedless",
@@ -280,7 +511,76 @@
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "Nothing is automated yet.",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "hidden",
+   "name": "Hidden",
+   "takes": "x",
+   "description": "Your foe knows you are present, but can only guess where a blow might find you.",
+   "effect": "[X] knows that you are present, but not what squares you occupy, and must successfully guess one of the squares you occupy in order to attack you.\n\nYou gain a +4 situation bonus to Evade and Guard against [X]'s attacks, and [X] is Wrong-Footed to you.",
+   "includes": [],
+   "xCountsAs": [
+    "Wrong-Footed"
+   ],
+   "automation": "[EFFECT DEF: 4 situation, evade; IFT: X]\n[EFFECT DEF: 4 situation, guard; IFT: X]\n[RESOLVE hidden]",
+   "rules": [
+    {
+     "value": 4,
+     "type": "situation",
+     "to": {
+      "name": "Evade",
+      "slug": "evade",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "x": true,
+     "kind": "bonus",
+     "line": 1,
+     "text": "[EFFECT DEF: 4 situation, evade; IFT: X]"
+    },
+    {
+     "value": 4,
+     "type": "situation",
+     "to": {
+      "name": "Guard",
+      "slug": "guard",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "x": true,
+     "kind": "bonus",
+     "line": 2,
+     "text": "[EFFECT DEF: 4 situation, guard; IFT: X]"
+    },
+    {
+     "what": "hidden",
+     "name": "Hidden",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 3,
+     "text": "[RESOLVE hidden]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -288,7 +588,7 @@
    "name": "Off-Guard",
    "takes": "",
    "description": "Your defenses have slipped, giving enemies an opening to press their advantage.",
-   "effect": "-2 Situation to Evade and Guard against all foes.",
+   "effect": "You suffer a -2 situation penalty to Evade and Guard against all foes.",
    "includes": [],
    "automation": "[EFFECT DEF: -2 situation, evade]\n[EFFECT DEF: -2 situation, guard]",
    "rules": [
@@ -336,7 +636,7 @@
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The numbers are this row's lines. A first Torso Wound and a Torso Critical Hit effect count as Off-Guard through this row.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -344,14 +644,23 @@
    "name": "Preparing",
    "takes": "",
    "description": "You have committed to a demanding maneuver, its decisive moment still to come.",
-   "effect": "You have begun a Maneuver of three or more actions: two actions spent, the rest reserved. You cannot Pass; you finish or abandon at your next Opportunity. Taking a Wound abandons it.",
+   "effect": "You have begun a Maneuver of three or more actions: two actions spent, the rest reserved. You cannot Pass; you finish or abandon at your next Opportunity. Taking a Wound interrupts your action, ruining it.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE preparing]",
+   "rules": [
+    {
+     "what": "preparing",
+     "name": "Preparing",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE preparing]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "The system's own: put on when a Maneuver of three or more actions is begun.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -359,14 +668,14 @@
    "name": "Prone",
    "takes": "",
    "description": "You lie facedown on the ground, struggling to bring your strength to bear from below.",
-   "effect": "Off-Guard, -2 Situation to Attacks; +2 Situation to Evade vs. ranged Attacks.\nStand ❶ to clear, or Roll Over ❶ to become Prone.",
+   "effect": "You are lying on your stomach. You are Off-Guard and you take a -2 situation penalty to Attacks, but you gain a +2 situation bonus to Evade vs. ranged Attacks.\n\nThe only Move action you may take is Crawl.\n\nStand ❶ to clear, or Roll Over ❶ to become Supine.",
    "includes": [
     {
      "name": "Off-Guard",
      "against": false
     }
    ],
-   "automation": "[EFFECT ATK: -2 situation]\n[EFFECT DEF: 2 situation, evade; IFT: RANGED]",
+   "automation": "[EFFECT ATK: -2 situation]\n[EFFECT DEF: 2 situation, evade; IFT: RANGED]\n[EFFECT CANNOT: move, step, rush, leap, squeeze]",
    "rules": [
     {
      "value": -2,
@@ -412,80 +721,26 @@
      "kind": "bonus",
      "line": 2,
      "text": "[EFFECT DEF: 2 situation, evade; IFT: RANGED]"
+    },
+    {
+     "moves": [
+      "move",
+      "step",
+      "rush",
+      "leap",
+      "squeeze"
+     ],
+     "name": "Move, Step, Rush, Leap or Squeeze",
+     "kind": "cannot",
+     "line": 3,
+     "text": "[EFFECT CANNOT: move, step, rush, leap, squeeze]"
     }
    ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The numbers are this row's lines; Off-Guard comes through Includes. Stand takes it off. The second paragraph reads \"Roll Over to become Prone\", which looks like a slip for Supine.",
+   "notes": "",
    "builtIn": true
-  },
-  {
-   "id": "supine",
-   "name": "Supine",
-   "takes": "",
-   "description": "You lie on your back, ready to fend off whatever looms over you.",
-   "effect": "Off-Guard; -2 Situation to Attacks (except melee Attacks against adjacent creatures, Grapples included); +2 Situation to Evade vs. ranged Attacks. You cannot Move, Step, Rush, Leap, or Crawl; forced movement affects you normally.\nStand ❶ to clear (you can stand directly from your back), or Roll Over ❶ to become Prone.",
-   "includes": [
-    {
-     "name": "Off-Guard",
-     "against": false
-    }
-   ],
-   "automation": "[EFFECT ATK: -2 situation]\n[EFFECT DEF: 2 situation, evade; IFT: RANGED]",
-   "rules": [
-    {
-     "value": -2,
-     "type": "situation",
-     "to": {
-      "name": "Attacks",
-      "slug": "attacks",
-      "type": "scope"
-     },
-     "when": null,
-     "for": null,
-     "while": null,
-     "against": null,
-     "seen": false,
-     "limit": null,
-     "claim": null,
-     "marked": false,
-     "kind": "bonus",
-     "line": 1,
-     "text": "[EFFECT ATK: -2 situation]"
-    },
-    {
-     "value": 2,
-     "type": "situation",
-     "to": {
-      "name": "Evade",
-      "slug": "evade",
-      "type": "constellation"
-     },
-     "when": null,
-     "for": null,
-     "while": null,
-     "against": {
-      "threat": "blow",
-      "reach": "ranged",
-      "check": null,
-      "name": null
-     },
-     "seen": false,
-     "limit": null,
-     "claim": null,
-     "marked": false,
-     "kind": "bonus",
-     "line": 2,
-     "text": "[EFFECT DEF: 2 situation, evade; IFT: RANGED]"
-    }
-   ],
-   "system": false,
-   "listed": true,
-   "icon": "icons/svg/sleep.svg",
-   "notes": "A new Condition, made by this row. Its -2 has no exception for melee Attacks against adjacent creatures yet (the grammar has no word for it), and it does not stop movement yet.",
-   "builtIn": false,
-   "statusId": "sw0x5fjir0zv8g5h"
   },
   {
    "id": "restrained",
@@ -499,12 +754,24 @@
      "against": false
     }
    ],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[EFFECT MUST: escape]",
+   "rules": [
+    {
+     "only": [
+      {
+       "slug": "escape",
+       "name": "Escape"
+      }
+     ],
+     "kind": "must",
+     "line": 1,
+     "text": "[EFFECT MUST: escape]"
+    }
+   ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "Counts as Grabbed (and so as Off-Guard) through Includes. \"No action other than Escape\" is the table's.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -512,14 +779,42 @@
    "name": "Slowed",
    "takes": "n",
    "description": "Your movements come sluggishly, letting the fight creep ahead of you.",
-   "effect": "Lose N actions at the start of each round. Reduce N by 1 at the end of each round.",
+   "effect": "Your Speed has a -N condition penalty, reducing it by N feet.\n\nReduce the penalty by 1 each round.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[EFFECT SPEED: -N condition; UNTIL: each round -1]",
+   "rules": [
+    {
+     "value": -1,
+     "type": "condition",
+     "to": {
+      "name": "Speed",
+      "slug": "speed-itself",
+      "type": "scope"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "scale": "N",
+     "until": {
+      "who": "round",
+      "n": 1,
+      "step": 1,
+      "each": true
+     },
+     "kind": "bonus",
+     "line": 1,
+     "text": "[EFFECT SPEED: -N condition; UNTIL: each round -1]"
+    }
+   ],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "The system takes the actions at the start of each round. It does not yet drop by 1 at the end of each round.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -527,14 +822,23 @@
    "name": "Spent",
    "takes": "",
    "description": "Your reserves are exhausted, and every blow that finds its mark threatens lasting harm.",
-   "effect": "Every Hit that lands on you inflicts a Wound on the Zone it struck, and a Critical Hit inflicts two.\nIf you are Hit or Critically Hit and take any Nonlethal damage as a result, you are knocked unconscious. You awake in ten minutes, or sooner if someone rouses you, with 1 Vigor.",
+   "effect": "Every Hit that lands on you inflicts a Wound on the Zone it struck, and a Critical Hit inflicts two.\n\nIn addition, if you take any Nonlethal damage to the Torso or Head, you are knocked unconscious, awakening in 10 minutes (or sooner if someone spends an Interact action to rouse you) with 1 Vigor.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE spent]",
+   "rules": [
+    {
+     "what": "spent",
+     "name": "Spent",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE spent]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "The system's own: put on at 0 Vigor.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -542,14 +846,211 @@
    "name": "Stunned",
    "takes": "n",
    "description": "Shock leaves you struggling to act while the fight races on around you.",
-   "effect": "Lose the next N actions; may carry over across rounds.",
+   "effect": "You lose the next N opportunities; may carry over across rounds.",
    "includes": [],
    "automation": "N/A",
    "rules": [],
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "Nothing is automated yet.",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "supine",
+   "name": "Supine",
+   "takes": "",
+   "description": "You lie on your back, ready to fend off whatever looms over you.",
+   "effect": "You are lying on your back. You are Off-Guard and you take a -2 situation penalty to Attacks, but you gain a +2 situation bonus to Evade vs. ranged Attacks.\n\nYou may not take Move actions.\n\nStand ❶ to clear, or Roll Over ❶ to become Prone.",
+   "includes": [
+    {
+     "name": "Off-Guard",
+     "against": false
+    }
+   ],
+   "automation": "[EFFECT ATK: -2 situation]\n[EFFECT DEF: 2 situation, evade; IFT: RANGED]\n[EFFECT CANNOT: movement]",
+   "rules": [
+    {
+     "value": -2,
+     "type": "situation",
+     "to": {
+      "name": "Attacks",
+      "slug": "attacks",
+      "type": "scope"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "kind": "bonus",
+     "line": 1,
+     "text": "[EFFECT ATK: -2 situation]"
+    },
+    {
+     "value": 2,
+     "type": "situation",
+     "to": {
+      "name": "Evade",
+      "slug": "evade",
+      "type": "constellation"
+     },
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": {
+      "threat": "blow",
+      "reach": "ranged",
+      "check": null,
+      "name": null
+     },
+     "seen": false,
+     "limit": null,
+     "claim": null,
+     "marked": false,
+     "kind": "bonus",
+     "line": 2,
+     "text": "[EFFECT DEF: 2 situation, evade; IFT: RANGED]"
+    },
+    {
+     "moves": [
+      "move",
+      "step",
+      "crawl",
+      "rush",
+      "leap",
+      "squeeze"
+     ],
+     "name": "movement",
+     "kind": "cannot",
+     "line": 3,
+     "text": "[EFFECT CANNOT: movement]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "icons/svg/sleep.svg",
+   "notes": "",
+   "builtIn": false,
+   "statusId": "sw0x5fjir0zv8g5h"
+  },
+  {
+   "id": "takingcover",
+   "name": "Taking Cover",
+   "takes": "",
+   "description": "You have pressed in tight behind your cover, leaving little of you for a foe to find.",
+   "effect": "Your cover is one grade better: Lesser Cover becomes Cover, Cover becomes Greater Cover, and Greater Cover becomes Total Cover. The Zones covered follow the new grade. If you have no cover, this does nothing.\n\nLasts until you move or attack. Being pushed or carried does not end it.",
+   "includes": [],
+   "automation": "[EFFECT COVER: +1]",
+   "rules": [
+    {
+     "step": 1,
+     "kind": "cover",
+     "line": 1,
+     "text": "[EFFECT COVER: +1]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
+   "builtIn": false,
+   "statusId": "sw18bn8m40gnwtcu"
+  },
+  {
+   "id": "unconscious",
+   "name": "Unconscious",
+   "takes": "",
+   "description": "You lie senseless as the world carries on beyond your awareness.",
+   "effect": "You are unconscious and supine. You are immune to all Visual and Auditory effects. You drop everything you are holding in your squares.\n\nYou cannot use Awareness, Evade, or Guard. You can use Endure when the effect normally allows it and your body can resist without conscious effort. Any attacks against a Defense you cannot use is an automatic success.",
+   "includes": [
+    {
+     "name": "Supine",
+     "against": false
+    }
+   ],
+   "automation": "[RESOLVE unconscious]\n[EFFECT CANNOT: awareness]\n[EFFECT CANNOT: guard]\n[EFFECT CANNOT: evade]\n[EFFECT IMMUNE: TRAIT(Auditory)]\n[EFFECT IMMUNE: TRAIT(Visual)]",
+   "rules": [
+    {
+     "what": "unconscious",
+     "name": "Unconscious",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE unconscious]"
+    },
+    {
+     "defense": "awareness",
+     "name": "Awareness",
+     "kind": "cannot",
+     "line": 2,
+     "text": "[EFFECT CANNOT: awareness]"
+    },
+    {
+     "defense": "guard",
+     "name": "Guard",
+     "kind": "cannot",
+     "line": 3,
+     "text": "[EFFECT CANNOT: guard]"
+    },
+    {
+     "defense": "evade",
+     "name": "Evade",
+     "kind": "cannot",
+     "line": 4,
+     "text": "[EFFECT CANNOT: evade]"
+    },
+    {
+     "effect": "trait",
+     "trait": "auditory",
+     "name": "Auditory",
+     "kind": "prevent",
+     "line": 5,
+     "text": "[EFFECT IMMUNE: TRAIT(Auditory)]"
+    },
+    {
+     "effect": "trait",
+     "trait": "visual",
+     "name": "Visual",
+     "kind": "prevent",
+     "line": 6,
+     "text": "[EFFECT IMMUNE: TRAIT(Visual)]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
+   "builtIn": true
+  },
+  {
+   "id": "undetected",
+   "name": "Undetected",
+   "takes": "x",
+   "description": "You escape your foe’s notice entirely, a threat they have no reason to expect.",
+   "effect": "[X] has no idea if you are even present and cannot target you at all.\n\n[X] is Wrong-Footed to you.",
+   "includes": [],
+   "xCountsAs": [
+    "Wrong-Footed"
+   ],
+   "automation": "[RESOLVE undetected]",
+   "rules": [
+    {
+     "what": "undetected",
+     "name": "Undetected",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE undetected]"
+    }
+   ],
+   "system": false,
+   "listed": true,
+   "icon": "",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -557,14 +1058,23 @@
    "name": "Wounded",
    "takes": "zone",
    "description": "A serious injury turns a moment’s violence into a lasting burden.",
-   "effect": "That Zone carries a Wound: its critical effect made lasting (see Chapter 4: Vigor and Wounds). Fill the Torso’s or Head’s Wound capacity (two, for anyone Medium or smaller) and you are Dying.",
+   "effect": "This Zone carries a Wound; it is vulnerable to critical effects.\n\nIf your Torso’s or Head’s Wound capacity is filled, you become Dying.",
    "includes": [],
-   "automation": "N/A",
-   "rules": [],
+   "automation": "[RESOLVE wounded]",
+   "rules": [
+    {
+     "what": "wounded",
+     "name": "Wounded",
+     "family": "condition",
+     "kind": "resolve",
+     "line": 1,
+     "text": "[RESOLVE wounded]"
+    }
+   ],
    "system": true,
    "listed": true,
    "icon": "",
-   "notes": "The system's own: the Wounds are per Zone on the creature.",
+   "notes": "",
    "builtIn": true
   },
   {
@@ -572,7 +1082,7 @@
    "name": "Wrong-Footed",
    "takes": "x",
    "description": "One foe has caught you out of position, leaving an opening only they can exploit.",
-   "effect": "Off-Guard against that creature only.",
+   "effect": "You are Off-Guard against [X] only.",
    "includes": [
     {
      "name": "Off-Guard",
@@ -584,87 +1094,7 @@
    "system": false,
    "listed": true,
    "icon": "",
-   "notes": "Off-Guard against the creature that put it on, and nobody else. Toggled from the token it names nobody and does nothing; one a Maneuver applies (Feint) does.",
-   "builtIn": true
-  },
-  {
-   "id": "unconscious",
-   "name": "Unconscious",
-   "takes": "",
-   "description": "You lie senseless as the world carries on beyond your awareness.",
-   "effect": "You are out, Dying or knocked cold: you drop everything you are holding in your squares, and you’re also Prone.",
-   "includes": [
-    {
-     "name": "Prone",
-     "against": false
-    }
-   ],
-   "automation": "N/A",
-   "rules": [],
-   "system": false,
-   "listed": true,
-   "icon": "",
-   "notes": "Counts as Prone (and so as Off-Guard) through Includes. The system reads it for who is conscious.",
-   "builtIn": true
-  },
-  {
-   "id": "concealed",
-   "name": "Concealed",
-   "takes": "",
-   "description": "Your foe knows where you are, but whatever veils you makes a clean strike uncertain.",
-   "effect": "Your foe knows exactly what squares you are in, but something is preventing them from seeing or otherwise detecting all of you. You gain a +2 Situation bonus to Evade and Guard for physical Attacks.",
-   "includes": [],
-   "automation": "N/A",
-   "rules": [],
-   "system": false,
-   "listed": false,
-   "icon": "",
-   "notes": "Not in the handbook's Conditions table (it is in the Detection table), so not Listed. Relative to one observer: the table's.",
-   "builtIn": true
-  },
-  {
-   "id": "hidden",
-   "name": "Hidden",
-   "takes": "",
-   "description": "Your foe knows you are present, but can only guess where a blow might find you.",
-   "effect": "Your foe knows that you are present, but not what squares you occupy. Your foe must successfully guess one of the squares you occupy in order to attack you. Even so, you gain a +4 Situation bonus to Evade and Guard for physical Attacks. Your foe is Wrong-Footed to you.",
-   "includes": [],
-   "automation": "N/A",
-   "rules": [],
-   "system": false,
-   "listed": false,
-   "icon": "",
-   "notes": "Not in the handbook's Conditions table (it is in the Detection table), so not Listed. The system reads it for sight (SEEN); the rest is the table's.",
-   "builtIn": true
-  },
-  {
-   "id": "undetected",
-   "name": "Undetected",
-   "takes": "",
-   "description": "You escape your foe’s notice entirely, a threat they have no reason to expect.",
-   "effect": "Your foe has no idea if you are even present. You cannot be targeted at all. Your foe is Wrong-Footed to you.",
-   "includes": [],
-   "automation": "N/A",
-   "rules": [],
-   "system": false,
-   "listed": false,
-   "icon": "",
-   "notes": "Not in the handbook's Conditions table (it is in the Detection table), so not Listed. The system reads it for sight (SEEN); the rest is the table's.",
-   "builtIn": true
-  },
-  {
-   "id": "dead",
-   "name": "Dead",
-   "takes": "",
-   "description": "Your life has ended, leaving others to reckon with your absence.",
-   "effect": "You are dead.",
-   "includes": [],
-   "automation": "N/A",
-   "rules": [],
-   "system": true,
-   "listed": false,
-   "icon": "",
-   "notes": "The system's own, and not in the handbook's table, so not Listed.",
+   "notes": "",
    "builtIn": true
   }
  ]

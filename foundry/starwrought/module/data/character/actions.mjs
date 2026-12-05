@@ -13,9 +13,9 @@ import * as SW from "../../config.mjs";
  * character's six, plus the sheet's Actions adjustment (0.10.1; an Active Effect's target for a
  * haste-like effect, negative for the reverse), never below 0 and never above the system's
  * ceiling. An adversary carries its own number as a field instead, so `system.actionsPerRound`
- * reads on both types and `SwActor#actionsPerRound` is the one getter over it. Slowed is not
- * taken here: it comes off the count at the start of each round (`resetActions`), as the book
- * has it, and the pips still show the round's full number.
+ * reads on both types and `SwActor#actionsPerRound` is the one getter over it. Slowed takes no
+ * action since 0.49.0 (ruling 563): its row lowers the Speed, and through 0.48.0 the code took N
+ * actions at the start of each round whatever the row said.
  */
 export function prepareActions(data) {
   const bonus = Number(data.bonuses?.actions) || 0;

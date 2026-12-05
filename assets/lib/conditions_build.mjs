@@ -8,8 +8,8 @@
  *   1. every Automation cell parsed with the system's grammar, as a Condition's row
  *      (`itemType: "condition"`: CHECK, SKILL, ATK, DEF, INIT, with `-N` for the Condition's own value;
  *      since 0.35.0 `IMMUNE: TRAIT(<Trait>)`, since 0.37.0 `COST: <n>; IF: TRAIT(<Trait>)`, since
- *      0.38.0 `CANNOT: <Defense>`, and since 0.45.0 `CANNOT: <kinds of movement>` and
- *      `MUST: <Maneuver>`);
+ *      0.38.0 `CANNOT: <Defense>`, since 0.45.0 `CANNOT: <kinds of movement>` and
+ *      `MUST: <Maneuver>`, and since 0.49.0 `SPEED` and the row's own `[RESOLVE ...]` block);
  *   2. the rows laid over the system's own Conditions (`registerConditions`), which refuses a row
  *      it cannot take and says which rows made NEW Conditions;
  *   3. the checks only the whole sheet can make: every Condition the system has must have a row,
@@ -39,6 +39,16 @@
  * describes four statuses). Without `lenient` (a release) the first unread line stops it, as
  * it always has.
  *
+ * THE ROW'S OWN `[RESOLVE ...]` BLOCK (0.49.0; rulings 561, 562, 565, 568, 569). Mike,
+ * 2026-12-04, deleting the sheet's System and Notes columns: "since we have [RESOLVE] grammar for
+ * this now". The row of a Condition the system's own code runs may say so in its cell. The block
+ * is a marker: it is never required, a row without it is run just the same, and nothing here
+ * reports a missing one (one line of the summary counts them, `census`). The two rows that
+ * describe four statuses each (Exposed, Critically Hit) still carry no lines, and may carry that
+ * one block. `system` on a built record is the system's own table's word since then (the
+ * registry's flag, true for a family's row), never a column's, so a sheet with or without the
+ * retired column builds the same file.
+ *
  * Imported by assets/parse_rules.mjs; pure Node, no Foundry.
  */
 
@@ -63,6 +73,8 @@ import { closeConditions, heldIds } from "../../foundry/starwrought/module/rules
 import { fadesOf, fadesDisagree } from "../../foundry/starwrought/module/rules/clock.mjs";
 // 0.48.0: the three awareness states that are Conditions, whose rows read "X counts as".
 import { AWARENESS_CONDITIONS as AWARENESS_ROWS } from "../../foundry/starwrought/module/combat/awareness-rules.mjs";
+// 0.49.0: the Conditions the system's own code runs, by the word their rows may declare.
+import { conditionWordOf, writtenWord } from "../../foundry/starwrought/module/rules/native.mjs";
 
 /**
  * THE MUST CENSUS (0.45.0; the review): what each `MUST` line names, held to the sheets of actions
@@ -285,8 +297,9 @@ export function registryRows(json) {
  *        known here whatever it answers.
  * @param {boolean} [input.lenient=false]  Go on past a line that cannot be read (0.45.0): it is
  *        stored on its row as an error entry and listed under `unread`, not under `errors`.
- * @returns {{errors: string[], warnings: string[], unread: string[], created: string[], json: object|null, block: Array|null, rules: number, cells: number}}
- *          `json` and `block` are null when `errors` is not empty. THE REGISTRY IS LEFT HOLDING
+ * @returns {{errors: string[], warnings: string[], unread: string[], created: string[], json: object|null, block: Array|null, rules: number, cells: number, census?: string|null}}
+ *          `json` and `block` are null when `errors` is not empty. `rules` counts the rows' LINES
+ *          (a `[RESOLVE ...]` block is a marker, counted by `census` alone). THE REGISTRY IS LEFT HOLDING
  *          THESE ROWS when there are no errors, and holding the system's own Conditions alone
  *          when there are (whatever it held before: the caller registers what it wants next, as
  *          assets/parse_rules.mjs registers the last conditions.json built).
@@ -313,17 +326,35 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     const takes = String(row.takes ?? "").trim().toLowerCase();
     const text = String(row.automation ?? "");
     let parsed = { rules: [], errors: [], warnings: [] };
-    // A row that describes four statuses together (Exposed, Critically Hit) carries no lines, and
-    // its cell is not read at all (the review of 0.40.1: read, a `-N` line there was told to put
-    // N in the row's Takes cell, which the next build then refused).
+    // A row that describes four statuses together (Exposed, Critically Hit) carries no lines (the
+    // review of 0.40.1: read as lines, a `-N` there was told to put N in the row's Takes cell,
+    // which the next build then refused). THE ONE THING ITS CELL MAY HOLD is its own
+    // `[RESOLVE ...]` block (0.49.0; ruling 569): the cell is read, and anything in it but that
+    // block, a line that does not read among them, is the structural error it always was.
     const ownFamily = familyRowOf(name);
+    // The word this row's block would be, when the system's own code runs the Condition.
+    const ownWord = conditionWordOf(name);
     if (ownFamily && text.trim() && !isNotApplicableCell(text)) {
-      errors.push(`${where}: the ${ownFamily.name} row describes the four Zones' statuses together and carries no lines; ${ownFamily.own}`);
+      const read = parseAutomation(text, { resolve: resolver, itemName: name, constellation: "Conditions", itemType: CONDITION_ROW, takes });
+      if (read.errors.length || !read.rules.length || read.rules.some(rule => rule.kind !== "resolve")) {
+        errors.push(`${where}: the ${ownFamily.name} row describes the four Zones' statuses together and carries no lines; ${ownFamily.own}. `
+          + `Its cell holds \`[RESOLVE ${writtenWord(ownWord)}]\`, N/A or nothing`);
+      } else {
+        parsed = read;
+      }
     } else if (text.trim() && !isNotApplicableCell(text)) {
       parsed = parseAutomation(text, { resolve: resolver, itemName: name, constellation: "Conditions", itemType: CONDITION_ROW, takes });
       for (const e of parsed.errors) (lenient ? unread : errors).push(`automation: ${where}, line ${e.line}: ${e.message} ("${e.text}")`);
       if (parsed.warnings.length) warnings.push(`${where}, line ${parsed.warnings[0].line}: ${parsed.warnings[0].message} ("${parsed.warnings[0].text}")`);
-      if ((lenient || !parsed.errors.length) && parsed.rules.length) { rules += parsed.rules.length; cells += 1; }
+      // The row's LINES are counted; its `[RESOLVE ...]` block is a marker and no line (0.49.0).
+      const lines = parsed.rules.filter(rule => rule.kind !== "resolve");
+      if ((lenient || !parsed.errors.length) && lines.length) { rules += lines.length; cells += 1; }
+    }
+    // ONE BLOCK TO A ROW (0.49.0): on a Condition's row the block can only name the row's own
+    // Condition, so a second one says nothing, and a cell that carries two was pasted twice.
+    const blocks = parsed.rules.filter(rule => rule.kind === "resolve");
+    if (blocks.length > 1) {
+      errors.push(`${where}: the row has ${blocks.length} RESOLVE blocks; the block says one thing, that the system's own code runs ${name}, so keep one`);
     }
     // An `against X` is the creature that put the INCLUDING Condition on: that Condition takes X.
     const includes = (Array.isArray(row.includes) ? row.includes : []).map(readInclude).filter(Boolean);
@@ -373,16 +404,21 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     } else if (fades.length > 1) {
       warnings.push(`${where}: lines ${fadeLines}: ${fades.length} lines carry the same UNTIL: each ... ; the Condition has one value, so once is enough`);
     }
-    // A Condition THE SYSTEM RUNS (Dying, Wounded: its row says System) is put on and taken off
-    // by the system's own rules. A value that drops as rounds pass would take it off at 0 behind
-    // those rules, so it is said (the review of 0.39.0), and it still builds: the row is the word.
-    if (fades.length && (row.system === true)) {
-      warnings.push(`${where}: the row is marked System, and its value is told to drop as rounds pass (UNTIL: each ...): at 0 the clock would take the Condition off behind the system's own rules for it`);
+    // A Condition THE SYSTEM ALONE RUNS (Dying, Wounded) is put on and taken off by the system's
+    // own rules. A value that drops as rounds pass would take it off at 0 behind those rules, so
+    // it is said (the review of 0.39.0), and it still builds: the row is the word. Asked of the
+    // system's own list since 0.49.0 (the sheet's System column is retired).
+    if (fades.length && ownWord?.alone) {
+      warnings.push(`${where}: the system alone puts ${name} on and takes it off, and its value is told to drop as rounds pass (UNTIL: each ...): at 0 the clock would take the Condition off behind the system's own rules for it`);
     }
     // What the row carries: its lines as read. With `lenient` a line that did not read rides
     // beside them as an error entry (the engine skips it, the sheet shows it red); without, a
     // row with such a line carries nothing, and the build stops below.
-    parsedRows.push({ row, name, takes, where, includes, counts: ownFamily ? [] : counts, rules: lenient ? ruleEntries(parsed) : (parsed.errors.length ? [] : parsed.rules) });
+    parsedRows.push({
+      row, name, takes, where, includes, counts: ownFamily ? [] : counts, rules: lenient ? ruleEntries(parsed) : (parsed.errors.length ? [] : parsed.rules),
+      // 0.49.0: does the system's own code run this Condition, and does the row say so?
+      runs: !!ownWord, declared: blocks.length > 0
+    });
   }
 
   // 2. The registry. Nothing is changed when it refuses a row.
@@ -391,7 +427,7 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     try {
       answer = registerConditions(parsedRows.map(p => ({
         name: p.name, takes: p.takes, ...textsOf(p.row), includes: p.includes, rules: p.rules,
-        system: p.row.system === true, icon: p.row.icon, listed: p.row.listed !== false,
+        icon: p.row.icon, listed: p.row.listed !== false,
         ...(p.counts.length ? { xCountsAs: p.counts } : {})
       })));
     } catch (error) {
@@ -414,7 +450,7 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
       if (!family) continue;
       warnings.push(`${source.join(", ") || "data/conditions.xlsx"} / Conditions: no row for ${family.name}. `
         + `The system puts its four statuses on by itself (${family.name}: Head, Torso, Arms, Legs) and they read the system's own text until the sheet has the row: `
-        + `add one named ${family.name}, with Takes Zone and System Yes, to say what players read`);
+        + `add one named ${family.name}, with Takes Zone, to say what players read`);
     }
     for (const p of parsedRows) {
       const family = familyRowOf(p.name);
@@ -569,7 +605,10 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
       ...(p.counts.length ? { xCountsAs: p.counts } : {}),
       automation: String(p.row.automation ?? ""),
       rules: p.rules,
-      system: p.row.system === true,
+      // The system's own table's word (0.49.0), never a column's: true for the Conditions the
+      // system alone puts on and takes off, a family's row among them (its pseudo-id is no key
+      // of the registry). A sheet with the retired System column and one without build the same.
+      system: family ? true : (record?.system === true),
       listed: p.row.listed !== false,
       icon: String(p.row.icon ?? ""),
       notes: String(p.row.notes ?? ""),
@@ -579,5 +618,13 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     };
   });
   const block = listedRows(conditions);
-  return { errors, warnings, unread, created: answer.created.map(id => conditionLabel(id)), json: { source, conditions }, block, rules, cells };
+  // THE CENSUS (0.49.0; ruling 565): of the Conditions the system's own code runs, how many rows
+  // say so with their block, and which do not. ONE LINE OF THE SUMMARY, a count and never a
+  // finding: the block is a marker, a row without it is run just the same, and nothing asks for it.
+  const run = parsedRows.filter(p => p.runs);
+  const unsaid = run.filter(p => !p.declared).map(p => p.name);
+  const census = !run.length ? null
+    : `conditions: ${run.length - unsaid.length} of ${run.length} Conditions the system runs say so with a RESOLVE block`
+      + (unsaid.length ? ` (without one, and run just the same: ${unsaid.join(", ")})` : "");
+  return { errors, warnings, unread, created: answer.created.map(id => conditionLabel(id)), json: { source, conditions }, block, rules, cells, census };
 }

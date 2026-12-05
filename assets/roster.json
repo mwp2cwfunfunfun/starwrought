@@ -1799,6 +1799,10 @@
    "Your implement is in a neutral Bind with [X]’s. The Bind ends if either of you Moves, Steps, or Recenters, or when either of you attacks. Gain Control to get the upper hand in this contest."
   ],
   [
+   "Concealed [X]",
+   "[X] knows exactly what squares you are in, but something is preventing them from seeing or otherwise detecting all of you.\n\nYou gain a +2 situation bonus to Evade and Guard against [X]'s attacks."
+  ],
+  [
    "Controlled [X]",
    "[X] Controls your weapon. You have an Exposed Zone of [X]’s choice while the Bind lasts, and your attacks with that weapon take a -2 Situation penalty. Recenter ❶, Move, or Step to end it."
   ],
@@ -1807,48 +1811,60 @@
    "You Control [X]’s weapon: [X] has an Exposed Zone of your choice. You may Close ❶ on [X]. The Bind ends if a third party attacks you."
   ],
   [
+   "Critically Hit [Zone]",
+   "You have been critically hit. A special effect may be applied to you, depending on what hit you."
+  ],
+  [
+   "Dead",
+   "You are dead."
+  ],
+  [
    "Deafened",
-   "You cannot hear. You are Immune to Auditory effects. You are Off-Guard."
+   "You cannot hear. You are Immune to Auditory effects. You suffer a -2 condition penalty to Awareness checks. You are Off-Guard."
   ],
   [
    "Dying",
-   "You’re Dying. You may not necessarily be unconscious; you may merely be bleeding out or suffering a similar effect."
+   "You’re Dying. You are not necessarily unconscious; you may merely be bleeding out or suffering a similar effect."
   ],
   [
    "Exposed [Zone]",
-   "That Zone is Exposed: Hits can land there instead of your Torso. Protection counts as 0. Recenter ❶ to clear unless otherwise stated."
+   "That Zone is Exposed: Focused or Committed attacks can land there instead of your Torso. Protection counts as 0 against all attacks.\n\nRecenter ❶ to clear unless otherwise stated."
   ],
   [
    "Fatigued N",
-   "You suffer a -N condition (maximum of 3) penalty to all Defense (Awareness, Endure, Evade, Guard) and Attack checks (checks with the Attack trait). You can Travel, but you may take no other Exploration Mode Activity. You cannot Sustain spells.\n\nReduce by 1 after every ten minutes of uninterrupted rest, unless otherwise specified."
+   "You suffer a -N condition penalty to all Defense (Awareness, Endure, Evade, Guard) and Attack checks (checks with the Attack trait). You can Travel, but you may take no other Exploration Mode Activity. You cannot Sustain spells.\n\nReduce by 1 after every ten minutes of uninterrupted rest, unless otherwise specified."
   ],
   [
    "Frightened N",
-   "You suffer a -N condition penalty to all checks.\n\nReduce by 1 at the end of each round."
+   "You suffer a -N condition penalty to all checks.\n\nReduce by 1 each round."
   ],
   [
-   "Grabbed",
-   "You are Off-Guard and can't Move or Step. You must successfully Escape ❶ to break free."
+   "Grabbed [X]",
+   "You have been Grabbed by [X]. You are Off-Guard and can't Move. You must successfully Escape ❶ to break free.\n\nYou may only attack with weapons that have the Close trait.\n\nLasts 1 round unless [X]"
+  ],
+  [
+   "Grabbing [X]",
+   "The hand, limb, or implement holding [X] is occupied. You can use it to maintain the hold or perform a Maneuver that uses the hold.\n\nYou may let go for ⓿ on your Opportunity. The hold ends if [X] successfully Escapes from you, you become unable to maintain it, or either of you moves beyond the reach of the hold.\n\nYou may only attack with weapons that have the Close trait.\n\nMoving [X] with you requires a Maneuver that allows it (e.g., Reposition)."
   ],
   [
    "Heedless",
    "You have commitment so complete that you have stopped thinking. Maneuvers with the Concentrate trait take 1 extra action."
   ],
   [
+   "Hidden [X]",
+   "[X] knows that you are present, but not what squares you occupy, and must successfully guess one of the squares you occupy in order to attack you.\n\nYou gain a +4 situation bonus to Evade and Guard against [X]'s attacks, and [X] is Wrong-Footed to you."
+  ],
+  [
    "Off-Guard",
-   "-2 Situation to Evade and Guard against all foes."
+   "You suffer a -2 situation penalty to Evade and Guard against all foes."
   ],
   [
    "Preparing",
-   "You have begun a Maneuver of three or more actions: two actions spent, the rest reserved. You cannot Pass; you finish or abandon at your next Opportunity. Taking a Wound abandons it."
+   "You have begun a Maneuver of three or more actions: two actions spent, the rest reserved. You cannot Pass; you finish or abandon at your next Opportunity. Taking a Wound interrupts your action, ruining it."
   ],
   [
    "Prone",
-   "Off-Guard, -2 Situation to Attacks; +2 Situation to Evade vs. ranged Attacks.\n\nStand ❶ to clear, or Roll Over ❶ to become Prone."
-  ],
-  [
-   "Supine",
-   "Off-Guard; -2 Situation to Attacks (except melee Attacks against adjacent creatures, Grapples included); +2 Situation to Evade vs. ranged Attacks. You cannot Move, Step, Rush, Leap, or Crawl; forced movement affects you normally.\n\nStand ❶ to clear (you can stand directly from your back), or Roll Over ❶ to become Prone."
+   "You are lying on your stomach. You are Off-Guard and you take a -2 situation penalty to Attacks, but you gain a +2 situation bonus to Evade vs. ranged Attacks.\n\nThe only Move action you may take is Crawl.\n\nStand ❶ to clear, or Roll Over ❶ to become Supine."
   ],
   [
    "Restrained",
@@ -1856,27 +1872,39 @@
   ],
   [
    "Slowed N",
-   "Lose N actions at the start of each round. Reduce N by 1 at the end of each round."
+   "Your Speed has a -N condition penalty, reducing it by N feet.\n\nReduce the penalty by 1 each round."
   ],
   [
    "Spent",
-   "Every Hit that lands on you inflicts a Wound on the Zone it struck, and a Critical Hit inflicts two.\n\nIf you are Hit or Critically Hit and take any Nonlethal damage as a result, you are knocked unconscious. You awake in ten minutes, or sooner if someone rouses you, with 1 Vigor."
+   "Every Hit that lands on you inflicts a Wound on the Zone it struck, and a Critical Hit inflicts two.\n\nIn addition, if you take any Nonlethal damage to the Torso or Head, you are knocked unconscious, awakening in 10 minutes (or sooner if someone spends an Interact action to rouse you) with 1 Vigor."
   ],
   [
    "Stunned N",
-   "Lose the next N actions; may carry over across rounds."
+   "You lose the next N opportunities; may carry over across rounds."
   ],
   [
-   "Wounded [Zone]",
-   "That Zone carries a Wound: its critical effect made lasting (see Chapter 4: Vigor and Wounds). Fill the Torso’s or Head’s Wound capacity (two, for anyone Medium or smaller) and you are Dying."
+   "Supine",
+   "You are lying on your back. You are Off-Guard and you take a -2 situation penalty to Attacks, but you gain a +2 situation bonus to Evade vs. ranged Attacks.\n\nYou may not take Move actions.\n\nStand ❶ to clear, or Roll Over ❶ to become Prone."
   ],
   [
-   "Wrong-Footed [X]",
-   "Off-Guard against that creature only."
+   "Taking Cover",
+   "Your cover is one grade better: Lesser Cover becomes Cover, Cover becomes Greater Cover, and Greater Cover becomes Total Cover. The Zones covered follow the new grade. If you have no cover, this does nothing.\n\nLasts until you move or attack. Being pushed or carried does not end it."
   ],
   [
    "Unconscious",
-   "You are out, Dying or knocked cold: you drop everything you are holding in your squares, and you’re also Prone."
+   "You are unconscious and supine. You are immune to all Visual and Auditory effects. You drop everything you are holding in your squares.\n\nYou cannot use Awareness, Evade, or Guard. You can use Endure when the effect normally allows it and your body can resist without conscious effort. Any attacks against a Defense you cannot use is an automatic success."
+  ],
+  [
+   "Undetected [X]",
+   "[X] has no idea if you are even present and cannot target you at all.\n\n[X] is Wrong-Footed to you."
+  ],
+  [
+   "Wounded [Zone]",
+   "This Zone carries a Wound; it is vulnerable to critical effects.\n\nIf your Torso’s or Head’s Wound capacity is filled, you become Dying."
+  ],
+  [
+   "Wrong-Footed [X]",
+   "You are Off-Guard against [X] only."
   ]
  ],
  "zones": [

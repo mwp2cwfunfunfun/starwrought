@@ -35,20 +35,27 @@ export function escapeHtml(text) {
 /*  Inline                                      */
 /* -------------------------------------------- */
 
+/* A code span's place in the text while the rest is styled: two private-use characters around the
+   span's number. They are no word character, no asterisk and nothing HTML escapes, so the bold and
+   italic rules read straight across them, and nothing an author types looks like one. */
+const SPAN_OPEN = String.fromCharCode(0xE000);
+const SPAN_CLOSE = String.fromCharCode(0xE001);
+const SPAN_MARK = new RegExp(`${SPAN_OPEN}(\\d+)${SPAN_CLOSE}`, "g");
+
 /**
- * Inline Markdown to HTML: code spans first (so nothing inside one is read as emphasis), then the
- * text between them escaped and given its bold, italic and wiki-link treatment. Inside a code span
- * a backslash before a backtick is a literal backtick, which is how the grammar document writes
- * `` `CHECK is written \`CHECK: ...\`` `` in a table cell; a backtick never closed is a backtick.
+ * Inline Markdown to HTML. Code spans are read first and SET ASIDE behind a placeholder (so nothing
+ * inside one is read as emphasis), the WHOLE text is then escaped and given its bold, italic and
+ * wiki-link treatment in one pass, and the spans are put back. Styling the text between the spans
+ * piece by piece, as this did through 0.48.0, never found a bold phrase that holds a code span
+ * (``**`N/A` means the row needs no automation**``): 87 phrases of the grammar document were
+ * printed with their asterisks. Inside a code span a backslash before a backtick is a literal
+ * backtick, which is how the grammar document writes `` `CHECK is written \`CHECK: ...\`` `` in a
+ * table cell; a backtick never closed is a backtick.
  */
 export function inline(text) {
-  const source = String(text ?? "");
-  const out = [];
+  const source = String(text ?? "").replaceAll(SPAN_OPEN, "").replaceAll(SPAN_CLOSE, "");
+  const spans = [];
   let buffer = "";
-  const flush = () => {
-    if (buffer) out.push(styled(buffer));
-    buffer = "";
-  };
   let i = 0;
   while (i < source.length) {
     const ch = source[i];
@@ -79,25 +86,26 @@ export function inline(text) {
         i += 1;
         continue;
       }
-      flush();
-      out.push(`<code>${escapeHtml(code)}</code>`);
+      buffer += `${SPAN_OPEN}${spans.length}${SPAN_CLOSE}`;
+      spans.push(`<code>${escapeHtml(code)}</code>`);
       i = j + 1;
       continue;
     }
     buffer += ch;
     i += 1;
   }
-  flush();
-  return out.join("");
+  return styled(buffer).replace(SPAN_MARK, (mark, n) => spans[Number(n)] ?? "");
 }
 
-/** Plain text (no code spans): escaped, wiki links as their text, bold, then italic. */
+/** The text with its code spans set aside: escaped, wiki links as their text, bold, then italic. */
 function styled(text) {
   let html = escapeHtml(text.replace(/\[\[([^\]]*)\]\]/g, "$1"));
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  // A single asterisk pair not touching a word or another asterisk on the outside, so "a * b" and
-  // the bold already made are left alone.
-  html = html.replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g, "$1<em>$2</em>");
+  // A single asterisk pair not touching a word or another asterisk on the outside, with something
+  // that is no space right inside each asterisk (the usual Markdown rule). So "a * b", "2 * 3 * 4"
+  // and the bold already made are left alone, and since the whole text is read in one pass two
+  // stray asterisks far apart cannot pair up over the words between them.
+  html = html.replace(/(^|[^*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/g, "$1<em>$2</em>");
   return html;
 }
 

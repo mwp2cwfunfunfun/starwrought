@@ -44,7 +44,9 @@ export const DEFAULT_CONDITION_ICON = "icons/svg/aura.svg";
  * `rulesPage` names the Rules Reference journal page the condition's row and card title open.
  * `statusId` is the static ActiveEffect id when the default (see statusEffectId) would collide.
  * `system` (0.33.0) marks the ones the system itself puts on and takes off from other data: the
- * workbook holds their text and nothing else.
+ * workbook holds their text and nothing else. THE FLAG IS THIS TABLE'S ALONE since 0.49.0: the
+ * sheet's System column is gone (Mike, 2026-12-04: "since we have [RESOLVE] grammar for this
+ * now"), and a row says the same thing with its own `[RESOLVE ...]` block (`declared`, below).
  * `aliases` (0.33.0) are other names a row or a cell may write it by: the handbook's table prints
  * "Blind" for `blinded`.
  */
@@ -227,7 +229,10 @@ export const CONDITION_TAKES = Object.freeze(["", "n", "zone", "x"]);
 /**
  * The Conditions, keyed by id: the live registry (the header, THE REGISTRY). Each record is frozen:
  * `{ id, name, label, img, numeric, zone, criticalZone, mirror, rulesPage, statusId, system,
- * aliases, builtIn, takes, effect, flavor, includes: [{ id, against }], rules, listed }`. `mirror`
+ * aliases, builtIn, takes, effect, flavor, includes: [{ id, against }], rules, declared, listed }`.
+ * `declared` (0.49.0) is true when the row carries its `[RESOLVE ...]` block, which says the
+ * system's own code runs the Condition; the block is LIFTED OUT of `rules` here, so no reader of
+ * a Condition's lines ever meets it. `mirror`
  * (0.40.1) is true for a status that mirrors a Zone, an Exposed one (`zone`) or a Critically Hit
  * one (`criticalZone`): no cell names it and no rule reads it. `effect` is the rules text players
  * read and `flavor` the row's one line of flavor (0.35.0; the sheet's Effect and Description
@@ -305,6 +310,8 @@ function builtInRecord(record) {
     statusId: record.statusId ?? null, system: record.system === true,
     aliases: [...(record.aliases ?? [])], builtIn: true,
     takes: record.numeric ? "n" : (mirrors(record) ? "zone" : ""), effect: "", flavor: "", includes: [], rules: [], listed: true,
+    // 0.49.0: does the row carry its `[RESOLVE ...]` block? False for a built-in no row describes.
+    declared: false,
     // 0.48.0: what the creature X counts as, against whoever has this Condition to X (the sheet's
     // "X counts as" column: Hidden and Undetected say Wrong-Footed). Ids; empty for a row without.
     xCountsAs: []
@@ -369,10 +376,13 @@ export function readInclude(entry) {
  * it cannot take (no name, a reserved name, two rows for one Condition, an Includes that names no
  * Condition); nothing is changed when it throws.
  *
- * A row: `{ name, takes?, effect?, description?, includes?, rules?, system?, icon?, listed?,
- * statusId? }`. `effect` is the rules text and `description` the flavor line (0.35.0); a row with
- * no `effect` key was built before then, when `description` was the rules, and is read so.
- * `includes` is a list of names (or `{ name, against }`), `rules` the parsed Automation lines.
+ * A row: `{ name, takes?, effect?, description?, includes?, rules?, icon?, listed?, statusId? }`.
+ * `effect` is the rules text and `description` the flavor line (0.35.0); a row with no `effect`
+ * key was built before then, when `description` was the rules, and is read so. `includes` is a
+ * list of names (or `{ name, against }`), `rules` the parsed Automation lines. A `system` key on a
+ * row is read by nothing since 0.49.0 (the sheet's column is retired): which Conditions the
+ * system runs is this file's own table. A `resolve` rule among `rules` is the row's `[RESOLVE
+ * ...]` block: it sets the record's `declared` and is taken out of its `rules`.
  * `xCountsAs` (0.48.0) is a list of names, on a row whose Takes is X: what the creature X counts
  * as against whoever has this Condition to it ("Hidden to X": X is Wrong-Footed against you).
  *
@@ -403,7 +413,14 @@ export function registerConditions(rows) {
     const older = !Object.hasOwn(row, "effect");
     const effect = String((older ? row.description : row.effect) ?? "").trim();
     const flavor = older ? "" : String(row.description ?? "").trim();
-    const rules = Array.isArray(row.rules) ? row.rules : [];
+    // THE ROW'S OWN `[RESOLVE ...]` BLOCK (0.49.0; ruling 561) is a marker, never a line: lifted
+    // out here, the one place the build and the client both pass through, so nothing that reads
+    // a Condition's lines (the carriers, the clock, what it forbids, the sheet's list) meets it.
+    // A block that did not read stays among the lines as the error entry it is.
+    const every = Array.isArray(row.rules) ? row.rules : [];
+    const isBlock = rule => !!rule && (typeof rule === "object") && !rule.error && (rule.kind === "resolve");
+    const declared = every.some(isBlock);
+    const rules = declared ? every.filter(rule => !isBlock(rule)) : every;
     const icon = String(row.icon ?? "").trim();
     const listed = row.listed !== false;
     const includes = (Array.isArray(row.includes) ? row.includes : []).map(readInclude).filter(Boolean);
@@ -417,12 +434,13 @@ export function registerConditions(rows) {
     // The one "Exposed" row describes the four statuses that mirror the Zones, and the one
     // "Critically Hit" row the four that mirror their Critical Hit effects (0.40.1). The row gives
     // them its texts and its icon and nothing else: no label (each keeps its own name, "Exposed:
-    // Head"), no lines and no Includes, which the build refuses on such a row.
+    // Head"), no lines and no Includes, which the build refuses on such a row. Its one block
+    // (`[RESOLVE exposed]`, 0.49.0) is noted on all four.
     if (Object.hasOwn(FAMILY_IDS, key)) {
       if (seen.has(key)) throw new Error(`two rows describe the Condition "${label}"`);
       seen.add(key);
       for (const id of FAMILY_IDS[key]) {
-        next[id] = { ...next[id], effect, flavor, listed, ...(icon ? { img: icon } : {}) };
+        next[id] = { ...next[id], effect, flavor, listed, declared, ...(icon ? { img: icon } : {}) };
         matched.push(id);
       }
       continue;
@@ -432,7 +450,7 @@ export function registerConditions(rows) {
     if (builtIn && next[builtIn]?.builtIn) {
       if (seen.has(builtIn)) throw new Error(`two rows describe the Condition "${label}"`);
       seen.add(builtIn);
-      next[builtIn] = { ...next[builtIn], label, takes: takes || next[builtIn].takes, effect, flavor, rules, listed, ...(icon ? { img: icon } : {}) };
+      next[builtIn] = { ...next[builtIn], label, takes: takes || next[builtIn].takes, effect, flavor, rules, declared, listed, ...(icon ? { img: icon } : {}) };
       words.set(key, builtIn);
       matched.push(builtIn);
       pending.push({ id: builtIn, label, includes, counts });
@@ -440,15 +458,12 @@ export function registerConditions(rows) {
     }
 
     // A new Condition (ruling 323). A name that begins with a family's is said first, by what it
-    // is (the review of 0.40.1: "Critically Hit Arms", marked System, was told only that the
-    // system knows no Condition of that name).
+    // is (the review of 0.40.1). There is no "marked System" refusal since 0.49.0: the sheet has
+    // no such column, and a new Condition is never one the system runs.
     const begun = mirrorFamilyOf(key);
     if (begun) {
       const own = (begun === "exposed") ? "Exposed" : "Critically Hit";
       throw new Error(`"${label}" cannot name a Condition: ${own} is the system's own, and ONE row named ${own} describes its four statuses (Head, Torso, Arms, Legs)`);
-    }
-    if (row.system === true) {
-      throw new Error(`"${label}" is marked System, and the system knows no Condition of that name: the ones it runs itself are fixed in code`);
     }
     const id = newConditionId(label);
     if (!id || !/^[a-z]/.test(id)) throw new Error(`"${label}" cannot name a Condition: a name begins with a letter`);
@@ -472,7 +487,7 @@ export function registerConditions(rows) {
       id, name: label, label, img: icon || DEFAULT_CONDITION_ICON,
       numeric: takes === "n", zone: null, criticalZone: null, mirror: false, rulesPage: null,
       statusId: String(row.statusId ?? "").trim() || newStatusId(id), system: false,
-      aliases: [], builtIn: false, takes, effect, flavor, includes: [], rules, listed, xCountsAs: []
+      aliases: [], builtIn: false, takes, effect, flavor, includes: [], rules, declared: false, listed, xCountsAs: []
     };
     words.set(key, id);
     words.set(id, id);
@@ -662,6 +677,19 @@ export function conditionWords() {
  */
 export function conditionHasRules(id) {
   return (CONDITIONS[id]?.rules ?? []).some(rule => rule && !rule.error);
+}
+
+/**
+ * Does this Condition's row carry its `[RESOLVE ...]` block (0.49.0)? The row's own word that the
+ * system's code runs the Condition; false for a row without one, which is run just the same.
+ */
+export function conditionDeclared(id) {
+  return CONDITIONS[id]?.declared === true;
+}
+
+/** Is this one of the Conditions the system alone puts on and takes off (this file's own table)? */
+export function conditionIsSystems(id) {
+  return CONDITIONS[id]?.system === true;
 }
 
 /**
