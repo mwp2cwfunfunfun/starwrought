@@ -3,7 +3,7 @@
  *
  * The arithmetic is combat/cover-rules.mjs's, pure. This is the Foundry side of saying it: the
  * grade and the Zones by their names, why the defender has that cover (a creature in the line, a
- * raised shield, the GM's hand, a Condition that makes it better), and what a result card says
+ * raised shield, a wall since 0.48.0, the GM's hand, a Condition that makes it better), and what a result card says
  * of it. Everything here reads `game.i18n` and so is called only from a client.
  */
 
@@ -42,6 +42,11 @@ function reasons(read) {
     out.push(L("STARWROUGHT.Cover.bySet"));
   } else {
     for (const source of read.sources ?? []) {
+      // A wall (0.48.0; ruling 540) has no name: the sentence says what it is.
+      if (source.kind === "wall") {
+        out.push(L("STARWROUGHT.Cover.byWall"));
+        continue;
+      }
       out.push(F((source.kind === "shield") ? "STARWROUGHT.Cover.byShield" : "STARWROUGHT.Cover.byCreature", { name: tipName(source.name) || L("STARWROUGHT.Cover.something") }));
     }
   }

@@ -21,7 +21,12 @@ import { readTargetThreshold } from "../helpers/threshold-read.mjs";
 // 0.35.0: a target immune to a trait the Maneuver carries (a Condition's `IMMUNE: TRAIT(...)`).
 import { immunityRecord } from "../rules/prevent.mjs";
 // 0.34.0: the check a Maneuver's row declares, and the request its target answers first.
-import { planOf } from "../rules/check.mjs";
+import { planOf, manyPlan } from "../rules/check.mjs";
+// AWARENESS (0.48.0): Seek, Hide and Point Out are settled by the one writer of who perceives whom.
+import { hasAwarenessWriter } from "./awareness.mjs";
+// A Sneak is selected by its row's own use (0.48.0, ruling 551): the selection's record, pure.
+import { CHOICE_FLAG, CREEP, SNEAK_VERSIONS, choiceRecord, sneakVersion } from "../rules/move-kinds.mjs";
+import { encounterContext } from "../rules/scene.mjs";
 import { usableDefenses } from "../rules/check-request.mjs";
 import { actorFromUuid } from "../helpers/cards.mjs";
 // 0.46.0: a row that sets the Bind (`[EFFECT APPLY: controlling; IF: RESULT(success)]`) is used on
@@ -44,6 +49,14 @@ function raisedBy(plan) {
 /** The same, as the sentence a card's own line says: "Heedless: Concentrate takes 1 extra action, so ...". */
 function raisedLine(plan) {
   return plan?.raise?.extra ? game.i18n.format("STARWROUGHT.Cost.raised", { reason: raiseReason(plan.raise) }) : "";
+}
+
+/** A Sneak's two versions by name, for the cost picker: the Quick Sneak at one action, the Creep at two. */
+function sneakNames() {
+  return {
+    [SNEAK_VERSIONS[0]]: game.i18n.localize("STARWROUGHT.Actions.sneakQuick"),
+    [CREEP]: game.i18n.localize("STARWROUGHT.Actions.sneakCreep")
+  };
 }
 
 /**
@@ -208,6 +221,40 @@ export class SwItem extends Item {
       if (partOf) return void ui.notifications.warn(game.i18n.format("STARWROUGHT.Subordinate.notYet", { parent: partOf.label, name: plain }));
       return builtIn(actor, this, rest);
     }
+    // AWARENESS (0.48.0; rulings 533 to 560): Seek, Hide and Point Out are used as PLAIN rows
+    // (paid, raised, counted, performed as part of another Maneuver) and what they change is then
+    // settled by the one writer of who perceives whom (documents/awareness-settle.mjs). Asked
+    // before anything is gated or paid: with no GM connected nothing could be settled, so the
+    // Maneuver says so and does nothing (ruling 552), and a Point Out whose square is not picked
+    // is not made.
+    let aware = (actor && native?.awareness) ? this.#awarenessUse(actor, native) : null;
+    if (aware?.refuse) return void ui.notifications.warn(aware.refuse);
+    // AN UNLINKED TOKEN IS ITS OWN ACTOR (found by the second live pass): used from the BASE
+    // actor's sheet, one of these rows is handed whole to the token's own actor, which is the one
+    // that fights, pays, is counted and moves, as a selection of Rush is
+    // (documents/actor/moving.mjs). With that actor's own copy of a row the base owns. Through
+    // the first cut a Sneak so used was paid by the base, which has no actions in the fight (an
+    // overspend card), while the token it selected the Sneak for paid nothing.
+    if (aware?.token && (aware.token.actorLink === false)) {
+      const mover = aware.token.actor ?? null;
+      if (mover && (mover !== actor)) {
+        const own = (this.parent === actor) ? (mover.items.get(this.id) ?? null) : this;
+        if (own && ((own.actor ?? mover) === mover)) return own.use({ ...rest, actor: mover });
+      }
+    }
+    // A SNEAK (0.48.0; ruling 551) is a selected movement that is PAID AND ROLLED AS IT IS
+    // SELECTED: in an encounter this use is the selection, and the mover's next drag, free and
+    // within half Speed, is the Sneak. A second use before that drag abandons it, the actions
+    // spent; a Condition that forbids a Move forbids it; and outside an encounter the row is the
+    // plain row it always was (a Stealth check against one creature's Awareness).
+    let sneaking = false;
+    if (aware?.word === "sneak") {
+      const begun = await this.#sneakBegins(actor, aware);
+      if (begun.refuse) return void ui.notifications.warn(begun.refuse);
+      if (begun.abandoned) return null;
+      if (begun.plain) aware = null;
+      else sneaking = true;
+    }
     // A Maneuver whose rules act when it is used (0.16.0: Oathbound's `MARK`, granted by a
     // Talent's `[MANEUVER Oathbound]`) is paid and run as a Talent with such rules is.
     const byRule = !!actor && !!this.actor && usableByRule(this);
@@ -248,8 +295,24 @@ export class SwItem extends Item {
     const counted = !!actor?.inEncounter && !!actor.system?.actions && setting("trackActions", true);
     const plan = (prepared || byRule) ? { n: 0, note: null, cancelled: false }
       : partOf ? { n: this.#subordinateCost(actor, partOf), note: null, cancelled: false, picked: counted }
-        : await this.#chargePlan(actor, elsewhere);
+        : await this.#chargePlan(actor, elsewhere, sneaking ? { names: sneakNames() } : {});
     if (plan.cancelled) return null;
+    // Which Sneak this is, Quick Sneak or Creep: the version paid for, what Finish says was
+    // Prepared, else (nothing is paid here) the player's pick. A closed pick ends the use.
+    let sneakAs = null;
+    if (sneaking) {
+      sneakAs = await this.#sneakVersion(plan, paid);
+      if (sneakAs === undefined) return null;
+    }
+    // A Point Out (0.48.0) names what is pointed at now, before the gate and the payment, so a
+    // pick that is backed out of has spent nothing. One that is about to be Prepared asks when
+    // it is Finished.
+    if (aware && (aware.word === "point-out") && !((plan.n >= SW.PREPARED_THRESHOLD) && !partOf)) {
+      const point = await this.#pointOutAim(actor, aware.token);
+      if (point?.refuse) return void ui.notifications.warn(point.refuse);
+      if (!point) return null;
+      aware.point = point;
+    }
     // What the row's APPLY and REMOVE lines will read (0.32.0; rulings 318 and 321). Never on a
     // row the system runs another way: such a row applies nothing FROM HERE. (A movement row's
     // lines land with the drag, which is its use: 0.43.0, documents/movement.mjs.) The cost is the one this use is paid
@@ -271,7 +334,10 @@ export class SwItem extends Item {
       : `${plain} ${plan.n ? (SW.ACTION_GLYPHS[plan.n] ?? "") : (this.system.glyph ?? "")}${why ? ` (${why})` : ""}`.trim();
     // The check this Maneuver rolls (0.34.0): its `[CHECK ...]` block, else the three stored
     // fields (rules/check.mjs, `planOf`; the data model derives it as `system.checkPlan`).
-    const check = this.system.checkPlan ?? planOf(this.system.rules, this.system.check);
+    // A row whose one roll is read against many creatures (0.48.0: Seek, Hide) rolls what its own
+    // block says, else what the system gives it, and is never read against one target's Defense.
+    const ownPlan = this.system.checkPlan ?? planOf(this.system.rules, this.system.check);
+    const check = aware?.rolls ? manyPlan(ownPlan, aware.rolls, SW.getConstellation(aware.rolls)?.name ?? "") : ownPlan;
     const rolls = !!actor && check.enabled;
     // Outside the actor's Opportunity a Maneuver that is not a Reaction waits for the GM
     // (0.19.0, the gate in documents/actor/actions.mjs); a Reaction is the book's own
@@ -383,7 +449,7 @@ export class SwItem extends Item {
       // A row that sets the Bind (0.46.0): the notice the system's own Gain Control gives for a
       // partner more than one Size larger (ruling 514), said as the check begins. Never a refusal.
       for (const warning of bindUse?.warnings ?? []) ui.notifications.warn(warning);
-      return this.#startCheck(actor, {
+      const rolled = await this.#startCheck(actor, {
         check, config, subtitle, note: partOf?.note ? String(partOf.note) : "", applies,
         cost: plan.n, label, prepared, paid, partOf,
         // The creature the check is read against when it is not the one targeted (0.46.0, ruling
@@ -394,6 +460,11 @@ export class SwItem extends Item {
         // client's own asks it (a request card), or counts through `tally` (an adversary's
         // Maneuver the player rolls against).
         tallied: tallied || !!elsewhere, tally,
+        // A roll read against many creatures (0.48.0): the word and the roller's token, which the
+        // check's card carries for the one writer to settle; and nobody is targeted by it.
+        // A Sneak's roll says which Sneak it is; the writer reads that off its card when the
+        // move is made.
+        ...(aware?.rolls ? { awareness: { word: aware.word, tokenUuid: aware.token.uuid, ...(sneakAs ? { version: sneakAs, creep: sneakAs === CREEP } : {}) } } : {}),
         // What a request card's head prints when the cost was raised (0.37.0), or when the
         // Maneuver is performed as part of another, whose cost is the one paid (0.46.0: a free
         // attempt's request printed the row's own cost).
@@ -403,6 +474,19 @@ export class SwItem extends Item {
         // (or needs none); else at the roll, as a use with no request does.
         gate: atRoll ? "roll" : "none"
       });
+      // THE ROLL SELECTS THE SNEAK (ruling 551): paid for and rolled, it is the mover's next drag.
+      // An adversary's is selected where it pays (`#startAdversaryAwareness`), since no card of
+      // its own comes back; a roll that was not made (a closed window) selects nothing.
+      if (sneakAs && rolled?.message) {
+        await this.#sneakSelected(actor, aware.token, { version: sneakAs, card: rolled.message.id })
+          .catch(err => console.error(`STARWROUGHT | ${this.name}: the Sneak could not be selected`, err));
+      }
+      // A POINT OUT WHOSE ROW ROLLS A CHECK (the review of 0.48.0): the roll was made, so the
+      // one writer is asked, as for a row with no check; through the first cut such a row asked
+      // for its square and then settled nothing. A roll that is known to have failed points
+      // nothing out; one with no Threshold to read is the GM's to judge, and is settled.
+      if (aware?.point && rolled?.message && !["fail", "critFail"].includes(rolled.degree)) this.#askPointOut(aware);
+      return rolled;
     }
     // No check: the card is the Maneuver. One or two actions are paid here and said on the
     // card itself, as Recenter and Raise a Shield say theirs, so the table reads one card; a
@@ -433,7 +517,150 @@ export class SwItem extends Item {
     // What using it puts on the user, and takes off (0.32.0): the row's lines of no degree, now
     // that the use has stood and its cost is paid (Stand ends Prone; Drop Prone begins it).
     if (applying) lines.push(...(await this.applyOnUse(actor, { cost: applyCost })));
-    return this.toMessage({ actor, lines });
+    const said = await this.toMessage({ actor, lines });
+    // A Point Out (0.48.0): the use has stood, so the one writer is asked to settle what the
+    // pointer's allies now know. Never awaited: the card is the use, the settling is the GM's.
+    if (aware?.point) this.#askPointOut(aware);
+    return said;
+  }
+
+  /** Ask the one writer to settle a Point Out that has stood. Never awaited, and never throws. */
+  #askPointOut(aware) {
+    import("./awareness-settle.mjs")
+      .then(({ requestPointOut }) => requestPointOut({ token: aware.token, item: this, ...aware.point }))
+      .catch(err => console.error(`STARWROUGHT | ${this.name}: what was pointed out could not be settled`, err));
+  }
+
+  /**
+   * A row the one writer of awareness settles (0.48.0; rulings 533 to 560): what the use needs
+   * before anything is gated or paid.
+   *  - With no GM connected nothing can be settled: the Maneuver says so and does nothing (552).
+   *  - With no token of the user's on the scene shown there is nobody to perceive or to be
+   *    perceived: the row is used as the plain row it is (a Seek against a typed Threshold still
+   *    rolls), and the user is told.
+   * A Point Out's aim is asked later, once the cost is known (`#pointOutAim`).
+   * @param {Actor} actor
+   * @param {object} native  `nativeOf`'s answer, with `awareness`.
+   * @returns {{word: string, token: TokenDocument, rolls?: string}|{refuse: string}|null}
+   */
+  #awarenessUse(actor, native) {
+    const word = native.awareness;
+    const plain = SW.plainName(this.name);
+    if (!hasAwarenessWriter()) return { refuse: game.i18n.format("STARWROUGHT.Awareness.noGmFor", { maneuver: plain }) };
+    // Of a base actor's tokens, the one whose Opportunity is running, else the one selected.
+    const turn = game.combat?.started ? (game.combat.combatant?.tokenId ?? null) : null;
+    const fighting = (!actor.isToken && turn) ? ((actor.getActiveTokens?.(false, true) ?? []).find(t => t.id === turn) ?? null) : null;
+    const token = (actor.isToken && actor.token) ? actor.token : (fighting ?? actor.tokenOnScene?.() ?? null);
+    if (!token?.parent) {
+      ui.notifications.info(game.i18n.format("STARWROUGHT.Awareness.noToken", { name: actor.name, maneuver: plain }));
+      return null;
+    }
+    const rolls = native.resolver.check ?? null;
+    return { word, token, ...(rolls ? { rolls } : {}) };
+  }
+
+  /**
+   * What a Point Out points at (0.48.0), asked before the gate and the payment: the one creature
+   * targeted, else a square clicked on the map (canvas/pick.mjs). The writer says what stands
+   * there. A pick that is backed out of ends the use and spends nothing.
+   * @param {Actor} actor
+   * @param {TokenDocument} token  The pointer's own token.
+   * @returns {Promise<{targetId: string}|{square: {x: number, y: number}}|{refuse: string}|null>}
+   */
+  async #pointOutAim(actor, token) {
+    const targets = [...(game.user?.targets ?? [])].filter(t => t?.actor && (t.document?.parent === token.parent) && (t.document.id !== token.id));
+    if (targets.length === 1) return { targetId: targets[0].document.id };
+    if (!canvas?.ready || (canvas.scene !== token.parent)) {
+      return { refuse: game.i18n.format("STARWROUGHT.Awareness.pointOffScene", { name: actor.name }) };
+    }
+    const { pickPoint } = await import("../canvas/pick.mjs");
+    const square = await pickPoint({ hint: game.i18n.format("STARWROUGHT.Awareness.pointPick", { name: actor.name }) });
+    return square ? { square } : null;
+  }
+
+  /**
+   * What a Sneak's use finds before anything is gated or paid (0.48.0; ruling 551).
+   *  - `plain`: the user's token fights in no running encounter. Moves change who perceives whom
+   *    only in an encounter (ruling 550), so the row is used as the plain row it always was.
+   *  - `abandoned`: a Sneak already stands selected for this token. A second use abandons it
+   *    ("you may abandon the entire movement": the Creep's own words; a Quick Sneak that is not
+   *    dragged changes nothing either), and the actions paid for it stay spent.
+   *  - `refuse`: the mover has no Speed left, or one of its Conditions forbids a Move, which a
+   *    Sneak is (rules/move-kinds.mjs, `movesAs`), in the words a selection of Rush is refused in.
+   * @param {Actor} actor
+   * @param {{token: TokenDocument}} aware  `#awarenessUse`'s answer.
+   * @returns {Promise<{plain?: true, abandoned?: true, refuse?: string}>}
+   */
+  async #sneakBegins(actor, aware) {
+    const { combatantOf, lyingFor, forbiddenWords, clearChoice } = await import("./movement.mjs");
+    const token = aware.token;
+    // An unlinked token is its own actor: the selection, like every selection, is the token's.
+    const holder = token.actor ?? actor;
+    if (!combatantOf(token)) return { plain: true };
+    const standing = holder.movementSelection?.(token.id) ?? null;
+    if ((standing?.kind === "sneak") && !standing.prepared) {
+      await clearChoice(holder);
+      ui.notifications.info(game.i18n.format("STARWROUGHT.Movement.sneakAbandoned", { name: token.name, what: SW.plainName(this.name) }));
+      return { abandoned: true };
+    }
+    const lying = lyingFor(holder);
+    if (lying.legless) return { refuse: game.i18n.format("STARWROUGHT.Movement.noSpeed", { name: holder.name }) };
+    if (lying.cannot.move) return { refuse: forbiddenWords(holder.name, lying.cannot.move, "sneak") };
+    return {};
+  }
+
+  /**
+   * Which Sneak a use is (0.48.0): the Quick Sneak at one action, or the Creep at two. What
+   * Finish says the Prepared Maneuver was, else the version this use is paid at (`listed`: never
+   * a price a Condition raised), else, where nothing is paid, the row's one cost or the player's
+   * pick. Undefined when the pick was closed, which ends the use.
+   * @param {{listed?: number}} plan  `#chargePlan`'s answer.
+   * @param {number|null} paid        The version a Prepared Maneuver was Prepared at.
+   * @returns {Promise<number|undefined>}
+   */
+  async #sneakVersion(plan, paid) {
+    if (Number.isInteger(paid) && (paid > 0)) return sneakVersion(paid);
+    if (Number.isInteger(plan?.listed)) return sneakVersion(plan.listed);
+    const options = SW.actionCostOptions(this.system);
+    if (options.length <= 1) return sneakVersion(options[0] ?? SNEAK_VERSIONS[0]);
+    const { pickCost } = await import("../apps/cost-picker.mjs");
+    const n = await pickCost({ name: SW.plainName(this.name), options, names: sneakNames() });
+    return (n === null) ? undefined : sneakVersion(n);
+  }
+
+  /**
+   * A Sneak, paid for and rolled, becomes the selection of its mover's next drag (0.48.0; ruling
+   * 551): the record every selection is (rules/move-kinds.mjs), marked `paid`, with the roll's
+   * card, written on the token's own actor. The drag is read wherever it is made in the
+   * Opportunity now running (documents/movement.mjs, `paidChoice`), costs nothing more, and is
+   * held to half Speed.
+   * @param {Actor} actor
+   * @param {TokenDocument} token   The mover's token.
+   * @param {object} how
+   * @param {number} how.version    1, the Quick Sneak; 2, the Creep.
+   * @param {string} [how.card]     The roll's chat card; "" for an adversary, which throws no die.
+   * @returns {Promise<object|null>}  The record.
+   */
+  async #sneakSelected(actor, token, { version, card = "" } = {}) {
+    const { combatantOf, movementNumbers, chosenName } = await import("./movement.mjs");
+    if (!token || !combatantOf(token)) return null;
+    const holder = token.actor ?? actor;
+    if (!(holder.isOwner || game.user.isGM)) return null;
+    const encounter = encounterContext();
+    const plain = SW.plainName(this.name);
+    const record = choiceRecord({
+      nonce: foundry.utils.randomID(), kind: "sneak", version, cost: sneakVersion(version), itemUuid: this.uuid, name: plain,
+      tokenId: token.id, combat: encounter.combat, round: encounter.round, during: encounter.combatant,
+      paid: true, card
+    });
+    // Every key is written (a flag update merges). `swAnnounced`: a selection is no hand change.
+    await holder.update({ [`flags.${SW.SYSTEM_ID}.${CHOICE_FLAG}`]: record }, { swAnnounced: true });
+    // With no card behind it the Sneak is an adversary's, which throws no die: the players roll
+    // once it has moved.
+    ui.notifications.info(game.i18n.format(card ? "STARWROUGHT.Movement.sneakSelected" : "STARWROUGHT.Movement.sneakSelectedAsked", {
+      what: `${plain}: ${chosenName({ kind: "sneak", version: record.version })}`, name: token.name, feet: movementNumbers(holder).step
+    }));
+    return record;
   }
 
   /**
@@ -620,7 +847,7 @@ export class SwItem extends Item {
    * @param {string|null} elsewhere  `paidElsewhere(this)`: the i18n key of who pays, or null.
    * @returns {Promise<{n: number, note: string|null, cancelled: boolean, picked?: boolean, listed?: number, raise?: object}>}
    */
-  async #chargePlan(actor, elsewhere) {
+  async #chargePlan(actor, elsewhere, { names = null } = {}) {
     const none = { n: 0, note: null, cancelled: false };
     if (!actor?.inEncounter || !actor.system?.actions) return none;
     if (!setting("trackActions", true)) return none;
@@ -635,7 +862,9 @@ export class SwItem extends Item {
     if (options.length === 1) return { ...none, n: options[0] + extra, listed: options[0], picked: true, raise };
     const { pickCost } = await import("../apps/cost-picker.mjs");
     // The picker shows what each version will cost and answers the version (0.37.0).
-    const n = await pickCost({ name: SW.plainName(this.name), options, extra, why: extra ? raiseReason(raise) : "" });
+    // `names` (0.48.0): what each version is called, where the row's versions have names of
+    // their own (a Sneak's Quick Sneak and Creep).
+    const n = await pickCost({ name: SW.plainName(this.name), options, extra, why: extra ? raiseReason(raise) : "", ...(names ? { names } : {}) });
     return (n === null) ? { ...none, cancelled: true } : { ...none, n: n + extra, listed: n, picked: true, raise };
   }
 
@@ -863,7 +1092,9 @@ export class SwItem extends Item {
     // The creature the check is read against: the one token targeted, or (0.46.0, ruling 509: a
     // row that sets the Bind) the Bind partner, who may have no token on this scene.
     const aim = how.aim ?? null;
-    const token = aim ? null : SwCheck.currentTarget();
+    // A roll read against many creatures (0.48.0: Seek, Hide) is aimed at nobody: whoever is
+    // targeted is not "the creature this is used on", and its card names none.
+    const token = (aim || how.awareness) ? null : SwCheck.currentTarget();
     const target = aim ? aim.actor : (token?.actor ?? null);
     const tokenDoc = aim ? (aim.token ?? null) : (token?.document ?? null);
     const facing = !!target && (check.defenses.length > 0);
@@ -906,7 +1137,9 @@ export class SwItem extends Item {
     }
     return this.#rollPlanned(actor, {
       rolled, defense, permitted: check.defenses, token: tokenDoc, ...(aim ? { target } : {}),
-      threshold: typed, typed: typedInPicker, subtitle: said, applies, ally: this.#allyFor(actor), config
+      threshold: typed, typed: typedInPicker, subtitle: said, applies, ally: this.#allyFor(actor), config,
+      // The card carries the word and the roller's token, for the one writer to settle (0.48.0).
+      ...(how.awareness ? { extra: { awareness: how.awareness } } : {})
     });
   }
 
@@ -1173,6 +1406,8 @@ export class SwItem extends Item {
    *    companion), the target is asked by the request card, as for a character's Maneuver.
    */
   async #startAdversaryCheck(actor, how) {
+    // A Seek or a Hide (0.48.0; ruling 541, Mike: "The players roll"): no die of the adversary's.
+    if (how.awareness) return this.#startAdversaryAwareness(actor, how);
     const { check, config, subtitle, applies } = how;
     // The creature it is used on: the one token targeted, or (0.46.0, ruling 509) the Bind
     // partner of a row that sets the Bind, who may have no token on this scene.
@@ -1246,6 +1481,49 @@ export class SwItem extends Item {
       rolled, defense, permitted: check.defenses, token: tokenDoc, ...(aim ? { target } : {}),
       threshold: check.threshold, subtitle: said, applies, ally: {}, config
     });
+  }
+
+  /**
+   * An adversary's Seek or Hide (0.48.0; ruling 541, Mike: "The players roll"). The adversary
+   * throws no die: it pays, as for any Maneuver whose roll is the players', and one request card
+   * names each creature a player runs that is concerned, whose player rolls the other side's
+   * check (Stealth against a Seek, Awareness against a Hide). The one writer reads each roll
+   * against the adversary's own number as it arrives (documents/awareness-settle.mjs).
+   *
+   * Who is concerned is read BEFORE anything is paid: a Hide needs the map, and on a screen that
+   * is not showing the adversary's scene the Maneuver says so and does nothing. Creatures no
+   * player runs are not rolled against; the GM's card names them, to be set by hand.
+   * @returns {Promise<ChatMessage|null>}
+   */
+  async #startAdversaryAwareness(actor, how) {
+    const { word, tokenUuid } = how.awareness;
+    let token = null;
+    try { token = fromUuidSync(tokenUuid); } catch { token = null; }
+    if (!token) return void ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noActor"));
+    // A SNEAK is settled when its move is made: the adversary pays now and is selected, and the
+    // players roll once it has moved (documents/awareness-settle.mjs, `settleMove`).
+    if (word === "sneak") {
+      if ((how.gate === "roll") && !(await actor.mayActNow({ label: how.label }))) return null;
+      if (how.cost) await actor.spendActions(how.cost, { label: how.label });
+      if (how.partOf) await this.#subordinateStood(actor, how.partOf);
+      await how.tally?.();
+      await this.#sneakSelected(actor, token, { version: sneakVersion(how.awareness.version), card: "" });
+      if (how.prepared) await actor.settlePreparation?.();
+      return null;
+    }
+    const { concernedBy } = await import("./awareness-settle.mjs");
+    const concerned = concernedBy(word, token);
+    if (!concerned.told) return void ui.notifications.warn(game.i18n.localize("STARWROUGHT.Awareness.hideNotJudged"));
+    // The gate, where this use has still to pass it; then the cost, the parent's marks and the
+    // count, here, since no roll of the adversary's own follows (as for a check a player rolls).
+    if ((how.gate === "roll") && !(await actor.mayActNow({ label: how.label }))) return null;
+    if (how.cost) await actor.spendActions(how.cost, { label: how.label });
+    if (how.partOf) await this.#subordinateStood(actor, how.partOf);
+    await how.tally?.();
+    const { postAwarenessRequest } = await import("./cards/awareness-request.mjs");
+    const posted = await postAwarenessRequest({ word, user: actor, token, item: this, concerned: concerned.list });
+    if (how.prepared) await actor.settlePreparation?.();
+    return posted;
   }
 
   /* -------------------------------------------- */

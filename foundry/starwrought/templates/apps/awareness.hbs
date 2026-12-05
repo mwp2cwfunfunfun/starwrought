@@ -1,0 +1,68 @@
+{{!-- The Awareness window (0.48.0): who perceives one token, or what it perceives. GM only. --}}
+<div class="sw-awareness-body">
+  <div class="sw-awareness-head">
+    <span class="sw-awareness-mode">{{modeLabel}}</span>
+    <button type="button" class="sw-inline-button" data-action="flip">
+      <i class="fa-solid fa-right-left"></i> {{flipLabel}}
+    </button>
+  </div>
+  <p class="sw-note">{{{hint}}}</p>
+  {{#if baseline}}<p class="sw-note sw-awareness-baseline"><i class="fa-solid fa-circle-info"></i> {{baseline}}</p>{{/if}}
+  {{#if noWriter}}<p class="sw-note sw-awareness-warn"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "STARWROUGHT.Awareness.noGm"}}</p>{{/if}}
+
+  {{#if any}}
+  <div class="sw-awareness-all">
+    <span>{{localize "STARWROUGHT.Awareness.everyone"}}</span>
+    <span class="sw-awareness-buttons">
+      {{#each all as |b|}}
+      <button type="button" data-action="setAll" data-state="{{b.state}}" data-tooltip="{{b.label}}" aria-label="{{b.label}}">
+        <i class="{{b.icon}}"></i>
+      </button>
+      {{/each}}
+      <button type="button" class="sw-awareness-clear" data-action="clearAll" data-tooltip="STARWROUGHT.Awareness.clearAll"
+              aria-label="{{localize 'STARWROUGHT.Awareness.clearAll'}}" {{#unless anyRecord}}disabled{{/unless}}>
+        <i class="fa-solid fa-eraser"></i>
+      </button>
+    </span>
+  </div>
+
+  <ul class="sw-awareness-list">
+    {{#each rows as |row|}}
+    <li class="sw-awareness-row sw-awareness-{{row.state}}" data-token="{{row.id}}">
+      <img class="sw-awareness-img" src="{{row.img}}" alt="">
+      <span class="sw-awareness-name">
+        {{row.name}}
+        {{#if row.player}}<i class="fa-solid fa-user sw-awareness-player" data-tooltip="STARWROUGHT.Awareness.playerOwned"></i>{{/if}}
+      </span>
+      <span class="sw-awareness-facts">
+        <span class="sw-awareness-state"><i class="{{row.stateIcon}}"></i> {{row.stateLabel}}</span>
+        <span class="sw-awareness-why">
+          {{localize "STARWROUGHT.Awareness.knows"}}: <span {{#if row.sourceTip}}data-tooltip="{{row.sourceTip}}"{{/if}}>{{row.knownLabel}}{{#if row.hasRecord}} <i class="fa-solid fa-pen-to-square"></i>{{/if}}</span>{{#if row.capped}}; {{localize "STARWROUGHT.Awareness.allows"}}: {{row.capLabel}}{{/if}}
+        </span>
+      </span>
+      <span class="sw-awareness-buttons">
+        {{#each row.buttons as |b|}}
+        <button type="button" class="{{#if b.active}}sw-awareness-on{{/if}}" data-action="setState" data-state="{{b.state}}"
+                data-tooltip="{{b.label}}" aria-label="{{b.label}}" aria-pressed="{{b.active}}">
+          <i class="{{b.icon}}"></i>
+        </button>
+        {{/each}}
+        <button type="button" class="sw-awareness-clear" data-action="clearOne" data-tooltip="STARWROUGHT.Awareness.clearOne"
+                aria-label="{{localize 'STARWROUGHT.Awareness.clearOne'}}" {{#unless row.hasRecord}}disabled{{/unless}}>
+          <i class="fa-solid fa-eraser"></i>
+        </button>
+      </span>
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="sw-empty">{{localize "STARWROUGHT.Awareness.nobody"}}</p>
+  {{/if}}
+
+  <div class="sw-awareness-footer">
+    <span>{{localize "STARWROUGHT.Awareness.sceneRecords" count=sceneRecords}}</span>
+    <button type="button" class="sw-inline-button" data-action="clearScene" {{#unless sceneRecords}}disabled{{/unless}}>
+      <i class="fa-solid fa-eye"></i> {{localize "STARWROUGHT.Awareness.clearScene"}}
+    </button>
+  </div>
+</div>

@@ -31,7 +31,20 @@ import { onRenderChatMessage, onChatSocket, registerRuleOfferCards } from "./mod
 // THE PARTY'S LOOT (0.7.1): a player's Take from the loot and Give to the party, served on the
 // active GM's client over the same socket (party-sheet-plan.md, part 6; ruling 97).
 import { onPartySocket } from "./module/documents/party-socket.mjs";
-import { onRulesSocket } from "./module/rules/scene.mjs";
+import { onRulesSocket, awarenessPairFor } from "./module/rules/scene.mjs";
+import { setPairReader } from "./module/rules/engine.mjs";
+// AWARENESS (0.48.0): who perceives whom. The one writer and its half of the socket, the reads a
+// macro may want, and the GM's window.
+import {
+  onAwarenessSocket, registerAwarenessRecords, requestAwareness, clearSceneAwareness
+} from "./module/documents/awareness.mjs";
+import { knownBetween, pairFacts, stateBetween, viewOfToken, viewersFor } from "./module/helpers/awareness.mjs";
+import { SwAwarenessWindow } from "./module/apps/awareness.mjs";
+import { registerAwarenessDisplay } from "./module/canvas/awareness.mjs";
+// THE ENVIRONMENT (0.48.0): the light, the senses, the Concealment Regions and the walls' cover,
+// read on the map; and the Region behavior that conceals.
+import { registerPerception, perceptionChanged } from "./module/canvas/perception.mjs";
+import { registerConcealment } from "./module/data/region-behaviors/concealment.mjs";
 // THE ROAD (0.7.2 and 0.7.3): the Activities cache, and the one hook that remembers a member's
 // Activity roll on their character (ruling 108).
 import { invalidateExplorationActivities, registerRoadHooks } from "./module/helpers/party.mjs";
@@ -41,6 +54,10 @@ import { registerApplyCards } from "./module/documents/cards/apply.mjs";
 // Gain Control (0.27.0): its card's button follows the Bind it speaks of.
 import { registerGainControlCards } from "./module/documents/cards/gain-control.mjs";
 import { registerCheckRequestCards } from "./module/documents/cards/check-request.mjs";
+// AWARENESS (0.48.0): one roll read against many creatures, settled on the active GM's client.
+import { registerAwarenessSettling } from "./module/documents/awareness-settle.mjs";
+import { registerAwarenessRequestCards } from "./module/documents/cards/awareness-request.mjs";
+import { registerEncounterEndCards } from "./module/documents/cards/awareness-end.mjs";
 import { registerMovementTracking } from "./module/documents/movement.mjs";
 import { registerTrackerReadout } from "./module/apps/combat-tracker.mjs";
 import { registerAudit } from "./module/documents/audit.mjs";
@@ -134,6 +151,23 @@ Hooks.once("init", async () => {
      * (its own copy, else the Basic Maneuver), whatever the row is named. The Recenter Macro uses it.
      */
     findNative,
+    /**
+     * Awareness (0.48.0): who perceives whom, for a macro or the console. `state(subject, observer)`
+     * is the state of the pair now (what is known, and what the light and fog allow), `known` what
+     * is known alone, `facts` both with their sources; `viewers()` and `view(token, viewers)` are
+     * what this client's screen is drawn from. `set(scene, operations)` and `clearScene(scene)`
+     * are the GM's hand, and `open(token)` the GM's window.
+     */
+    awareness: {
+      state: stateBetween,
+      known: knownBetween,
+      facts: pairFacts,
+      viewers: viewersFor,
+      view: viewOfToken,
+      set: requestAwareness,
+      clearScene: clearSceneAwareness,
+      open: token => SwAwarenessWindow.open(token)
+    },
     /** Which Player's Handbook the shipped content was built from. */
     rules: rulesVersion
   };
@@ -226,11 +260,18 @@ Hooks.once("init", async () => {
   // data in a token's movement history.
   CONFIG.Token.movement.TerrainData = SwTerrainData;
   registerDifficultTerrain();
+  registerConcealment(); // 0.48.0: fog, smoke and brush, as a Region behavior
   registerTerrain();
   registerStrideRuler();
   registerTargeting();
   registerBind();
   registerBindSync();
+  // AWARENESS (0.48.0): the rule engine asks this reader how a roll's two parties perceive each
+  // other (rules/engine.mjs is pure and knows no token; rules/scene.mjs is its Foundry side).
+  setPairReader(awarenessPairFor);
+  registerAwarenessRecords(); // the records' housekeeping
+  registerAwarenessDisplay(); // and each client's own screen: the Token class, the badge, the markers
+  registerPerception(); // what the map tells of a pair: the light, a Concealment Region, the walls
   registerExposedStatuses();
   registerTokenHud();
   registerGlance(); // THE GLANCE (0.19.0)
@@ -305,6 +346,8 @@ Hooks.once("ready", async () => {
     if (/^(damage|reroll|expose|give|effect):/.test(type)) return onChatSocket(message, senderId);
     if (/^party:/.test(type)) return onPartySocket(message, senderId);
     if (/^rules:/.test(type)) return onRulesSocket(message, senderId);
+    // `awareness:*` (0.48.0): what one creature knows of another, written on the active GM's client.
+    if (/^awareness:/.test(type)) return onAwarenessSocket(message, senderId);
     return AttackCoordinator.onSocket(message, senderId);
   });
   // A rerolled resolution card (0.5.3): the attack card that carried its outcome follows it.
@@ -341,6 +384,9 @@ Hooks.once("ready", async () => {
   registerRuleOfferCards(); // 0.25.0: a card's rule buttons follow the roller's used Effects and limits.
   registerGainControlCards(); // 0.27.0: a Gain Control card's button follows the Bind, and a request its answer.
   registerCheckRequestCards(); // 0.34.0: a check's request follows the cards that answer it; the GM's client posts an adversary's result.
+  registerAwarenessSettling(); // 0.48.0: the GM's client settles a Seek, a Hide and a Point Out against every creature concerned.
+  registerAwarenessRequestCards(); // 0.48.0: an adversary's Seek or Hide follows the rolls the players make for it.
+  registerEncounterEndCards(); // 0.48.0: the end-of-encounter card follows its "Reveal all".
 
   // THE CONTENT LOOP (0.8.0): with the migration done and everything above in place, offer the GM
   // a Sync when the sources on disk are newer than what this world last synced. Not awaited: the
@@ -1298,6 +1344,19 @@ function registerSettings() {
     type: Boolean,
     default: true,
     onChange: () => { refreshAuras(); refreshReach(); }
+  });
+
+  // AWARENESS (0.48.0; ruling 546): whether the light of a scene decides who is Concealed (dim
+  // light) or Hidden (darkness) to whom. The world's: every client must read the same light. Off,
+  // every place reads as bright, and only what is known, the Concealment Regions and Blinded count.
+  game.settings.register(SW.SYSTEM_ID, "awarenessLight", {
+    name: "STARWROUGHT.Settings.awarenessLight",
+    hint: "STARWROUGHT.Settings.awarenessLightHint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => perceptionChanged()
   });
 
   // TERRAIN ON THE MAP (0.15.0): the player's overlay of the Difficult terrain regions, this client's.

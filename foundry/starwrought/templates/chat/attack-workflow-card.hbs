@@ -44,6 +44,11 @@
       {{!-- The cover this defender has against this attack (0.47.0): found by the system or set
            by the GM, and made better by Taking Cover. --}}
       {{#if t.cover}}<p class="sw-card-note sw-attack-cover{{#if t.cover.total}} sw-warn{{/if}}"{{#if t.cover.tip}} data-tooltip="{{t.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{t.cover.label}}</p>{{/if}}
+      {{!-- AWARENESS (0.48.0): the defender cannot see the attacker, so a basic Defense alone
+           answers. For the defender's owner and the GM only (data-owner-uuid): whether a Hide
+           worked is the GM's to know. A guess at a square that found something is for everyone. --}}
+      {{#if t.unaware}}<p class="sw-card-note sw-attack-unaware" data-owner-uuid="{{t.actorUuid}}"><i class="fa-solid fa-eye-slash"></i> {{t.unaware}}</p>{{/if}}
+      {{#if t.guessed}}<p class="sw-card-note sw-attack-guessed"><i class="fa-solid fa-crosshairs"></i> {{t.guessed}}</p>{{/if}}
       {{#if t.answer}}<p class="sw-card-note sw-attack-answer">{{t.answer}}</p>{{/if}}
       {{!-- Why the answer is not the one committed (0.38.0): the Defense could not be used. --}}
       {{#if t.note}}<p class="sw-card-note sw-attack-answer-note"><i class="fa-solid fa-triangle-exclamation"></i> {{t.note}}</p>{{/if}}

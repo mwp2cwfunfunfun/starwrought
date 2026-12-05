@@ -951,6 +951,14 @@ const EXPLORATION_CATEGORY = "Exploration Mode";
  * something new.
  */
 const LOOK_HARMLESS = "look-harmless";
+
+/**
+ * The two Activities that change who perceives whom as an encounter begins (0.48.0; ruling 556),
+ * by the slug of the row's name, as Look Harmless is known: Avoid Notice, whose Stealth roll from
+ * the road is read against each enemy's Awareness, and Search (below), whose Awareness roll from
+ * the road is a free Seek.
+ */
+const AVOID_NOTICE = "avoid-notice";
 const SEARCH = "search";
 const INVESTIGATE = "investigate";
 const TRAVEL = "travel";
@@ -1880,6 +1888,25 @@ export async function beginEncounter(party, { keep = [] } = {}) {
     if (shield && !shield.system.raised) await shield.update({ "system.raised": true }, { swAnnounced: true });
   }
 
+  // WHO PERCEIVES WHOM AS IT BEGINS (0.48.0; ruling 556). A member Avoiding Notice starts
+  // Undetected to each enemy their Stealth roll from the road beats and that they have cover or
+  // concealment from; a member Searching makes a free Seek with their Awareness roll from the
+  // road. Nothing is rolled here, as nothing ever is at Begin: with no roll remembered the card
+  // says so. The GM's client that keeps the records settles it once this card is up
+  // (documents/awareness-settle.mjs), and tells the GM alone what each enemy knows.
+  const starts = [];
+  for (const entry of entries) {
+    const slug = activitySlug(entry.pick.item);
+    const word = (slug === AVOID_NOTICE) ? "avoid" : (slug === SEARCH) ? "search" : null;
+    if (!word) continue;
+    const roll = roadRoll(entry.actor, entry.pick.item);
+    entry.start = { word, roll };
+    if (!roll) continue;
+    for (const token of entry.tokens) {
+      starts.push({ tokenId: token.id, word, total: roll.total, natural: roll.natural, slug: roll.slug, time: roll.time });
+    }
+  }
+
   // The card.
   const lines = [escapeHTML(F(created ? "STARWROUGHT.Travel.encounterCreated" : "STARWROUGHT.Travel.encounterReused", { scene: scene.name }))];
   const notes = [];
@@ -1926,6 +1953,16 @@ export async function beginEncounter(party, { keep = [] } = {}) {
       lines.push(`${escapeHTML(F("STARWROUGHT.Travel.encounterLookHarmless", { name: actor.name, constellation: init.offeredName || init.name }))}<br><span class="sw-card-note">${degreesOf(pick.item)}</span>`);
     }
     if (activityHasChoice(pick.item)) notes.push(escapeHTML(F("STARWROUGHT.Travel.encounterInvestigate", { name: actor.name, activity: pick.item?.name ?? "" })));
+    // Avoid Notice and Search (0.48.0): what the road roll is read for, or that there is none.
+    if (entry.start) {
+      const { word, roll } = entry.start;
+      const check = activityCheckSlug(actor, pick.item);
+      const data = { name: actor.name, activity: pick.item?.name ?? "", total: roll?.total ?? "", constellation: roll?.name ?? constellationName(actor, check) };
+      const key = (word === "avoid")
+        ? (roll ? "STARWROUGHT.Travel.encounterAvoid" : "STARWROUGHT.Travel.encounterAvoidNoRoll")
+        : (roll ? "STARWROUGHT.Travel.encounterSearch" : "STARWROUGHT.Travel.encounterSearchNoRoll");
+      notes.push(escapeHTML(F(key, data)));
+    }
   }
   if (absent.length) notes.push(escapeHTML(F("STARWROUGHT.Travel.encounterNoToken", { scene: scene.name, names: absent.map(a => a.name).join(", ") })));
   if (!entries.length) notes.push(escapeHTML(F("STARWROUGHT.Travel.encounterNoCombatants", { scene: scene.name })));
@@ -1937,6 +1974,14 @@ export async function beginEncounter(party, { keep = [] } = {}) {
     lines,
     notes
   });
+  if (starts.length) {
+    try {
+      const { requestEncounterStart } = await import("../documents/awareness-settle.mjs");
+      requestEncounterStart({ scene, combat, members: starts });
+    } catch (err) {
+      console.error("STARWROUGHT | who perceives whom as the encounter begins could not be asked", err);
+    }
+  }
   return combat;
 }
 

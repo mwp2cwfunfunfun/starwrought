@@ -14,7 +14,8 @@ and a reader looking for the Combat Prompt's styles opens `attack.css` and reads
 | `chargen.css` | The creation wizard | `templates/chargen/*.hbs` | `sheet.css` |
 | `hud.css` | The combat tracker's readout, targeting marks, the token HUD's action counter (core's elements, unscoped) | `module/apps/combat-tracker.mjs`, `module/canvas/targeting.mjs`, `module/apps/token-hud.mjs` | nothing |
 | `auras.css` | The HUD's ring button, the palette window, the ring toggles on the sheets, the Ranges line | `templates/apps/aura-palette.hbs`, the toggles in `templates/actor/*.hbs` | `sheet.css` |
-| `chat.css` | The cards and their accents, the roll dialogs (check, Relevant Check, Flare) | `templates/chat/*.hbs`, `templates/dice/*.hbs` | `sheet.css` |
+| `awareness.css` | The HUD's Awareness button and its badge, the GM's Awareness window (the awareness chat cards are `chat.css`'s) | `templates/apps/awareness.hbs`, `module/apps/token-hud.mjs` | `sheet.css` |
+| `chat.css` | The cards and their accents (the awareness cards among them), the roll dialogs (check, Relevant Check, Flare) | `templates/chat/*.hbs`, `templates/dice/*.hbs`, `module/documents/cards/awareness*.mjs` | `sheet.css`, `awareness.css` (the request card's rows) |
 | `attack.css` | The Combat Prompt and the attack card | `templates/apps/combat-prompt.hbs`, `templates/chat/attack-workflow-card.hbs` | `chat.css` |
 | `party.css` | The party sheet (roster, Skills grid, loot and purse, On the road, Downtime), its dialogs and cards | `templates/actor/party-*.hbs` | `sheet.css`, `character.css`, `chat.css` |
 | `content-sync.css` | The Sync content window and its card | `templates/apps/content-sync.hbs` | `chat.css` |
@@ -32,7 +33,7 @@ and a reader looking for the Combat Prompt's styles opens `attack.css` and reads
 3. **Every file carries its stamp**, `:root { --sw-css-version-<file name>: "<version>"; }`, equal
    to `system.json`'s version. The game reads each at load and warns, naming the file, when a
    browser or a proxy holds an old copy of any one of them. A release bumps `system.json`,
-   `SYSTEM_VERSION` in `module/config/system.mjs` and all eleven stamps; `build_all.mjs` lists every one
+   `SYSTEM_VERSION` in `module/config/system.mjs` and all twelve stamps; `build_all.mjs` lists every one
    that lags, and `assets/package_system.mjs` refuses to package while one does.
 4. **Every `.css` in this folder is listed in `system.json`.** A file left off the list loads
    nowhere and its rules silently never apply; `build_all.mjs` fails on one.

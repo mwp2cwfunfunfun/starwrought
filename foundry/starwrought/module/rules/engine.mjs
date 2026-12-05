@@ -46,7 +46,9 @@
 import { KINDS, kindOf } from "./kinds/index.mjs";
 import { flagKey, ruleCarrierKey, ATTRIBUTES, slugify, plainName, CONDITIONS, conditionLabel } from "../config.mjs";
 // 0.33.0: the Conditions a creature has, closed over what each includes, and the row's item type.
-import { conditionSetOf, VIA_TORSO } from "./condition-set.mjs";
+import { conditionSetOf, closeConditions, VIA_TORSO } from "./condition-set.mjs";
+// 0.48.0: awareness. The three states that are Conditions, held for one pair of creatures at a time.
+import { AWARENESS_CONDITIONS } from "../combat/awareness-rules.mjs";
 import { CONDITION_ROW } from "./syntax.mjs";
 // 0.41.0: an Exploration Activity's INIT line is Begin the encounter's, never a roll's.
 import { isInitLine } from "./activity.mjs";
@@ -141,14 +143,18 @@ function viaWords(via) {
  * @param {{value?: number, against?: string[]|null, via?: string[], direct?: boolean}} held
  * @returns {object}
  */
-export function conditionCarrier(record, { value = 1, against = null, via = [], direct = true } = {}) {
+export function conditionCarrier(record, { value = 1, against = null, via = [], direct = true, bys = [] } = {}) {
   const through = direct ? [] : viaWords(via);
   const label = record.label ?? record.id;
   return {
     id: `condition:${record.id}`,
     name: through.length ? `${label} (${through.join(", ")})` : label,
     type: CONDITION_CARRIER_TYPE,
-    condition: { id: record.id, value: Math.max(1, Number(value) || 1), against: against ? [...against] : null, via: [...(via ?? [])], direct: direct === true },
+    // `bys` (0.48.0): everyone who put it there, for a line that waits on `IFT: X`.
+    condition: {
+      id: record.id, value: Math.max(1, Number(value) || 1), against: against ? [...against] : null, via: [...(via ?? [])], direct: direct === true,
+      bys: [...(bys ?? [])]
+    },
     system: { rules: Array.isArray(record.rules) ? record.rules : [], automation: "", reaction: false, glyph: "", cost: "passive" }
   };
 }
@@ -166,7 +172,7 @@ export function conditionCarriers(actor, registry = CONDITIONS) {
   for (const [id, held] of set.held) {
     const record = registry[id];
     if (!record?.rules?.length) continue;
-    out.push(conditionCarrier(record, { value: held.value, via: held.via, direct: held.direct }));
+    out.push(conditionCarrier(record, { value: held.value, via: held.via, direct: held.direct, bys: held.bys }));
   }
   for (const [id, who] of set.against) {
     const record = registry[id];
@@ -180,6 +186,141 @@ export function conditionCarriers(actor, registry = CONDITIONS) {
 /** Is this carrier a Condition's? */
 export function isConditionCarrier(item) {
   return item?.type === CONDITION_CARRIER_TYPE;
+}
+
+/* -------------------------------------------- */
+/*  The pair: awareness at a roll (0.48.0)      */
+/* -------------------------------------------- */
+
+/**
+ * AWARENESS IS HELD FOR ONE PAIR OF CREATURES, AND READ AT THE MOMENT OF A ROLL (0.48.0; rulings
+ * 533, 543, 544). A creature is Concealed, Hidden or Undetected TO one observer, by what that
+ * observer knows (a record on the token) and by what the light and the fog allow there and then,
+ * which is never stored. So these Conditions are no part of a creature's prepared set: preparing a
+ * sheet would freeze the light of one moment, on the screen of whoever prepared it. They are worked
+ * out here, when a roll or a Threshold read names its OTHER PARTY, and held against that creature
+ * alone for the length of the question.
+ *
+ * The engine stays pure: the Foundry side (./scene.mjs, `awarenessPairFor`) hands in a reader, and
+ * with none (the self-test, the build) no pair is ever known.
+ *
+ *   pair.self   how the other party perceives the roller ("observed", "concealed", ...).
+ *   pair.other  how the roller perceives the other party.
+ *
+ * What the roller then holds AGAINST THE OTHER PARTY ALONE:
+ *   - its own state to it, when that is one of the three (the row's lines that wait on `IFT: X`:
+ *     Concealed's +2 and Hidden's +4 to Evade and Guard);
+ *   - whatever the row of the OTHER party's state says under "X counts as" (Hidden and Undetected:
+ *     Wrong-Footed, which includes Off-Guard against that creature);
+ *   - Wrong-Footed itself, while a Hide or a Sneak of the roller's that failed critically against
+ *     that creature still stands (`pair.wrongFooted`).
+ *
+ * Only the `modifiers` hook point reads them (`ruleModifiers`, `conditionModifiers`), since only a
+ * roll has another party. A Condition the roller already holds, against everyone or against this
+ * creature, keeps its own carrier, and the pair adds only the lines that wait on X, so nothing is
+ * counted twice (one Condition is one circumstance: the carriers share an id).
+ */
+let pairReader = null;
+
+/**
+ * Hand in the reader of the pair: `(actor, other) -> { self, other } | null`, null when the two
+ * are not two tokens of one scene. One reader; the last one handed in stands.
+ */
+export function setPairReader(reader) {
+  pairReader = (typeof reader === "function") ? reader : null;
+}
+
+/**
+ * The awareness of a roll's two parties, or null: no reader, no other party, or a `staticOnly`
+ * ask (the sheet's own numbers know no other party). Never throws.
+ * @param {object} actor
+ * @param {RollContext} context
+ * @returns {{self: string, other: string}|null}
+ */
+export function pairAwareness(actor, context) {
+  if (!pairReader || !actor || context?.staticOnly) return null;
+  const other = context?.other;
+  if (!other || (!other.actor && !other.uuid && !other.tokenUuid)) return null;
+  try {
+    const pair = pairReader(actor, other);
+    return (pair && (typeof pair === "object")) ? pair : null;
+  } catch (error) {
+    console.error("STARWROUGHT | the awareness of a roll's two parties could not be read:", error);
+    return null;
+  }
+}
+
+/**
+ * The uuid of a roll's other party's ACTOR: its own, its actor's, or its token's actor's. The
+ * last is new with the review of 0.48.0: a party may be known by its token alone (a Maneuver's
+ * check with one token targeted and no Defense read; a reroll), and for such a party the pair was
+ * read (`pairAwareness` takes a token) while its carriers were skipped, so a line that waits on X
+ * was missed. Null when nobody can be named. Never throws, and asks Foundry only inside the call.
+ * @param {object|null} other  A roll's other party, `{ actor, uuid, tokenUuid }`.
+ * @returns {string|null}
+ */
+export function otherActorUuid(other) {
+  const direct = other?.uuid ?? other?.actor?.uuid ?? null;
+  if (direct) return String(direct);
+  if (!other?.tokenUuid || (typeof globalThis.fromUuidSync !== "function")) return null;
+  try {
+    const uuid = globalThis.fromUuidSync(String(other.tokenUuid))?.actor?.uuid ?? null;
+    return uuid ? String(uuid) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The carriers of what the roller holds against the roll's other party alone, by awareness.
+ * @param {object} actor
+ * @param {RollContext} context
+ * @param {{self: string, other: string}|null} pair   From `pairAwareness`.
+ * @param {Object<string, object>} [registry]
+ * @returns {object[]}  Condition carriers, each held against the other party's uuid.
+ */
+export function pairCarriers(actor, context, pair, registry = CONDITIONS) {
+  const otherUuid = otherActorUuid(context?.other);
+  if (!pair || !otherUuid) return [];
+  const uuid = String(otherUuid);
+  const against = [];
+  if (AWARENESS_CONDITIONS.includes(pair.self) && registry[pair.self]) against.push([pair.self, uuid]);
+  if (AWARENESS_CONDITIONS.includes(pair.other)) {
+    for (const id of registry[pair.other]?.xCountsAs ?? []) against.push([id, uuid]);
+  }
+  // A Hide or a Sneak that failed critically (ruling 557): Wrong-Footed to that creature until
+  // the roller's next Opportunity, held for the pair and never as a status of the roller's.
+  if ((pair.wrongFooted === true) && registry.wrongFooted) against.push(["wrongFooted", uuid]);
+  if (!against.length) return [];
+  const set = closeConditions({ against }, registry);
+  const have = conditionSetOf(actor, registry);
+  const out = [];
+  for (const [id, who] of set.against) {
+    const record = registry[id];
+    if (!record?.rules?.length || !who.has(uuid)) continue;
+    // Held against this creature already (a Feint's Wrong-Footed): that carrier answers.
+    if (have.against.get(id)?.has(uuid)) continue;
+    // Held against everyone already (the status is on the token): that carrier answers for every
+    // line but those that wait on X, which only the pair can answer.
+    const rules = have.held.has(id) ? record.rules.filter(r => r?.x === true) : record.rules;
+    if (!rules.length) continue;
+    const via = who.get(uuid)?.via ?? [];
+    out.push(conditionCarrier({ ...record, rules }, { value: 1, against: [uuid], via, direct: via.length === 0 }));
+  }
+  return out;
+}
+
+/** The entries of one kind on the pair's carriers, shaped as `rulesOfKind`'s are. */
+function pairEntries(carriers, kindId, actor, scene) {
+  const out = [];
+  for (const carrier of carriers ?? []) {
+    for (const rule of carrier.system?.rules ?? []) {
+      if (!rule || (typeof rule !== "object") || rule.error) continue;
+      if (kindOf(rule.kind)?.id !== kindId) continue;
+      out.push({ rule, item: carrier, owner: actor, ownerToken: scene?.token ?? null });
+    }
+  }
+  return out;
 }
 
 /**
@@ -496,11 +637,18 @@ export function ruleModifiers(actor, context = {}) {
   const marks = [];
   const keys = new Set();
   const scene = context?.scene ?? null;
+  // AWARENESS (0.48.0): what the roller holds against the roll's other party alone, read now.
+  const pair = pairAwareness(actor, context);
+  const paired = pair ? pairCarriers(actor, context, pair) : [];
+  // `otherUuid`: the other party's actor where it is known by its token alone, for the carriers
+  // just made, which are held against that actor (the review of 0.48.0).
+  if (pair) context = { ...context, awareness: pair, otherUuid: otherActorUuid(context.other) };
 
   for (const kind of KINDS.values()) {
     const hook = kind.hooks?.modifiers;
     if (typeof hook !== "function") continue;
     const entries = rulesOfKind(actor, kind.id).map(e => ({ ...e, owner: actor, ownerToken: scene?.token ?? null }));
+    entries.push(...pairEntries(paired, kind.id, actor, scene));
     // Other tokens' rules that reach this actor (0.13.0): a FOR naming anyone but the owner. The
     // relation and the range are the kind's to check; the engine only knows the operator's shape.
     if (scene?.tokens) {
@@ -581,14 +729,18 @@ export function ruleModifiers(actor, context = {}) {
  */
 export function conditionModifiers(actor, context = {}) {
   const applied = [];
+  // AWARENESS (0.48.0): an adversary too is Hidden to one creature and Wrong-Footed to another.
+  const pair = pairAwareness(actor, context);
+  const paired = pair ? pairCarriers(actor, context, pair) : [];
   for (const kind of KINDS.values()) {
     const hook = kind.hooks?.modifiers;
     if (typeof hook !== "function") continue;
     const entries = rulesOfKind(actor, kind.id).filter(e => isConditionCarrier(e.item)).map(e => ({ ...e, owner: actor, ownerToken: null }));
+    entries.push(...pairEntries(paired, kind.id, actor, null));
     if (!entries.length) continue;
     let result;
     try {
-      result = hook(entries, { ...context, scene: null }, actor);
+      result = hook(entries, { ...context, scene: null, ...(pair ? { awareness: pair, otherUuid: otherActorUuid(context.other) } : {}) }, actor);
     } catch (error) {
       console.error(`STARWROUGHT | the "${kind.id}" kind's modifiers hook failed on a Condition's lines:`, error);
       continue;

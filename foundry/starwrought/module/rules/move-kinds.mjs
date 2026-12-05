@@ -32,6 +32,8 @@
  *    Leap, version 3      straight, longer than half Speed (the run-up), up to Speed
  *                         plus one and a half times Speed less Load Strain               3, Prepared
  *    Squeeze              up to half Speed                                                1
+ *    Sneak, version 1     up to half Speed (Quick Sneak)                                  1, paid when selected
+ *    Sneak, version 2     up to half Speed (Creep)                                        2, paid when selected
  *
  * A selected drag is ALWAYS answered as the selected Maneuver (a short Rush is still a Rush: the
  * player chose it), with `broke` saying which limit it broke, if any: the caller refuses the drop
@@ -43,12 +45,20 @@
  * THE SELECTION is one record on the mover's own actor, `flags.starwrought.movementChoice`:
  *
  *   { nonce,                 // names this selection, so the client that used it can say so at once
- *     kind,                  // "rush" | "leap" | "squeeze"
- *     version,               // a Leap's version, 1 to 3 (also its cost); null for the others
+ *     kind,                  // "rush" | "leap" | "squeeze" | "sneak"
+ *     version,               // a Leap's version, 1 to 3, or a Sneak's, 1 or 2 (also its cost); null for the others
  *     cost,                  // what the drag will be charged
  *     itemUuid, name,        // the row it was selected from, whose own lines land with the drag
  *     tokenId,               // the token it is for: unlinked tokens share a base actor
- *     combat, round, during } // the Opportunity it was made in
+ *     combat, round, during, // the Opportunity it was made in
+ *     paid,                  // the cost was paid when the selection was made (a Sneak): the drag is free
+ *     card }                 // the chat card of the roll made as it was selected (a Sneak's Stealth), or ""
+ *
+ * A SNEAK (0.48.0; ruling 551) is selected by USING ITS ROW: the row is paid and rolled as any
+ * Maneuver (documents/item.mjs), and the roll writes the selection, already paid, with the roll's
+ * card. Its drag is free, is held to half Speed, is no second use of the row, and is a Move to
+ * whatever forbids movement and to an Intercept (`movesAs`, `PROVOKING_KINDS`). What the roll and the move change of who perceives
+ * the mover is settled on the GM's client (documents/awareness-settle.mjs).
  *
  * LIVE only while that Combat, that round and that Opportunity are current, and only for that
  * token. It is taken off its holder when the Opportunity ends (./effects-state.mjs,
@@ -66,7 +76,13 @@ import { RUSH_COST } from "../config/movement.mjs";
 export const CHOICE_FLAG = "movementChoice";
 
 /** The Maneuvers that change what a drag is, and are selected before it. */
-export const CHOSEN_KINDS = Object.freeze(["rush", "leap", "squeeze"]);
+export const CHOSEN_KINDS = Object.freeze(["rush", "leap", "squeeze", "sneak"]);
+
+/** A Sneak's versions, which are also their costs: Quick Sneak, Creep. */
+export const SNEAK_VERSIONS = Object.freeze([1, 2]);
+
+/** The Sneak that may be abandoned once its roll is seen, and whose Critical Failure leaves nobody Wrong-Footed. */
+export const CREEP = 2;
 
 /** A Leap's versions, which are also their costs: Quick Jump, Standing Long Jump, Running Long Jump. */
 export const LEAP_VERSIONS = Object.freeze([1, 2, 3]);
@@ -78,12 +94,26 @@ export const RUNNING_LEAP = 3;
  * The kinds of movement that may be Intercepted (ruling 464): a Move, a Rush, and the two the
  * selection adds, which follow the Move. Never a Step, and never a Crawl.
  */
-export const PROVOKING_KINDS = Object.freeze(["move", "rush", "leap", "squeeze"]);
+export const PROVOKING_KINDS = Object.freeze(["move", "rush", "leap", "squeeze", "sneak"]);
+
+/**
+ * A selected Maneuver that is another kind of movement to whatever FORBIDS movement (0.48.0): a
+ * Sneak is a Move ("The only Move action you may take is Crawl"), so a Condition that forbids a
+ * Move forbids a Sneak. The six kinds a Condition's row names (`MOVEMENT_ROWS`) are themselves.
+ */
+export const MOVES_AS = Object.freeze({ sneak: "move" });
+
+/** The kind of movement a Condition's row knows a kind by. */
+export function movesAs(kind) {
+  return Object.hasOwn(MOVES_AS, String(kind ?? "")) ? MOVES_AS[kind] : kind;
+}
 
 /**
  * The rows a drag is read as, by their `[RESOLVE ...]` word (ruling 456): the drag is the USE of
  * the row, so that row's own APPLY and REMOVE lines about the mover land with it. The build's
- * census asks this list which rows those are (./applied.mjs, `effectCensus`).
+ * census asks this list which rows those are (./applied.mjs, `effectCensus`). SNEAK IS NOT ONE
+ * (0.48.0): its row is used when it is paid and rolled, so its lines land with its roll, as any
+ * rolled Maneuver's do, and its drag is no second use.
  */
 export const MOVEMENT_ROWS = Object.freeze(["crawl", "step", "move", "rush", "leap", "squeeze"]);
 
@@ -175,6 +205,8 @@ export function chosenLimits(selection, numbers = {}) {
   switch (selection?.kind) {
     case "rush": return { limit: Math.max(0, Number(numbers.rush) || 0), least: 0 };
     case "squeeze": return { limit: step, least: 0 };
+    // "Choose a route and destination within half your Speed."
+    case "sneak": return { limit: step, least: 0 };
     case "leap": {
       const version = leapVersion(selection.version);
       const jump = Math.max(0, Number(numbers.leap?.[version]) || 0);
@@ -191,6 +223,12 @@ export function leapVersion(version) {
   return LEAP_VERSIONS.includes(n) ? n : LEAP_VERSIONS[0];
 }
 
+/** A Sneak's version as one of the two: two actions or more is the Creep, anything else the Quick Sneak. */
+export function sneakVersion(version) {
+  const n = Math.floor(Number(version));
+  return (Number.isFinite(n) && (n >= CREEP)) ? CREEP : SNEAK_VERSIONS[0];
+}
+
 /**
  * The drag as the selected Maneuver (the second table above).
  * @param {number} feet       The path's cost in feet, Difficult terrain counted.
@@ -204,17 +242,20 @@ export function leapVersion(version) {
 export function chosenMove(feet, selection, numbers = {}, { straight = true, distance = null } = {}) {
   const kind = CHOSEN_KINDS.includes(selection?.kind) ? selection.kind : "rush";
   const leap = kind === "leap";
-  const version = leap ? leapVersion(selection.version) : null;
-  const actions = leap ? version : (kind === "rush") ? RUSH_COST : 1;
+  const sneak = kind === "sneak";
+  const version = leap ? leapVersion(selection.version) : sneak ? sneakVersion(selection.version) : null;
+  const actions = (leap || sneak) ? version : (kind === "rush") ? RUSH_COST : 1;
   const { limit, least } = chosenLimits({ kind, version }, numbers);
   const plain = Number.isFinite(distance) ? Number(distance) : Number(feet) || 0;
   const measured = leap ? plain : (Number(feet) || 0);
   let broke = null;
-  // A Rush and a Leap are one straight line; a Squeeze goes where the gap goes.
-  if ((kind !== "squeeze") && !straight) broke = "bent";
+  // A Rush and a Leap are one straight line; a Squeeze goes where the gap goes, and a Sneak
+  // takes the route its mover chose.
+  if ((kind !== "squeeze") && !sneak && !straight) broke = "bent";
   else if (measured > limit + EPS) broke = "long";
   else if ((least > 0) && (measured <= least + EPS)) broke = "short";
-  // A Prepared Leap was paid for when it was selected: the drag costs nothing more.
+  // A Prepared Leap was paid for when it was selected, and so was a Sneak: the drag costs
+  // nothing more.
   const prepaid = (selection?.prepaid === true) ? actions : 0;
   return { kind, version, actions, moves: 1, chosen: true, measured, limit, least, broke, prepaid, charge: actions - prepaid };
 }
@@ -229,19 +270,21 @@ export function chosenMove(feet, selection, numbers = {}, { straight = true, dis
  * @param {object} spec
  * @returns {object}
  */
-export function choiceRecord({ nonce = "", kind = "", version = null, cost = 0, itemUuid = "", name = "", tokenId = null, combat = null, round = 0, during = null } = {}) {
+export function choiceRecord({ nonce = "", kind = "", version = null, cost = 0, itemUuid = "", name = "", tokenId = null, combat = null, round = 0, during = null, paid = false, card = "" } = {}) {
   const leap = kind === "leap";
   return {
     nonce: String(nonce ?? ""),
     kind: CHOSEN_KINDS.includes(kind) ? kind : "",
-    version: leap ? leapVersion(version) : null,
+    version: leap ? leapVersion(version) : (kind === "sneak") ? sneakVersion(version) : null,
     cost: Math.max(0, Math.floor(Number(cost) || 0)),
     itemUuid: String(itemUuid ?? ""),
     name: String(name ?? ""),
     tokenId: tokenId ?? null,
     combat: combat ?? null,
     round: Number(round) || 0,
-    during: during ?? null
+    during: during ?? null,
+    paid: paid === true,
+    card: String(card ?? "")
   };
 }
 
@@ -273,7 +316,9 @@ export function selectionKey(tokenId, selection) {
  * @param {object|null} [facts.preparing]   The mover's `system.actions.preparing`.
  * @param {object|null} [facts.encounter]
  * @param {{has: Function}|null} [facts.used]  The keys this client has used (`selectionKey`).
- * @returns {{source: "choice"|"prepared", kind: string, version: number|null, cost: number, itemUuid: string, name: string, nonce: string, prepaid: boolean}|null}
+ * @returns {{source: "choice"|"prepared", kind: string, version: number|null, cost: number, itemUuid: string, name: string, nonce: string, prepaid: boolean, card: string}|null}
+ *          `prepaid`: the drag costs nothing more (a Prepared Leap; a Sneak, paid as it was selected).
+ *          `card`: the chat card of a Sneak's roll, or "".
  */
 export function selectionFrom({ tokenId, record = null, preparing = null, encounter = null, used = null } = {}) {
   if (!tokenId) return null;
@@ -281,7 +326,8 @@ export function selectionFrom({ tokenId, record = null, preparing = null, encoun
   if (choiceLive(record, encounter) && (record.tokenId === tokenId)) {
     const selection = {
       source: "choice", kind: record.kind, version: record.version ?? null, cost: Number(record.cost) || 0,
-      itemUuid: String(record.itemUuid ?? ""), name: String(record.name ?? ""), nonce: record.nonce, prepaid: false
+      itemUuid: String(record.itemUuid ?? ""), name: String(record.name ?? ""), nonce: record.nonce,
+      prepaid: record.paid === true, card: String(record.card ?? "")
     };
     if (!spent(selectionKey(tokenId, selection))) return selection;
   }
@@ -290,7 +336,7 @@ export function selectionFrom({ tokenId, record = null, preparing = null, encoun
   if (preparing && (preparing.movement === "leap") && (preparing.ready === true)) {
     const selection = {
       source: "prepared", kind: "leap", version: RUNNING_LEAP, cost: RUNNING_LEAP,
-      itemUuid: String(preparing.itemUuid ?? ""), name: String(preparing.label ?? ""), nonce: "", prepaid: true
+      itemUuid: String(preparing.itemUuid ?? ""), name: String(preparing.label ?? ""), nonce: "", prepaid: true, card: ""
     };
     if (!spent(selectionKey(tokenId, selection))) return selection;
   }

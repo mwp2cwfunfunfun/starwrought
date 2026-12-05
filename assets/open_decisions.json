@@ -1,12 +1,62 @@
 [
   {
+    "id": "0.48.0-awareness-cells",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Data",
+    "where": "data/conditions.xlsx (a new X counts as column; the Concealed, Hidden and Undetected rows); data/actions_basic.xlsx (Seek, Point Out); data/actions_skill.xlsx (Hide, Sneak, Lost in the Dark); foundry/starwrought/CHANGELOG.md (0.48.0), What to type; AUTOMATION_GRAMMAR.md section 5, Awareness",
+    "question": "Since 0.48.0 who perceives whom is held creature by creature. The display, Seek, Hide, Sneak, Point Out, the light, the fog, the walls and the attack rules work at once, from the shipped rows. The NUMBERS wait for the Conditions sheet: Concealed's +2, Hidden's +4 and Wrong-Footed to what you cannot see. As saved on 2026-12-04: the sheet has no X counts as column; Concealed's two IFT: X lines and Hidden's two read; Hidden and Undetected still carry [EFFECT APPLY: wrong-footed [actor]], which does not read; the five action rows carry no cell.",
+    "recommendation": "In data/conditions.xlsx add a column headed 'X counts as'; put Wrong-Footed in it on Hidden and on Undetected; delete [EFFECT APPLY: wrong-footed [actor]] from Hidden (keep its two DEF lines) and make Undetected's Automation N/A. In data/actions_basic.xlsx: Seek [RESOLVE seek]; Point Out [RESOLVE point out], with its Traits cell 'Auditory or Visual' (as two traits a Blinded ally is told nothing). In data/actions_skill.xlsx: Hide [RESOLVE hide]; Sneak [RESOLVE sneak]; Lost in the Dark [EFFECT SUBORDINATE: Hide] with its Cost cell ❶↺ (the Reaction trait alone does not make the row a Reaction to the system). Then sync_conditions.cmd, sync_content.cmd and Sync content. Restart Foundry after updating to 0.48.0: it adds a Region behavior and a stylesheet.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.48.0-claudes-readings",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.48.0, rulings 543 to 560",
+    "question": "Readings 0.48.0 made so that awareness could be built. 543: a status on the token means 'to everyone', and a record refines it for one observer. 544: the state is the worse of what is known and what the light and the fog allow; only what is known is stored. 545: a Blinded creature finds nothing better than Hidden. 546: light is read from the scene's own lights, on Token Vision scenes, at the middle of the body; a darkness source is magical. 547: concealment is a Region, tested along the line between the two. 548: a stored Concealed also ends when you have no cover and no concealment. 549: a shield you carry is no cover to hide behind. 550: moves change awareness only in an encounter, for a fighter's own movement. 551: a Sneak is paid and rolled when selected; abandoning keeps the actions spent. 552: awareness needs the GM connected. 553: names are masked on the attack flow's cards, for a creature Undetected to the viewer; other cards are not. 554: a right guess declares the attack and names its target; a guess finds what is Hidden, never what is Undetected; an adversary's guess is the GM's. 555: Seek's result goes to the seeker and the GM; a Critical Failure is a note to the GM. 556: Avoid Notice starts you Undetected to each enemy you beat and have cover or concealment from; Search is a free Seek. 557: a Critical Failure's Wrong-Footed is held for the one creature, said to the GM alone, and not applied outside an encounter. 558: X counts as is read on the three awareness rows. 559: nothing is revealed by itself when an encounter ends. 560: a player with several creatures sees the best view among them.",
+    "recommendation": "Leave them unless play says otherwise. The four most likely to be argued: 544 with 546 (on a scene with Token Vision on, no global light and no lights, everyone without darkvision is Hidden to everyone: light the scene or turn off the setting 'Light decides who is seen'), 550 (outside an encounter a move never reveals a hidden creature; the GM's Awareness window does), 553 (a chat card outside the attack flow still names a creature the reader cannot see, though an adversary's own cards already go to the GM alone) and 554 (a right guess is unmistakable: the attack card names what was hit).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.48.0-readings-while-building",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.48.0, Readings made while it was built",
+    "question": "Smaller readings made as 0.48.0 was built. Seek reads what is KNOWN and does not search through the dark; a character's own Seek keeps the Threshold box. Hide is not judged when the GM's screen is not showing the scene. Point Out's allies are the tokens of the pointer's own disposition, unless immune to the row's traits. An adversary's Seek, Hide or Sneak is not rolled against creatures no player runs: the GM is told and sets them by hand. A die thrown again on a Seek or a Hide replaces the first; on a Sneak whose move was settled it changes nothing, and the GM is told. A creature a Seek brings from Undetected to Hidden is found where it stands, and marked there. A Point Out row that also declares a check rolls first, and the pointing is settled unless the roll is known to have failed. On a drag that Move Together also permits, a paid Sneak goes first and the Maneuver's Move waits, which narrows ruling 465. A creature that is no character (a companion a player runs included) throws no die for its Sneak, and where such a Sneak ends in the open to a creature it is detected at once, with nobody asked. A Prepared Strike or Cast finished with only unseen creatures targeted goes on at nobody. A Sneak's drag is read wherever it is made in that Opportunity and is no second use of the row; a Quick Sneak never dragged changes nothing; outside an encounter the row is a plain row. A move is judged where it ends: a creature could detect the mover with a line of sight to that place, or within 30 feet of it with none. An Intercept is asked by what the foe knew as the move began and by the light and the fog where the move ends. An attack reveals in or out of an encounter, and only its own defenders learn anything; a Prepared Strike's remembered targets and a Reaction's Strike are not filtered (so a target that hid between the Prepare and the Finish is attacked as if seen); a Cast has no 'at a square'. Avoid Notice reads the road roll and rolls nothing at Begin, asks enemies the players cannot see too, and leaves nobody Wrong-Footed on a Failure; an adversary's Avoid Notice is the GM's to set. The end-of-encounter card lists by what is known, once for each Combat and scene; Reveal all takes the Hidden and Undetected statuses off and clears every record, and never touches a Concealed status, the light or the fog.",
+    "recommendation": "Leave them unless play says otherwise. Say if Seek should search through darkness (it would need a rule for what a seeker senses without sight), or if an attack outside an encounter should reveal nothing.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.48.0-not-built",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/combat/awareness-rules.mjs; module/documents/awareness-settle.mjs; foundry/starwrought/CHANGELOG.md (0.48.0)",
+    "question": "Not built by 0.48.0: an area attack against creatures the caster cannot see (the GM adds the target); hearing, scent and touch as senses of their own (Stone Listener, Sensitive Hearing); Killing Stillness's degree, Knife in the Dark, Blindsight, the Hunter Calling's sense, Hunter's Aim, Look Harmless's results; hidden objects and traps (Seek keeps the Threshold the GM types); the light a hidden creature carries still shows; scenes with several Levels; X counts as on other rows (Grabbed and Grabbing); RESOLVE words for Avoid Notice and Search, which go by the Activity's name; an adversary's Avoid Notice; a Cast at a square; a bonus line that asks for 'none of the three' (EFFECT(observed) is refused); names masked on cards outside the attack flow. It is drawn, not secured: the data still reaches every client. Stated by the reviews of 0.48.0 and not changed: a hand-made socket message from a creature's own owner can ask for a Point Out with no use paid, name an old unused Sneak card, or give a move's end where the GM's copy has not caught up (the GM gets a card each time); an attack whose stored coordinator is a player while a GM has since joined reveals nothing; a Point Out row whose whole use is a MARK, PERMIT or SUBORDINATE line settles nothing; with two GMs connected, Reveal all pressed on the second GM's screen says that it revealed without the list; 'Bandit King' is still masked on a card that is about an unseen 'Bandit'.",
+    "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are X counts as for Grabbed and Grabbing, and the senses Talents.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.48.0-targeted-maneuvers-unseen",
+    "since": "2026-12-04",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "module/documents/item.mjs (a Maneuver's check against a target); module/documents/actor/attack.mjs (seenTargets); module/documents/cards/unseen.mjs (MASKED_KINDS); foundry/starwrought/CHANGELOG.md (0.48.0), What it leaves to the table or to Mike",
+    "question": "Two points the reviews of 0.48.0 left open. (1) Targeted Maneuvers (Trip, Grapple, Feint, Demoralize, Shove, Disarm) do not drop a target their user cannot see, do not reveal their user, and their request and result cards are not masked. Only Strikes and Casts do: rulings 535 and 553 were answered for attacks. So a character can Trip a creature that is Hidden to it by targeting it, at no penalty, and a Hidden creature that Trips somebody stays Hidden. (2) What a line that waits on a result ([EFFECT APPLY: ...; IF: RESULT(success)]) should do on a Seek, Hide or Sneak row. Their one roll is read against many creatures and has no single degree, so today such a line lands only by a Threshold typed in the roll window (a Seek), and otherwise never.",
+    "recommendation": "(1) Treat a Maneuver with the Attack trait as an attack: drop an unseen target for a player (told, nothing spent), and reveal the user when the Maneuver resolves, unless covered. Leave Maneuvers without the trait (Feint, Demoralize) alone, and leave their cards unmasked, since their user is known to the target by then. (2) Refuse a result line on those three rows at the build, with a message, until a row wants one; a line with no result (an APPLY about the user) is fine.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.47.0-cover-cells",
     "since": "2026-12-04",
     "status": "open",
     "category": "Data",
     "where": "data/conditions.xlsx (a new Taking Cover row); data/actions_basic.xlsx (Take Cover, Defense & Recovery Maneuvers tab); foundry/starwrought/CHANGELOG.md (0.47.0), What to type; AUTOMATION_GRAMMAR.md section 5, Cover",
-    "question": "Since 0.47.0 Take Cover is written in the grammar, in two cells. As saved on 2026-12-04 neither is there: data/conditions.xlsx has no Taking Cover row, and Take Cover's cell is [VISIBLE not effect Taking Cover] and [EFFECT APPLY: Taking Cover], which puts on a named Effect that no COVER line reads. Cover on an attack itself (found by the system, set by the GM) works with no cell.",
-    "recommendation": "Add a row to data/conditions.xlsx: Condition 'Taking Cover', Takes blank, Automation [EFFECT COVER: +1], Description and Effect yours. Change Take Cover's cell to [VISIBLE not taking cover] and [EFFECT APPLY: taking cover; UNTIL: movement or attack] (the VISIBLE line as it is also finds the Condition once the row exists; the APPLY line needs the window, or the Condition never ends by itself). Then sync_content.cmd and Sync content in Foundry.",
+    "question": "Since 0.47.0 Take Cover is written in the grammar, in two cells. As saved at 14:37 on 2026-12-04 Take Cover's cell in data/actions_basic.xlsx is the release's, character for character. data/conditions.xlsx still has no Taking Cover row, so until it does [VISIBLE not taking cover] does not read and the APPLY puts on a named Effect that no COVER line reads. Cover on an attack itself (found by the system, set by the GM) works with no cell.",
+    "recommendation": "Add a row to data/conditions.xlsx: Condition 'Taking Cover', Takes blank, Automation [EFFECT COVER: +1], Description and Effect yours. Then sync_conditions.cmd, sync_content.cmd and Sync content in Foundry.",
     "decidedBy": ""
   },
   {
@@ -35,8 +85,8 @@
     "status": "open",
     "category": "Automation",
     "where": "module/combat/cover-rules.mjs; foundry/starwrought/CHANGELOG.md (0.47.0), What it leaves to the table or to Mike",
-    "question": "Not built by 0.47.0: cover from walls and terrain found by the system; concealment; cover remembered between attacks; Take Cover's Requirements, and Hide's; cover on a Maneuver's own check (Trip, Shove) and on a Strike at no target; a damage card for an adversary's attack; COVER on a Talent's or a Maneuver's row, and a step downward; the Talents that name cover (Clear the Line, Steady Release, Hunter's Aim, Covered Reload, Woven Wall, Living Camouflage); 'Total cover works both ways' as a check on the one behind it. Not driven live: a Blast (no spell ships enabled), a table with no GM, an Intercept during the glide.",
-    "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are cover from walls (Foundry's walls have no height, so it would be a flat line of sight test) and the cover Talents.",
+    "question": "Not built by 0.47.0, and still not: cover from terrain found by the system (a wall's is found since 0.48.0); cover remembered between attacks; Take Cover's Requirements; cover on a Maneuver's own check (Trip, Shove) and on a Strike at no target; a damage card for an adversary's attack; COVER on a Talent's or a Maneuver's row, and a step downward; the Talents that name cover (Clear the Line, Steady Release, Hunter's Aim, Covered Reload, Woven Wall, Living Camouflage); 'Total cover works both ways' as a check on the one behind it. Not driven live: a Blast (no spell ships enabled), a table with no GM, an Intercept during the glide.",
+    "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are the cover Talents.",
     "decidedBy": ""
   },
   {

@@ -78,7 +78,17 @@ export const CastMixin = Base => class extends Base {
     // The targets: the ones a finished preparation remembered, else the one named, else the user's
     // targets, else the one this token is remembered as having (SwActor#declaredTargets).
     const remembered = (askedTargets ?? []).map(uuid => this.#tokenForUuid(uuid)).filter(t => t?.actor);
-    const targets = remembered.length ? remembered : this.declaredTargets({ targetUuid: askedTarget });
+    // AWARENESS (0.48.0; rulings 535 and 554): a target the caster cannot see is dropped for a
+    // player, as for a Strike (`seenTargets`, documents/actor/attack.mjs), and a Cast that named
+    // only such targets is not made: nothing is spent, not even the GM's leave. A Cast has no
+    // "at a square": an area the caster cannot see into is the GM's to add targets to. Never for
+    // the flow's blind dice, or the targets a finished preparation remembered.
+    const named = remembered.length ? remembered : this.declaredTargets({ targetUuid: askedTarget });
+    const targets = (blind || remembered.length) ? named : this.seenTargets(named);
+    // A finished preparation is never dropped here (the review of 0.48.0): it is settled before
+    // this is called, so a Finish that names only what cannot be seen is cast at nobody, where
+    // through the first cut the Cast was gone with nothing rolled.
+    if (named.length && !targets.length && !prepared) return null;
     const targetToken = targets[0] ?? null;
     const targetActor = targetToken?.actor ?? null;
 
@@ -141,6 +151,9 @@ export const CastMixin = Base => class extends Base {
       targetName: targetToken?.name ?? "",
       targetDefense: (blind && targetActor) ? { key: null, label: "", threshold: null, unavailable: null, hidden: true } : null,
       defender: blind ? null : targetActor,
+      // The flow's blind die (0.48.0; the review): a rule about who is Hidden to whom is the
+      // pairing's (rules/kinds/bonus.mjs, `flowDie`).
+      flowDie: blind === true,
       attackerTokenUuid: this.tokenOnScene()?.uuid ?? "",
       outcomes: castOutcomes(talent, cast),
       // A Cast with no defender pays here; the flow's blind roll paid at the declaration, and a

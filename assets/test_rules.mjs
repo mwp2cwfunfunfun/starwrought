@@ -41,7 +41,7 @@ import { BIND_CONDITIONS, BIND_STATE, isBindLine, hasBindLine, bindTable, bindLi
 // 0.24.0: the Move made as part of a Maneuver, pure, shared by the charge and the ruler.
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, MOVE_USED_KEPT, moveRecord, recordLive, moveRoleFor, asManeuverMove, usedNonces, withUsed } from "../foundry/starwrought/module/rules/maneuver-move.mjs";
 // 0.43.0: what a drag is, with nothing selected and with a Rush, a Leap or a Squeeze selected.
-import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, PROVOKING_KINDS, MOVEMENT_ROWS, lyingOf, classifyMove, moveCapped, chosenLimits, leapVersion, chosenMove, choiceRecord, choiceLive, selectionKey, selectionFrom } from "../foundry/starwrought/module/rules/move-kinds.mjs";
+import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, PROVOKING_KINDS, MOVEMENT_ROWS, SNEAK_VERSIONS, CREEP, MOVES_AS, movesAs, sneakVersion, lyingOf, classifyMove, moveCapped, chosenLimits, leapVersion, chosenMove, choiceRecord, choiceLive, selectionKey, selectionFrom } from "../foundry/starwrought/module/rules/move-kinds.mjs";
 import { RUSH_COST } from "../foundry/starwrought/module/config.mjs";
 import { splitOperands, rankMeets, whoMatches, compare, needsMoment, hasTrait, traitKey, againstHolds, markedHolds, readTargetName, readUntil, untilWords, readBonusType, effectHolds, readsOtherEffects, effectConditions, emptyOps } from "../foundry/starwrought/module/rules/operators.mjs";
 // 0.22.0: what a Maneuver gives. The table, the pending result and the window are pure data, and
@@ -108,7 +108,7 @@ import {
 } from "../foundry/starwrought/module/config.mjs";
 import { CONDITION_ROW, CONDITION_ROW_TAGS, splitAlternatives } from "../foundry/starwrought/module/rules/syntax.mjs";
 // 0.34.0: the check a Maneuver rolls, declared (the `check` kind and its plan).
-import { readCheck, checkWords, checkSummary, planOf, storedCheck, userPicks, targetPicks, defenseKeyOf, defenseNames, RELEVANT, BONUS_FORM, isBonusShape } from "../foundry/starwrought/module/rules/check.mjs";
+import { readCheck, checkWords, checkSummary, planOf, storedCheck, userPicks, targetPicks, defenseKeyOf, defenseNames, RELEVANT, BONUS_FORM, isBonusShape, manyPlan } from "../foundry/starwrought/module/rules/check.mjs";
 import { CHECK_REQUEST, CHECK_ANSWER, REQUEST_MODES, usableDefenses, validRequest, validAnswer, standingAnswer, requestState, userDegree, adversaryCheck, bindCheckNumber } from "../foundry/starwrought/module/rules/check-request.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -170,6 +170,25 @@ import { bodiesBetween } from "../foundry/starwrought/module/canvas/gap.mjs";
 import { coverStepOf } from "../foundry/starwrought/module/rules/cover.mjs";
 import { COVER_STEP_MAX } from "../foundry/starwrought/module/rules/kinds/cover.mjs";
 import { COVER as COVER_TABLE } from "../foundry/starwrought/module/config.mjs";
+// 0.48.0: awareness. The pure rules (who perceives whom), which import the degree table alone.
+import {
+  AWARENESS_STATES, AWARENESS_CONDITIONS, LIGHT_LEVELS, SENSE_KEYS, AWARENESS_OPS, isState, stateOf, rankOf, worse, better, stepToward, canLocate, isUnseen,
+  knowsOf, baselineOf, placeOf, readRecord, recordsOf as awarenessRecords, knownState, nextRecord, samePlace, senseKeyOf, senseKeysOf, lightCap, environmentCap, effectiveState,
+  wallGrade, staysUnseen, viewOf, shownAs, seekSteps, hideOutcome, sneakOutcome, pointedOut, degreesAgainst, lightLevel, linePoints,
+  SEEK_RANGE, AWARENESS_MANEUVERS, readWrongFooted, wrongFootedOver, moveOutcome, areFoes, avoidOutcome, stillUnseen
+} from "../foundry/starwrought/module/combat/awareness-rules.mjs";
+// The reads (plain objects stand in for tokens) and the one writer (a stand-in `game` for the check).
+import {
+  knownBetween, recordBetween, baselineFor, stateBetween, capBetween, pairFacts, setEnvironmentReader, viewersFor, viewOfToken, unobservedBy, othersOf,
+  wrongFootedBetween, creatureInSquare
+} from "../foundry/starwrought/module/helpers/awareness.mjs";
+import { applyAwareness, awarenessSettled } from "../foundry/starwrought/module/documents/awareness.mjs";
+// The pair at a roll: the reader the engine is handed, and the carriers it makes of the answer.
+import { setPairReader, pairAwareness, pairCarriers, otherActorUuid } from "../foundry/starwrought/module/rules/engine.mjs";
+// The review of 0.48.0: which rules ask who is Hidden to whom, and a line that is the GM's alone.
+import { asksAwareness } from "../foundry/starwrought/module/rules/operators.mjs";
+import { sayLine } from "../foundry/starwrought/module/rules/effects-state.mjs";
+import { VISIBLE_WORDS as VISIBLE_WORD_LIST } from "../foundry/starwrought/module/rules/visible.mjs";
 
 // Foundry's prototype extension, which resolveModifiers uses inside its body (config.mjs says
 // so); plain Node has no such thing, and the stacking section below calls the function directly.
@@ -201,6 +220,18 @@ const failures = [];
 function check(name, fn) {
   try {
     fn();
+    passed += 1;
+    console.log(`  PASS  ${name}`);
+  } catch (error) {
+    failures.push({ name, message: error?.message ?? String(error) });
+    console.log(`  FAIL  ${name} :: ${error?.message ?? error}`);
+  }
+}
+
+/** A check whose body waits (0.48.0: the awareness writer is asynchronous). Awaited where it is called. */
+async function checkAsync(name, fn) {
+  try {
+    await fn();
     passed += 1;
     console.log(`  PASS  ${name}`);
   } catch (error) {
@@ -2009,7 +2040,8 @@ check("RESOLVERS: the words the system pays for another way say who pays, and ru
     must(typeof r.run !== "function", `"${word}" does not also run something: what runs pays for itself`);
   }
   for (const [word, r] of Object.entries(RESOLVERS)) {
-    must((typeof r.run === "function") !== !!r.elsewhere, `"${word}" runs something or is paid for elsewhere, one of the two`);
+    // 0.48.0: or the row is a plain row whose roll, or use, the one writer of awareness settles.
+    must([typeof r.run === "function", !!r.elsewhere, typeof r.awareness === "string"].filter(Boolean).length === 1, `"${word}" runs something, is paid for elsewhere, or is settled afterwards: one of the three`);
   }
   // Close (0.27.0, ruling 277): the Controller's Step toward the foe is the Close, so the drag pays.
   same([paidElsewhere(rowOf("Close ❶")), paidElsewhere(rowOf("Strike ❶ to ❸")), paidElsewhere(rowOf("Move ❶")), paidElsewhere(rowOf("Leap ❶ to ❸")), paidElsewhere(rowOf("Aid ❶"))],
@@ -4634,7 +4666,7 @@ check("visible: the Maneuvers the system runs carry their conditions in code, an
     must(r.visible.length > 0, `${word} names a condition`);
     for (const data of r.visible) readVisible(data);
   }
-  same(listed.map(([word]) => word).sort(), ["cast", "close", "crawl", "gain-control", "pass", "raise-a-shield", "reload"], "the seven (Reload since 0.29.0; Crawl since 0.43.0; the five walking rows carry none since 0.45.0, when what a Condition forbids became the tab's own reason)");
+  same(listed.map(([word]) => word).sort(), ["cast", "close", "crawl", "gain-control", "hide", "pass", "raise-a-shield", "reload"], "the eight (Reload since 0.29.0; Crawl since 0.43.0; Hide since 0.48.0; the five walking rows carry none since 0.45.0, when what a Condition forbids became the tab's own reason)");
   same(visibleFor([], RESOLVERS.reload.visible).map(visibleWords), ["a weapon in hand to reload, with ammunition for it"], "Reload: something in hand to load, and something to load it with (0.42.0)");
   const reloadable = weapons => availability(visibleFor([], RESOLVERS.reload.visible), { weapons }).ok;
   same([reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: false, full: false }]), reloadable([{ reach: "ranged", traits: [], takesAmmunition: true, loaded: true, full: true }]), reloadable([{ reach: "melee", traits: [], takesAmmunition: false, loaded: true, full: true }]), reloadable([])],
@@ -6904,7 +6936,8 @@ check("resolve: every slip is told what to write", () => {
   must(/^"pary" is not something the system runs by a word; did you mean `\[RESOLVE parry\]`\? That is a Reaction, written on the row of the Talent that gives it\. The words on a Maneuver's row: strike, /.test(onRow("[RESOLVE pary]")), `a Reaction misspelt on a Maneuver's row: ${onRow("[RESOLVE pary]")}`);
   must(/did you mean `\[RESOLVE pass\]`\? That is a Maneuver the system runs, written on that Maneuver's own row\. The words on a Talent's row: give ground, /.test(onTalent("[RESOLVE pas]")), `a Maneuver misspelt on a Talent's row: ${onTalent("[RESOLVE pas]")}`);
   must(/did you mean `\[RESOLVE strike\]`\? That is a Maneuver the system runs/.test(onTalent("[RESOLVE strke]")), "and Strike, one letter short, on a Talent's row");
-  for (const word of ["seek", "shove", "trip", "hide"]) {
+  // Seek and Hide were two of these through 0.47.0; they are words of their own since 0.48.0.
+  for (const word of ["shove", "trip", "feint", "grapple"]) {
     must(!/did you mean/.test(onRow(`[RESOLVE ${word}]`)), `"${word}" is another Maneuver's name, not a slip: no word is offered (${onRow(`[RESOLVE ${word}]`)})`);
   }
   must(/^RESOLVE names what the system's own code runs, as in `\[RESOLVE strike\]`: strike, cast, /.test(onRow("[RESOLVE]")), `an empty block: ${onRow("[RESOLVE]")}`);
@@ -6929,7 +6962,7 @@ check("resolve: every slip is told what to write", () => {
 });
 
 check("resolve: the words are level with the code that runs them", () => {
-  same([nativeWords(MANEUVER_FAMILY).length, nativeWords(REACTION_FAMILY).length, NATIVE_WORDS.length], [16, 11, 27], "sixteen Maneuver words and eleven Reaction words");
+  same([nativeWords(MANEUVER_FAMILY).length, nativeWords(REACTION_FAMILY).length, NATIVE_WORDS.length], [20, 11, 31], "twenty Maneuver words (Seek, Hide, Point Out and Sneak since 0.48.0) and eleven Reaction words");
   same([...nativeWords(MANEUVER_FAMILY)].sort(), Object.keys(RESOLVERS).sort(), "every Maneuver word has its entry in the table of what it runs, and every entry its word");
   same([...nativeWords(REACTION_FAMILY)].filter(word => word !== POSTURE_WORD).sort(), Object.keys(REACTIONS).filter(key => key !== "cover-the-angle").sort(),
     "every Reaction word but `posture` is a row of the table of Reactions, and every row but Cover the Angle has its word (ruling 418)");
@@ -6949,7 +6982,7 @@ check("resolve: the words are level with the code that runs them", () => {
   same([nativeEntry("constructor"), nativeEntry("toString"), nativeEntry(""), nativeEntry(null), readNativeWord("")], [null, null, null, null, null], "an inherited name, an empty one and nothing are no word");
   same([nearestNativeWord("stirke")?.word, nearestNativeWord("recentre")?.word, nearestNativeWord("parri", REACTION_FAMILY)?.word, nearestNativeWord("parri", MANEUVER_FAMILY)?.word, nearestNativeWord("pas", REACTION_FAMILY)?.word, nearestNativeWord("zzzzzzzz"), nearestNativeWord("")],
     ["strike", "recenter", "parry", "parry", "pass", null, null], "the nearest word of either family, whichever row asks, and none when nothing is near");
-  same([nearestNativeWord("seek"), nearestNativeWord("shove"), nearestNativeWord("aid"), nearestNativeWord("mov")?.word, nearestNativeWord("reloda")?.word], [null, null, null, "move", "reload"],
+  same([nearestNativeWord("feint"), nearestNativeWord("shove"), nearestNativeWord("aid"), nearestNativeWord("mov")?.word, nearestNativeWord("reloda")?.word], [null, null, null, "move", "reload"],
     "a short word must be one letter off to be a slip; a longer one may be two");
   must(Object.isFrozen(NATIVE_WORDS), "the list is frozen");
 });
@@ -7765,7 +7798,8 @@ check("movement: a selected Rush, Leap or Squeeze is always itself, and says whi
 check("movement: the selection is one record, live in the Opportunity it was made in and for its token (ruling 455)", () => {
   const encounter = { combat: "c1", round: 2, combatant: "cmb-tess" };
   const record = choiceRecord({ nonce: "n1", kind: "leap", version: 2, cost: 2, itemUuid: "Item.leap", name: "Leap", tokenId: "t1", combat: "c1", round: 2, during: "cmb-tess" });
-  same(Object.keys(record).sort(), ["combat", "cost", "during", "itemUuid", "kind", "name", "nonce", "round", "tokenId", "version"], "every key is written every time: a flag update merges");
+  same(Object.keys(record).sort(), ["card", "combat", "cost", "during", "itemUuid", "kind", "name", "nonce", "paid", "round", "tokenId", "version"], "every key is written every time: a flag update merges");
+  same([record.paid, record.card], [false, ""], "a selection is unpaid, with no roll behind it, unless it says otherwise (0.48.0: a Sneak does)");
   same([choiceRecord({ kind: "rush", version: 2 }).version, choiceRecord({ kind: "stroll" }).kind, choiceRecord({ kind: "leap", version: 9 }).version], [null, "", 1], "only a Leap has a version, and only the three Maneuvers are selected");
   same([choiceLive(record, encounter), choiceLive(record, { ...encounter, round: 3 }), choiceLive(record, { ...encounter, combatant: "cmb-wren" }), choiceLive(record, { ...encounter, combat: "c2" }), choiceLive(record, { combat: "c1", round: 2, combatant: null }), choiceLive(record, null), choiceLive({ ...record, nonce: "" }, encounter), choiceLive(null, encounter)],
     [true, false, false, false, false, false, false, false], "live in that Combat, that round and that Opportunity, and nowhere else");
@@ -7793,7 +7827,9 @@ check("movement: the selection is one record, live in the Opportunity it was mad
 });
 
 check("movement: Rush, Leap and Squeeze are selected from their rows, and Move, Step and Crawl are paid by the drag (rulings 455, 461, 464)", () => {
-  for (const word of CHOSEN_KINDS) {
+  // A Sneak (0.48.0) is selected by its row's own use, which is paid and rolled: it runs nothing.
+  must(CHOSEN_KINDS.includes("sneak") && (typeof RESOLVERS.sneak.run === "undefined") && (RESOLVERS.sneak.awareness === "sneak"), "a Sneak is the fourth selected movement, and its row is a plain row");
+  for (const word of CHOSEN_KINDS.filter(kind => kind !== "sneak")) {
     const r = RESOLVERS[word];
     must((typeof r.run === "function") && !r.elsewhere, `${word} runs: its row selects it for the next drag`);
     // What it runs: the mover's own `chooseMovement`, for this word and from this row, with
@@ -7808,10 +7844,10 @@ check("movement: Rush, Leap and Squeeze are selected from their rows, and Move, 
   for (const word of ["move", "step", "crawl"]) {
     same([typeof RESOLVERS[word].run, RESOLVERS[word].elsewhere, costRoad(rowOf(word)).road], ["undefined", "STARWROUGHT.Cost.paidByMoving", "elsewhere"], `${word} is paid by moving the token`);
   }
-  same([...CHOSEN_KINDS], ["rush", "leap", "squeeze"], "the three that are selected");
+  same([...CHOSEN_KINDS], ["rush", "leap", "squeeze", "sneak"], "the four that are selected (Sneak since 0.48.0, by its row's own use)");
   same([...MOVEMENT_ROWS].sort(), ["crawl", "leap", "move", "rush", "squeeze", "step"], "the six rows a drag is the use of (ruling 456)");
   must(MOVEMENT_ROWS.every(word => !!RESOLVERS[word]), "each is a word the table knows");
-  same([...PROVOKING_KINDS], ["move", "rush", "leap", "squeeze"], "a Leap and a Squeeze offer the Intercept as a Move does; a Step and a Crawl never");
+  same([...PROVOKING_KINDS], ["move", "rush", "leap", "squeeze", "sneak"], "a Leap, a Squeeze and a Sneak (0.48.0) offer the Intercept as a Move does; a Step and a Crawl never");
   // The tab's own conditions: Prone for a Crawl. The five walking rows carry none since 0.45.0:
   // what the mover's Conditions forbid is the tab's own reason (the checks of that release).
   const words = word => visibleFor([], RESOLVERS[word].visible).map(visibleWords);
@@ -7899,7 +7935,8 @@ check("movement: what Node cannot drive is held to its source, and every string 
   must(movement.indexOf("const classified = classifyMove(feet.cost, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });") < movement.indexOf("if (asking) {"), "so the drag is read before the request is sent");
   must(/move = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\) : classified;/.test(movement), "a Move made as part of a Maneuver is held to what the mover cannot do");
   must(/const length = \(chosen\?\.kind === "leap"\) \? feet\.distance : feet\.cost;/.test(movement), "a Leap's length is the path's plain distance, and the Crawl a Leap was set aside for is measured as a Crawl");
-  must(/const barred = !selection \? null : lying\.legless \? \{ legless: true, by: null \}\s*: lying\.cannot\[selection\.kind\] \? \{ legless: false, by: lying\.cannot\[selection\.kind\] \} : null;\s*const dropped = barred \? \{ \.\.\.selection, \.\.\.barred \} : null;\s*const chosen = dropped \? null : selection;/.test(movement), "what the mover cannot do beats a selection: a Prone mover's drag is a Crawl");
+  // (0.48.0: by the kind a Condition's row knows the selection as; a Sneak is a Move.)
+  must(/const barred = !selection \? null : lying\.legless \? \{ legless: true, by: null \}\s*: lying\.cannot\[movesAs\(selection\.kind\)\] \? \{ legless: false, by: lying\.cannot\[movesAs\(selection\.kind\)\] \} : null;\s*const dropped = barred \? \{ \.\.\.selection, \.\.\.barred \} : null;\s*const chosen = dropped \? null : selection;/.test(movement), "what the mover cannot do beats a selection: a Prone mover's drag is a Crawl");
   must(/if \(dropped\?\.source === "choice"\) \{\s*consumed\.add\(selectionKey\(token\.id, dropped\)\);[\s\S]{0,120}?clearChoice\(actor, dropped\.nonce\)/.test(movement), "and a refused drag drops a selection of a kind the mover cannot make, never a Prepared Leap");
   must(movement.indexOf("const chosen = dropped ? null : selection;") < movement.indexOf("const length = (chosen?.kind"), "decided before the drag is measured");
   const charge = movement.slice(movement.indexOf("async function chargeMovement"), movement.indexOf("async function settleBindOnMove"));
@@ -8283,7 +8320,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
   // A subordinate's parent is counted wherever what it handed over is filed.
   must(/async #subordinateStood\(actor, partOf\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks (quiet since 0.45.0: the subordinate's own use is the one a Condition's MUST is asked of)");
-  same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 3, "in the three places a subordinate stands: at its roll, with no roll, and where a player rolls against it");
+  same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 5, "in the five places a subordinate stands: at its roll, with no roll, where a player rolls against it, where the players roll for an adversary's Seek or Hide, and where an adversary's Sneak is selected (0.48.0)");
   must(/parent: this\b/.test(item), "and `partOf` carries the parent Item");
   // A use with a rule of its own counts itself, after its refusals and its gate.
   const withRules = item.slice(item.indexOf("async #useWithRules("), item.indexOf("async #performSubordinate("));
@@ -9382,13 +9419,14 @@ check("bind: what Node cannot drive is held to its source, and every string exis
   const item = code(text("module/documents/item.mjs"));
   // The use: the Bind is asked before anything is asked, gated or paid, and a refusal stops it.
   must(/const elsewhere = paidElsewhere\(this\);\s*const bindUse = \(actor && !byRule && !elsewhere\) \? await this\.#bindUse\(actor\) : null;\s*if \(bindUse\?\.refuse\) return void ui\.notifications\.warn\(bindUse\.refuse\);\s*let tallied = false;/.test(item), "a row that sets the Bind is asked about its Bind first, and stops with no Bind (ruling 512)");
-  must(item.indexOf("if (bindUse?.refuse) return void") < item.indexOf(": await this.#chargePlan(actor, elsewhere);"), "before the cost is asked");
+  must((item.indexOf(": await this.#chargePlan(actor, elsewhere") > 0) && (item.indexOf("if (bindUse?.refuse) return void") < item.indexOf(": await this.#chargePlan(actor, elsewhere")), "before the cost is asked");
   must(/async #bindUse\(actor\) \{\s*if \(!actor \|\| !hasBindLine\(this\.system\.rules\)\) return null;/.test(item) && /if \(!check\.enabled\) return null;\s*const bind = actor\.system\?\.bind;\s*if \(!bind\?\.state\) return \{ refuse: game\.i18n\.format\("STARWROUGHT\.GainControl\.noBind"/.test(item), "only a row with a Bind line and a check, and only in a Bind");
   must(/return \{ bind, partner, token: partner\.tokenOnScene\?\.\(\) \?\? null, warnings \};/.test(item), "the partner, with its token where it has one");
   // The partner is the target, whatever is targeted (ruling 509).
   must(/if \(bindUse\?\.partner\) return \{ uuid: bindUse\.partner\.uuid, name: bindUse\.token\?\.name \?\? bindUse\.partner\.name \};/.test(item), "the row's `target` lines are about the partner");
   must(/\.\.\.\(bindUse \? \{ aim: \{ actor: bindUse\.partner, token: bindUse\.token \} \} : \{\}\),/.test(item), "and its check is read against the partner");
-  must((item.match(/const aim = how\.aim \?\? null;\s*const token = aim \? null : SwCheck\.currentTarget\(\);\s*const target = aim \? aim\.actor : \(token\?\.actor \?\? null\);\s*const tokenDoc = aim \? \(aim\.token \?\? null\) : \(token\?\.document \?\? null\);/g) ?? []).length === 2, "for a character's check and an adversary's");
+  // (0.48.0: a character's roll that is read against many creatures is aimed at nobody.)
+  must((item.match(/const aim = how\.aim \?\? null;\s*(?:\/\/[^\n]*\n\s*)*const token = \(?aim(?: \|\| how\.awareness\))? \? null : SwCheck\.currentTarget\(\);\s*const target = aim \? aim\.actor : \(token\?\.actor \?\? null\);\s*const tokenDoc = aim \? \(aim\.token \?\? null\) : \(token\?\.document \?\? null\);/g) ?? []).length === 2, "for a character's check and an adversary's");
   must(/const targeted = how\.target \?\? how\.token\?\.actor \?\? null;\s*const read = \(how\.defense && targeted\)/.test(item) && /roller: actor, target: targeted, token: how\.token \?\? null, defense: how\.defense,/.test(item), "a partner with no token on the scene is read from the creature itself");
   must(!/how\.token\.(name|uuid|actor)/.test(item), "and nothing in the roll assumes a token");
   must(/\.\.\.\(bindUse \? \{ bind: \{ id: String\(bindUse\.bind\.id \?\? ""\), state: String\(bindUse\.bind\.state\), partnerUuid: bindUse\.partner\.uuid, from: String\(partOf\?\.from \?\? ""\) \} \} : \{\}\)/.test(item), "the roll is handed the Bind as the use found it, and the card that offered the attempt");
@@ -9948,7 +9986,7 @@ check("cover: what Node cannot drive is held to its source, and every string exi
   must(/threshold: \(kind === "attack"\) \? \(threshold \+ coverBonus\) : threshold,/.test(coordinator), "the attacker's die meets the Threshold with the cover on it");
   must(/if \(coverBonus\) pairingModifiers = \[\{ label: [^\n]*, value: coverBonus, type: "situation", source: "cover" \}\];/.test(coordinator), "a defender's Defense roll carries it as a Situation bonus of the pairing");
   must(/const cover = Number\(flags\.cover\?\.bonus\) \|\| 0;\s*return Number\.isFinite\(reading\?\.threshold\) \? \(reading\.threshold \+ cover\) : null;/.test(coordinator), "a reroll reads a hidden Threshold with the card's cover on it");
-  must(/import \{ [^}]*\btokensBetween\b[^}]* \} from "\.\.\/canvas\/geometry\.mjs";/.test(coordinator) && /export function tokensBetween\b/.test(text("module/canvas/geometry.mjs")), "the coordinator asks geometry.mjs who stands in the line");
+  must(/import \{ [^}]*\bcoverSourcesBetween\b[^}]* \} from "\.\.\/canvas\/perception\.mjs";/.test(coordinator) && /export function tokensBetween\b/.test(text("module/canvas/geometry.mjs")), "the coordinator asks the shared finder what stands in the line (canvas/perception.mjs since 0.48.0)");
   must(/cover: \(flags\.cover && \(typeof flags\.cover === "object"\)\) \? \{ \.\.\.flags\.cover \} : null/.test(code(text("module/dice/check.mjs"))), "a reroll hands the card's cover on, Total Cover with it");
   const card = code(text("module/dice/check/card.mjs"));
   must(/const totalCover = isExchange && !!cfg\.cover\?\.total;\s*const canDamage = [^\n]*&& !totalCover;/.test(card), "Total Cover offers no damage");
@@ -9969,7 +10007,7 @@ check("cover: what Node cannot drive is held to its source, and every string exi
     none: [], lesser: [], standard: [], greater: [], total: [],
     shortNone: [], shortLesser: [], shortCover: [], shortGreater: [], shortTotal: [], auto: [], autoHint: [], setHint: ["name"], zoneOn: ["zone"], zoneOff: ["zone"],
     gmOnly: [], tooLate: [], line: ["grade", "zones"], lineBonus: ["grade", "bonus", "zones"], lineTotal: ["grade"], whenEvade: [], notThisDefense: [],
-    bySet: [], byCreature: ["name"], byShield: ["name"], byStep: ["names"], bySteps: ["n", "names"], something: [],
+    bySet: [], byCreature: ["name"], byShield: ["name"], byWall: [], byStep: ["names"], bySteps: ["n", "names"], something: [],
     note: ["name", "grade", "bonus", "zones"], noteLanding: ["landing"], noteTotal: ["name"], logSet: ["name", "grade"], logAuto: ["name", "grade"],
     damageNote: ["zones", "landing"], damageMoved: ["zone", "landing"]
   };
@@ -10004,6 +10042,1372 @@ check("cover: the kind's file, the reader's and the pure rules may each be the f
     must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(source(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), `${path} touches no Foundry global`);
   }
   same([...source("module/combat/cover-rules.mjs").matchAll(/^import .*$/gm)].map(m => m[0]), ["import { COVER } from \"../config/sizes.mjs\";"], "the pure rules import the cover table alone");
+});
+
+/* -------------------------------------------- */
+/*  Awareness (0.48.0)                          */
+/* -------------------------------------------- */
+
+check("awareness: the four states, their order, and stepping toward Observed", () => {
+  same(AWARENESS_STATES, ["observed", "concealed", "hidden", "undetected"], "from the best known to the least");
+  same(AWARENESS_CONDITIONS, ["concealed", "hidden", "undetected"], "three are Conditions; Observed is the absence of one");
+  same(AWARENESS_OPS, ["set", "step", "atLeast", "hide", "reveal", "clear", "restore"], "what a writer is asked for (restore: a die thrown again puts back what the first die wrote)");
+  same([isState("Hidden"), isState("observed"), isState("unobserved"), isState(""), isState(null)], [true, true, false, false, false], "a word is a state or it is not");
+  same([stateOf("HIDDEN"), stateOf("nonsense"), stateOf(undefined)], ["hidden", "observed", "observed"], "anything else reads as Observed");
+  same(AWARENESS_STATES.map(rankOf), [0, 1, 2, 3], "the rank is the place");
+  same([worse("concealed", "hidden"), worse("undetected", "observed"), better("concealed", "hidden"), better("observed", "undetected")], ["hidden", "undetected", "concealed", "observed"], "worse is the less known");
+  // Seek's own words: "Undetected becomes Hidden, Hidden becomes Concealed, Concealed becomes Observed."
+  same(["undetected", "hidden", "concealed", "observed"].map(s => stepToward(s, 1)), ["hidden", "concealed", "observed", "observed"], "one state toward Observed");
+  same(["undetected", "hidden", "concealed"].map(s => stepToward(s, 2)), ["concealed", "observed", "observed"], "two states, never past Observed");
+  same([stepToward("hidden", 0), stepToward("hidden", -3), stepToward("hidden", "x")], ["hidden", "hidden", "hidden"], "no step changes nothing");
+  same(AWARENESS_STATES.map(canLocate), [true, true, false, false], "Observed and Concealed know the squares");
+  same(AWARENESS_STATES.map(isUnseen), [false, false, true, true], "Hidden and Undetected do not");
+  same(AWARENESS_STATES.map(knowsOf), [true, true, true, false], "only Undetected does not know you are there");
+});
+
+check("awareness: a creature's own statuses are its state to everyone, the worst of them", () => {
+  same(baselineOf([]), "observed", "no status");
+  same(baselineOf(null), "observed", "nothing to read");
+  same(baselineOf(new Set(["prone", "concealed"])), "concealed", "one of the three");
+  same(baselineOf(["concealed", "undetected", "hidden"]), "undetected", "the worst of several");
+  same(baselineOf(["Hidden"]), "hidden", "whatever the casing");
+  same(baselineOf(["observed", "blinded"]), "observed", "Observed is no status, and Blinded is the observer's affair");
+});
+
+check("awareness: a record is read tidily, and only a Hidden one keeps a place", () => {
+  same(readRecord(null), null, "no record");
+  same(readRecord({ state: "sleepy" }), null, "a state that is none of the four");
+  same(readRecord({ state: "Hidden", at: { x: 10, y: 20 } }), { state: "hidden", at: { x: 10, y: 20, elevation: 0 } }, "Hidden with its place");
+  same(readRecord({ state: "undetected", at: { x: 10, y: 20, elevation: 5 } }), { state: "undetected", at: null }, "no place but on Hidden");
+  same(readRecord({ state: "observed" }), { state: "observed", at: null }, "a record may say Observed");
+  same([placeOf({ x: "a", y: 1 }), placeOf(7), placeOf({ x: 1, y: 2, elevation: "up" })], [null, null, { x: 1, y: 2, elevation: 0 }], "a place is two numbers");
+  same(awarenessRecords({ to: { a: { state: "hidden" }, b: { state: "nope" }, c: null } }), { a: { state: "hidden", at: null } }, "a key that holds no record is passed over");
+  same([awarenessRecords(null), awarenessRecords({}), awarenessRecords({ to: 5 })], [{}, {}, {}], "no flag, no records");
+  same([knownState({ state: "concealed" }, "hidden"), knownState(null, "hidden"), knownState(undefined)], ["concealed", "hidden", "observed"], "the record, else the baseline");
+  must(samePlace(null, undefined) && samePlace({ x: 1, y: 2 }, { x: 1, y: 2, elevation: 0 }) && !samePlace({ x: 1, y: 2 }, null) && !samePlace({ x: 1, y: 2 }, { x: 1, y: 3 }), "two places are one place or they are not");
+});
+
+check("awareness: every change to a record is worked out in one place", () => {
+  const here = { x: 100, y: 200, elevation: 0 };
+  const there = { x: 300, y: 200, elevation: 0 };
+  // Hide: Hidden to a creature that could locate you, with the place it last saw you.
+  same(nextRecord(null, "observed", { op: "hide", at: here }), { record: { state: "hidden", at: here }, from: "observed", to: "hidden", changed: true }, "Hide from Observed");
+  same(nextRecord({ state: "concealed" }, "observed", { op: "hide", at: here }).record, { state: "hidden", at: here }, "Hide from Concealed");
+  same(nextRecord({ state: "undetected" }, "observed", { op: "hide", at: here }), { record: { state: "undetected", at: null }, from: "undetected", to: "undetected", changed: false }, "Hide does not make a creature that never found you find you");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "hide", at: there }).record, { state: "hidden", at: here }, "already Hidden: the place it had stands");
+  // Seek: steps toward Observed. Coming up from Undetected there is no place to show.
+  same(nextRecord({ state: "undetected" }, "observed", { op: "step", steps: 1 }), { record: { state: "hidden", at: null }, from: "undetected", to: "hidden", changed: true }, "Undetected becomes Hidden, with no marker");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "step", steps: 1 }).record, { state: "concealed", at: null }, "Hidden becomes Concealed and the place goes");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "step", steps: 2 }), { record: null, from: "hidden", to: "observed", changed: true }, "two states: Observed, and the record goes");
+  same(nextRecord(null, "observed", { op: "step", steps: 2 }), { record: null, from: "observed", to: "observed", changed: false }, "nothing to find");
+  // A status on the creature is its state to everyone; a record refines it for one observer.
+  same(nextRecord(null, "hidden", { op: "step", steps: 1 }).record, { state: "concealed", at: null }, "one observer finds a creature whose status hides it");
+  same(nextRecord(null, "hidden", { op: "reveal" }).record, { state: "observed", at: null }, "and may see it plainly: the record says Observed");
+  same(nextRecord({ state: "observed" }, "hidden", { op: "clear" }), { record: null, from: "observed", to: "hidden", changed: true }, "cleared, the status stands again");
+  same(nextRecord(null, "hidden", { op: "set", state: "hidden", at: here }).record, { state: "hidden", at: here }, "a Hidden that repeats the status is kept for its place");
+  same(nextRecord(null, "hidden", { op: "set", state: "hidden" }).record, null, "and dropped without one");
+  // An attack declared, Point Out: at least this well known, never worse.
+  same(nextRecord({ state: "undetected" }, "observed", { op: "atLeast", state: "hidden", at: there }).record, { state: "hidden", at: there }, "at least Hidden, with the place given");
+  same(nextRecord({ state: "concealed" }, "observed", { op: "atLeast", state: "hidden" }), { record: { state: "concealed", at: null }, from: "concealed", to: "concealed", changed: false }, "already better known: nothing changes");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "atLeast", state: "concealed" }).record, { state: "concealed", at: null }, "Concealed rather than Hidden");
+  // Detected, or no cover and no concealment left.
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "reveal" }), { record: null, from: "hidden", to: "observed", changed: true }, "Observed");
+  // The GM's hand; an operation nobody knows changes nothing.
+  same(nextRecord(null, "observed", { op: "set", state: "undetected" }).record, { state: "undetected", at: null }, "set by hand");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "set", state: "nope" }).changed, false, "a state that is none");
+  same(nextRecord({ state: "hidden", at: here }, "observed", { op: "dance" }), { record: { state: "hidden", at: here }, from: "hidden", to: "hidden", changed: false }, "an unknown operation");
+  same(nextRecord({ state: "hidden", at: here }, "observed", null).changed, false, "no operation");
+});
+
+check("awareness: what the light and the observer's senses allow", () => {
+  same(LIGHT_LEVELS, ["bright", "dim", "dark", "magical"], "how well lit a place is");
+  same(SENSE_KEYS, ["low-light", "darkvision"], "the senses the rules read");
+  // The book's Light table: bright nothing, dim Concealed, darkness Hidden.
+  same(LIGHT_LEVELS.map(l => lightCap(l)), ["observed", "concealed", "hidden", "hidden"], "plain eyes");
+  // "Dim light does not make creatures or objects Concealed to you. Darkness ... affect you normally."
+  same(LIGHT_LEVELS.map(l => lightCap(l, ["low-light"])), ["observed", "observed", "hidden", "hidden"], "low-light vision");
+  // "You can see in nonmagical darkness as though it were bright light".
+  same(LIGHT_LEVELS.map(l => lightCap(l, new Set(["darkvision"]))), ["observed", "observed", "observed", "hidden"], "darkvision, but not through magical darkness");
+  same([lightCap("twilight"), lightCap(null), lightCap("DIM")], ["observed", "observed", "concealed"], "an unknown level is bright; the casing is not read");
+  same(environmentCap(), "observed", "nothing in the way");
+  same(environmentCap({ light: "bright", concealment: true }), "concealed", "fog conceals in daylight");
+  same(environmentCap({ light: "bright", concealment: true, senses: ["darkvision"] }), "concealed", "and darkvision does not see through it");
+  same(environmentCap({ light: "dark", concealment: true }), "hidden", "the worst of the two");
+  same(environmentCap({ light: "bright", blinded: true }), "hidden", "a Blinded observer finds nothing better than Hidden");
+  same(environmentCap({ light: "dim", senses: ["low-light"], blinded: true }), "hidden", "whatever its eyes were");
+  same([effectiveState("observed", "concealed"), effectiveState("hidden", "concealed"), effectiveState("undetected"), effectiveState("concealed", "hidden")], ["concealed", "hidden", "undetected", "hidden"], "the worse of what is known and what is allowed");
+});
+
+check("awareness: a sense's key from the words a sheet uses", () => {
+  same(["low-light vision", "Low-Light Vision", "low light vision", "Lowlight", "LOW LIGHT"].map(senseKeyOf), ["low-light", "low-light", "low-light", "low-light", "low-light"], "low-light vision, however spelt");
+  same(["darkvision", "Darkvision", "dark vision", "Darkvision 60 ft"].map(senseKeyOf), ["darkvision", "darkvision", "darkvision", "darkvision"], "darkvision");
+  same(["tremorsense", "scent", "", null, "the dark", "light"].map(senseKeyOf), [null, null, null, null, null, null], "a sense the rules do not read is none, and is no error");
+  same(senseKeysOf(["low-light vision", "Darkvision"]), ["low-light", "darkvision"], "a list");
+  same(senseKeysOf("darkvision, tremorsense 30 ft; low-light vision"), ["darkvision", "low-light"], "one string that lists several");
+  same(senseKeysOf(["darkvision", "Dark Vision"]), ["darkvision"], "each key once");
+  same([senseKeysOf(null), senseKeysOf([]), senseKeysOf("")], [[], [], []], "nothing");
+});
+
+check("awareness: a wall's cover by exact thirds of the body it blocks", () => {
+  // Mike: "Graded by how much is blocked": none no cover; under a third Lesser; under two thirds Cover; more Greater; all Total.
+  same([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => wallGrade(n, 9)), ["none", "lesser", "lesser", "standard", "standard", "standard", "greater", "greater", "greater", "total"], "nine sample points");
+  same([wallGrade(1, 3), wallGrade(2, 3), wallGrade(3, 3)], ["standard", "greater", "total"], "a third is Cover and two thirds Greater: the thirds are exact");
+  same([wallGrade(1, 4), wallGrade(2, 4), wallGrade(3, 4)], ["lesser", "standard", "greater"], "four points");
+  same([wallGrade(0, 0), wallGrade(3, 0), wallGrade(-1, 9), wallGrade("x", 9), wallGrade(12, 9)], ["none", "none", "none", "none", "total"], "nothing asked, nothing blocked, more than all");
+});
+
+check("awareness: staying unseen needs concealment, cover, or no sight line at all", () => {
+  // "You remain Hidden or Undetected to a creature only while you have Concealment or at least Lesser Cover from it."
+  same(staysUnseen(), false, "in the open, in plain sight");
+  same(staysUnseen({ cap: "concealed" }), true, "concealment");
+  same(staysUnseen({ cap: "hidden" }), true, "darkness is concealment and more");
+  same(["lesser", "standard", "greater", "total"].map(cover => staysUnseen({ cover })), [true, true, true, true], "at least Lesser Cover");
+  same([staysUnseen({ cover: "none" }), staysUnseen({ cover: "plenty" }), staysUnseen({ cover: null })], [false, false, false], "no cover");
+  same(staysUnseen({ sight: false }), true, "behind a wall with no sight line: Total Cover");
+  same(staysUnseen({ cap: "observed", cover: "none", sight: true }), false, "none of the three");
+});
+
+check("awareness: what a screen shows, and a viewer with several creatures sees the best of them", () => {
+  // Mike's own mapping: Undetected no token and no tracker row; Hidden no token but on the tracker; Concealed the token with an indicator.
+  same(shownAs("observed"), { state: "observed", token: true, badge: false, marker: false, listed: true }, "Observed");
+  same(shownAs("concealed"), { state: "concealed", token: true, badge: true, marker: false, listed: true }, "Concealed");
+  same(shownAs("hidden"), { state: "hidden", token: false, badge: false, marker: true, listed: true }, "Hidden");
+  same(shownAs("undetected"), { state: "undetected", token: false, badge: false, marker: false, listed: false }, "Undetected");
+  same(viewOf(["hidden", "concealed"]), "concealed", "two creatures: the better view");
+  same(viewOf(["undetected", "undetected"]), "undetected", "neither has found it");
+  same(viewOf(new Set(["hidden"])), "hidden", "one creature");
+  same([viewOf([]), viewOf(null)], ["observed", "observed"], "no creature to see through: the caller says whose eyes stand in");
+});
+
+check("awareness: what Seek, Hide, Sneak and Point Out do, creature by creature", () => {
+  same(["critSuccess", "success", "fail", "critFail"].map(seekSteps), [2, 1, 0, 0], "Seek: one state, or two");
+  same(hideOutcome("critSuccess"), { hidden: true, wrongFooted: false }, "Hide: a Critical Success");
+  same(hideOutcome("success"), { hidden: true, wrongFooted: false }, "a Success");
+  same(hideOutcome("fail"), { hidden: false, wrongFooted: false }, "a Failure changes nothing");
+  same(hideOutcome("critFail"), { hidden: false, wrongFooted: true }, "a Critical Failure: Wrong-Footed to that creature");
+  same(["critSuccess", "success"].map(d => sneakOutcome(d)), [{ detected: false, wrongFooted: false }, { detected: false, wrongFooted: false }], "Sneak: the state is kept");
+  same(sneakOutcome("fail"), { detected: true, wrongFooted: false }, "a Failure: detected");
+  same(sneakOutcome("critFail"), { detected: true, wrongFooted: true }, "a Critical Failure: detected and Wrong-Footed");
+  same(sneakOutcome("critFail", { creep: true }), { detected: true, wrongFooted: false }, "a Creep's Critical Failure does not make you Wrong-Footed");
+  // "It becomes Hidden rather than Undetected, or Concealed rather than Hidden".
+  same(["undetected", "hidden", "concealed", "observed"].map(pointedOut), ["hidden", "concealed", "concealed", "observed"], "Point Out moves those two and nothing else");
+});
+
+check("awareness: one roll is read separately against each creature, and turned round when the other side rolled", () => {
+  const against = [{ id: "a", threshold: 12 }, { id: "b", threshold: 18 }, { id: "c", threshold: 29 }, { id: "d", threshold: 8 }];
+  same(degreesAgainst(18, 10, against).map(r => [r.id, r.degree]), [["a", "success"], ["b", "success"], ["c", "critFail"], ["d", "critSuccess"]], "four Thresholds, four degrees");
+  same(degreesAgainst(18, 20, against).map(r => r.degree), ["critSuccess", "critSuccess", "fail", "critSuccess"], "a natural 20 steps each up");
+  same(degreesAgainst(18, 1, against).map(r => r.degree), ["fail", "fail", "critFail", "success"], "a natural 1 steps each down");
+  // Ruling 541: the players roll. A character's Awareness against the adversary's Stealth number is the adversary's Hide read from the other side.
+  same(degreesAgainst(18, 10, against, { inverted: true }).map(r => r.degree), ["fail", "fail", "critSuccess", "critFail"], "the other side's roll, turned round");
+  same(degreesAgainst(18, 10, [{ id: "a", threshold: "x" }, { threshold: 12 }, null, { id: "z", threshold: 18 }]).map(r => r.id), ["z"], "an entry with no number or no id is passed over");
+  same([degreesAgainst(18, 10, null), degreesAgainst(18, 10, [])], [[], []], "nobody to read against");
+});
+
+check("awareness: a Condition held against one creature from the start spreads what it includes (the closure's new input)", () => {
+  const registry = {
+    hidden: { includes: [] },
+    wrongFooted: { includes: [{ id: "offGuard", against: true }] },
+    offGuard: { includes: [] },
+    prone: { includes: [{ id: "offGuard", against: false }] }
+  };
+  const plain = set => ({ held: [...set.held.keys()], against: [...set.against].map(([id, who]) => [id, [...who.keys()]]), unknown: [...set.unknown] });
+  // S is Hidden TO the Bandit; O is Wrong-Footed TO Tess, which is Off-Guard against Tess.
+  same(plain(closeConditions({ against: [["hidden", "Actor.bandit"]] }, registry)), { held: [], against: [["hidden", ["Actor.bandit"]]], unknown: [] }, "Hidden against one creature");
+  same(plain(closeConditions({ against: [["wrongFooted", "Actor.tess"]] }, registry)), { held: [], against: [["wrongFooted", ["Actor.tess"]], ["offGuard", ["Actor.tess"]]], unknown: [] }, "Wrong-Footed against Tess is Off-Guard against Tess");
+  same(plain(closeConditions({ against: [["wrongFooted", "Actor.tess"], ["wrongFooted", "Actor.wren"], ["hidden", "Actor.wren"]] }, registry)), {
+    held: [], against: [["wrongFooted", ["Actor.tess", "Actor.wren"]], ["offGuard", ["Actor.tess", "Actor.wren"]], ["hidden", ["Actor.wren"]]], unknown: []
+  }, "several creatures, each on its own");
+  // Through nothing: the carrier's name is the Condition's own, with no "(...)" after it.
+  same(closeConditions({ against: [["wrongFooted", "Actor.tess"]] }, registry).against.get("wrongFooted").get("Actor.tess"), { via: [] }, "handed in, it comes through nothing");
+  same(closeConditions({ against: [["wrongFooted", "Actor.tess"]] }, registry).against.get("offGuard").get("Actor.tess"), { via: ["wrongFooted"] }, "and what it includes comes through it");
+  // A Condition held against everyone is still not also listed against one creature.
+  same(plain(closeConditions({ direct: [["prone", {}]], against: [["wrongFooted", "Actor.tess"]] }, registry)), { held: ["prone", "offGuard"], against: [["wrongFooted", ["Actor.tess"]]], unknown: [] }, "Off-Guard to everyone already");
+  same(plain(closeConditions({ against: [["nonsense", "Actor.tess"], ["hidden", ""], null, ["", "Actor.tess"]] }, registry)), { held: [], against: [], unknown: [] }, "a Condition nobody knows, or nobody named");
+  same(plain(closeConditions({ direct: [["prone", {}]] }, registry)), { held: ["prone", "offGuard"], against: [], unknown: [] }, "with no such input the closure is what it was");
+});
+
+/** A scene of stand-in tokens for the awareness reads and the writer: plain objects, the fields they read. */
+function awarenessScene(specs) {
+  const scene = { id: "scene1", documentName: "Scene", name: "Test", writes: [] };
+  const list = specs.map(spec => ({
+    documentName: "Token", id: spec.id, name: spec.name ?? spec.id, parent: scene, x: spec.x ?? 0, y: spec.y ?? 0, elevation: spec.elevation ?? 0,
+    flags: spec.flags ?? {},
+    actor: (spec.actor === null) ? null : {
+      system: {}, type: spec.type ?? "character", statuses: new Set(spec.statuses ?? []), hasPlayerOwner: (spec.owners ?? []).length > 0,
+      testUserPermission: user => (spec.owners ?? []).includes(user?.id)
+    }
+  }));
+  scene.tokens = Object.assign(list, { get: id => list.find(t => t.id === id) ?? null });
+  // Foundry's update, as far as the writer uses it: dotted keys set, a "-=" key deletes.
+  scene.updateEmbeddedDocuments = async (name, updates, options) => {
+    scene.writes.push({ name, updates: JSON.parse(JSON.stringify(updates)), options });
+    for (const update of updates) {
+      const token = scene.tokens.get(update._id);
+      for (const [path, value] of Object.entries(update)) {
+        if (path === "_id") continue;
+        const parts = path.split(".");
+        let at = token;
+        for (const part of parts.slice(0, -1)) at = (at[part] ??= {});
+        const last = parts.at(-1);
+        if (last.startsWith("-=")) delete at[last.slice(2)];
+        else at[last] = value;
+      }
+    }
+    return [];
+  };
+  return scene;
+}
+
+check("awareness: what one token knows of another is its record, else the subject's own status (helpers/awareness.mjs)", () => {
+  const scene = awarenessScene([
+    { id: "tess", owners: ["u1"] }, { id: "wren", owners: ["u2"] },
+    { id: "bandit", type: "npc", statuses: ["hidden"], flags: { starwrought: { awareness: { to: { tess: { state: "observed" }, wren: { state: "undetected" }, ghost: { state: "nope" } } } } } },
+    { id: "banner", type: "party" }
+  ]);
+  const [tess, wren, bandit, banner] = scene.tokens;
+  same(baselineFor(bandit), "hidden", "the status is the state to everyone");
+  same([knownBetween(bandit, tess), knownBetween(bandit, wren)], ["observed", "undetected"], "a record overrides it for one observer, either way");
+  same(recordBetween(bandit, tess), { state: "observed", at: null }, "the record, tidy");
+  same([knownBetween(tess, bandit), recordBetween(tess, bandit)], ["observed", null], "no record and no status: Observed");
+  same([knownBetween(bandit, bandit), stateBetween(bandit, bandit)], ["observed", "observed"], "a token is Observed by itself");
+  const elsewhere = awarenessScene([{ id: "far" }]).tokens[0];
+  same(knownBetween(bandit, elsewhere), "observed", "nothing is known across scenes");
+  // A Token placeable is read through its document.
+  same(knownBetween({ document: bandit }, { document: wren }), "undetected", "a placeable is read through its document");
+  // The environment: a Blinded observer finds nothing better than Hidden; the canvas's reader adds the light and the fog.
+  tess.actor.statuses.add("blinded");
+  same([capBetween(bandit, tess), stateBetween(bandit, tess), stateBetween(bandit, tess, { environment: false })], ["hidden", "hidden", "observed"], "a Blinded observer");
+  tess.actor.statuses.delete("blinded");
+  same(pairFacts(bandit, tess), { known: "observed", source: "record", cap: "observed", state: "observed", at: null, told: false }, "with no reader the canvas cannot tell");
+  try {
+    setEnvironmentReader((subject, observer) => ({ light: "dim", senses: (observer.id === "wren") ? ["low-light"] : [], concealment: false }));
+    same([stateBetween(tess, bandit), stateBetween(tess, wren), pairFacts(tess, bandit).told], ["concealed", "observed", true], "dim light conceals, but not from low-light vision");
+    setEnvironmentReader(() => null);
+    same([stateBetween(tess, bandit), pairFacts(tess, bandit).told], ["observed", false], "a reader that cannot tell");
+  } finally {
+    setEnvironmentReader(null);
+  }
+  same(othersOf(bandit).map(t => t.id), ["tess", "wren"], "the other creatures of the scene, never a party's token");
+  same(unobservedBy(bandit).map(e => [e.observer.id, e.state]), [["wren", "undetected"]], "who does not have it Observed");
+  same(pairFacts(banner, tess).source, "none", "a party's token has no state");
+});
+
+check("awareness: a player's screen is drawn from what their own creatures know, the best view among them (ruling 560)", () => {
+  const scene = awarenessScene([
+    { id: "tess", owners: ["u1"] }, { id: "hound", type: "npc", owners: ["u1"] }, { id: "wren", owners: ["u2"] },
+    { id: "bandit", type: "npc", flags: { starwrought: { awareness: { to: { tess: { state: "hidden" }, hound: { state: "concealed" }, wren: { state: "undetected" } } } } } },
+    { id: "lurker", type: "npc", statuses: ["undetected"] }
+  ]);
+  const [tess, hound, wren, bandit, lurker] = scene.tokens;
+  const gm = { id: "gm", isGM: true };
+  const u1 = { id: "u1", isGM: false };
+  const u2 = { id: "u2", isGM: false };
+  const watcher = { id: "u9", isGM: false };
+  same(viewersFor(gm, scene), null, "a GM sees everything");
+  same(viewersFor(u1, scene).map(t => t.id), ["tess", "hound"], "the creature tokens the user owns");
+  same(viewersFor(watcher, scene).map(t => t.id), ["tess", "wren"], "with none, the player-owned characters");
+  same(viewOfToken(bandit, viewersFor(gm, scene), gm), "observed", "the GM");
+  same(viewOfToken(bandit, viewersFor(u1, scene), u1), "concealed", "the best view among the player's own creatures");
+  same(viewOfToken(bandit, viewersFor(u2, scene), u2), "undetected", "another player sees what their own creature knows");
+  same(viewOfToken(bandit, viewersFor(watcher, scene), watcher), "hidden", "a spectator sees the party's best view");
+  same(viewOfToken(tess, viewersFor(u1, scene), u1), "observed", "your own token");
+  same(viewOfToken(wren, viewersFor(u1, scene), u1), "observed", "an ally nobody has hidden");
+  same([viewOfToken(lurker, viewersFor(u1, scene), u1), viewOfToken(lurker, [], u1)], ["undetected", "undetected"], "a status hides it from everyone, eyes or none");
+  // An ally Hidden to your character leaves your screen too (Mike: "even allies").
+  wren.flags = { starwrought: { awareness: { to: { tess: { state: "hidden" }, hound: { state: "hidden" } } } } };
+  same(viewOfToken(wren, viewersFor(u1, scene), u1), "hidden", "even allies");
+  same(viewOfToken(wren, viewersFor(u2, scene), u2), "observed", "but never to its own player");
+});
+
+await checkAsync("awareness: the one writer works each operation out against the record as it stands, and writes dotted keys (documents/awareness.mjs)", async () => {
+  const had = Object.hasOwn(globalThis, "game");
+  const before = globalThis.game;
+  try {
+    const scene = awarenessScene([{ id: "tess", owners: ["u1"] }, { id: "wren", owners: ["u2"] }, { id: "bandit", type: "npc", x: 300, y: 400 }, { id: "banner", type: "party" }]);
+    const bandit = scene.tokens.get("bandit");
+    // Not the writer: nothing is written.
+    globalThis.game = { user: { isActiveGM: false, isGM: false } };
+    same(await applyAwareness(scene, [{ subject: "bandit", observer: "tess", op: "set", state: "hidden" }]), { changes: [], repeated: false, refused: "notWriter" }, "a client that is not the writer");
+    same(scene.writes.length, 0, "wrote nothing");
+    globalThis.game = { user: { isActiveGM: true, isGM: true } };
+    same(await applyAwareness(null, []), { changes: [], repeated: false, refused: "noScene" }, "no scene");
+    // Hide: Hidden, with where the subject stood.
+    const hid = await applyAwareness(scene, [{ subject: "bandit", observer: "tess", op: "hide" }, { subject: "bandit", observer: "wren", op: "set", state: "undetected" }]);
+    same(hid.changes, [
+      { subject: "bandit", observer: "tess", from: "observed", to: "hidden", at: { x: 300, y: 400, elevation: 0 }, was: null },
+      { subject: "bandit", observer: "wren", from: "observed", to: "undetected", at: null, was: null }
+    ], "the changes, each with the record as it was stored before (none here)");
+    same(scene.writes.length, 1, "one update for the scene");
+    same(scene.writes[0].updates, [{ _id: "bandit", "flags.starwrought.awareness.to.tess": { state: "hidden", at: { x: 300, y: 400, elevation: 0 } }, "flags.starwrought.awareness.to.wren": { state: "undetected", at: null } }], "dotted keys, one update for the token");
+    same(scene.writes[0].options, { swAwareness: true }, "marked as the system's own");
+    // Two operations about one pair in one request: the second sees the first.
+    const two = await applyAwareness(scene, [{ subject: "bandit", observer: "wren", op: "step", steps: 1 }, { subject: "bandit", observer: "wren", op: "step", steps: 1 }]);
+    same(two.changes.map(c => [c.from, c.to]), [["undetected", "hidden"], ["hidden", "concealed"]], "each against the record as it then stands");
+    same(bandit.flags.starwrought.awareness.to.wren, { state: "concealed", at: null }, "the last one is what is stored");
+    // A record that would only repeat the baseline is deleted, not stored.
+    const found = await applyAwareness(scene, [{ subject: "bandit", observer: "wren", op: "reveal" }]);
+    same(found.changes.map(c => c.to), ["observed"], "revealed");
+    same(scene.writes.at(-1).updates, [{ _id: "bandit", "flags.starwrought.awareness.to.-=wren": null }], "deleted by its own key");
+    same(Object.keys(bandit.flags.starwrought.awareness.to), ["tess"], "the other record stands");
+    // Nothing to change: nothing written.
+    const writes = scene.writes.length;
+    same((await applyAwareness(scene, [{ subject: "bandit", observer: "wren", op: "reveal" }, { subject: "bandit", observer: "tess", op: "hide" }])).changes, [], "nothing changes");
+    same(scene.writes.length, writes, "and nothing is written");
+    // What is not well formed, names no token, or names a party's token is passed over.
+    const junk = await applyAwareness(scene, [null, { subject: "bandit", observer: "bandit", op: "reveal" }, { subject: "bandit", observer: "nobody", op: "reveal" },
+      { subject: "bandit", observer: "tess", op: "explode" }, { subject: "bandit", observer: "tess", op: "set", state: "invisible" }, { subject: "banner", observer: "tess", op: "set", state: "hidden" }]);
+    same([junk.changes, scene.writes.length], [[], writes], "passed over");
+    // A key is applied once on this client.
+    const first = await applyAwareness(scene, [{ subject: "bandit", observer: "tess", op: "reveal" }], { key: "card1:tess" });
+    const again = await applyAwareness(scene, [{ subject: "bandit", observer: "tess", op: "set", state: "undetected" }], { key: "card1:tess" });
+    same([first.changes.length, again], [1, { changes: [], repeated: true }], "a repeat is not applied twice");
+    same([awarenessSettled("card1:tess"), awarenessSettled("card2"), awarenessSettled(null)], [true, false, false], "and the client remembers the key");
+    // Requests about one scene are served one after another, each seeing the last.
+    const [a, b] = await Promise.all([
+      applyAwareness(scene, [{ subject: "tess", observer: "bandit", op: "set", state: "undetected" }]),
+      applyAwareness(scene, [{ subject: "tess", observer: "bandit", op: "step", steps: 1 }])
+    ]);
+    same([a.changes.map(c => c.to), b.changes.map(c => [c.from, c.to])], [["undetected"], [["undetected", "hidden"]]], "in arrival order");
+    // A die thrown again (step 7): each change keeps the record as it was stored, and `restore`
+    // puts it back only where the record still stands as that change left it.
+    const moved = await applyAwareness(scene, [{ subject: "tess", observer: "bandit", op: "step", steps: 1 }, { subject: "tess", observer: "wren", op: "set", state: "hidden" }]);
+    same(moved.changes.map(c => [c.observer, c.from, c.to, c.was?.state ?? null]), [["bandit", "hidden", "concealed", "hidden"], ["wren", "observed", "hidden", null]], "a change keeps what the record was");
+    await applyAwareness(scene, [{ subject: "tess", observer: "wren", op: "reveal" }]);
+    const back = await applyAwareness(scene, moved.changes.map(c => ({ subject: c.subject, observer: c.observer, op: "restore", expect: c.to, record: c.was })));
+    same(back.changes.map(c => [c.observer, c.from, c.to]), [["bandit", "concealed", "hidden"]], "restore puts back the record that still stands, and leaves the one something else has moved since");
+    same((await applyAwareness(scene, [{ subject: "tess", observer: "bandit", op: "restore", record: null }])).changes, [], "a restore that names no state to expect is passed over");
+  } finally {
+    if (had) globalThis.game = before;
+    else delete globalThis.game;
+  }
+});
+
+/** The seeded rows with the three awareness rows as the sheet is to write them (the plan's What to type). */
+function awarenessRows() {
+  return [
+    ...seedRows(),
+    { name: "Concealed [X]", takes: "X", rules: conditionCell("Concealed", "x", "[EFFECT DEF: 2 situation, evade; IFT: X]\n[EFFECT DEF: 2 situation, guard; IFT: X]") },
+    { name: "Hidden [X]", takes: "X", xCountsAs: ["Wrong-Footed"], rules: conditionCell("Hidden", "x", "[EFFECT DEF: 4 situation, evade; IFT: X]\n[EFFECT DEF: 4 situation, guard; IFT: X]") },
+    { name: "Undetected [X]", takes: "X", xCountsAs: ["Wrong-Footed"] }
+  ];
+}
+
+check("awareness: IFT: X is the creature a Condition is about, read on a row whose Takes is X", () => {
+  const rules = conditionCell("Hidden", "x", "[EFFECT DEF: 4 situation, evade; IFT: X]");
+  same([rules.length, rules[0].x, rules[0].value, rules[0].to.slug], [1, true, 4, "evade"], "stored on the rule");
+  must(needsMoment(rules[0]), "a rule about the other party is read at the moment, never by the sheet");
+  must(/against the creature it is about/.test(summarize(rules[0])), `As read says whom: ${summarize(rules[0])}`);
+  must(!Object.hasOwn(conditionCell("Prone", "", PRONE_CELL)[0], "x"), "a rule that asks for none is stored as it was");
+  same(emptyOps().x, false, "the ops record's own key");
+  // Every way it does not read is told what to write.
+  must(/put X in the row's Takes cell/.test(conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X]", "")), "a row that takes nothing");
+  must(/put X in the row's Takes cell/.test(conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X]", "n")), "a row that takes N");
+  must(/asked after IFT:, never after IF:/.test(conditionRowError("[EFFECT DEF: 4 situation, evade; IF: X]", "x")), "after IF:");
+  must(/nothing in parentheses/.test(conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X(Tess)]", "x")), "with parentheses");
+  must(/given twice/.test(conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X; IFT: X]", "x")), "twice");
+  must(/no other party/.test(conditionRowError("[EFFECT INIT: 1 situation; IFT: X]", "x")), "an Initiative has no other party");
+  const onTalent = { resolve: conditionResolve, itemName: "Talent", itemType: "talent" };
+  must(/row of a Condition whose Takes is X/.test(bonusError("[EFFECT DEF: 4 situation, evade; IFT: X]", onTalent)), "off a Condition's row");
+  // A kind with a refusal list refuses it by the document's name.
+  must(/COST does not take IFT: X/.test(bonusError("[EFFECT COST: 1; IF: TRAIT(Concentrate); IFT: X]", onConditionRow("Heedless", "x"))), "COST");
+  must(/APPLY does not take IFT: X/.test(bonusError("[EFFECT APPLY: prone, target; IFT: X; IF: RESULT(success)]", { resolve: conditionResolve, itemName: "Trip", itemType: "action" })), "APPLY");
+});
+
+check("awareness: X counts as is a column of the Conditions sheet, read into the registry (ruling 558)", () => {
+  seeded(() => {
+    same([CONDITION_REGISTRY.hidden.xCountsAs, CONDITION_REGISTRY.undetected.xCountsAs, CONDITION_REGISTRY.concealed.xCountsAs, CONDITION_REGISTRY.prone.xCountsAs],
+      [["wrongFooted"], ["wrongFooted"], [], []], "by id; empty for a row without");
+    must(Object.isFrozen(CONDITION_REGISTRY.hidden.xCountsAs), "frozen with its record");
+  }, awarenessRows());
+  const refused = (rows, pattern, what) => throws(() => registerConditions(rows), pattern, what);
+  try {
+    refused([{ name: "Hidden [X]", takes: "X", xCountsAs: ["Dazzled"] }], /X counts as "Dazzled", which is no Condition/, "a name that is no Condition");
+    refused([{ name: "Hidden [X]", takes: "X", xCountsAs: ["Hidden"] }], /X cannot count as Hidden itself/, "itself");
+    refused([{ name: "Prone", xCountsAs: ["Off-Guard"] }], /Takes is not X/, "a row that is about nobody");
+    refused([{ name: "Hidden [X]", takes: "X", xCountsAs: ["Exposed Head"] }], /no Condition/, "a Zone's status");
+  } finally {
+    registerConditions([]);
+  }
+  // The build: the cell is carried, said where it is not read, and left out of a record without one.
+  const staged = rows => ({ source: ["conditions.xlsx"], conditions: rows });
+  const row = (name, extra = {}) => ({ name, takes: "", effect: `${name}.`, description: "", includes: [], automation: "", system: false, listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...extra });
+  const base = [row("Exposed", { takes: "Zone", system: true }), ...builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror && !["hidden", "undetected", "wrongFooted", "grabbed"].includes(id)).map(id => row(conditionLabel(id), { takes: CONDITION_REGISTRY[id].numeric ? "N" : "", system: CONDITION_REGISTRY[id].system }))];
+  try {
+    const built = buildConditions({ staged: staged([...base,
+      row("Hidden", { takes: "X", xCountsAs: ["Wrong-Footed"] }), row("Undetected", { takes: "X", xCountsAs: ["Wrong-Footed"] }),
+      row("Wrong-Footed", { takes: "X", includes: ["Off-Guard against X"] }), row("Grabbed", { takes: "X", xCountsAs: ["Off-Guard"] })]), resolve: conditionResolve });
+    same(built.errors, [], "it builds");
+    const record = id => built.json.conditions.find(c => c.id === id);
+    same([record("hidden").xCountsAs, record("undetected").xCountsAs, Object.hasOwn(record("prone"), "xCountsAs")], [["Wrong-Footed"], ["Wrong-Footed"], false], "as written, and no key on a row without");
+    must(built.warnings.some(w => /Grabbed: X counts as is not read on this row yet/.test(w)), `a row it is not read on is said: ${built.warnings.join(" | ")}`);
+    must(!built.warnings.some(w => /Hidden: X counts as/.test(w)), "and the three awareness rows are not");
+    same(registryRows(built.json).find(r => r.name === "Hidden").xCountsAs, ["Wrong-Footed"], "and the registry's rows carry it to the client");
+    const wrong = buildConditions({ staged: staged([...base, row("Hidden", { takes: "X" }), row("Undetected", { takes: "X" }), row("Wrong-Footed", { takes: "X" }), row("Grabbed", { xCountsAs: ["Off-Guard"] })]), resolve: conditionResolve });
+    must(wrong.errors.some(e => /Grabbed: X counts as says "Off-Guard", and this Condition's Takes is not X/.test(e)), `a row that is about nobody stops the build: ${wrong.errors.join(" | ")}`);
+  } finally {
+    registerConditions([]);
+  }
+});
+
+check("awareness: the pair's Conditions are read at the roll, for the roll's other party alone (rules/engine.mjs)", () => {
+  seeded(() => {
+    try {
+      let pair = { self: "hidden", other: "observed" };
+      setPairReader(() => pair);
+      const tess = creature({ uuid: "Actor.tess" });
+      const bandit = { actor: {}, uuid: "Actor.bandit", tokenUuid: "Scene.s.Token.b", name: "Bandit" };
+      // Tess is Hidden to the Bandit: +4 to Evade and Guard against it, and against nobody else.
+      same(defenseLines(tess, "evade", { other: bandit }), [["Hidden", 4, "situation"]], "+4 to Evade against the creature she is Hidden to");
+      same(defenseLines(tess, "guard", { other: bandit }), [["Hidden", 4, "situation"]], "and to Guard");
+      same(defenseLines(tess, "endure", { other: bandit }), [], "no other Defense");
+      same(defenseLines(tess, "evade"), [], "with no other party, nothing");
+      same(defenseLines(tess, "evade", { other: bandit, staticOnly: true }), [], "never in the sheet's own number");
+      same(pairAwareness(tess, { other: bandit, staticOnly: true }), null, "the sheet's pass asks no pair");
+      same(pairCarriers(tess, { other: bandit }, pair).map(c => [c.id, c.name, c.condition.against]), [["condition:hidden", "Hidden", ["Actor.bandit"]]], "one carrier, held against that creature");
+      pair = { self: "concealed", other: "observed" };
+      same(defenseLines(tess, "evade", { other: bandit }), [["Concealed", 2, "situation"]], "Concealed is +2");
+      pair = { self: "undetected", other: "observed" };
+      same(defenseLines(tess, "evade", { other: bandit }), [], "Undetected's row carries no line");
+      // The Bandit is Hidden to Tess: she is Wrong-Footed to it, which is Off-Guard against it.
+      pair = { self: "observed", other: "hidden" };
+      same(defenseLines(tess, "evade", { other: bandit }), [["Off-Guard (Wrong-Footed)", -2, "situation"]], "Wrong-Footed to what she cannot see");
+      pair = { self: "observed", other: "undetected" };
+      same(defenseLines(tess, "guard", { other: bandit }), [["Off-Guard (Wrong-Footed)", -2, "situation"]], "Undetected too");
+      pair = { self: "observed", other: "concealed" };
+      same(defenseLines(tess, "evade", { other: bandit }), [], "Concealed makes nobody Wrong-Footed");
+      pair = { self: "hidden", other: "hidden" };
+      same(defenseLines(tess, "evade", { other: bandit }), [["Hidden", 4, "situation"], ["Off-Guard (Wrong-Footed)", -2, "situation"]], "two creatures that cannot see each other");
+      // THE STATUS ON THE TOKEN ITSELF ("to everyone"): its lines wait for the pair, and count once.
+      const lurker = creature({ uuid: "Actor.tess", statuses: ["hidden"] });
+      pair = { self: "hidden", other: "observed" };
+      same(defenseLines(lurker, "evade", { other: bandit }), [["Hidden", 4, "situation"]], "once");
+      same(defenseLines(lurker, "evade"), [], "the status alone, with no other party, gives none");
+      same(defenseLines(lurker, "evade", { staticOnly: true }), [], "so it is never in the sheet's Threshold");
+      pair = { self: "observed", other: "observed" };
+      same(defenseLines(lurker, "evade", { other: bandit }), [], "found by this one observer: no +4 against it");
+      // Whoever put a Hidden status on is not the creature it is about.
+      const applied = creature({ uuid: "Actor.tess", statuses: ["hidden"], appliedBy: { hidden: "Actor.bandit" } });
+      same(defenseLines(applied, "evade", { other: bandit }), [], "an applier is not X for an awareness state");
+      // Off-Guard to everyone already: the pair adds nothing more.
+      const offGuard = creature({ uuid: "Actor.tess", statuses: ["offGuard"] });
+      pair = { self: "observed", other: "hidden" };
+      same(defenseLines(offGuard, "evade", { other: bandit }), [["Off-Guard", -2, "situation"]], "one Off-Guard");
+      // Wrong-Footed to this creature already, by a Feint: that carrier answers, once.
+      const feinted = creature({ uuid: "Actor.tess", statuses: ["wrongFooted"], appliedBy: { wrongFooted: "Actor.bandit" } });
+      same(defenseLines(feinted, "evade", { other: bandit }), [["Off-Guard (Wrong-Footed)", -2, "situation"]], "once");
+      // An adversary's numbers read the pair too.
+      pair = { self: "hidden", other: "observed" };
+      same(lines(conditionModifiers(tess, { kind: "defense", slug: "evade", item: null, other: bandit })), [["Hidden", 4, "situation"]], "conditionModifiers");
+      same(lines(conditionModifiers(tess, { kind: "defense", slug: "evade", item: null, other: bandit, staticOnly: true })), [], "and never its static half");
+      // A reader that cannot tell: no pair.
+      setPairReader(() => null);
+      same(defenseLines(tess, "evade", { other: bandit }), [], "two creatures that are not two tokens of one scene");
+      setPairReader(null);
+      same(defenseLines(lurker, "evade", { other: bandit }), [], "and with no reader at all the X lines never fire");
+    } finally {
+      setPairReader(null);
+    }
+  }, awarenessRows());
+});
+
+check("awareness: EFFECT(hidden) asks the pair where one is known, and never whose doing it is", () => {
+  const onTalent = { resolve: conditionResolve, itemName: "Talent", itemType: "talent" };
+  const self = { has: [{ name: "Hidden", slug: "hidden", condition: "hidden", on: "self" }] };
+  const other = { has: [{ name: "Hidden", slug: "hidden", condition: "hidden", on: "other" }] };
+  same([effectHolds(self, {}, { self: "hidden", other: "observed" }), effectHolds(self, {}, { self: "undetected", other: "hidden" })], [true, false], "IF: how the other party perceives the roller, exactly");
+  same([effectHolds(other, {}, { self: "observed", other: "hidden" }), effectHolds(other, {}, { self: "hidden", other: "concealed" })], [true, false], "IFT: how the roller perceives the other party");
+  same([needsMoment(self), needsMoment({ has: [{ name: "Prone", slug: "prone", condition: "prone", on: "self" }] })], [true, false], "an awareness state on the roller is a moment rule; another Condition on it is the sheet's");
+  must(/asked of the two creatures of the roll/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden, mine)]", onTalent)), "mine is refused for the three");
+  must(/Take `, mine` off/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden, mine)]", onTalent)), "and told what to take off");
+  const parsed = parseAutomation("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden)]", onTalent);
+  same([parsed.errors.length, parsed.rules[0]?.has], [0, [{ name: "Hidden", slug: "hidden", condition: "hidden", on: "other" }]], "which reads");
+});
+
+check("awareness: VISIBLE reads concealment and cover, and never says whether a creature is Hidden", () => {
+  const anyOf = cell => readVisible(cell).any;
+  same(anyOf("concealment or cover"), [{ test: "concealment" }, { test: "cover" }], "the two words Hide needs");
+  same(visibleWords({ any: anyOf("concealment or cover") }), "concealment from someone or cover from someone", "in words");
+  same(visibleWords({ any: anyOf("not cover") }), "no cover from anyone", "turned round");
+  same([checkCondition({ test: "cover" }, { cover: true }), checkCondition({ test: "cover" }, { cover: false }), checkCondition({ test: "cover" }, {}), checkCondition({ test: "concealment" }, { concealment: true }), checkCondition({ test: "concealment", not: true }, { concealment: true })],
+    [true, false, null, true, false], "true, false, or cannot tell off the canvas");
+  same(availability([{ kind: "visible", any: anyOf("concealment or cover") }], { concealment: false, cover: false }).ok, false, "neither: the row is left out");
+  same(availability([{ kind: "visible", any: anyOf("concealment or cover") }], { concealment: false, cover: true }).ok, true, "either");
+  // The three states are to one creature at a time: the word reads, and answers "cannot tell".
+  same([checkCondition({ test: "condition", id: "hidden" }, { conditions: ["hidden"] }), checkCondition({ test: "condition", id: "undetected" }, { conditions: [] }), checkCondition({ test: "condition", id: "concealed", not: true }, { conditions: ["concealed"] }), checkCondition({ test: "condition", id: "prone" }, { conditions: ["prone"] })],
+    [null, null, null, true], "never yes, never no");
+  same(availability([{ kind: "visible", any: anyOf("hidden or undetected") }], { conditions: [] }).ok, true, "so a row that names one is always listed");
+  must(VISIBLE_WORD_LIST.includes("concealment") && VISIBLE_WORD_LIST.includes("cover"), "listed among the words a refusal names");
+  must(!conditionNameFree("Cover") && !conditionNameFree("Concealment") && conditionNameFree("Taking Cover"), "and no Condition may take either word");
+});
+
+check("awareness: the light at a place, from what the map's sources say of it (ruling 546)", () => {
+  same(lightLevel(), "dark", "inside no light at all");
+  same(lightLevel({ lights: [] }), "dark", "an empty list is none");
+  same(lightLevel({ darkness: true, global: true, lights: [{ bright: 100, distance: 0 }] }), "magical", "a darkness source beats every light");
+  same(lightLevel({ global: true }), "bright", "the scene's global light");
+  same(lightLevel({ lights: [{ bright: 40, distance: 40 }] }), "bright", "within the bright radius, the edge counted");
+  same(lightLevel({ lights: [{ bright: 40, distance: 40.01 }] }), "dim", "inside the light and beyond it");
+  same(lightLevel({ lights: [{ bright: 0, distance: 0 }] }), "dim", "a light with no bright radius is dim at its heart");
+  same(lightLevel({ lights: [{ bright: 10, distance: 30 }, { bright: 50, distance: 45 }] }), "bright", "the best of several");
+  same(lightLevel({ lights: [{ bright: -40, distance: 10 }] }), "bright", "a radius is a size, whatever its sign");
+  same(lightLevel({ lights: "x" }), "dark", "anything that is no list is none");
+  must(LIGHT_LEVELS.includes(lightLevel({ lights: [{}] })), "and the answer is always one of the four");
+  // The light, then the senses: a torch's edge, with and without low-light vision.
+  same(lightCap(lightLevel({ lights: [{ bright: 20, distance: 30 }] })), "concealed", "dim light conceals");
+  same(lightCap(lightLevel({ lights: [{ bright: 20, distance: 30 }] }), ["low-light"]), "observed", "but not from low-light vision");
+});
+
+check("awareness: the points of a line a Concealment Region is asked about (ruling 547)", () => {
+  const points = linePoints({ x: 0, y: 0, elevation: 3 }, { x: 100, y: 0, elevation: 13 }, 10);
+  same(points.length, 11, "never further apart than the spacing");
+  same([points[0], points[10]], [{ x: 0, y: 0, elevation: 3 }, { x: 100, y: 0, elevation: 13 }], "both ends are asked");
+  same(points[5], { x: 50, y: 0, elevation: 8 }, "the elevation is the line's own");
+  same(linePoints({ x: 0, y: 0 }, { x: 1000, y: 0 }, 10, 24).length, 25, "at most so many steps, however long the line");
+  same(linePoints({ x: 5, y: 5 }, { x: 5, y: 5 }, 10), [{ x: 5, y: 5, elevation: 0 }, { x: 5, y: 5, elevation: 0 }], "two ends at one place are one step");
+  same(linePoints({ x: 0, y: 0 }, { x: 3, y: 4 }, 0).length, 6, "a spacing of nought is read as one");
+  same(linePoints(null, undefined, 10).length, 2, "and nothing handed in is the origin twice, never a throw");
+});
+
+check("awareness: a wall is a source of cover with a grade of its own (ruling 540)", () => {
+  // The finder hands a wall over with the grade `wallGrade` gave it; the record takes the strongest.
+  same(coverRecord({ sources: [{ kind: "wall", name: "", grade: wallGrade(4, 9) }] }).base, defaultZones("standard"), "four of nine points blocked is Cover");
+  same(coverRecord({ sources: [{ kind: "creature", name: "Wren" }, { kind: "wall", name: "", grade: "greater" }] }).base, defaultZones("greater"), "a wall beats a creature in the line");
+  same(coverRecord({ sources: [{ kind: "shield", name: "Tower Shield" }, { kind: "wall", name: "", grade: "lesser" }] }).base, defaultZones("standard"), "and a raised tower shield beats a sliver of wall");
+  same(coverRecord({ sources: [{ kind: "wall", name: "" }] }).base, [], "a wall with no grade is no cover");
+  same(coverRecord({ sources: [{ kind: "wall", name: "", grade: "none" }] }).sources, [], "nor is one that blocks nothing");
+  const total = coverFor(coverRecord({ sources: [{ kind: "wall", name: "", grade: wallGrade(9, 9) }] }), { threat: "blow", defense: "evade" });
+  must(total.total === true, "every point blocked is Total Cover");
+  same(strongestSource([{ kind: "wall", name: "", grade: "greater" }, { kind: "wall", name: "", grade: "total" }])?.grade, "total", "the strongest of two");
+});
+
+check("awareness: what Node cannot drive of the map's reader is held to its source (canvas/perception.mjs)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const perception = code(text("module/canvas/perception.mjs"));
+  // Nothing is stored, and nothing is read off a scene this client is not showing.
+  must(!/\.update\(|setFlag\(|updateEmbeddedDocuments\(/.test(perception), "the reader stores nothing");
+  must(/function readEnvironment\(subject, observer\) \{\s*const scene = subject\?\.parent \?\? null;\s*if \(!viewing\(scene\) \|\| \(observer\?\.parent !== scene\)\) return null;/.test(perception), "off the scene shown, the environment cannot be told");
+  must(/export function lightRead\(scene\) \{\s*return viewing\(scene\) && \(scene\.tokenVision !== false\) && !!setting\("awarenessLight", true\);/.test(perception), "the light is read on a Token Vision scene, behind the setting");
+  must(/if \(!doc \|\| !lightRead\(doc\.parent\)\) return "bright";/.test(perception), "and every place is bright where it is not read");
+  must(/if \(effects\.testInsideDarkness\(at\)\) return lightLevel\(\{ darkness: true \}\);/.test(perception) && /return lightLevel\(\{ lights \}\);/.test(perception), "the level is the pure rules'");
+  must(/for \(const point of linePoints\(middleOf\(observer\), middleOf\(subject\), size \/ 2, LINE_SAMPLES\)\)/.test(perception), "a Region is asked along the line between the two middles");
+  must(/b => !b\.disabled && \(b\.type === CONCEALMENT_TYPE\)/.test(perception), "a disabled behavior conceals nothing");
+  // Cover: one finder, the walls by nine points, the creature's own shield left out for hiding.
+  must(/import \{ bodyOf, tokensBetween, gapBetween \} from "\.\/geometry\.mjs";/.test(perception) && /export function tokensBetween\b/.test(text("module/canvas/geometry.mjs")), "the finder asks geometry.mjs who stands in the line");
+  must(/backend\.testCollision\(origin, point, \{ type: "sight", mode: "any" \}\)/.test(perception) && /grade: wallGrade\(blocked, points\.length\)/.test(perception), "a wall is asked as sight is, and graded by the pure rules");
+  same([...perception.matchAll(/const BODY_FRACTIONS = Object\.freeze\(\[([^\]]*)\]\)/g)].map(m => m[1].split(",").length), [3], "three by three points of the body");
+  must(/if \(wall\.grade !== "none"\) sources\.push\(\{ kind: "wall", name: "", grade: wall\.grade \}\);/.test(perception), "a wall that blocks something is a source");
+  must(/const grade = coverGradeBetween\(observer, subject, \{ shield: false \}\);/.test(perception), "a shield you carry is nothing to hide behind (ruling 549)");
+  must(/if \(observer\.hidden \|\| !perceives\(observer\)\) continue;\s*const state = stateBetween\(subject, observer\);\s*if \(sheet \? !knowsOf\(stateBetween\(observer, subject\)\) : !canLocate\(state\)\) continue;/.test(perception), "hiding is asked of the creatures that can locate you (the sheet: of those the character knows of), never of one the players are not shown");
+  must(/for \(const party of \[observer, subject\]\) \{\s*if \(party && isUnseen\(knownBetween\(doc, party\)\)\) return false;/.test(perception), "a creature either of the two has not found gives no cover in the line");
+  const coordinator = code(text("module/combat/attack-coordinator.mjs"));
+  must(/import \{ [^}]*\bcoverSourcesBetween\b[^}]* \} from "\.\.\/canvas\/perception\.mjs";/.test(coordinator) && /static #coverSources\(attackerToken, defender, defenderToken\) \{\s*return coverSourcesBetween\(attackerToken, defenderToken, \{ subject: defender \}\);/.test(coordinator), "the attack coordinator asks the same finder");
+  must(!/tokensBetween|#givesCover/.test(coordinator), "and keeps no finder of its own");
+  // The wiring.
+  const main = code(text("starwrought.mjs"));
+  must(/registerConcealment\(\);/.test(main) && /registerPerception\(\);/.test(main), "the behavior and the reader are installed");
+  must(/game\.settings\.register\(SW\.SYSTEM_ID, "awarenessLight", \{[\s\S]{0,260}scope: "world",[\s\S]{0,120}default: true,\s*onChange: \(\) => perceptionChanged\(\)/.test(main), "the setting is the world's, on by default, and says when it moved");
+  must(/Hooks\.on\("starwrought\.perceptionChanged", \(\) => changedSoon\(\)\);/.test(code(text("module/canvas/awareness.mjs"))), "each screen draws again when the map's answer moved");
+  must(/"starwrought\.perceptionChanged"\s*\]\);/.test(code(text("module/apps/actor-sheet.mjs"))), "and so does the Maneuvers tab");
+  const situation = code(text("module/helpers/situation.mjs"));
+  must(/get concealment\(\) \{\s*return hidingOf\(\)\?\.concealment \?\? null;/.test(situation) && /get cover\(\) \{\s*return hidingOf\(\)\?\.cover \?\? null;/.test(situation), "the tab's two words are read off the map, null where it cannot tell");
+  same(JSON.parse(text("system.json")).documentTypes.RegionBehavior, { difficultTerrain: {}, concealment: {} }, "the manifest lists the behavior");
+  must(/export const CONCEALMENT_TYPE = "concealment";/.test(text("module/helpers/awareness.mjs")) && /static TYPE = CONCEALMENT_TYPE;/.test(text("module/data/region-behaviors/concealment.mjs")), "under one word");
+  const lang = JSON.parse(text("lang/en.json"));
+  for (const key of ["Concealment.behavior", "Concealment.behaviorHint", "Settings.awarenessLight", "Settings.awarenessLightHint", "Cover.byWall"]) {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length > 0, `STARWROUGHT.${key} exists`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.${key} has no long dash`);
+  }
+});
+
+check("awareness: an attack's record says which defender cannot see it coming, and that defender answers with a basic Defense alone", () => {
+  const spec = flowSpec({ weaponId: "w1", weaponName: "Shortsword", strike: "quick" }, [
+    { actorUuid: "Actor.b", tokenUuid: "", name: "Bandit", isPlayer: false, controllerUserIds: [], unaware: true },
+    { actorUuid: "Actor.c", tokenUuid: "", name: "Wren", isPlayer: true, controllerUserIds: ["p2"], guessed: true },
+    { actorUuid: "Actor.d", tokenUuid: "", name: "Orla", isPlayer: true, controllerUserIds: ["p3"], unaware: "yes", guessed: 1 }
+  ]);
+  const wf = AttackWorkflow.create(spec);
+  same(wf.targets.map(t => [t.unaware, t.guessed]), [[true, false], [false, true], [false, false]], "only `true` is true, on the record");
+  const pub = AttackWorkflow.projectFor(wf);
+  same(pub.targets.map(t => [t.unaware, t.guessed]), [[true, false], [false, true], [false, false]], "and on the card's projection, or a reload would forget it");
+  same(AttackWorkflow.projectFor({ id: "old", phase: "defending", targets: [{ id: "t1", name: "Bandit" }] }).targets.map(t => [t.unaware, t.guessed]), [[false, false]], "a record from before 0.48.0 has neither");
+
+  // The profile: this defender's, when one is named.
+  const plain = AttackWorkflow.profileFor(wf.maneuver);
+  same([plain.basicOnly, plain.unaware], [false, false], "the Maneuver alone asks for nothing");
+  const unaware = AttackWorkflow.profileFor(wf.maneuver, wf.targets[0]);
+  same([unaware.basicOnly, unaware.unaware, unaware.defenses], [true, true, ["evade", "guard"]], "a defender that cannot see the attacker: a basic Defense alone, of the same two");
+  const aware = AttackWorkflow.profileFor(wf.maneuver, wf.targets[1]);
+  same([aware.basicOnly, aware.unaware], [false, false], "another defender of the same attack answers as ever");
+  const reaction = AttackWorkflow.create(flowSpec({ weaponId: "w1", strike: "quick", reaction: "riposte" }));
+  same([AttackWorkflow.profileFor(reaction.maneuver, { unaware: false }).basicOnly, AttackWorkflow.profileFor(reaction.maneuver, { unaware: false }).unaware], [true, false], "a Reaction's Strike is basic only for its own reason");
+  same(AttackWorkflow.profileFor(wf.maneuver, { unaware: "yes" }).unaware, false, "and only `true` counts");
+});
+
+check("awareness: the attack flow's half is held to its source (what is refused, what is revealed, a square, the names)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const coordinator = code(text("module/combat/attack-coordinator.mjs"));
+  const card = code(text("module/combat/attack-card.mjs"));
+
+  // The record reaches the card.
+  must(/"unaware", "guessed"\s*\]\)/.test(card), "the card's public keys carry the two");
+  must(/row\.unaware = row\.unaware === true;\s*row\.guessed = row\.guessed === true;/.test(card), "normalised as they are read back");
+
+  // Read once, as the attack is declared, from the pair.
+  must(/target\.unaware = !!attackerToken && !!doc && \(attackerToken\.parent === doc\.parent\) && \(attackerToken\.id !== doc\.id\)\s*&& isUnseen\(stateBetween\(attackerToken, doc\)\);/.test(coordinator), "the attacker is Hidden or Undetected to that defender, by the pair");
+  // Refused where a Defense is committed, for this defender, in words of its own.
+  must(/const profile = AttackWorkflow\.profileFor\(workflow\.maneuver, target\);/.test(coordinator), "the commitment asks this defender's profile");
+  must(/if \(profile\.basicOnly && \(reaction \|\| posture\)\) \{\s*return profile\.unaware\s*\? \{ ok: false, reason: "unaware", reasonData: \{ name: actor\.name \} \}\s*: \{ ok: false, reason: "basicOnly" \};/.test(coordinator), "a Reaction or a Posture is refused, and told why");
+  must(/unaware: "STARWROUGHT\.Attack\.unawareRefused"/.test(coordinator), "the reason has its words");
+
+  // What an attack reveals: once, after every pairing, before the attack is complete.
+  const finish = coordinator.indexOf("await AttackCoordinator.#settleAwareness(workflow);");
+  const complete = coordinator.indexOf('AttackWorkflow.transition(workflow, "complete");');
+  must((finish > 0) && (complete > finish), "written before the attack is complete");
+  same([...coordinator.matchAll(/AttackCoordinator\.#settleAwareness\(/g)].length, 1, "and from one place: a cancelled or replaced declaration writes nothing");
+  must(/if \(!attackerToken \|\| !scene \|\| !game\.user\.isGM \|\| !hasAwarenessWriter\(\)\) return;/.test(coordinator), "only the GM's client, with a writer");
+  must(/if \(!isUnseen\(knownBetween\(attackerToken, defenderToken\)\)\) continue;/.test(coordinator), "only for a defender that did not know where the attacker was, by what it KNOWS");
+  must(/operations\.push\(\{ subject: attackerToken\.id, observer: defenderToken\.id, op: "atLeast", state: "hidden" \}\);/.test(coordinator), "it knows something is there now, and where");
+  must(/const cover = coverGradeBetween\(defenderToken, attackerToken, \{ shield: false \}\);\s*const stays = staysUnseen\(\{ cap: capBetween\(attackerToken, defenderToken\), cover, sight: cover !== "total" \}\);\s*if \(!stays\) operations\.push\(\{ subject: attackerToken\.id, observer: defenderToken\.id, op: "reveal" \}\);/.test(coordinator), "Staying hidden decides the rest, and the attacker's own shield is no cover");
+  must(/if \(!read\) \{\s*unjudged\.push\(defenderToken\.name\);\s*continue;\s*\}/.test(coordinator), "off the scene shown the attacker is left Hidden and the GM told");
+  must(/requestAwareness\(scene, operations, \{\s*key: `attack:\$\{workflow\.id\}`,/.test(coordinator), "one keyed request, so a repeat changes nothing");
+
+  // Strike at a square.
+  must(/if \(!targets\.length && payload\.square\) \{\s*const found = AttackCoordinator\.#squareTarget\([^;]*payload\.square\);\s*if \(!found\) return \{ ok: true, missed: true \};\s*targets\.push\(\{ actor: found\.actor, tokenDoc: found, guessed: true \}\);/.test(coordinator), "the coordinator says what stands in the square");
+  const reads = code(text("module/helpers/awareness.mjs"));
+  must(/static #squareTarget\(attackerToken, square\) \{\s*return creatureInSquare\(attackerToken, square\);\s*\}/.test(coordinator), "by the one reading a Point Out shares (helpers/awareness.mjs)");
+  must(/if \(\(doc\.id === asker\.id\) \|\| doc\.hidden \|\| !isCreatureToken\(doc\)\) continue;/.test(reads) && /if \(state === "undetected"\) continue;/.test(reads), "never the one asking, a token the players are not shown, a party, or a creature the asker has no idea of");
+  must(/if \(reply\.missed\) return \{ missed: true \};/.test(coordinator), "a square with nothing in it is its own answer");
+
+  // The attacker's side.
+  const attack = code(text("module/documents/actor/attack.mjs"));
+  const aimed = attack.indexOf("aimed = this.seenTargets(named);");
+  const gate = attack.indexOf("await this.mayActNow(");
+  must((aimed > 0) && (gate > aimed), "what cannot be seen is dropped BEFORE the Opportunity's gate, so nothing is spent, not even the GM's leave");
+  must(/if \(named\.length && !aimed\.length && !prepared\) return null;/.test(attack), "a Strike that named only what cannot be seen is not made (a finished preparation goes on at nobody)");
+  must(/if \(!blind && !reactionStrike && !\(askedTargets \?\? \[\]\)\.length\) \{/.test(attack), "never for the flow's blind dice, a Reaction's Strike or a finished preparation's targets");
+  must(/if \(game\.user\.isGM\) \{\s*ui\.notifications\.info\(game\.i18n\.format\("STARWROUGHT\.Awareness\.gmGuess"[^;]*;\s*return list;\s*\}/.test(attack), "the GM is told and goes on");
+  must(/ui\.notifications\.warn\(game\.i18n\.format\("STARWROUGHT\.Awareness\.cannotSee"[^;]*;\s*return list\.filter\(t => !unseen\.includes\(t\)\);/.test(attack), "a player has it dropped, and is told how to guess");
+  must(/if \(pub\.missed\) \{[\s\S]{0,520}await settleShot\(\);\s*await endEventWindows\(this, "attack"\)[^;]*;\s*await this\.#announceEmptySquare\(weapon, kindKey\);\s*return pub;/.test(attack), "a square with nothing in it is paid for, uses its shot, ends what an attack ends, and is said");
+  must(/const targets = this\.seenTargets\(named\);\s*if \(!targets\.length\) return null;\s*const workflow = await AttackCoordinator\.declare\(\{ attacker: this, attackId: itemId, strike, targets \}\);/.test(attack), "an adversary's attack row asks the same");
+  must(/if \(!ask \|\| game\.user\.isGM\) return undefined;/.test(attack) && /othersOf\(own\)\.some\(t => !t\.hidden && \(stateBetween\(t, own\) === "hidden"\)\)/.test(attack), "the question is asked of a player, only when something is Hidden to the attacker");
+  const cast = code(text("module/documents/actor/cast.mjs"));
+  must(/const targets = \(blind \|\| remembered\.length\) \? named : this\.seenTargets\(named\);\s*if \(named\.length && !targets\.length && !prepared\) return null;/.test(cast), "a Cast drops what the caster cannot see too");
+  const castGate = cast.indexOf("await this.mayActNow(");
+  must(cast.indexOf("this.seenTargets(named)") < castGate, "before its gate");
+
+  // The pick: the left button picks, anything else and Escape back out, one at a time.
+  const pick = code(text("module/canvas/pick.mjs"));
+  must(/if \(waiting\) waiting\(null\);/.test(pick) && /if \(event\.button !== 0\) return done\(null\);/.test(pick) && /if \(event\.key !== "Escape"\) return;/.test(pick), "one pick at a time, and two ways out");
+  must(!/\b(update|setFlag|create)\(/.test(pick), "and it writes nothing");
+
+  // The names.
+  const unseen = code(text("module/documents/cards/unseen.mjs"));
+  must(/export const MASKED_KINDS = Object\.freeze\(\["attackWorkflow", "attack", "defense", "damage", "awarenessRequest"\]\);/.test(unseen), "the attack flow's cards and the request the players roll for an adversary's Seek or Hide, and no others (ruling 553)");
+  must(/if \(!globalThis\.game\?\.user \|\| game\.user\.isGM\) return \[\];/.test(unseen) && /if \(!isCreatureToken\(doc\) \|\| knownToClient\(doc\)\) continue;/.test(unseen), "never for the GM, and only a creature this client does not know of");
+  const chat = code(text("module/documents/chat.mjs"));
+  must(/maskUnseenNames\(message, [^)]*\);/.test(chat), "every card is masked as it is drawn");
+  const prompt = code(text("module/apps/combat-prompt.mjs"));
+  must(/attacker: shownName\(wf\.attacker\?\.tokenUuid \?\? "", wf\.attacker\?\.name \?\? "", \{ capital: true \}\)/.test(prompt), "the Combat window masks the attacker's name, with a capital where it opens the sentence");
+  must(/Hooks\.on\(VIEW_HOOK, \(\) => \{/.test(prompt), "and is drawn again when what this user knows has moved");
+  must(/unawareNote: options\.unaware \? game\.i18n\.format\("STARWROUGHT\.Attack\.unaware", \{ name \}\) : null/.test(prompt), "the defender is told before a Defense is picked");
+  const display = code(text("module/canvas/awareness.mjs"));
+  must(/export function changedSoon\(\) \{\s*forgetViews\(\);\s*if \(timer\) return;/.test(display), "what is remembered is forgotten at once; only the drawing waits");
+  must(/redrawMaskedCards\(\);\s*Hooks\.callAll\(VIEW_HOOK\);/.test(display), "the cards and the window follow the screen");
+
+  // The words.
+  const lang = JSON.parse(text("lang/en.json"));
+  const wants = {
+    "Attack.unaware": ["name"], "Attack.unawareRefused": ["name"], "Attack.guessed": [], "Attack.guessedLog": ["attacker", "name"],
+    "Awareness.unseenName": [], "Awareness.cardSpeaker": [], "Awareness.changeLine": ["subject", "observers", "from", "to"],
+    "Awareness.attackTitle": ["name"], "Awareness.notJudged": ["name", "observers"], "Awareness.cannotSee": ["name", "targets"],
+    "Awareness.gmGuess": ["name", "targets"], "Awareness.squareTitle": [], "Awareness.squareAsk": ["name"], "Awareness.squareYes": [],
+    "Awareness.squareNo": [], "Awareness.pickSquare": ["name"], "Awareness.emptySquare": ["name"]
+  };
+  for (const [key, holes] of Object.entries(wants)) {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length > 0, `STARWROUGHT.${key} exists`);
+    same([...value.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort(), [...holes].sort(), `STARWROUGHT.${key} takes what it is handed`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.${key} has no long dash`);
+  }
+  must(/^[a-z]/.test(lang["STARWROUGHT.Awareness.unseenName"]), "the mask is written small: it takes its capital where it opens a sentence");
+});
+
+check("awareness: Seek, Hide and Point Out are plain rows the system settles afterwards, to every reader of a row", () => {
+  same([SEEK_RANGE, AWARENESS_MANEUVERS.seek, AWARENESS_MANEUVERS.hide, AWARENESS_MANEUVERS["point-out"]],
+    [30, { rolls: "awareness", against: "stealth" }, { rolls: "stealth", against: "awareness" }, { rolls: null, against: null }],
+    "what each rolls, and what the other side rolls when the players roll for an adversary's");
+  for (const [word, name] of [["seek", "Seek"], ["hide", "Hide"], ["point-out", "Point Out"]]) {
+    const r = RESOLVERS[word];
+    same([typeof r.run, r.elsewhere ?? null, r.awareness], ["undefined", null, word], `${word}: neither run nor paid elsewhere`);
+    same(r.check ?? null, AWARENESS_MANEUVERS[word].rolls, `${word}: the resolver's check is the rules' own`);
+    const row = rowOf(`${name} ❶`);
+    const native = nativeOf(row);
+    same([native.word, native.runs, native.elsewhere, native.awareness, native.declared], [word, false, null, word, false], `${word}: by its name`);
+    same([nativeOf(row, { actorType: "npc" }).awareness, costRoad(row).road, costRoad(row).reached, paidElsewhere(row)], [word, "row", true, null], `${word}: charged and raised from its own row, for a character and for an adversary`);
+    const declared = { name: "Peer About ❶", type: "action", system: { cost: "1", traits: [], rules: parseAutomation(`[RESOLVE ${name.toLowerCase()}]`, onRowOf).rules } };
+    same([nativeOf(declared)?.word, nativeOf(declared)?.declared, nativeOf(declared)?.awareness], [word, true, word], `${word}: by its block, whatever the row is called`);
+  }
+  same(RESOLVERS.hide.visible, ["concealment or cover"], "Hide is listed only with concealment or cover, by the system's own condition");
+  same(visibleFor([], RESOLVERS.hide.visible).length, 1, "which reads");
+  must(!RESOLVERS.seek.visible && !RESOLVERS["point-out"].visible, "Seek and Point Out are always listed");
+
+  // The plan of a roll read against many creatures: never a Defense of one target.
+  same(manyPlan(null, "stealth", "Stealth"), { enabled: true, declared: false, relevant: false, rolls: [{ slug: "stealth", name: "Stealth" }], defenses: [], threshold: null, extra: 0 }, "with no block: the system's Constellation");
+  const own = planOf(maneuverWith("Seek", "[CHECK Stealth vs 15]").system.rules, null);
+  const many = manyPlan(own, "awareness", "Awareness");
+  same([many.declared, many.rolls.map(roll => roll.slug), many.defenses, many.threshold], [true, ["stealth"], [], 15], "the row's own block says what is rolled, and a Threshold it names still opens the window");
+  const versus = manyPlan(planOf(maneuverWith("Hide", "[CHECK Stealth vs Evade or Guard]").system.rules, null), "stealth", "Stealth");
+  same([versus.rolls.map(roll => roll.slug), versus.defenses], [["stealth"], []], "a Defense the block names is not read: each creature answers with its own number");
+
+  // The build's two readers of "the system runs this row" treat the three as the plain rows they are.
+  const limit = name => readRowLimit({ source: `Sheet / ${name}`, mode: null, name, rules: parseAutomation("[LIMIT 1 round]", onRowOf).rules, frequency: "" });
+  same([limit("Seek").warnings, limit("Hide").warnings, limit("Point Out").warnings], [[], [], []], "a LIMIT block on one is counted, so nothing is said");
+  same(limit("Strike").warnings.length, 1, "where a row the system runs itself is still told its uses are not counted yet");
+  const build = readFileSync(fileURLToPath(new URL("./build_foundry.mjs", import.meta.url)), "utf8");
+  must(/const runsElsewhere = \(slug, carrier\) => \{ const as = rowAs\(carrier\); return !!\(as && \(as\.runs \|\| as\.elsewhere\)\); \};/.test(build), "and the Effects census calls a row run elsewhere only when it runs or is paid elsewhere");
+  const runsElsewhere = (slug, carrier) => { const as = nativeOf({ name: carrier?.name ?? "", type: "action", system: { rules: carrier?.rules ?? [] } }); return !!(as && (as.runs || as.elsewhere)); };
+  const census = name => effectCensus([{ source: `Sheet / ${name}`, name, type: "action", rules: parseAutomation("[EFFECT APPLY: prone]", onRowOf).rules, rolls: true }], { runsElsewhere, slugOf: n => slugify(plainName(n)) });
+  same(census("Hide").filter(w => /run by the system another way/.test(w)), [], "so an APPLY line on Hide's row is not called unread");
+  must(census("Strike").some(w => /run by the system another way/.test(w)), "where one on Strike's row still is");
+});
+
+check("awareness: Wrong-Footed to one creature is held beside the pair's record, read at the roll, and ended by the clock (ruling 557)", () => {
+  same(readWrongFooted({ combat: "c1", opened: 5, from: "m1" }), { combat: "c1", opened: 5, from: "m1" }, "an entry as stored");
+  same([readWrongFooted(null), readWrongFooted({}), readWrongFooted({ combat: "" }), readWrongFooted({ combat: 7 })], [null, null, null, null], "one that names no Combat is no entry");
+  same(readWrongFooted({ combat: "c1" }), { combat: "c1", opened: null, from: null }, "the stamp and the card are optional");
+  // It ends as its creature's Opportunity begins, unless it was put on since that turn change.
+  same([
+    wrongFootedOver({ combat: "c1", opened: 5 }, { combat: "c1", at: 9 }),
+    wrongFootedOver({ combat: "c1", opened: 9 }, { combat: "c1", at: 9 }),
+    wrongFootedOver({ combat: "c1", opened: 12 }, { combat: "c1", at: 9 }),
+    wrongFootedOver({ combat: "c1", opened: 5 }, { combat: "c2", at: 9 }),
+    wrongFootedOver({ combat: "c1", opened: null }, { combat: "c1", at: 9 }),
+    wrongFootedOver({ combat: "c1", opened: 5 }, { combat: "c1", at: null }),
+    wrongFootedOver(null, { combat: "c1", at: 9 })
+  ], [true, false, false, false, true, true, false], "over at the next Opportunity; never one opened in the first moment of this one, nor another Combat's");
+
+  // The read: live only while its Combat is a started one.
+  const had = Object.hasOwn(globalThis, "game");
+  const before = globalThis.game;
+  try {
+    const scene = awarenessScene([{ id: "tess", owners: ["u1"] }, { id: "bandit", type: "npc" }, { id: "wren", owners: ["u1"] }]);
+    const tess = scene.tokens.get("tess");
+    tess.flags = { starwrought: { awareness: { wf: { bandit: { combat: "c1", opened: 5, from: "m1" } } } } };
+    globalThis.game = { combats: { get: id => (id === "c1" ? { started: true } : null) } };
+    same([wrongFootedBetween(tess, scene.tokens.get("bandit")), wrongFootedBetween(tess, scene.tokens.get("wren")), wrongFootedBetween(scene.tokens.get("bandit"), tess), wrongFootedBetween(tess, tess)],
+      [true, false, false, false], "to that one creature, one way, and never to itself");
+    globalThis.game = { combats: { get: () => ({ started: false }) } };
+    same(wrongFootedBetween(tess, scene.tokens.get("bandit")), false, "not while its Combat has not started");
+    globalThis.game = { combats: { get: () => null } };
+    same(wrongFootedBetween(tess, scene.tokens.get("bandit")), false, "nor once its Combat is gone");
+  } finally {
+    if (had) globalThis.game = before;
+    else delete globalThis.game;
+  }
+
+  // At a roll: the pair's answer makes the Condition's own carrier, against that creature alone.
+  seeded(() => {
+    try {
+      let pair = { self: "observed", other: "observed", wrongFooted: true };
+      setPairReader(() => pair);
+      const tess = creature({ uuid: "Actor.tess" });
+      const bandit = { actor: {}, uuid: "Actor.bandit", tokenUuid: "Scene.s.Token.b", name: "Bandit" };
+      same(defenseLines(tess, "evade", { other: bandit }), [["Off-Guard (Wrong-Footed)", -2, "situation"]], "Off-Guard against the creature the Hide failed against");
+      same(defenseLines(tess, "evade"), [], "and against nobody else");
+      same(defenseLines(tess, "evade", { other: bandit, staticOnly: true }), [], "never in the sheet's own number");
+      pair = { self: "observed", other: "hidden", wrongFooted: true };
+      same(defenseLines(tess, "evade", { other: bandit }), [["Off-Guard (Wrong-Footed)", -2, "situation"]], "once, beside a creature that is also Hidden to her");
+      pair = { self: "observed", other: "observed", wrongFooted: false };
+      same(defenseLines(tess, "evade", { other: bandit }), [], "and nothing once it has ended");
+    } finally {
+      setPairReader(null);
+    }
+  }, awarenessRows());
+});
+
+check("awareness: what stands in a square is one reading, for a Strike at a square and a Point Out (helpers/awareness.mjs)", () => {
+  const scene = awarenessScene([{ id: "tess", owners: ["u1"], x: 0, y: 0 }, { id: "bandit", type: "npc", x: 300, y: 400 }, { id: "wren", owners: ["u1"], x: 320, y: 400 }, { id: "banner", type: "party", x: 600, y: 600 }]);
+  const tess = scene.tokens.get("tess");
+  const bandit = scene.tokens.get("bandit");
+  const sx = Number(scene.grid?.sizeX ?? scene.grid?.size) || 1;
+  const mid = doc => ({ x: doc.x + ((Number(doc.width) || 1) * sx) / 2, y: doc.y + ((Number(doc.height) || 1) * sx) / 2 });
+  same(creatureInSquare(tess, mid(bandit))?.id, "bandit", "the creature whose space holds the point");
+  same(creatureInSquare(tess, { x: 5000, y: 5000 }), null, "nothing where nothing stands");
+  same(creatureInSquare(tess, mid(tess)), null, "never the one asking");
+  same(creatureInSquare(tess, mid(scene.tokens.get("banner"))), null, "never a party's marker");
+  same([creatureInSquare(tess, null), creatureInSquare(tess, { x: "a", y: 2 }), creatureInSquare(null, { x: 1, y: 1 })], [null, null, null], "and nothing for a point that is none");
+  bandit.flags = { starwrought: { awareness: { to: { tess: { state: "undetected", at: null } } } } };
+  must(creatureInSquare(tess, mid(bandit))?.id !== "bandit", "never a creature the asker has no idea is there");
+  bandit.flags = { starwrought: { awareness: { to: { tess: { state: "hidden", at: null } } } } };
+  same(creatureInSquare(tess, { x: bandit.x + 1, y: bandit.y + 1 })?.id, "bandit", "one Hidden to the asker is what a guess finds");
+  bandit.hidden = true;
+  must(creatureInSquare(tess, { x: bandit.x + 1, y: bandit.y + 1 })?.id !== "bandit", "and never a token the players are not shown");
+});
+
+check("awareness: one roll, many creatures, is held to its source (the use, the card, the settling, the request, a die thrown again)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  // The use: a plain row, asked what it needs before anything is gated or paid.
+  const item = code(text("module/documents/item.mjs"));
+  must(/let aware = \(actor && native\?\.awareness\) \? this\.#awarenessUse\(actor, native\) : null;\s*if \(aware\?\.refuse\) return void ui\.notifications\.warn\(aware\.refuse\);/.test(item), "the row asks first, and a refusal spends nothing");
+  must(/if \(!hasAwarenessWriter\(\)\) return \{ refuse: game\.i18n\.format\("STARWROUGHT\.Awareness\.noGmFor", \{ maneuver: plain \}\) \};/.test(item), "with no GM connected the Maneuver says so and does nothing (ruling 552)");
+  must(/if \(!token\?\.parent\) \{\s*ui\.notifications\.info\(game\.i18n\.format\("STARWROUGHT\.Awareness\.noToken"[^;]*;\s*return null;\s*\}/.test(item), "with no token on the scene the row is used as the plain row it is, and says so");
+  must(/const check = aware\?\.rolls \? manyPlan\(ownPlan, aware\.rolls, SW\.getConstellation\(aware\.rolls\)\?\.name \?\? ""\) : ownPlan;/.test(item), "what is rolled is the many-creatures plan");
+  must(/\.\.\.\(aware\?\.rolls \? \{ awareness: \{ word: aware\.word, tokenUuid: aware\.token\.uuid, \.\.\.\(sneakAs \? \{ version: sneakAs, creep: sneakAs === CREEP \} : \{\}\) \} \} : \{\}\)/.test(item), "the roll is told whose it is, and which Sneak it is");
+  must(/\.\.\.\(how\.awareness \? \{ extra: \{ awareness: how\.awareness \} \} : \{\}\)/.test(item), "and carries that to its card");
+  must(/if \(targets\.length === 1\) return \{ targetId: targets\[0\]\.document\.id \};/.test(item) && /return square \? \{ square \} : null;/.test(item), "a Point Out names the one creature targeted, else a square picked; a pick backed out of ends the use");
+  const aim = item.indexOf("await this.#pointOutAim(actor, aware.token)");
+  must((aim > 0) && (aim < item.indexOf("const check = aware?.rolls")), "asked before the row is paid");
+  must(/if \(how\.awareness\) return this\.#startAdversaryAwareness\(actor, how\);/.test(item), "an adversary's goes to the request");
+  const adversary = item.slice(item.indexOf("async #startAdversaryAwareness("));
+  const read = adversary.indexOf("concernedBy(word, token)");
+  // (A Sneak's branch comes first and pays at once: nothing is read for it until it has moved.)
+  const paid = adversary.indexOf("actor.spendActions(how.cost", read);
+  must((read > 0) && (paid > read) && /if \(!concerned\.told\) return void ui\.notifications\.warn\(game\.i18n\.localize\("STARWROUGHT\.Awareness\.hideNotJudged"\)\);/.test(adversary), "who is concerned is read before anything is paid, and a Hide the map cannot judge spends nothing");
+
+  // The card, and the roll window.
+  const card = code(text("module/dice/check/card.mjs"));
+  must(/if \(cfg\.awareness && \(typeof cfg\.awareness === "object"\) && cfg\.awareness\.word\) \{\s*flags\.awareness = \{\s*word: String\(cfg\.awareness\.word\),\s*tokenUuid: String\(cfg\.awareness\.tokenUuid \?\? ""\),\s*\.\.\.\(cfg\.awareness\.from \? \{ from: String\(cfg\.awareness\.from\), tokenId: String\(cfg\.awareness\.tokenId \?\? ""\) \} : \{\}\)/.test(card), "the check card carries the word and the creature, and the request it answers");
+  must(/\.\.\.\(flags\.awareness\?\.word \? \{ awareness: \{ \.\.\.flags\.awareness \} \} : \{\}\)/.test(code(text("module/documents/cards/reroll.mjs"))), "a die thrown again carries them too");
+  must(/readByGm: !!cfg\.awareness\?\.from \|\| \["hide", "sneak"\]\.includes\(cfg\.awareness\?\.word\)/.test(code(text("module/dice/check/dialog.mjs"))) && /\{\{else if readByGm\}\}/.test(text("templates/dice/check-dialog.hbs")), "a Hide, a Sneak, and a roll made for an adversary's, offer no Threshold box");
+
+  // The settling: on the writer's client, on nobody's word.
+  const settle = code(text("module/documents/awareness-settle.mjs"));
+  must(/if \(!isAwarenessWriter\(\) \|\| \(own\?\.kind !== "check"\) \|\| !ROLLED_WORDS\.includes\(mark\?\.word\) \|\| mark\.from\) return null;/.test(settle), "only the writer, only a check card of a word that is rolled");
+  must(/if \(!author \|\| !\(author\.isGM \|\| actor\.testUserPermission\(author, "OWNER"\)\)\) return null;\s*const rolledBy = resolveActor\(own\.actorUuid\);\s*if \(!rolledBy \|\| !sameBody\(rolledBy, actor\)\) return null;/.test(settle), "the card's author must own the creature, and the creature must be the one that rolled");
+  must(/const key = `roll:\$\{message\.id\}`;/.test(settle) && /const key = `asked:\$\{message\.id\}`;/.test(settle) && /if \(settledCard\(key\)\) return null;/.test(settle), "a roll is settled once: the GM's card names the roll it settled");
+  must(/const threshold = thresholdOf\(other\.actor, theirs, \{ against: actor, againstToken: token, traits, check: [^}]*\}\);/.test(settle), "each creature's own number is read here, never taken from a client");
+  must(/if \(other\.hidden \|\| \(knownBetween\(other, token\) === OBSERVED\)\) return false;\s*try \{ return gapBetween\(token, other\) <= SEEK_RANGE; \}/.test(settle), "Seek: within 30 feet, not Observed by what the seeker KNOWS, never a token the players are not shown");
+  must(/facts\.from\.filter\(f => staysUnseen\(\{ cap: f\.cap, cover: f\.cover, sight: f\.sight \}\)\)\.map\(f => f\.observer\)/.test(settle) && /if \(!facts\) return \{ told: false, list: \[\] \};/.test(settle), "Hide: whoever the hider has cover or concealment from, by the map, or not judged at all");
+  must(/audience: "seeker"/.test(settle) && /to: \[\.\.\.players, \.\.\.ChatMessage\.getWhisperRecipients\("GM"\)\.map\(u => u\.id\)\]/.test(settle), "the seeker's players are told what was found (ruling 555)");
+  must(/if \(combat\) \{\s*out\.wrongFooted\.push\(\{ subject: acting\.id, observer: other\.id, combat: combat\.id, opened: combat\._stats\?\.modifiedTime \?\? null \}\);/.test(settle), "a Critical Failure's Wrong-Footed is held only in an encounter, stamped as the writer saw the Combat");
+
+  // An adversary's: the players roll, and the degree is turned round.
+  must(/const rethrown = !!own\.rerollOf && cards\.some\(card => card\.id === own\.rerollOf\) && !!settledCard\(`asked:\$\{own\.rerollOf\}`\);\s*if \(cards\.length && \(cards\[0\]\.id !== message\.id\) && !rethrown\) return null;/.test(settle), "one request gives one roll for each creature, or the settled roll thrown again");
+  must(/degreesAgainst\(roll\.total, roll\.natural, \[\{ id: other\.id, threshold \}\], \{ inverted: true \}\)/.test(settle), "read against the adversary's own number, inverted");
+  const request = code(text("module/documents/cards/awareness-request.mjs"));
+  must(/const players = concerned\.filter\(doc => doc\?\.actor\?\.hasPlayerOwner\);/.test(request) && /whisper: \[\.\.\.whisper\]/.test(request), "the request names the creatures players run, and goes to those players and the GMs");
+  must(/awareness: \{ word: request\.word, tokenUuid: row\.tokenUuid, from: message\.id, tokenId \}/.test(request) && /beforeRoll: \(\) => !requestRolls\(message\.id, tokenId\)\.length/.test(request), "the roll names its request, and is not made twice");
+  must(!/threshold/.test(request.slice(request.indexOf("return SwCheck.roll({"), request.indexOf("export function drawAwarenessRequest"))), "and it is handed no Threshold: the adversary's number is the writer's to read");
+
+  // A die thrown again replaces the first.
+  must(/const undo = changes\.map\(c => \(\{ subject: c\.subject, observer: c\.observer, to: c\.to, was: c\.was \?\? null \}\)\);/.test(settle), "the GM's card keeps what it wrote, record by record");
+  must(/op: "restore", expect: u\?\.to, record: u\?\.was \?\? null/.test(settle) && /if \(readWrongFooted\(raw\)\?\.from === card\.id\) off\.push\(\{ subject: token\.id, observer \}\);/.test(settle), "which the same roll thrown again puts back, with the Wrong-Footed entries that card put on");
+  const own = settle.slice(settle.indexOf("export async function settleAwarenessRoll("), settle.indexOf("export function requestRecordOf("));
+  must((own.indexOf("await takeBack(scene, own.rerollOf ?? null)") > 0) && (own.indexOf("await takeBack(scene, own.rerollOf ?? null)") < own.indexOf("concernedBy(word, token)")), "before anybody is asked about");
+  const asked = settle.slice(settle.indexOf("export async function settleRequestedRoll("), settle.indexOf("export function requestPointOut("));
+  must((asked.indexOf("await takeBack(scene, own.rerollOf ?? null)") > 0) && (asked.indexOf("await takeBack(scene, own.rerollOf ?? null)") < asked.indexOf("const stands =")), "and before a requested roll is read");
+
+  // Point Out.
+  must(/if \(!sender \|\| !\(sender\.isGM \|\| pointer\.actor\.testUserPermission\(sender, "OWNER"\)\)\) return null;/.test(settle), "a Point Out is asked by the pointer's own player, by the server's stamp");
+  must(/if \(\(ally\.id === creature\.id\) \|\| ally\.hidden \|\| \(ally\.disposition !== pointer\.disposition\)\) continue;/.test(settle) && /const immune = traits\.length \? immunityRecord\(ally\.actor, ally\.name, traits, \{ other: pointer\.actor \}\) : null;/.test(settle), "its allies are the pointer's own side, less whoever can neither hear nor see it");
+  must(/operations\.push\(\{ subject: creature\.id, observer: ally\.id, op: "atLeast", state: to, at \}\);/.test(settle), "Hidden rather than Undetected, Concealed rather than Hidden, with where the creature is");
+
+  // The clock, and the wiring.
+  const state = code(text("module/rules/effects-state.mjs"));
+  must(/export function addClockSweep\(sweep\) \{\s*if \(\(typeof sweep === "function"\) && !clockSweeps\.includes\(sweep\)\) clockSweeps\.push\(sweep\);/.test(state), "a sweep joins the clock once");
+  same([...state.matchAll(/await runClockSweeps\(/g)].length, 2, "and runs as an Opportunity begins and as the encounter ends");
+  must(/addAwarenessHandler\("awareness:point", /.test(settle) && /addClockSweep\(sweepWrongFooted\);/.test(settle), "the settling serves a Point Out and joins the clock");
+  must(/if \(\(pair\.wrongFooted === true\) && registry\.wrongFooted\) against\.push\(\["wrongFooted", uuid\]\);/.test(code(text("module/rules/engine.mjs"))), "the pair's Wrong-Footed is the Condition's own carrier");
+  must(/wrongFooted: wrongFootedBetween\(mine, theirs\)/.test(code(text("module/rules/scene.mjs"))), "which the pair's reader answers");
+  const main = code(text("starwrought.mjs"));
+  must(/registerAwarenessSettling\(\);/.test(main) && /registerAwarenessRequestCards\(\);/.test(main), "both registered at ready");
+  const chat = code(text("module/documents/chat.mjs"));
+  must(/drawAwarenessRequest\(message, html, flags\);/.test(chat) && /case "awarenessRoll": return await rollAwarenessFromCard\(message, flags, button\);/.test(chat), "the request is drawn and its button answered");
+
+  // The pick lies above every layer of the interface group.
+  const pick = code(text("module/canvas/pick.mjs"));
+  must(/const PICK_Z = 100000;/.test(pick) && /sheet\.zIndex = PICK_Z;/.test(pick), "the pick's sheet sorts above the token layer, so a click on a square with a token in it picks");
+
+  // The words.
+  const lang = JSON.parse(text("lang/en.json"));
+  const wants = {
+    "Awareness.noGmFor": ["maneuver"], "Awareness.noToken": ["maneuver", "name"], "Awareness.pointOffScene": ["name"], "Awareness.pointPick": ["name"],
+    "Awareness.seekTitle": ["name"], "Awareness.hideTitle": ["name"], "Awareness.pointTitle": ["name"],
+    "Awareness.rolled": ["check", "name", "total"], "Awareness.against": ["check", "creature", "degree", "threshold"], "Awareness.againstTheirs": ["check", "degree", "name", "threshold"],
+    "Awareness.seekNobody": ["feet", "name"], "Awareness.hideNobody": ["name"], "Awareness.hideNotJudged": [], "Awareness.seekCritFail": ["creature", "name"],
+    "Awareness.wrongFootedOn": ["creature", "name"], "Awareness.wrongFootedOutside": ["creature"], "Awareness.wrongFootedOver": ["creatures", "name"], "Awareness.wrongFootedEnded": ["creatures", "name"],
+    "Awareness.found": ["creature", "name", "state"], "Awareness.foundNothing": ["name"], "Awareness.pointLine": ["creature", "name"], "Awareness.pointNothing": ["name"],
+    "Awareness.pointNobody": ["name"], "Awareness.pointImmune": ["ally", "name"], "Awareness.requestSeek": ["check", "name"], "Awareness.requestHide": ["check", "name"],
+    "Awareness.requestRoll": ["check"], "Awareness.requestRolled": ["name"], "Awareness.requestDone": [], "Awareness.requestSubtitle": ["maneuver"], "Awareness.requestGone": [],
+    "Awareness.requestNobody": ["name"], "Awareness.requestOthers": ["names"], "Awareness.requestMoved": [], "Awareness.thrownAgain": [], "Roll.readByGm": []
+  };
+  for (const [key, holes] of Object.entries(wants)) {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length > 0, `STARWROUGHT.${key} exists`);
+    same([...new Set([...value.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort(), [...holes].sort(), `STARWROUGHT.${key} takes what it is handed`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.${key} has no long dash`);
+  }
+});
+
+check("awareness: a Sneak is a selected movement, paid and rolled as it is selected, and a Move to whatever forbids movement (ruling 551)", () => {
+  same([[...SNEAK_VERSIONS], CREEP, { ...MOVES_AS }], [[1, 2], 2, { sneak: "move" }], "two versions, which are their costs; the Creep is the second; a Sneak is a Move");
+  same([1, 2, 3, 0, "x", null, 2.9].map(sneakVersion), [1, 2, 2, 1, 1, 1, 2], "any version read as one of the two");
+  same(["sneak", "move", "rush", "leap", "squeeze", "crawl", "step", "", null].map(movesAs), ["move", "move", "rush", "leap", "squeeze", "crawl", "step", "", null], "every other kind is itself");
+  same(AWARENESS_MANEUVERS.sneak, { rolls: "stealth", against: "awareness" }, "what it rolls, and what the players roll for an adversary's");
+
+  // The row: a plain row, as Seek and Hide are, whose use is the selection.
+  const r = RESOLVERS.sneak;
+  same([typeof r.run, r.elsewhere ?? null, r.awareness, r.check], ["undefined", null, "sneak", "stealth"], "neither run nor paid elsewhere");
+  const row = rowOf("Sneak ❶ to ❷");
+  const native = nativeOf(row);
+  same([native.word, native.runs, native.elsewhere, native.awareness, native.declared], ["sneak", false, null, "sneak", false], "by its name");
+  same([nativeOf(row, { actorType: "npc" }).awareness, costRoad(row).road, costRoad(row).reached, paidElsewhere(row)], ["sneak", "row", true, null], "charged and raised from its own row, for a character and for an adversary");
+  const declared = { name: "Slink ❶", type: "action", system: { cost: "1", traits: [], rules: parseAutomation("[RESOLVE sneak]", onRowOf).rules } };
+  same([nativeOf(declared)?.word, nativeOf(declared)?.declared, nativeOf(declared)?.awareness], ["sneak", true, "sneak"], "by its block, whatever the row is called");
+  must(!MOVEMENT_ROWS.includes("sneak"), "its drag is no second use of the row: its lines land with its roll");
+  same(readRowLimit({ source: "Sheet / Sneak", mode: null, name: "Sneak", rules: parseAutomation("[LIMIT 1 round]", onRowOf).rules, frequency: "" }).warnings, [], "a LIMIT block on it is counted, so nothing is said");
+
+  // The drag: within half Speed, by any route, already paid.
+  same(chosenLimits({ kind: "sneak", version: 2 }, MOVE_NUMBERS), { limit: 3, least: 0 }, "within half Speed, whichever Sneak it is");
+  const bent = chosenMove(3, { kind: "sneak", version: 2, prepaid: true }, MOVE_NUMBERS, { straight: false });
+  same([bent.kind, bent.version, bent.actions, bent.broke, bent.prepaid, bent.charge, bent.chosen], ["sneak", 2, 2, null, 2, 0, true], "a Creep by a bent route: nothing is broken and nothing more is charged");
+  const long = chosenMove(4, { kind: "sneak", version: 1, prepaid: true }, MOVE_NUMBERS);
+  same([long.version, long.actions, long.broke, long.charge], [1, 1, "long", 0], "a Quick Sneak past half Speed is too long");
+  same(chosenMove(2, { kind: "sneak", version: 1 }, MOVE_NUMBERS).charge, 1, "one that was not paid when it was selected would be charged its version");
+  must(PROVOKING_KINDS.includes("sneak"), "and it may be Intercepted, as the Move it is");
+
+  // The record, and the selection a drag reads from it.
+  const record = choiceRecord({ nonce: "n1", kind: "sneak", version: 5, cost: 2, itemUuid: "Item.sneak", name: "Sneak", tokenId: "t1", combat: "c1", round: 2, during: "cb1", paid: true, card: "m1" });
+  same([record.kind, record.version, record.cost, record.paid, record.card], ["sneak", 2, 2, true, "m1"], "the record says it is paid, with the roll's card");
+  const encounter = { combat: "c1", round: 2, combatant: "cb1" };
+  const selection = selectionFrom({ tokenId: "t1", record, encounter });
+  same([selection.source, selection.kind, selection.version, selection.prepaid, selection.card, selection.itemUuid], ["choice", "sneak", 2, true, "m1", "Item.sneak"], "the drag reads it as prepaid");
+  same(selectionFrom({ tokenId: "t1", record, encounter: { ...encounter, combatant: "cb2" } }), null, "only in the Opportunity it was made in");
+  same(selectionFrom({ tokenId: "t1", record, encounter, used: new Set([selectionKey("t1", selection)]) }), null, "and once");
+  const rush = selectionFrom({ tokenId: "t1", record: choiceRecord({ nonce: "n2", kind: "rush", cost: 2, tokenId: "t1", combat: "c1", round: 2, during: "cb1" }), encounter });
+  same([rush.prepaid, rush.card], [false, ""], "a Rush is neither paid nor rolled when it is selected");
+
+  // Whatever forbids a Move forbids a Sneak.
+  const grabbed = { move: "grabbed", step: "grabbed", crawl: "grabbed", rush: "grabbed", leap: "grabbed", squeeze: "grabbed" };
+  const prone = { move: "prone", step: "prone", crawl: null, rush: "prone", leap: "prone", squeeze: "prone" };
+  same([rowForbidden({ slug: "sneak", native: "sneak" }, { cannot: grabbed }), rowForbidden({ slug: "sneak", native: "sneak" }, { cannot: prone }), rowForbidden({ slug: "sneak", native: "sneak" }, { cannot: { ...prone, move: null } })],
+    [{ by: "grabbed", kind: "move" }, { by: "prone", kind: "move" }, null], "the Sneak row is forbidden with the Move, and says so as a Move");
+  same(rowForbidden({ slug: "seek", native: "seek" }, { cannot: grabbed }), null, "where Seek, which moves nobody, is not");
+});
+
+check("awareness: what a creature's own move does to what one other creature knows of it, judged where the move ends (rulings 537, 548 and 551)", () => {
+  const out = facts => { const o = moveOutcome(facts); return [o.to, o.wrongFooted, o.why]; };
+  same([out(), out({ known: "observed", stays: false, degree: "critFail" })], [[null, false, "seen"], [null, false, "seen"]], "Observed already: nothing");
+  // A stored Concealed ends with the cover and the concealment (ruling 548).
+  same([out({ known: "concealed", stays: true }), out({ known: "concealed", stays: false }), out({ known: "concealed", stays: false, degree: "critFail" })],
+    [[null, false, "kept"], ["observed", false, "bare"], ["observed", false, "bare"]], "a stored Concealed is kept with concealment or cover, and ends without; no roll is read against it");
+  // No Sneak: detected, like a failed Sneak (ruling 537).
+  same([out({ known: "hidden", stays: true, sight: true }), out({ known: "undetected", stays: true, sight: false, near: true }), out({ known: "hidden", stays: true, sight: false, near: false })],
+    [["observed", false, "unsneaked"], ["hidden", false, "unsneaked"], [null, false, "far"]], "a move with no Sneak is detected: seen, or sensed where it ended, or too far to matter");
+  // A Sneak.
+  same([out({ known: "hidden", stays: true, degree: "success" }), out({ known: "undetected", stays: true, degree: "critSuccess" })], [[null, false, "kept"], [null, false, "kept"]], "a Success keeps the state");
+  same([out({ known: "hidden", stays: false, sight: true, degree: "critSuccess" }), out({ known: "undetected", stays: false, sight: false, near: true, degree: "success" })],
+    [["observed", false, "open"], ["hidden", false, "open"]], "unless the move ends in the open: detected whatever was rolled");
+  same([out({ known: "hidden", stays: true, sight: true, degree: "fail" }), out({ known: "undetected", stays: true, sight: false, near: true, degree: "fail" })],
+    [["observed", false, "failed"], ["hidden", false, "failed"]], "a Failure is detected: Observed with a sight line, else Hidden where the move ended");
+  same([out({ known: "hidden", stays: true, sight: true, degree: "critFail" }), out({ known: "hidden", stays: true, sight: true, degree: "critFail", creep: true })],
+    [["observed", true, "failed"], ["observed", false, "failed"]], "a Critical Failure also leaves the mover Wrong-Footed to that creature, except for a Creep");
+  same(out({ known: "hidden", stays: true, sight: false, near: false, degree: "fail" }), [null, false, "far"], "a failed Sneak nobody could see or sense changes nothing");
+  same(out({ known: "nonsense", stays: false }), [null, false, "seen"], "a state that is none is Observed");
+});
+
+check("awareness: Sneak and a fighter's own move are held to their source (the use, the drag, the settling, the request)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  // The use: asked before anything is gated or paid; then paid, rolled, and selected by the roll.
+  const item = code(text("module/documents/item.mjs"));
+  must(/if \(aware\?\.word === "sneak"\) \{\s*const begun = await this\.#sneakBegins\(actor, aware\);\s*if \(begun\.refuse\) return void ui\.notifications\.warn\(begun\.refuse\);\s*if \(begun\.abandoned\) return null;\s*if \(begun\.plain\) aware = null;\s*else sneaking = true;\s*\}/.test(item), "a Sneak's use asks first: refused, abandoned, the plain row, or a Sneak");
+  must(item.indexOf("await this.#sneakBegins(actor, aware)") < item.indexOf(": await this.#chargePlan(actor, elsewhere"), "before the cost is asked");
+  // AN UNLINKED TOKEN IS ITS OWN ACTOR (the second live pass): used from the base actor's sheet, an
+  // awareness row is handed whole to the token's own actor, before anything is asked or paid.
+  must(/if \(aware\?\.token && \(aware\.token\.actorLink === false\)\) \{\s*const mover = aware\.token\.actor \?\? null;\s*if \(mover && \(mover !== actor\)\) \{\s*const own = \(this\.parent === actor\) \? \(mover\.items\.get\(this\.id\) \?\? null\) : this;\s*if \(own && \(\(own\.actor \?\? mover\) === mover\)\) return own\.use\(\{ \.\.\.rest, actor: mover \}\);/.test(item), "a row used from an unlinked token's base actor is used as the token's own actor");
+  must(item.indexOf("return own.use({ ...rest, actor: mover })") < item.indexOf("await this.#sneakBegins(actor, aware)"), "before the Sneak is begun, so the token's actor pays and is selected");
+  must(/const fighting = \(!actor\.isToken && turn\) \? \(\(actor\.getActiveTokens\?\.\(false, true\) \?\? \[\]\)\.find\(t => t\.id === turn\) \?\? null\) : null;/.test(item), "of a base actor's tokens, the one whose Opportunity is running");
+  const begins = item.slice(item.indexOf("async #sneakBegins("), item.indexOf("async #sneakVersion("));
+  must(/if \(!combatantOf\(token\)\) return \{ plain: true \};/.test(begins), "outside an encounter the row is the plain row it always was (ruling 550)");
+  must(/if \(\(standing\?\.kind === "sneak"\) && !standing\.prepared\) \{\s*await clearChoice\(holder\);[\s\S]*?return \{ abandoned: true \};/.test(begins), "a second use abandons the Sneak that stands selected");
+  must(/if \(lying\.legless\) return \{ refuse: [^;]*"STARWROUGHT\.Movement\.noSpeed"[^;]*\};\s*if \(lying\.cannot\.move\) return \{ refuse: forbiddenWords\(holder\.name, lying\.cannot\.move, "sneak"\) \};/.test(begins), "no Speed, or a Condition that forbids a Move, refuses it");
+  must(/sneakAs = await this\.#sneakVersion\(plan, paid\);\s*if \(sneakAs === undefined\) return null;/.test(item), "which Sneak it is; a closed pick ends the use");
+  must(/if \(Number\.isInteger\(paid\) && \(paid > 0\)\) return sneakVersion\(paid\);\s*if \(Number\.isInteger\(plan\?\.listed\)\) return sneakVersion\(plan\.listed\);/.test(item), "the version paid for, never a raised price");
+  must(/if \(sneakAs && rolled\?\.message\) \{\s*await this\.#sneakSelected\(actor, aware\.token, \{ version: sneakAs, card: rolled\.message\.id \}\)/.test(item), "the roll selects it: a roll that was not made selects nothing");
+  const selected = item.slice(item.indexOf("async #sneakSelected("));
+  must(/const record = choiceRecord\(\{\s*nonce: foundry\.utils\.randomID\(\), kind: "sneak", version, cost: sneakVersion\(version\), itemUuid: this\.uuid, name: plain,\s*tokenId: token\.id, combat: encounter\.combat, round: encounter\.round, during: encounter\.combatant,\s*paid: true, card\s*\}\);/.test(selected), "the record every selection is, marked paid, with the roll's card");
+  must(/await holder\.update\(\{ \[`flags\.\$\{SW\.SYSTEM_ID\}\.\$\{CHOICE_FLAG\}`\]: record \}, \{ swAnnounced: true \}\);/.test(selected), "written on the token's own actor");
+  must(/game\.i18n\.format\(card \? "STARWROUGHT\.Movement\.sneakSelected" : "STARWROUGHT\.Movement\.sneakSelectedAsked",/.test(selected) && /\(actor\.type === "npc"\) \? "STARWROUGHT\.Actions\.sneakNoteAsked" : "STARWROUGHT\.Actions\.sneakNote"/.test(code(text("module/documents/movement.mjs"))), "an adversary's is said to be paid for, never rolled: the players roll once it has moved");
+  const adversary = item.slice(item.indexOf("async #startAdversaryAwareness("));
+  must(/if \(word === "sneak"\) \{[\s\S]*?await this\.#sneakSelected\(actor, token, \{ version: sneakVersion\(how\.awareness\.version\), card: "" \}\);[\s\S]*?return null;\s*\}/.test(adversary), "an adversary's throws no die: it pays and is selected, and the players roll once it has moved");
+  must(/\.\.\.\(\(cfg\.awareness\.word === "sneak"\) \? \{ creep: cfg\.awareness\.creep === true \} : \{\}\)/.test(code(text("module/dice/check/card.mjs"))), "the roll's card says whether it was a Creep");
+  must(/if \(kind === "sneak"\) return item \? item\.use\(\{ actor: this \}\) : null;/.test(code(text("module/documents/actor/moving.mjs"))), "the Token HUD's button is a door to the row's own use");
+  must(/\{ kind: "sneak", icon: "fa-solid fa-user-ninja", tip: F\("STARWROUGHT\.Movement\.hudSneak", \{ feet: numbers\.step \}\) \}/.test(code(text("module/apps/token-hud.mjs"))), "which the HUD carries beside Rush, Leap and Squeeze");
+
+  // The drag: read wherever it is made in that Opportunity, never a second use, and told to the writer.
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/function paidChoice\(token\) \{\s*const actor = token\?\.actor;\s*if \(!actor \|\| !combatantOf\(token\)\) return null;\s*const record = actor\.getFlag\?\.\(SW\.SYSTEM_ID, CHOICE_FLAG\) \?\? null;\s*if \(record\?\.paid !== true\) return null;/.test(movement), "a paid selection, live for this token");
+  must(/if \(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| paidChoice\(token\)\) return true;/.test(movement) && /\} else if \(!combatant && paidChoice\(token\)\) \{\s*combatant = combatantOf\(token\);\s*if \(!combatant\) return;/.test(movement), "its drag is read outside the mover's own Opportunity and asks nobody: its row passed the gate and paid");
+  must(/async function useRow\(actor, move, selection\) \{\s*if \(move\.kind === "sneak"\) return \{ carries: false, words: \[\] \};/.test(movement), "the drag is no second use of the row");
+  const tell = movement.slice(movement.indexOf("function tellOfMove("));
+  must(/const tracked = !!sneak \|\| \(baselineFor\(token\) !== "observed"\)\s*\|\| Object\.keys\(known\?\.to \?\? \{\}\)\.length > 0 \|\| Object\.keys\(known\?\.wf \?\? \{\}\)\.length > 0;\s*if \(!tracked\) return;/.test(tell), "the writer is told only of a mover something is known of, or of a Sneak");
+  must(/\? \{ card: String\(selection\.card \?\? ""\), creep: selection\.version === CREEP, itemUuid: String\(selection\.itemUuid \?\? ""\) \}/.test(tell) && /requestMoveSettle\(\{ token, movementId: movement\.id \?\? null, destination, sneak \}\)/.test(tell), "with the Sneak's card and where the move ends");
+  must(/tellOfMove\(\{ token, movement, selection \}\);/.test(movement), "once the move is charged");
+  must(/: chosen\.prepaid \? "STARWROUGHT\.Actions\.paidRefused" : "STARWROUGHT\.Actions\.chosenRefused";/.test(movement), "a drag that breaks its limit is refused in the Sneak's own words: using the row again abandons it");
+  must(/const there = end \? placedAt\(token, end\) : token;/.test(movement) && /try \{ unseen = isUnseen\(stateBetween\(there, foe\)\); \} catch \{ unseen = false; \}\s*if \(unseen\) continue;/.test(movement), "no Intercept is offered to a foe the mover is Hidden or Undetected to, asked where the move ends");
+  must(/const as = movesAs\(word\);\s*const kind = MOVE_WORDS\.includes\(as\) \? as : null;/.test(code(text("module/rules/cannot.mjs"))), "the Maneuvers tab forbids the row with the Move");
+
+  // The settling: on the writer's client, once for the whole move, judged where it ends.
+  const settle = code(text("module/documents/awareness-settle.mjs"));
+  const moved = settle.slice(settle.indexOf("export async function settleMove("), settle.indexOf("function sneakAnswered("));
+  must(/if \(!isAwarenessWriter\(\)\) return null;/.test(moved) && /if \(!sender \|\| !\(sender\.isGM \|\| mover\.actor\.testUserPermission\(sender, "OWNER"\)\)\) return null;/.test(moved), "only the writer, on the word of the mover's own player or a GM");
+  must(/const combat = fightOf\(mover\);\s*if \(!combat\) return null;/.test(moved), "only for a fighter of a running encounter (ruling 550)");
+  must(/const key = `move:\$\{mover\.id\}:\$\{id\}`;\s*return once\(key, async \(\) => \{\s*if \(awarenessSettled\(key\)\) return null;/.test(moved), "one move is settled once");
+  must(/const at = endOf\(mover, message\);\s*const seen = perceivedAt\(mover, at\);/.test(moved), "judged where the move ends, never where the token has glided to");
+  must(/if \(!seen\) \{[\s\S]*?await applyAwareness\(scene, \[\], \{ key \}\);[\s\S]*?"STARWROUGHT\.Awareness\.moveNotJudged"/.test(moved), "off the scene shown nothing is changed, and the GM is told");
+  must(/const threshold = thresholdOf\(other\.actor, theirs, \{ against: mover\.actor, againstToken: mover, traits: sneak\.traits, check: sneak\.slug \}\);/.test(moved), "each creature's own Awareness is read here");
+  must(/if \(!entry\) continue;/.test(moved), "a creature whose number cannot be read is left as it was");
+  must(/const out = moveOutcome\(\{\s*known, stays: staysUnseen\(\{ cap: fact\.cap, cover: fact\.cover, sight: fact\.sight \}\),\s*sight: fact\.sight, near: fact\.gap <= SEEK_RANGE, degree, creep: sneak\?\.creep === true\s*\}\);/.test(moved), "what the move does is the pure rule's");
+  must(/if \(sneak\.adversary\) \{\s*if \(staysUnseen\(\{ cap: fact\.cap, cover: fact\.cover, sight: fact\.sight \}\)\) \{\s*asked\.push\(other\);\s*continue;\s*\}\s*const out = moveOutcome\(\{ known, stays: false, sight: fact\.sight, near: fact\.gap <= SEEK_RANGE, degree: "success", creep: sneak\.creep === true \}\);/.test(moved) && /await postAwarenessRequest\(\{ word: "sneak", user: mover\.actor, token: mover, item, concerned: asked, creep: sneak\.creep \}\);/.test(moved), "an adversary's Sneak asks the players, once it has moved");
+  const sneak = settle.slice(settle.indexOf("function sneakOf("), settle.indexOf("function moveWrites("));
+  must(/if \(!named \|\| !card \|\| \(own\?\.kind !== "check"\) \|\| \(mark\?\.word !== "sneak"\) \|\| mark\.from \|\| \(mark\.tokenUuid !== mover\.uuid\)\) return null;/.test(sneak), "a Sneak is a check card of the word, for this token");
+  must(/if \(!author \|\| !\(author\.isGM \|\| mover\.actor\.testUserPermission\(author, "OWNER"\)\)\) return null;\s*const rolledBy = resolveActor\(own\.actorUuid\);\s*if \(!rolledBy \|\| !sameBody\(rolledBy, mover\.actor\)\) return null;/.test(sneak), "posted by one of the creature's owners about that creature");
+  must(/if \(sneakUsed\(cards\)\) return null;/.test(sneak) && /own\?\.kind === "awareness"\) && Array\.isArray\(own\.sneakCards\) && own\.sneakCards\.some\(id => ids\.includes\(id\)\)/.test(settle), "one roll, one move: the GM's card names the roll it used");
+  must(/if \(mover\.actor\.type !== "character"\) \{\s*return \{ adversary: true, creep: spec\.creep === true, itemUuid: String\(spec\.itemUuid \?\? ""\) \};/.test(sneak), "whatever is no character throws no die for a Sneak; a character's always has its card");
+  must(/const REQUEST_WORDS = Object\.freeze\(\[\.\.\.ROLLED_WORDS, "sneak"\]\);/.test(settle) && /\(word === "sneak"\) \? isUnseen\(knownBetween\(acting, other\)\)/.test(settle) && /\(word === "sneak"\) \? sneakAnswered\(acting, other, entry\.degree, \{ creep: request\.creep === true, combat: fightOf\(acting\) \}\)/.test(settle), "a player's roll for an adversary's Sneak is settled as the request's other words are");
+  must(/addAwarenessHandler\("awareness:moved", \(message, sender\) => settleMove\(message, sender\)\);/.test(settle), "the writer hears of a move by the server's stamp");
+  const request = code(text("module/documents/cards/awareness-request.mjs"));
+  must(/sneak: "STARWROUGHT\.Awareness\.requestSneak"/.test(request) && /\.\.\.\(\(word === "sneak"\) \? \{ creep: creep === true \} : \{\}\)/.test(request), "the request says whether it was a Creep");
+
+  // The map's reader: a creature standing where its move ends.
+  const perception = code(text("module/canvas/perception.mjs"));
+  must(/export function placedAt\(doc, at\) \{[\s\S]*?return Object\.create\(doc, \{\s*x: fixed\(Number\(at\?\.x\) \|\| 0\),\s*y: fixed\(Number\(at\?\.y\) \|\| 0\),\s*elevation: fixed\(Number\(at\?\.elevation\) \|\| 0\)\s*\}\);/.test(perception), "the token as it would stand at a place, nothing written");
+  must(/export function perceivedAt\(subjectThing, at = null, \{ hidden = false \} = \{\}\) \{\s*const subject = docOf\(subjectThing\);\s*if \(!subject \|\| !viewing\(subject\.parent\)\) return null;/.test(perception) && /if \(\(observer\.hidden && !hidden\) \|\| !perceives\(observer\)\) continue;/.test(perception), "every creature that perceives is asked, on a screen showing the scene; never a token the players are not shown, unless the GM alone is told");
+  must(/const cover = coverGradeBetween\(observer, there, \{ shield: false \}\);/.test(perception) && /out\.push\(\{ observer, cap, cover, sight: cover !== "total", gap \}\);/.test(perception), "its own shield is no cover to hide behind (ruling 549)");
+
+  // The ruler's label and the move's card.
+  must(/\(move\.kind === "sneak"\) \? `\$\{L\("STARWROUGHT\.Actions\.sneakTitle"\)\}: \$\{chosenName\(move\)\}`/.test(code(text("module/canvas/ruler.mjs"))), "the ruler says which Sneak the drag is");
+
+  // The words.
+  const lang = JSON.parse(text("lang/en.json"));
+  const wants = {
+    "Actions.sneakTitle": [], "Actions.sneakQuick": [], "Actions.sneakCreep": [], "Actions.sneakText": ["cost", "feet", "name", "version"], "Actions.sneakNote": [], "Actions.sneakSpend": ["feet"],
+    "Actions.paidRefused": ["name", "what", "why"], "Actions.sneakNoteAsked": [], "Movement.sneakSelectedAsked": ["feet", "name", "what"],
+    "Movement.hudSneak": ["feet"], "Movement.hudPaid": [], "Movement.sneakSelected": ["feet", "name", "what"], "Movement.sneakAbandoned": ["name", "what"],
+    "Awareness.sneakTitle": ["name"], "Awareness.requestSneak": ["check", "name"], "Awareness.sneakRolled": ["check", "name", "total", "version"], "Awareness.moveTitle": ["name"],
+    "Awareness.moveUnsneaked": ["creatures", "name"], "Awareness.moveOpen": ["creatures", "name"], "Awareness.moveBare": ["creatures", "name"], "Awareness.moveFar": ["creatures", "name"], "Awareness.moveNotJudged": ["creatures", "name"]
+  };
+  for (const [key, holes] of Object.entries(wants)) {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length > 0, `STARWROUGHT.${key} exists`);
+    same([...new Set([...value.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort(), [...holes].sort(), `STARWROUGHT.${key} takes what it is handed`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.${key} has no long dash`);
+  }
+});
+
+check("awareness: as an encounter begins, and as it ends (rulings 556 and 559)", () => {
+  // Foes, by Foundry's dispositions: Friendly 1, Hostile -1; Neutral 0 and Secret -2 are nobody's.
+  same([areFoes(1, -1), areFoes(-1, 1), areFoes(1, 1), areFoes(-1, -1), areFoes(1, 0), areFoes(0, -1), areFoes(-2, 1), areFoes(null, undefined)],
+    [true, true, false, false, false, false, false, false], "Friendly and Hostile are foes to each other, and nobody else is");
+
+  // Avoid Notice: Undetected to each enemy beaten AND hidden behind something from.
+  same(["critSuccess", "success"].map(d => avoidOutcome(d, { stays: true })), [{ undetected: true, why: "beaten" }, { undetected: true, why: "beaten" }], "beaten, with cover or concealment: Undetected");
+  same(avoidOutcome("success", { stays: false }), { undetected: false, why: "open" }, "beaten in the open: seen all the same");
+  same(["fail", "critFail"].map(d => avoidOutcome(d, { stays: true })), [{ undetected: false, why: "failed" }, { undetected: false, why: "failed" }], "a Failure changes nothing, and leaves nobody Wrong-Footed");
+  same(avoidOutcome("success"), { undetected: false, why: "open" }, "with nothing said of the map, in the open");
+
+  // Who is still unseen, creature by creature, in the order first met.
+  const pairs = [
+    { subject: "tess", observer: "bandit", state: "hidden" }, { subject: "tess", observer: "ogre", state: "undetected" },
+    { subject: "wren", observer: "bandit", state: "concealed" }, { subject: "wren", observer: "ogre", state: "observed" },
+    { subject: "bandit", observer: "tess", state: "undetected" }, { subject: "tess", observer: "bandit", state: "hidden" },
+    { subject: "tess", observer: "wolf", state: "Hidden" }, { observer: "x", state: "hidden" }, null
+  ];
+  same(stillUnseen(pairs), [{ subject: "tess", hidden: ["bandit", "wolf"], undetected: ["ogre"] }, { subject: "bandit", hidden: [], undetected: ["tess"] }],
+    "only the Hidden and the Undetected, each observer once; a Concealed creature is not hidden");
+  same([stillUnseen([]), stillUnseen(null)], [[], []], "nobody");
+});
+
+check("awareness: an encounter's start and end are held to their source (Begin the encounter, the settling, the GM's card and its button)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+  // Begin the encounter: nothing is rolled; the road roll is handed to the writer.
+  const party = code(text("module/helpers/party.mjs"));
+  must(/const AVOID_NOTICE = "avoid-notice";/.test(party) && /const SEARCH = "search";/.test(party), "the two Activities are known by the slug of their name, as Look Harmless is");
+  must(/const word = \(slug === AVOID_NOTICE\) \? "avoid" : \(slug === SEARCH\) \? "search" : null;\s*if \(!word\) continue;\s*const roll = roadRoll\(entry\.actor, entry\.pick\.item\);\s*entry\.start = \{ word, roll \};\s*if \(!roll\) continue;/.test(party), "the roll is the one remembered from the road; with none nothing is asked");
+  must(/starts\.push\(\{ tokenId: token\.id, word, total: roll\.total, natural: roll\.natural, slug: roll\.slug, time: roll\.time \}\);/.test(party), "one entry for each of the member's tokens, with the roll and when it was made");
+  const posted = party.indexOf('title: L("STARWROUGHT.Travel.encounterTitle")');
+  must((posted > 0) && (party.indexOf("requestEncounterStart({ scene, combat, members: starts })") > posted), "asked once the party's card is up");
+  must(/\? \(roll \? "STARWROUGHT\.Travel\.encounterAvoid" : "STARWROUGHT\.Travel\.encounterAvoidNoRoll"\)\s*: \(roll \? "STARWROUGHT\.Travel\.encounterSearch" : "STARWROUGHT\.Travel\.encounterSearchNoRoll"\);/.test(party), "the card says what the roll is read for, or that there is none");
+
+  // The settling: a GM's word alone, on the writer's client, once for a roll.
+  const settle = code(text("module/documents/awareness-settle.mjs"));
+  must(/export function requestEncounterStart\(\{ scene, combat = null, members = \[\] \} = \{\}\) \{\s*const gm = game\.users\.activeGM;\s*if \(!scene \|\| !gm \|\| !game\.user\.isGM \|\| !members\.length\) return false;/.test(settle), "only a GM asks");
+  const begin = settle.slice(settle.indexOf("export async function settleEncounterStart("), settle.indexOf("async function searchSettled("));
+  must(/if \(!isAwarenessWriter\(\) \|\| !sender\?\.isGM\) return \[\];/.test(begin), "and only a GM is heard, on the writer's client");
+  must(/const key = `begin:\$\{combat\?\.id \?\? "none"\}:\$\{token\.id\}:\$\{word\}:\$\{raw\.time \?\? ""\}`;/.test(begin) && /if \(settledCard\(key\)\) return null;/.test(begin), "one roll is settled once for a Combat: Begin pressed again changes nothing");
+  must(/const seen = perceivedAt\(token, null, \{ hidden: true \}\);/.test(begin), "Avoid Notice asks every creature, the ones hidden from the players too: the GM alone is told");
+  must(/if \(!seen\) \{\s*return postAwarenessCard\(\{ scene, title, lines, notes: \[esc\(F\("STARWROUGHT\.Awareness\.avoidNotJudged", \{ name: token\.name \}\)\)\], actor, flags: \{ word: "avoid" \} \}\);/.test(begin), "off the scene shown nothing is changed, the GM is told, and the roll is not counted as settled");
+  must(/if \(!areFoes\(token\.disposition, other\.disposition\)\) continue;/.test(begin), "against enemies alone");
+  must(/const threshold = thresholdOf\(other\.actor, theirs, \{ against: actor, againstToken: token, check: slug \}\);/.test(begin), "each enemy's own Awareness is read here");
+  must(/const out = avoidOutcome\(entry\.degree, \{ stays: staysUnseen\(\{ cap: fact\.cap, cover: fact\.cover, sight: fact\.sight \}\) \}\);\s*if \(out\.undetected\) gathered\.operations\.push\(\{ subject: token\.id, observer: other\.id, op: "set", state: "undetected" \}\);/.test(begin), "Undetected where the pure rule says so");
+  const search = settle.slice(settle.indexOf("async function searchSettled("), settle.indexOf("export function requestPointOut("));
+  must(/for \(const other of concernedBy\("seek", token\)\.list\) \{/.test(search) && /const out = outcomeOf\("seek", token, other, entry\.degree, \{ combat \}\);/.test(search), "Search is a free Seek: the same creatures, the same result");
+  must(/flags: \{ word: "search", audience: "seeker" \},\s*to: \[\.\.\.players, \.\.\.ChatMessage\.getWhisperRecipients\("GM"\)\.map\(u => u\.id\)\]/.test(search), "and the searcher's players are told what was found, as a Seek's are");
+  must(/addAwarenessHandler\("awareness:begin", \(message, sender\) => settleEncounterStart\(message, sender\)\);/.test(settle) && /addClockSweep\(sweepStillHidden\);/.test(settle), "the writer hears of a beginning, and the clock of an ending");
+  must(/async function sweepStillHidden\(combat, turn, \{ over = false \} = \{\}\) \{\s*if \(!over \|\| !isAwarenessWriter\(\) \|\| !combat\) return;\s*await postEncounterEnd\(combat\);/.test(settle), "as an encounter ends, on the writer's client");
+
+  // The end-of-encounter card.
+  const end = code(text("module/documents/cards/awareness-end.mjs"));
+  must(/export async function postEncounterEnd\(combat\) \{\s*if \(!isAwarenessWriter\(\) \|\| !combat\?\.started\) return \[\];/.test(end), "only for an encounter that had begun");
+  must(/const state = knownBetween\(subject, observer\);\s*if \(isUnseen\(state\)\) pairs\.push\(\{ subject: subject\.id, observer: observer\.id, state \}\);/.test(end), "who is hidden is what each creature KNOWS, never the light");
+  must(/if \(!pairs\.length\) continue;/.test(end) && /flags: \{ word: ENCOUNTER_END, sceneId: scene\.id, combat: combat\.id \}/.test(end), "nothing is said where nobody is hidden; the card names its scene and its Combat");
+  must(/if \(\(flags\?\.kind !== "awareness"\) \|\| \(flags\.word !== ENCOUNTER_END\) \|\| !game\.user\.isGM\) return;/.test(end), "the button is drawn for a GM alone");
+  must(/if \(revealedCard\(message\.id\)\) say\(L\("STARWROUGHT\.Awareness\.endRevealed"\)\);\s*else if \(!scene \|\| !unseenOn\(scene\)\.length\) say\(L\("STARWROUGHT\.Awareness\.endNobody"\)\);/.test(end), "and only while somebody is still hidden and it has not been pressed");
+  const reveal = end.slice(end.indexOf("export async function revealAllFromCard("));
+  must(/if \(!game\.user\.isGM\) return void ui\.notifications\.warn\(L\("STARWROUGHT\.Attack\.gmOnly"\)\);/.test(reveal) && /if \(!scene \|\| revealedCard\(message\.id\) \|\| revealing\.has\(message\.id\)\) return null;/.test(reveal), "Reveal all is a GM's, once for a card");
+  must(reveal.indexOf("await token.actor.setCondition(id, false);") < reveal.indexOf("await requestAwareness(scene, operations, { key: `reveal:${message.id}` })"), "the statuses come off first, so the records that stood against them go with them");
+  must(/const operations = \[\.\.\.before, \.\.\.recordedConcealedOn\(scene\)\]\.map\(pair => \(\{ subject: pair\.subject, observer: pair\.observer, op: "reveal" \}\)\);/.test(reveal) && /flags: \{ word: REVEAL_ALL, revealOf: message\.id, sceneId: scene\.id \}/.test(reveal), "every unseen pair, and every record that says Concealed, becomes Observed, and the card that says so names the card it answers");
+  must(/if \(record && \(record\.state !== OBSERVED\) && !isUnseen\(record\.state\) && \(baselineFor\(subject\) === OBSERVED\)\) \{/.test(end), "a Concealed status is no record, and stays");
+  must(/const UNSEEN_STATUSES = Object\.freeze\(\["hidden", "undetected"\]\);/.test(end), "a Concealed status is not touched");
+
+  // The wiring.
+  const chat = code(text("module/documents/chat.mjs"));
+  must(/drawEncounterEnd\(message, html, flags\);/.test(chat) && /case "awarenessRevealAll": return await revealAllFromCard\(message, flags\);/.test(chat), "the card is drawn and its button answered");
+  must(/registerEncounterEndCards\(\);/.test(code(text("starwrought.mjs"))), "and redrawn when its answer arrives");
+
+  // The words.
+  const lang = JSON.parse(text("lang/en.json"));
+  const wants = {
+    "Awareness.avoidTitle": ["name"], "Awareness.searchTitle": ["name"], "Awareness.roadRolled": ["check", "name", "total"], "Awareness.avoidNobody": ["name"],
+    "Awareness.avoidOpen": ["creatures", "name"], "Awareness.avoidNotJudged": ["name"], "Awareness.endTitle": [], "Awareness.stillLine": ["name", "states"],
+    "Awareness.stillPart": ["creatures", "state"], "Awareness.everyoneElse": [], "Awareness.endNote": [], "Awareness.revealAll": [], "Awareness.endRevealed": [],
+    "Awareness.endNobody": [], "Awareness.revealTitle": [], "Awareness.revealedAll": ["scene"], "Awareness.revealStatuses": ["creatures"],
+    "Travel.encounterAvoid": ["constellation", "name", "total"], "Travel.encounterAvoidNoRoll": ["constellation", "name"],
+    "Travel.encounterSearch": ["constellation", "name", "total"], "Travel.encounterSearchNoRoll": ["constellation", "name"]
+  };
+  for (const [key, holes] of Object.entries(wants)) {
+    const value = lang[`STARWROUGHT.${key}`];
+    must((typeof value === "string") && value.length > 0, `STARWROUGHT.${key} exists`);
+    same([...new Set([...value.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort(), [...holes].sort(), `STARWROUGHT.${key} takes what it is handed`);
+    must(![0x2013, 0x2014].some(c => value.includes(String.fromCharCode(c))), `STARWROUGHT.${key} has no long dash`);
+  }
+});
+
+check("awareness: each new message meets a hint of the red-cell tool, and its row of the build report", () => {
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8");
+  const pieces = [
+    ...tool.matchAll(/"((?:[^"\\]|\\.)+)" in (?:low|message)\b/g),
+    ...tool.matchAll(/(?:low|message\.lower\(\))\.startswith\("((?:[^"\\]|\\.)+)"\)/g)
+  ].map(m => m[1].replace(/\\(.)/g, "$1").toLowerCase());
+  const onTalent = { resolve: conditionResolve, itemName: "Talent", itemType: "talent" };
+  const cell = "[EFFECT DEF: 4 situation, evade; IFT: X]";
+  const messages = [
+    [conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X(Tess)]", "x"), "X takes nothing in parentheses", "x takes nothing in parentheses"],
+    [conditionRowError("[EFFECT DEF: 4 situation, evade; IF: X]", "x"), "X is the roll's other party", "x is the roll's other party"],
+    [conditionRowError("[EFFECT DEF: 4 situation, evade; IFT: X; IFT: X]", "x"), "IFT: X is given twice", "ift: x is given twice"],
+    [bonusError(cell, onTalent), "reads IFT: X on the row of a Condition whose Takes is X", "reads ift: x on the row of a condition whose takes is x"],
+    [conditionRowError("[EFFECT INIT: 1 situation; IFT: X]", "x"), "so IFT: X could never hold", "so ift: x could never hold"],
+    [conditionRowError(cell, ""), "this Condition is about nobody: put X in the row's Takes cell", "this condition is about nobody: put x in the row's takes cell"],
+    [conditionRowError(cell, "n"), "this Condition is about nobody: put X in the row's Takes cell", "this condition is about nobody: put x in the row's takes cell"],
+    [bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden, mine)]", onTalent), "mine\\) is not read: ", "mine) is not read: "]
+  ];
+  for (const [message, words, key] of messages) {
+    must(typeof message === "string" && message.length > 0, `the cell is refused: ${words}`);
+    must(pieces.includes(key) && message.toLowerCase().includes(key), `highlight_automation.py keys a hint on "${key}", which the message carries: ${message}`);
+    must(message.includes(words.replace(/\\/g, "")), `the message carries the words its row is filed by: "${words}" in "${message}"`);
+    must(report.includes(`(r"${words}"`), `build_report.py has a row for: ${words}`);
+  }
+  // A message that says "write" names a line that reads where it stands: `mine` is told what
+  // to take off and is offered no line (the review; the next check holds every such message).
+  must(!/it is written `/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden, mine)]", onTalent)), "no line is offered in place of `mine`");
+  // The Conditions build's own messages, each with its row (never "Automation cell").
+  for (const words of ['X counts as says \\"[^\\"]*\\", and this Condition\'s Takes is not X', 'X counts as \\"[^\\"]*\\", which is no Condition', "X cannot count as .* itself", "X counts as is not read on this row yet", "and its X counts as is read by nothing"]) {
+    const at = report.indexOf(`(r"${words}"`);
+    must(at > 0, `build_report.py has a row for: ${words}`);
+    must(!/^[^\n]*"Automation cell"/.test(report.slice(at, report.indexOf("\n", at))), `filed where the report keeps it: ${words}`);
+  }
+  // Above the older rows of a Condition's row, whose pattern two of the messages would meet.
+  must(report.indexOf('(r"X takes nothing in parentheses"') < report.indexOf("on a Condition's row does not take"), "the rows sit above the older row of a Condition's row");
+});
+
+check("awareness: what the two reviews of 0.48.0 mended is held (the rules, the messages, the settling, the screens)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const onTalent = { resolve: conditionResolve, itemName: "Talent", itemType: "talent" };
+  // The first error of a cell, whatever else it holds (an aura's ring reads beside its refused line).
+  const errorOf = (cell, context) => {
+    const parsed = parseAutomation(cell, context);
+    must(parsed.errors.length >= 1, `"${cell}" should not read whole`);
+    return parsed.errors[0].message;
+  };
+
+  // AN ATTACK LINE THAT ASKS WHETHER THE ATTACKER IS HIDDEN is the pairing's, and never the
+  // flow's blind die's (the grammar review's one high finding).
+  try {
+    let pair = { self: "hidden", other: "observed" };
+    setPairReader(() => pair);
+    const knife = talentWith("Knife in the Dark", "[EFFECT ATK: 2 situation; IF: EFFECT(hidden)]", onTalent);
+    const actor = rulesActor([knife]);
+    actor.statuses = new Set();
+    actor.effects = [];
+    const bandit = { actor: { statuses: new Set(), effects: [] }, uuid: "Actor.bandit", tokenUuid: "Scene.s.Token.b", name: "Bandit" };
+    const values = context => ruleModifiers(actor, { kind: "attack", slug: "melee", item: null, ...context }).applied.map(m => [m.label, m.value]);
+    same(values({ other: bandit, pairingOnly: true }), [["Knife in the Dark", 2]], "Hidden to this defender by its record: the pairing counts it");
+    pair = { self: "observed", other: "observed" };
+    same(values({ other: bandit, pairingOnly: true }), [], "seen by this defender: nothing");
+    // The status on the token ("to everyone") answers only where there is no pairing to ask.
+    actor.statuses = new Set(["hidden"]);
+    same(values({ other: null }), [["Knife in the Dark", 2]], "a Strike at nobody reads the status");
+    same(values({ other: null, flowDie: true }), [], "the flow's blind die leaves it to its pairings");
+    same(values({ other: bandit, pairingOnly: true }), [], "and the pairing says no for a defender that sees the attacker, whatever the status");
+    must(asksAwareness(knife.system.rules[0]) && !asksAwareness({ has: [{ name: "Prone", slug: "prone", condition: "prone", on: "self" }] }) && !asksAwareness({}), "which rules those are");
+  } finally {
+    setPairReader(null);
+  }
+  const hook = code(text("module/rules/kinds/bonus.mjs"));
+  must(/const aware = asksAwareness\(rule\);\s*if \(context\?\.pairingOnly && !\(rule\.marked \|\| readsOtherEffects\(rule\) \|\| against \|\| \(rule\.x === true\) \|\| aware\)\) continue;\s*if \(aware && \(context\?\.flowDie === true\)\) continue;/.test(hook), "the hook's two lines");
+  must(/flowDie: cfg\.flowDie === true/.test(code(text("module/dice/check/modifiers.mjs"))) && /flowDie: blind === true,/.test(code(text("module/documents/actor/attack.mjs"))) && /flowDie: blind === true,/.test(code(text("module/documents/actor/cast.mjs"))), "the blind die says what it is, for a Strike and a Cast");
+
+  // A MESSAGE OFFERS ONLY WHAT READS WHERE THE LINE STANDS.
+  const offer = /write `IFT: EFFECT\(<name>\)`/;
+  must(offer.test(bonusError("[EFFECT ATK: 1 situation; IFT: X]", onTalent)), "IFT: X on a Talent's attack line: the other form is offered, and reads there");
+  same(parseAutomation("[EFFECT ATK: 1 situation; IFT: EFFECT(prone)]", onTalent).errors.length, 0, "it does read");
+  for (const [cell, why] of [
+    ["[EFFECT INIT: 1 situation; IFT: X]", "INIT has no other party"],
+    ["[EFFECT SPEED: 1 situation; IFT: X]", "nor has SPEED"],
+    ["[EFFECT DEF: 1 situation; IFT: X; FOR: allies 10]", "beside a FOR that reaches others"],
+    ["[EFFECT DEF: 1 situation; IFT: X; IF: CLAIM(a boast)]", "beside a claim"],
+    ["[AURA 15 allies; DEF: 1 situation; IFT: X]", "in an aura's block"]
+  ]) {
+    must(!offer.test(errorOf(cell, onTalent)), `no line is offered that would be refused: ${why}`);
+  }
+  must(/no other party, so IFT: X could never hold/.test(bonusError("[EFFECT INIT: 1 situation; IFT: X]", onTalent)), "an INIT line is told why, on any carrier");
+  for (const cell of ["[EFFECT ATK: 1 situation; IFT: EFFECT(hidden, mine)]", "[EFFECT INIT: 1 situation; IFT: EFFECT(hidden, mine)]", "[AURA 15 allies; DEF: 1 situation; IF: EFFECT(hidden, mine)]"]) {
+    const message = errorOf(cell, onTalent);
+    must(/Take `, mine` off/.test(message) && !/it is written/.test(message), `mine: told what to take off, and offered no line: ${message}`);
+  }
+  for (const cell of ["[EFFECT DEF: 4 situation, evade; IF: X]", "[EFFECT DEF: 4 situation, evade; IFT: X(Tess)]"]) {
+    for (const context of [onTalent, onConditionRow("Row", ""), onConditionRow("Row", "x")]) must(!/written `IFT: X`/.test(bonusError(cell, context)), `a slip of X is told the slip, with no line: ${cell}`);
+  }
+  must(/a row takes one or the other/.test(conditionRowError("[EFFECT DEF: -N condition; IFT: X]", "n")) && /this row takes N, so leave `IFT: X` out/.test(conditionRowError("[EFFECT DEF: -N condition; IFT: X]", "n")), "-N and IFT: X on a row that takes N");
+  must(/this row takes X, so write a whole number in place of N/.test(conditionRowError("[EFFECT DEF: -N condition; IFT: X]", "x")), "and on a row that takes X");
+  same(parseAutomation("[EFFECT DEF: -2 condition; IFT: X]", onConditionRow("Row", "x")).errors.length, 0, "which then reads");
+  must(/could never hold together/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden); IFT: EFFECT(undetected)]", onTalent)), "two awareness states for one side are refused");
+  same(parseAutomation("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden)]\n[EFFECT ATK: 1 situation; IFT: EFFECT(undetected)]", onTalent).errors.length, 0, "a line for each reads");
+  same(parseAutomation("[EFFECT ATK: 1 situation; IF: EFFECT(hidden); IFT: EFFECT(concealed)]", onTalent).errors.length, 0, "one state for each side reads");
+  must(/EFFECT\(observed\) is not read/.test(bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(observed)]", onTalent)), "Observed is no Condition, and no named Effect either");
+  must(/beside IF: CLAIM/.test(bonusError("[EFFECT ATK: 1 situation; IF: EFFECT(hidden); IF: CLAIM(a boast)]", onTalent)), "an awareness state of your own beside a claim on an attack line");
+  same(parseAutomation("[EFFECT DEF: 1 situation; IF: EFFECT(hidden); IF: CLAIM(a boast)]", onTalent).errors.length, 0, "a Defense line may");
+  must(/does not take EFFECT\(\.\.\.\) yet/.test(bonusError("[EFFECT DEF: 1 situation; IF: EFFECT(hidden); IF: EFFECT(undetected)]", onConditionRow("Row", "x"))), "a Condition's row is told its own refusal first");
+
+  // Each new message with its hint and its row.
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8").toLowerCase();
+  for (const [message, row, key] of [
+    [conditionRowError("[EFFECT DEF: -N condition; IFT: X]", "x"), "`-?N` is the value of a Condition that takes N, and `IFT: X`", "is the value of a condition that takes n, and `ift: x`"],
+    [bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(hidden); IFT: EFFECT(undetected)]", onTalent), "could never hold together", "could never hold together"],
+    [bonusError("[EFFECT ATK: 1 situation; IF: EFFECT(hidden); IF: CLAIM(a boast)]", onTalent), "does not read IF: EFFECT\\([^)]*\\) beside IF: CLAIM", "does not read if: effect("],
+    [bonusError("[EFFECT ATK: 1 situation; IFT: EFFECT(observed)]", onTalent), "EFFECT\\(observed\\) is not read", "effect(observed) is not read"]
+  ]) {
+    must(message.toLowerCase().includes(key) && tool.includes(`"${key}`), `a hint is keyed on "${key}": ${message}`);
+    must(report.includes(`(r"${row}"`), `build_report.py has a row for: ${row}`);
+    must(new RegExp(row, "i").test(message), `and the row's pattern meets the message: ${row}`);
+  }
+  must(report.indexOf('(r"could never hold together"') < report.indexOf('(r"so IFT: X could never hold"'), "the new rows sit above the older row that shares their words");
+  must(!/"so it is written/.test(tool) && !/Write IFT: X with nothing after the X/.test(report), "no hint and no row says to write IFT: X where it may not read");
+
+  // VISIBLE: an awareness state after `with` cannot be told, and the author is warned.
+  const anyOf = cell => readVisible(cell).any;
+  same([checkCondition(anyOf("foe within 30 with hidden")[0], { near: [{ relation: "enemy", gap: 10, conditions: [] }] }), checkCondition(anyOf("foe in sight with undetected")[0], { near: [] }), checkCondition(anyOf("foe within 30 with prone")[0], { near: [{ relation: "enemy", gap: 10, conditions: [] }] })],
+    [null, null, false], "cannot tell, cannot tell, and a Condition the tab can tell is still a known no");
+  same(availability([{ kind: "visible", any: anyOf("foe within 30 with hidden") }], { near: [] }).ok, true, "so the row stays listed");
+  for (const cell of ["[VISIBLE concealed or cover]", "[VISIBLE foe within 30 with hidden]", "[VISIBLE not undetected]"]) {
+    const parsed = parseAutomation(cell, { resolve, itemName: "Hide", itemType: "action" });
+    must((parsed.errors.length === 0) && (parsed.warnings ?? []).some(w => /VISIBLE cannot tell who is/.test(String(w.message ?? w))), `it reads, with a warning: ${cell}`);
+  }
+  same((parseAutomation("[VISIBLE concealment or cover]", { resolve, itemName: "Hide", itemType: "action" }).warnings ?? []).length, 0, "Hide's own block has none");
+  must(report.includes('(r"VISIBLE cannot tell who is"'), "the warning has its row");
+
+  // The senses: a list is parted at `and`, `&` and a slash too.
+  same([senseKeysOf("low-light vision and darkvision"), senseKeysOf("Darkvision/low-light vision"), senseKeysOf("darkvision & scent"), senseKeysOf(["Low-Light Vision, tremorsense 30 ft"]), senseKeysOf("sandstorm sight")],
+    [["low-light", "darkvision"], ["darkvision", "low-light"], ["darkvision"], ["low-light"], []], "each sense of a list is found, and a word that holds `and` is not parted");
+
+  // A party known by its token alone still has its actor found for the pair's carriers.
+  same([otherActorUuid({ uuid: "Actor.a" }), otherActorUuid({ actor: { uuid: "Actor.b" } }), otherActorUuid({ tokenUuid: "Scene.s.Token.t" }), otherActorUuid(null)], ["Actor.a", "Actor.b", null, null], "the uuid of the other party's actor (off Foundry a token alone names nobody)");
+  const engine = code(text("module/rules/engine.mjs"));
+  must(/const otherUuid = otherActorUuid\(context\?\.other\);\s*if \(!pair \|\| !otherUuid\) return \[\];/.test(engine) && /if \(pair\) context = \{ \.\.\.context, awareness: pair, otherUuid: otherActorUuid\(context\.other\) \};/.test(engine), "the carriers and the hook are handed it");
+  must(/const otherUuid = context\?\.other\?\.uuid \?\? context\?\.other\?\.actor\?\.uuid \?\? context\?\.otherUuid \?\? null;/.test(hook), "and the hook reads it");
+
+  // An adversary's Attack Threshold reads its Conditions for the one defender.
+  const coordinator = code(text("module/combat/attack-coordinator.mjs"));
+  must(/const lines = conditionModifiers\(attacker, \{\s*kind: "attack", slug: "", item: null,\s*other: \{ actor: defender, uuid: defender\.uuid, tokenUuid: defenderToken\?\.uuid \?\? null, name: [^}]*\}\s*\}\);\s*conditionShift = Number\(SW\.resolveModifiers\(lines\)\.total\) \|\| 0;/.test(coordinator), "asked whole, with the defender as the other party");
+
+  // The Conditions build: a line that is no bonus on one of the three rows is said.
+  const stagedRows = rows => ({ source: ["conditions.xlsx"], conditions: rows });
+  const srow = (name, extra = {}) => ({ name, takes: "", effect: `${name}.`, description: "", includes: [], automation: "", system: false, listed: true, icon: "", notes: "", row: 2, workbook: "conditions.xlsx", ...extra });
+  const baseRows = [srow("Exposed", { takes: "Zone", system: true }), ...builtInConditionIds().filter(id => !CONDITION_REGISTRY[id].mirror && !["hidden", "undetected", "wrongFooted"].includes(id)).map(id => srow(conditionLabel(id), { takes: CONDITION_REGISTRY[id].numeric ? "N" : "", system: CONDITION_REGISTRY[id].system }))];
+  try {
+    const built = buildConditions({ staged: stagedRows([...baseRows,
+      srow("Hidden", { takes: "X", xCountsAs: ["Wrong-Footed"], automation: "[EFFECT DEF: 4 situation, evade; IFT: X]\n[EFFECT CANNOT: evade]" }),
+      srow("Undetected", { takes: "X", xCountsAs: ["Wrong-Footed"] }), srow("Wrong-Footed", { takes: "X", includes: ["Off-Guard against X"] })]), resolve: conditionResolve });
+    same(built.errors, [], "the sheet builds");
+    must(built.warnings.some(w => /CANNOT on Hidden acts only while Hidden is a status on the token/.test(w)), `said once for the row: ${built.warnings.join(" | ")}`);
+    must(!built.warnings.some(w => /on Undetected acts? only while/.test(w)), "and never of a row that carries no such line");
+  } finally {
+    registerConditions([]);
+  }
+  must(report.includes('(r"acts? only while \\w+ is a status on the token"'), "with its row, filed as the Conditions build's own");
+
+  // THE SCREENS AND THE SETTLING, held to their source.
+  const perception = code(text("module/canvas/perception.mjs"));
+  must(/export function hidingFacts\(subjectThing, \{ sheet = false \} = \{\}\) \{/.test(perception) && /hiding = own \? hidingFacts\(own, \{ sheet: true \}\) : null;/.test(code(text("module/helpers/situation.mjs"))), "the Maneuvers tab asks by what the character knows, so it never follows a Hide's result (ruling 538)");
+  must(/Hooks\.on\("lightingRefresh", lightMoved\);/.test(perception) && /function lightMoved\(\) \{\s*forgetPerception\(\);[\s\S]*?const wait = Math\.max\(0, Math\.min\(LIGHT_SETTLE, \(lightWait\.since \+ LIGHT_LONGEST\) - now\)\);/.test(perception), "the light is forgotten at once and the screens are told once it has settled");
+  const display = code(text("module/canvas/awareness.mjs"));
+  must(/if \(!force && \(picture !== null\) && \(picture === drawn\)\) return;/.test(display) && /Hooks\.on\("canvasReady", \(\) => \{ layer = null; arrival = null; changed\(\{ force: true \}\); \}\);/.test(display), "nothing is drawn when nothing changed, and a canvas drawn afresh draws all");
+  must(/lookWhenArrived\(\);\s*let picture = null;/.test(display) && /const wait = Promise\.allSettled\(moving\)\.then\(\(\) => \{\s*if \(arrival !== wait\) return;\s*arrival = null;\s*changedSoon\(\);/.test(display), "a look that finds a token gliding looks once more when it has arrived");
+  const windowCode = code(text("module/apps/awareness.mjs"));
+  must(!/"lightingRefresh"/.test(windowCode) && /\["starwrought\.perceptionChanged", "userConnected"\]/.test(windowCode), "the GM's window follows the settled hook, never the light's own");
+  const unseen = code(text("module/documents/cards/unseen.mjs"));
+  must(/const unseen = aboutCard\(unseenCreatures\(\), flags\);/.test(unseen) && /const names = id => \(id\.startsWith\("Actor\."\) \? named\.includes\(`"\$\{id\}"`\) : named\.includes\(id\)\);\s*return unseen\.filter\(u => u\.uuids\.some\(names\)\);/.test(unseen), "a name is masked only on a card whose flags name that creature (a world actor's uuid as a whole value: an unlinked token's own ends in it)");
+  must(/const which = shown \? game\.messages\.contents\.filter\(m => shown\.has\(m\.id\)\) : game\.messages\.contents\.slice\(-REDRAW_LAST\);/.test(unseen), "and every card the log has drawn is drawn again");
+  const settle = code(text("module/documents/awareness-settle.mjs"));
+  must(/if \(mover\.actor\.type !== "character"\) \{\s*return \{ adversary: true, creep: spec\.creep === true, itemUuid: String\(spec\.itemUuid \?\? ""\) \};/.test(settle), "whatever is no character throws no die for a Sneak, a player's companion included");
+  must(/op: "step", steps, at: restingPlace\(other\) \}/.test(settle), "a Seek that finds a creature gives its place");
+  same(nextRecord(null, "undetected", { op: "step", steps: 1, at: { x: 10, y: 20, elevation: 0 } }).record, { state: "hidden", at: { x: 10, y: 20, elevation: 0 } }, "Undetected to Hidden: the record takes it");
+  same(nextRecord({ state: "hidden", at: { x: 1, y: 2, elevation: 0 } }, "observed", { op: "step", steps: 1, at: { x: 10, y: 20, elevation: 0 } }).record, { state: "concealed", at: null }, "and no other state keeps one");
+  must(/sayLine\(sink, token\.actor, [^;]*\{ from: off\[0\]\.from, gm: true \}\);/.test(settle) && /if \(line\.gm === true\) return gms\(\);/.test(code(text("module/documents/cards/timed.mjs"))), "who a creature is no longer Wrong-Footed to is the GM's alone, whatever became of its card");
+  const sink = { lines: [] };
+  sayLine(sink, { name: "Tess" }, "plain");
+  sayLine(sink, { name: "Tess" }, "the GM's", { gm: true });
+  same(sink.lines.map(line => [Object.hasOwn(line, "gm"), line.gm ?? null]), [[false, null], [true, true]], "the key is on a line only when set");
+  must(/if \(\(mark\.word === "sneak"\) && !mark\.from\)|if \(!mark\.from && \(mark\.word === "sneak"\)\) \{\s*sneakThrownLate\(message\)/.test(settle) && /if \(!sneakUsed\(earlier\)\) return null;/.test(settle), "a Sneak thrown again after its move is said, and only then");
+  const records = code(text("module/documents/awareness.mjs"));
+  must(/await sayApplied\(String\(message\.sceneId \?\? ""\), message\.say, result\);/.test(records) && /if \(!result \|\| result\.sent\) return;/.test(coordinator), "where a second GM's client resolved the attack, the writer posts the card");
+  const moving = code(text("module/documents/movement.mjs"));
+  must(/if \(!combatantOf\(token\)\) return null;\s*if \(paidChoice\(token\)\) return null;/.test(moving), "a selection paid for goes before a Maneuver's Move");
+  const attack = code(text("module/documents/actor/attack.mjs"));
+  must(/if \(named\.length && !aimed\.length && !prepared\) return null;/.test(attack) && /if \(named\.length && !targets\.length && !prepared\) return null;/.test(code(text("module/documents/actor/cast.mjs"))), "a finished preparation is never dropped for naming only what cannot be seen");
+  must(attack.indexOf("squarePick = await this.#squareFor(") > 0 && attack.indexOf("squarePick = await this.#squareFor(") < attack.indexOf("if (!paid && !(await this.mayActNow({"), "the square is asked before the gate spends the GM's leave");
+  const item = code(text("module/documents/item.mjs"));
+  must(/if \(aware\?\.point && rolled\?\.message && !\["fail", "critFail"\]\.includes\(rolled\.degree\)\) this\.#askPointOut\(aware\);/.test(item), "a Point Out whose row rolls a check is settled too");
+  const lang = JSON.parse(text("lang/en.json"));
+  same([...new Set([...String(lang["STARWROUGHT.Awareness.sneakThrownLate"] ?? "").matchAll(/\{(\w+)\}/g)].map(m => m[1]))], ["name"], "the one new line takes the name");
+});
+
+check("awareness: the pure rules import the degree table alone, touch no Foundry global, and may be the first module imported", () => {
+  const url = path => new URL(`../foundry/starwrought/module/${path}`, import.meta.url).href;
+  const run = spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(url("combat/awareness-rules.mjs"))}); console.log(Object.keys(m).length);`], { encoding: "utf8" });
+  must(run.status === 0, `combat/awareness-rules.mjs imported first: ${String(run.stderr ?? "").trim().split("\n").find(line => /Error/.test(line)) ?? "exit " + run.status}`);
+  const text = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/combat/awareness-rules.mjs", import.meta.url)), "utf8");
+  same([...text.matchAll(/^import .*$/gm)].map(m => m[0]), ["import { degreeOf, invertDegree } from \"../config/degrees.mjs\";"], "one import");
+  must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "no Foundry global");
 });
 
 /* -------------------------------------------- */

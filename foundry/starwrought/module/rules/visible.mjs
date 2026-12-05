@@ -79,6 +79,8 @@
 import { RuleSyntaxError, splitAlternatives } from "./syntax.mjs";
 import { conditionIdOf, conditionWords, zoneStateOf, ZONES } from "../config.mjs";
 import { conditionTitle, readEffectName } from "./effect-list.mjs";
+// 0.48.0: the three awareness states that are Conditions (pure).
+import { AWARENESS_CONDITIONS } from "../combat/awareness-rules.mjs";
 
 /* -------------------------------------------- */
 /*  Reading the block                           */
@@ -93,7 +95,8 @@ export const VISIBLE_WORDS = Object.freeze([
   "weapon", "melee weapon", "ranged weapon", "weapon <trait>", "weapon loaded", "weapon unloaded",
   "foe adjacent", "foe in reach", "foe in sight", "foe within <feet>", "ally ...", "creature ...", "encounter",
   "bind, <state>", "effect <Name>", "creature adjacent with <Condition>",
-  "exposed", "exposed <zone>", "critically hit", "critically hit <zone>"
+  "exposed", "exposed <zone>", "critically hit", "critically hit <zone>",
+  "concealment", "cover"
 ]);
 
 /** The word a Zone's state is written by, for a message: "exposed", "critically hit". */
@@ -292,6 +295,11 @@ function readBareTerm(words, written) {
   if ((words === "free hand") || (words === "hand free")) return { test: "freeHand" };
   if (words === "holding") return { test: "holding" };
   if (words === "encounter") return { test: "encounter" };
+  // 0.48.0: what Hide needs. `concealment`: the light or a concealment Region keeps some creature
+  // that can locate the character from seeing all of it. `cover`: something stands between the
+  // character and such a creature (at least Lesser Cover; never a shield of its own).
+  if (words === "concealment") return { test: "concealment" };
+  if (words === "cover") return { test: "cover" };
 
   m = words.match(/^(?:(melee|ranged) )?weapon(?: ([a-z][a-z-]*))?$/);
   if (m) {
@@ -416,6 +424,8 @@ export function termWords(term) {
     case "freeHand": return noun("free hand");
     case "holding": return not ? "nothing in hand" : "something in hand";
     case "encounter": return noun("encounter");
+    case "concealment": return not ? "no concealment from anyone" : "concealment from someone";
+    case "cover": return not ? "no cover from anyone" : "cover from someone";
     case "exposed":
     case "criticallyHit": return zoneStateWords(term.test, term.zone, not);
     case "weapon": {
@@ -478,6 +488,9 @@ export function visibleWords(rule) {
  *   Condition ids and named-Effect slugs on that creature, for `with`, and (0.40.1) its Exposed
  *   and Critically Hit Zones; null when the character has no token on the viewed scene.
  * @property {boolean} [encounter]      A fighter in a running encounter.
+ * @property {boolean|null} [concealment]  The light or a concealment Region conceals the character
+ *   from some creature that can locate it (0.48.0); null off the canvas.
+ * @property {boolean|null} [cover]        Something gives it at least Lesser Cover from such a creature.
  * @property {boolean} [tracking]       The `trackActions` setting.
  * @property {number} [actionsLeft]     Free actions this round.
  * @property {boolean} [isTurn]         It is the character's Opportunity.
@@ -501,7 +514,10 @@ const zoneList = (holder, state) => (state === "exposed" ? holder?.exposed : hol
 /** One alternative before its `not`: true, false, or null for "cannot tell". */
 function bare(term, s) {
   switch (term?.test) {
-    case "condition": return has(s?.conditions, term.id);
+    // AWARENESS (0.48.0; ruling 538): Concealed, Hidden and Undetected are states to ONE creature
+    // at a time, and what a Hide or a Sneak did is the GM's to know. The words read, and answer
+    // "cannot tell", so a row that names one is always listed and the tab never says a Hide worked.
+    case "condition": return AWARENESS_CONDITIONS.includes(term.id) ? null : has(s?.conditions, term.id);
     // Supine is in the book's Conditions table and not in the system (ruling 266): the word is
     // accepted so a cell can be written once. Until the Condition exists it reads the NAMED
     // EFFECT called Supine (0.32.1; Mike split Drop Prone into Drop Prone and Drop Supine, and
@@ -535,6 +551,9 @@ function bare(term, s) {
     case "freeHand": return (typeof s?.hands?.free === "boolean") ? s.hands.free : null;
     case "holding": return (typeof s?.hands?.holding === "boolean") ? s.hands.holding : null;
     case "encounter": return (typeof s?.encounter === "boolean") ? s.encounter : null;
+    // What Hide needs (0.48.0): read on the canvas (helpers/situation.mjs), "cannot tell" off it.
+    case "concealment": return (typeof s?.concealment === "boolean") ? s.concealment : null;
+    case "cover": return (typeof s?.cover === "boolean") ? s.cover : null;
     // A Zone's own state (0.40.1), read off the Zones the situation lists.
     case "exposed":
     case "criticallyHit": return zonesHave(zoneList(s, term.test), term.zone);
@@ -556,6 +575,11 @@ function bare(term, s) {
       });
     }
     case "near": {
+      // AWARENESS AFTER `with` (the review of 0.48.0): `foe within 30 with hidden` cannot be told
+      // here, as the bare word cannot. The list of who is near holds only the creatures the
+      // character can see, and a state held by a record or by the light is no status, so through
+      // the first cut such a block answered a known "no" and took its row off the tab for good.
+      if (term.with?.condition && AWARENESS_CONDITIONS.includes(term.with.condition)) return null;
       if (!Array.isArray(s?.near)) return null;
       // `with` (0.31.0): the creature that is near must also have a Condition or a named Effect.
       // One whose Effects were not given cannot be told, and is never taken for a "no".

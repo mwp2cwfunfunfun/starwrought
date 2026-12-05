@@ -14,8 +14,13 @@
  * neutral. Ranges are edge to edge in feet, and body to body since 0.42.0 where two tokens stand at
  * different elevations (canvas/geometry.mjs, `gapBetween`); 0 ft is adjacency.
  * Sight (`SEEN`, 0.14.0; ruling 170) is `canSeeToken` below: line of sight between the two tokens'
- * centres against the scene's sight-blocking walls, the seer not Blinded, the seen token not hidden
- * and its actor neither Hidden nor Undetected. Nothing finer (light, sight range, hearing).
+ * centres against the scene's sight-blocking walls, the seen token not hidden by the GM, and,
+ * since 0.48.0, the seen creature neither Hidden nor Undetected TO THE SEER (what that one seer
+ * knows, what the light allows, and a Blinded seer; helpers/awareness.mjs). Nothing finer (sight
+ * range, hearing).
+ *
+ * AWARENESS AT A ROLL (0.48.0): `awarenessPairFor` is the reader the engine asks for the two
+ * parties of a roll (./engine.mjs, `setPairReader`; starwrought.mjs hands it in at init).
  */
 
 import * as SW from "../config.mjs";
@@ -24,6 +29,9 @@ import { gapBetween } from "../canvas/geometry.mjs";
 import { markUpdates, onStepSocket } from "./effects-state.mjs";
 // 0.39.0: where in the fight we are, the moment a duration in rounds is counted from (pure).
 import { momentIn } from "./clock.mjs";
+// AWARENESS (0.48.0): what one token knows of another, and what stands for the pair now.
+import { isUnseen } from "../combat/awareness-rules.mjs";
+import { stateBetween, wrongFootedBetween } from "../helpers/awareness.mjs";
 
 /** Is this token one the rules count? */
 function eligible(token) {
@@ -70,10 +78,13 @@ function centerOf(doc) {
 export function canSeeToken(seer, seen) {
   if (!seer || !seen) return false;
   if (seer.id === seen.id) return true;
-  if (seer.actor?.statuses?.has("blinded")) return false;
   if (seen.hidden) return false;
-  const statuses = seen.actor?.statuses ?? new Set();
-  if (statuses.has("hidden") || statuses.has("undetected")) return false;
+  // AWARENESS (0.48.0): the PAIR is asked. A creature that is Hidden or Undetected to this seer
+  // is not seen by it, whatever anyone else knows: by a record (a Hide that worked), by the
+  // status on the token itself ("to everyone", unless this seer has found it), by darkness, or
+  // because the seer is Blinded, which finds nothing better than Hidden (ruling 545). Through
+  // 0.47.0 the two statuses and Blinded were read here by name, the same for every seer.
+  if (isUnseen(stateBetween(seen, seer))) return false;
   const backend = globalThis.CONFIG?.Canvas?.polygonBackends?.sight;
   if (typeof backend?.testCollision !== "function") return true;
   try {
@@ -82,6 +93,50 @@ export function canSeeToken(seer, seen) {
     console.warn("STARWROUGHT | sight test failed; reading the tokens as in sight:", error);
     return true;
   }
+}
+
+/** The TokenDocument of a roll's other party: the one its record names, else its actor's. */
+function tokenOfParty(other) {
+  if (!other) return null;
+  if (other.tokenUuid) {
+    try {
+      const doc = globalThis.fromUuidSync?.(other.tokenUuid) ?? null;
+      if (doc?.documentName === "Token") return doc;
+    } catch { /* an unreadable uuid names no token */ }
+  }
+  return tokenOfActor(other.actor ?? null, null);
+}
+
+/**
+ * An actor's TokenDocument on a scene: its own for an unlinked token's actor; else its linked
+ * token there (the first, when a scene holds several), else any token drawn from it. With no
+ * scene named, the actor's token on the viewed scene.
+ */
+function tokenOfActor(actor, scene) {
+  if (!actor) return null;
+  if (actor.isToken && actor.token) return (!scene || (actor.token.parent === scene)) ? actor.token : null;
+  if (!scene) return actor.tokenOnScene?.() ?? null;
+  const tokens = scene.tokens ?? [];
+  return tokens.find(t => t.actorLink && (t.actorId === actor.id)) ?? tokens.find(t => t.actorId === actor.id) ?? null;
+}
+
+/**
+ * AWARENESS AT A ROLL (0.48.0): how the two parties of a roll perceive each other, for the engine
+ * (./engine.mjs, `pairAwareness`). Both must be tokens of one scene; otherwise null, and nothing
+ * about awareness is read into the roll.
+ * @param {Actor} actor   Whose roll or Threshold this is.
+ * @param {{actor?: Actor|null, uuid?: string|null, tokenUuid?: string|null}} other  The other party.
+ * @returns {{self: string, other: string, wrongFooted: boolean}|null}  `self`: how the other party perceives the actor;
+ *          `other`: how the actor perceives the other party.
+ */
+export function awarenessPairFor(actor, other) {
+  const theirs = tokenOfParty(other);
+  if (!theirs?.parent) return null;
+  const mine = tokenOfActor(actor, theirs.parent);
+  if (!mine || (mine === theirs) || (mine.id === theirs.id)) return null;
+  // `wrongFooted`: the actor is Wrong-Footed TO the other party by a Hide or a Sneak that failed
+  // critically, until its next Opportunity (helpers/awareness.mjs, `wrongFootedBetween`).
+  return { self: stateBetween(mine, theirs), other: stateBetween(theirs, mine), wrongFooted: wrongFootedBetween(mine, theirs) };
 }
 
 /**

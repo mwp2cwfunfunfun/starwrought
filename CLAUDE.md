@@ -41,7 +41,7 @@ destroys it. Fix the source.
 
 One command runs all of it, then checks for handbook drift and that the system's three version
 stamps agree (`system.json`, `SYSTEM_VERSION` in `module/config/system.mjs`, and `--sw-css-version-<name>`
-in each of the eleven stylesheets `system.json` lists, one per window since 0.10.1 with the map in
+in each of the twelve stylesheets `system.json` lists (eleven, one per window, since 0.10.1; `awareness.css` since 0.48.0) with the map in
 `foundry/starwrought/styles/README.md`; a release bumps them all, or every client sees the
 stale-copy warning naming the file). The same check fails when a `.css` in `styles/` is not listed
 in `system.json`, and when one selector list is declared twice anywhere in `styles/`, since two
@@ -958,6 +958,239 @@ is named when it is Trained** (ruling 198): `SwActor#nameLore(field)` (`document
 spending into the template and holding Next until named, `onCreateItem` prompting for a Lore
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
+
+**0.48.0 (Mike, 2026-12-04; rulings 533 to 560): awareness: who perceives whom.** Mike: "can/should
+we automate Seek? Ideally, I would like to automate teh awareness table so there is correct
+representation ... Ideally it would be on an Actor by Actor basis --- that is, even allies should
+not automatically be able to see hidden allies", then "No need to stage it... Let's do it ALL, and
+with automation where possible" (`dazzling-floating-simon.md`; his decisions by question:
+attacking while Hidden or Undetected "Revealed unless covered"; attacked by a creature Hidden or
+Undetected to you "A basic Defense only"; moving without Sneak "Detected, like a failed Sneak";
+the results of Hide and Sneak "The GM only"; the cells "RESOLVE words"; cover from walls "Graded
+by how much is blocked"; an adversary's Hide or Seek "The players roll"; Hidden to a player's
+character "A marker where it was last seen"). **No kind and no hook point is new (thirty-three
+kinds stand). Four `RESOLVE` words are (`seek`, `hide`, `sneak`, `point out`), one condition
+(`IFT: X`), two `VISIBLE` words (`concealment`, `cover`) and one column of the Conditions sheet
+(`X counts as`).** **AWARENESS IS HELD FOR ONE PAIR OF CREATURES, AND ONLY KNOWLEDGE IS STORED**:
+`flags.starwrought.awareness.to.<observer token id> = { state, at }` on the SUBJECT's token
+(states `observed`, `concealed`, `hidden`, `undetected`; `at` the place last known); with no
+record the BASELINE stands, the worst of the Hidden, Undetected and Concealed statuses on the
+subject's own actor, which mean "to everyone" (ruling 543); the ENVIRONMENT (the light, a
+Concealment Region on the line, a Blinded observer) is worked out when asked and NEVER stored
+(stored, it would go stale whenever the GM changed scene), and the state is the worse of the two
+(ruling 544). **The arithmetic is one pure module, `module/combat/awareness-rules.mjs`** (it
+imports the degree table alone; the self-test drives it): the states and their order, records,
+`effectiveState`, `environmentCap`, `lightLevel`, `lightCap`, `senseKeyOf`, `wallGrade` (exact
+thirds), `staysUnseen`, `viewOf`, `shownAs`, `seekSteps`, `hideOutcome`, `sneakOutcome`,
+`moveOutcome`, `pointedOut`, `avoidOutcome`, `stillUnseen`, `degreesAgainst`, `areFoes`,
+`readWrongFooted`, `wrongFootedOver`, `AWARENESS_CONDITIONS`, `SEEK_RANGE`. **READS are
+`module/helpers/awareness.mjs`** (it imports the pure rules and the config barrel alone):
+`knownBetween`, `stateBetween`, `capBetween`, `recordBetween`, `baselineFor`, `othersOf`,
+`isCreatureToken`, `awarenessOf`, `clientView`, `unobservedBy`, `wrongFootedBetween`,
+`creatureInSquare`; the map's reader is handed in (`setEnvironmentReader`) and answers null on a
+client that is not showing the scene. **ONE WRITER, the active GM's client,
+`module/documents/awareness.mjs`**: `applyAwareness(scene, ops, { key })` -> `{ changes: [{
+subject, observer, from, to, at, was }], repeated }`, `requestAwareness`, `clearSceneAwareness`,
+`setWrongFooted`, `addAwarenessHandler`, `isAwarenessWriter`, `hasAwarenessWriter`; the ops are
+`set`, `step`, `atLeast`, `hide`, `reveal`, `clear`, `restore`, in one queue for each scene, each
+request with a KEY so a repeat is not applied twice; the `awareness:` socket route is in
+`starwrought.mjs` before the fallthrough to the attack coordinator. **A new thing that changes
+who perceives whom asks `requestAwareness` with a key, and never writes the flag itself.**
+`game.starwrought.awareness` has `set(scene, ops, { key })` and `clearScene(scene)`. **EACH
+CLIENT DRAWS ITS OWN SCREEN (`module/canvas/awareness.mjs`)** from the best view among its
+user's own creatures (ruling 560): a Token class (it extends whatever `CONFIG.Token.objectClass`
+holds, installed last at init) whose `isVisible` is core's answer with a veto for Hidden and
+Undetected, never for a preview, a controlled token, the GM or the token's own owner, and whose
+status icons carry the badge; the last-seen marker layer; the `chatBubbleHTML` hook; targets
+released. **Everything that asks `token.visible` (the placeable) follows; a new drawing of the
+system's tests that, never `doc.hidden` alone.** The tracker's rows are `SwCombatant#visible`
+(`module/documents/combat.mjs`), the drag ruler asks the same view, and the attack flow's cards
+and the Combat window mask the name of a creature Undetected to the viewer ("an unseen
+creature"; `module/documents/cards/unseen.mjs`, ruling 553). **IT IS DRAWN, NOT SECURED.** The
+GM's window is `module/apps/awareness.mjs` (`templates/apps/awareness.hbs`), opened from the
+Token HUD's button. **THE CONDITIONS ARE READ AT THE ROLL, FOR ITS TWO CREATURES, NEVER WHEN A
+SHEET IS PREPARED**: `awarenessPairFor(actor, other)` (`module/rules/scene.mjs`) answers `{ self,
+other, wrongFooted }` (`self`: how the other party perceives the roller); the engine
+(`setPairReader`, `pairAwareness`, `pairCarriers` in `module/rules/engine.mjs`) adds carriers
+for the pair to the `modifiers` hook point alone, through `conditionCarrier`: the roller's own
+state to the other party (the row's lines that wait on `IFT: X`), whatever the row of the OTHER
+party's state says under `X counts as` (Hidden and Undetected: Wrong-Footed, so Off-Guard
+against that creature), and Wrong-Footed itself while a critical failure's entry stands; a
+Condition the roller already holds keeps its own carrier and the pair adds only its `x` lines,
+so nothing counts twice. **`IFT: X`** is `ops.x`, stored `x: true` by `bonus` (its `parse`
+returns a fixed list of fields), read on a Condition's row whose Takes is X by CHECK, SKILL,
+ATK and DEF lines; the other party must be one of the creatures the Condition is held against,
+else one of those who applied it, and for the three awareness states only the pair's carrier
+answers. **`EFFECT(hidden)`, `EFFECT(concealed)`, `EFFECT(undetected)`** are asked of the pair
+where one is known (`effectHolds(rule, lists, pair)` in `module/rules/operators.mjs`: `IF:` is
+`pair.self`, `IFT:` is `pair.other`, the state named exactly), take no `mine`, and fall back to
+the status with no pair; `needsMoment` is true for `x` and for an awareness state. `canSeeToken`
+asks the pair, so `SEEN`, who is near and the Maneuvers tab follow. **`VISIBLE`**
+(`module/rules/visible.mjs`) reads `concealment` and `cover` (from `situationOf`, which asks
+`hidingFacts` with `sheet: true`), and the words `hidden`, `undetected` and `concealed`, bare or
+after `with`, ALWAYS answer "cannot tell", so the tab never says a Hide worked (ruling 538). **`X counts as`**: `assets/xlsx_to_trees.py`
+stages it, `assets/lib/conditions_build.mjs` checks it (errors: a filled cell on a row whose
+Takes is not X, a name that is no Condition, the row's own name; warnings: a row it is not read
+on, a mirror family's row) and `module/config/conditions.mjs` keeps `xCountsAs` (ids) on the
+record. **THE ENVIRONMENT IS `module/canvas/perception.mjs`, AND IS READ ONLY ON A CLIENT THAT
+SHOWS THE SCENE** (`viewing(scene)`; `lightRead` also wants Token Vision and the world setting
+`awarenessLight`): `lightAt` and `lightOn` (Foundry's own sources, at the middle of the body;
+inside a darkness source `magical`), `sensesOf` (the Talents' `[SENSES ...]` blocks, the
+Ancestry's Senses text, an adversary's Senses field: `low-light`, `darkvision`),
+`concealedByRegion` (up to twenty-four points of the line between the two middles),
+`wallCoverBetween` (nine points of the subject's footprint asked from the middle of the
+observer's: 1 or 2 blocked Lesser, 3 to 5 Cover, 6 to 8 Greater, 9 Total, `sight` false), and
+THE ONE COVER FINDER, moved out of the attack coordinator and shared with hiding
+(`coverSourcesBetween`, `coverGradeBetween(observer, subject, { shield })`, `givesCover`,
+`hidingFacts`, `perceivedAt(subject, at, { hidden })`, `placedAt(doc, at)`); what one pass may
+reuse is forgotten on a timer of no length and on `starwrought.perceptionChanged`. The Region
+behavior is `module/data/region-behaviors/concealment.mjs`, type `concealment` in `system.json`
+(**Foundry must be restarted for it**). **THE ATTACK FLOW**: each target carries `unaware` and
+`guessed` (`AttackWorkflow.create`, `projectFor`, `TARGET_KEYS`); `unaware` is read once, as the
+attack is declared (the attacker is Hidden or Undetected TO THAT DEFENDER by `stateBetween`);
+`AttackWorkflow.profileFor(maneuver, target)` answers a basic Defense alone for it and
+`#commitDefense` refuses anything else with the reason `unaware`; **what an attack reveals is
+written ONCE, when it has resolved** (`#settleAwareness`, key `attack:<workflow id>`: at least
+Hidden with the attacker's place for each defender that did not KNOW where it was, then
+`reveal` unless `staysUnseen`, a shield of its own left out), so a cancelled or replaced
+declaration reveals nothing; `declaredTargets` (`module/documents/actor/attack.mjs`) drops what
+a player's attacker cannot see and tells the GM of an adversary's; **Strike at a square** is a
+canvas pick (`module/canvas/pick.mjs`) handed to `declare({ square })` and resolved on the
+coordinator (`#squareTarget`: a creature the attacker knows of, never one Undetected to it;
+`{ missed: true }` for an empty square, which the attacker's client pays for and says). **ONE
+ROLL, MANY CREATURES**: `RESOLVERS` (`module/documents/maneuvers.mjs`) has `seek`, `hide`,
+`point-out` and `sneak`, each with `awareness` (and `check`), and with NEITHER `run` NOR
+`elsewhere`: **they are PLAIN ROWS to the payment, the raise, the count and the roll**
+(`nativeOf` answers `awareness`; `manyPlan` in `module/rules/check.mjs` is their check, never a
+Defense of one target), so Heedless raises Seek and Lost in the Dark may perform Hide. The
+roll's card is flagged (`flags.starwrought.awareness = { word, tokenUuid, ... }`) and
+**`module/documents/awareness-settle.mjs`, on the writer's client, settles it** (`settleAwarenessRoll`,
+`concernedBy`, `thresholdOf`, `settlePointOut`, `settleRequestedRoll`, `settleMove`,
+`settleEncounterStart`; `once(key, ...)` and `settledCard(key)`: THE RECORD CARD IS WHAT SAYS A
+ROLL WAS SETTLED), posting one GM-only result card with no roll in it
+(`module/documents/cards/awareness.mjs`, `postAwarenessCard`) and, for a Seek, the seeker's own
+(`audience: "seeker"`). The roll window offers no Threshold box for a Hide, a Sneak or a
+requested roll (`readByGm` in `module/dice/check/dialog.mjs`); a character's own Seek keeps it.
+**An adversary's Seek, Hide and Sneak throw no die**: a request card
+(`module/documents/cards/awareness-request.mjs`) has a Roll button for each player-run creature
+concerned, read inverted (`degreesAgainst(..., { inverted })`). A critical failure's
+Wrong-Footed is `flags.starwrought.awareness.wf.<observer token id> = { combat, opened, from }`
+on the subject's token, ended by `sweepWrongFooted` in the clock's sweep (`addClockSweep` in
+`module/rules/effects-state.mjs`), and not tracked outside an encounter (ruling 557). A die
+thrown again replaces the first (`takeBack`). **SNEAK IS A SELECTED MOVEMENT THAT IS PAID AND
+ROLLED AS IT IS SELECTED (ruling 551)**: in an encounter its use asks the version (the cost
+picker: Quick Sneak ❶, Creep ❷), pays, counts and rolls Stealth, and the roll writes the
+selection record `flags.starwrought.movementChoice` with `kind: "sneak"`, `version`, `paid:
+true` and `card` (the check card's id); `CHOSEN_KINDS` has four; the drag is prepaid (charge
+0), within half Speed, by any route, read wherever it is made in that Opportunity
+(`paidChoice`), and **IS NO SECOND USE OF THE ROW** (`useRow` returns early for it; the row's
+own APPLY lines land with its roll; `MOVEMENT_ROWS` stays six); a second use before the drag
+abandons it with the actions spent; a drag over the limit is refused with the selection kept
+(`Actions.paidRefused`); **a Sneak is a Move to whatever forbids movement** (`MOVES_AS`,
+`movesAs`) and to Intercept. After a charged drag the mover's client sends `awareness:moved`
+(`tellOfMove` -> `requestMoveSettle`) when the mover has a record, a status or a wf entry, or
+the move was a Sneak, and `settleMove` judges ONCE, WHERE THE MOVE ENDS (`perceivedAt`,
+`moveOutcome` with `why` of `seen`, `kept`, `bare`, `open`, `failed`, `unsneaked`, `far`). No
+Intercept is offered to a foe to which the mover is Hidden or Undetected
+(`stateBetween(placedAt(token, end), foe)` in `offerIntercepts`). **ENCOUNTER START AND END**:
+`beginEncounter` (`module/helpers/party.mjs`) hands a member on Avoid Notice or Search with a
+remembered road roll to the writer (`requestEncounterStart` -> `awareness:begin` ->
+`settleEncounterStart`, settled once for a roll; `avoidOutcome`; Search is a free Seek), and at
+the encounter's end `sweepStillHidden` posts one GM-only card for each scene
+(`module/documents/cards/awareness-end.mjs`: `postEncounterEnd`, `unseenOn`, `stillUnseen`,
+`drawEncounterEnd`, `revealAllFromCard`, action `awarenessRevealAll`: the Hidden and Undetected
+statuses off, then `reveal` for every unseen pair and every recorded Concealed pair; a
+Concealed status, the light and the fog untouched). **With no GM connected nothing is settled**
+(ruling 552): the four Maneuvers say so and spend nothing. **The build**: each new message has
+its `RULES` row (above the 0.47.0 cover rows; the Conditions build's own filed "Data", never
+"Automation cell") and its red-cell hint; the grammar document's gate holds the four words and
+the condition. **Twelve stylesheets since this release** (`styles/awareness.css`: the HUD's
+button and the window; the awareness chat cards are `chat.css`'s), so FOURTEEN version stamps.
+**Live-drive facts**: a region behavior's type is `concealment`; the cost picker is
+`.sw-cost-picker` with `button[data-action='cost1'|'cost2'|'close']`; a request card's button is
+`[data-message-id="<id>"] button[data-sw-action="awarenessRoll"]`; a pinned die is
+`CONFIG.Dice.randomUniform = () => 0.25` for a natural 15; `token.move([wp1, wp2], { animate:
+false })` is a bent drag and `token.update({ x, y }, { animate: false, swNoCost: true })` a free
+reposition; a temporary party is `Actor.create({ name, type: "party" })`, then `addMember`,
+`setActivity`, a road roll by `actor.rollCheck(slug, { dialog: false })` and
+`beginEncounter(party, { keep: [] })`; the three awareness rows are given to the registry IN
+MEMORY (fetch `/systems/starwrought/content/conditions.json`, replace the rows with `rules` from
+`parseAutomation(cell, { itemType: "condition", itemName, takes, resolve })` and `xCountsAs`,
+then `SW.registerConditions(rows)` and `applyConditions()`; gone on reload). **What the reviews
+of 0.48.0 added (two readers, one for each half; the runtime: one high, two medium, thirteen
+lower; the grammar, the engine and the build: one high and latent, one medium, seven lower; all
+mended but what is stated), and a later change must keep**: **THE MANEUVERS TAB NEVER ASKS WHO
+CAN LOCATE THE CHARACTER** (that is what a Hide changes, so the tab told a player whether a Hide
+had worked): `hidingFacts(subject, { sheet })` in `module/canvas/perception.mjs` asks `canLocate`
+for the GM's settling and `knowsOf(stateBetween(observer, subject))` for a sheet, and
+`situationOf` passes `{ sheet: true }`; **a new reader for a player's own screen passes `sheet:
+true`.** **FOUNDRY FIRES `lightingRefresh` ON EVERY ANIMATION FRAME of a moving token with
+sight**, so `lightMoved()` (perception.mjs) forgets what was remembered and calls
+`starwrought.perceptionChanged` only once the light has been still for 120 ms (500 ms at the
+longest), **and nothing else listens to `lightingRefresh`**; `changed({ force })` in
+`module/canvas/awareness.mjs` draws only when `pictureOf()` differs from the picture last drawn
+(forced at `canvasReady`), and `lookWhenArrived()` looks again when the moving tokens'
+`movementAnimationPromise` settles (the GM's window: `#whenArrived`). **A NAME IS MASKED ONLY ON
+A CARD THAT IS ABOUT THE CREATURE**: `aboutCard(unseen, flags)` in `cards/unseen.mjs` keeps the
+unseen creatures whose token uuid, own actor uuid or base actor uuid the card's flags name, **a
+world actor's `Actor.<id>` matched as a whole quoted JSON value** (an unlinked token's actor uuid
+ends in its base actor's, found by the second live pass); `redrawMaskedCards` draws again every
+masked-kind card the log has drawn. **A LINE THAT TELLS ON A HIDE GOES TO THE GM ALONE**:
+`sayLine(sink, actor, text, { gm: true })` (`effects-state.mjs`), read first by `audienceOf` in
+`cards/timed.mjs` (the Wrong-Footed sweep's lines). **THE WRITER POSTS THE CARD FOR A SECOND
+GM**: `requestAwareness(scene, ops, { key, say })` sends `say: { title, notes, actorUuid, from }`
+with `awareness:apply`, the writer's `sayApplied` posts it, and `#settleAwareness` returns on
+`result.sent`. In `awareness-settle.mjs`: Seek's `step` op carries `at` (a creature found is
+marked where it stands); `sneakOf` takes ANY mover that is no character as cardless (the players
+roll); in `settleMove` an adversary's Sneak that does not `staysUnseen` from an observer is
+judged at once through `moveOutcome`, and only the rest are asked; `sneakThrownLate` tells the GM
+that a Sneak's die thrown again after its move changes nothing; a reroll of an ignored second
+roll for one request is passed over (`rethrown`); an Avoid Notice that was not judged is not
+keyed. `SwItem##askPointOut` settles a Point Out on the check road too, unless the roll is known
+to have failed. **A PAID SELECTION GOES BEFORE A MANEUVER'S MOVE** (`maneuverMoveOf` in
+`documents/movement.mjs` answers null while `paidChoice(token)`; this narrows ruling 465). In
+`documents/actor/attack.mjs` and `cast.mjs` a finished preparation that names only unseen
+targets goes on at nobody (`if (named.length && !aimed.length && !prepared) return null`), and a
+Strike asks its square BEFORE `mayActNow` (`squareAsked`, `squarePick`). **AN ATTACK LINE THAT
+ASKS AN AWARENESS STATE IS READ AT THE PAIRING** (`asksAwareness(rule)` in `operators.mjs`: the
+`bonus` hook lets it through `pairingOnly`, and passes it over when `context.flowDie`, which a
+Strike's and a Cast's blind die set through `cfg.flowDie`); **a new roll made before its other
+party is known sets `flowDie`.** `otherActorUuid(other)` (`engine.mjs`) finds an other party
+known by its token alone, and a hook is handed `context.otherUuid`. Where the defender rolls,
+`#resolvePairing` reads an adversary attacker's Condition lines for that one defender
+(`conditionModifiers(attacker, { kind: "attack", other })`) in place of `attackShift`. `VISIBLE`'s
+`near` case answers null for an awareness word after `with`, and `kinds/visible.mjs` warns
+("VISIBLE cannot tell who is ... to whom"). `senseKeysOf` parts a list at a comma, a semicolon,
+a newline, a slash, `&` and the word `and`. **The messages offer a line only where it reads**:
+the `e.ops.x` block of `kinds/bonus.mjs` tests INIT and SPEED first and offers `IFT:
+EFFECT(<name>)` only with no `FOR` that reaches others and no claim; `-N` beside `IFT: X` is told
+which of the two this row takes; two awareness states for one side "could never hold together";
+`IF: EFFECT(...)` of an awareness state beside `IF: CLAIM(...)` is refused on ATK;
+`EFFECT(observed) is not read`; the `mine` refusal says to take `, mine` off. Each has its
+`RULES` row and its hint, and the Conditions build warns of a `CANNOT`, `COST`, `IMMUNE`, `MUST`
+or `COVER` line on the three rows ("acts only while ... is a status on the token", filed
+"Data"). New lang key: `Awareness.sneakThrownLate`. **Found by the live drives and mended**: an
+awareness row used from an unlinked token's BASE actor is handed whole to that token's own actor
+(`SwItem##useManeuver`, after `#awarenessUse`; the base was charged and posted an overspend
+card), and of a base actor's tokens the one whose Opportunity is running is the one meant; the
+Combat window asks the view as it draws; the square pick's overlay stays above the tokens.
+**Stated and not changed**: a forged socket message from a creature's own owner (a Point Out
+with no use paid, an old unused Sneak card, the sender's `destination`); an attack whose stored
+coordinator is a player while a GM has since joined reveals nothing; a Point Out row with a use
+rule settles nothing; a finished preparation's REMEMBERED targets skip `seenTargets`; Reveal all
+on a second GM's client lists nothing; "Bandit King" is still masked on a card about an unseen
+"Bandit"; targeted Maneuvers (Trip, Grapple, Feint) neither drop an unseen target nor reveal
+their user (an open decision); what an `APPLY ... IF: RESULT(...)` line does on a Seek, Hide or
+Sneak row is not established. **The release
+carries the code and the records**: the cells are printed in the 0.48.0 changelog entry and
+`AUTOMATION_GRAMMAR.md` section 5 for Mike to type. **His sheets as saved on 2026-12-04** (read,
+never written): the Conditions sheet has no `X counts as` column, Concealed's two `IFT: X`
+lines and Hidden's two read, Hidden and Undetected still carry `[EFFECT APPLY: wrong-footed
+[actor]]`, which does not; the five rows (Seek, Point Out, Hide, Sneak, Lost in the Dark) carry
+no cell; Take Cover's cell is the 0.47.0 release's now, and there is still no Taking Cover row.
+**The repository's built files were not rebuilt**: only the Grammar journal's source was
+brought across from a scratch build. His workbooks in progress, the Conditions sheet and the
+handbook among them, were not converted, built, staged or written.
 
 **0.47.0 (Mike, 2026-12-04; rulings 516 to 532): cover: Take Cover in the grammar, and cover on
 an attack.** Mike: "for Take Cover, can we automate through automation grammar walking through the
@@ -3772,7 +4005,9 @@ content build writes them again.
   a row with no block rolls what the build guesses from its Constellation column and Effect),
   **and how often it may be used, `[LIMIT 1 round]`** (0.44.0; a row's Frequency cell is still
   printed, and counted by nothing where the row has no block), **and may set the Bind its user
-  is in, `[EFFECT APPLY: controlling; IF: RESULT(success)]`** (0.46.0);
+  is in, `[EFFECT APPLY: controlling; IF: RESULT(success)]`** (0.46.0), **and on Seek, Hide, Sneak
+  and Point Out it names the word that settles who perceives whom, `[RESOLVE seek]`** (0.48.0;
+  a row of one of those names is settled so with no block);
   **on an Exploration Activity's row it says the Travel Speed, the check, what is offered for
   Initiative and what the Activity gives the party** (0.41.0: `[TRAVEL SPEED half]`, `[CHECK
   Endure]`, `[INIT OPTION Endure]`, `[EFFECT INIT: 1 situation; FOR: allies]`);
@@ -3840,7 +4075,9 @@ content build writes them again.
   `Conditions` sheet (an About sheet is ignored): Condition | Takes (blank, N, Zone, X) |
   Description (one line of flavor; 0.35.0) | Effect (the rules text players read; required;
   `[X]` in it is the creature the Condition is about, on a row whose Takes is X, 0.35.1;
-  the column headed Description through 0.34.0) | Includes | Automation | System | Listed? |
+  the column headed Description through 0.34.0) | Includes | X counts as (0.48.0, optional: what
+  the creature X counts as against whoever has the Condition to it, read on the Concealed, Hidden
+  and Undetected rows) | Automation | System | Listed? |
   Icon | Notes, one row for each
   Condition; the suffix the handbook's table prints ("Frightened N", "Bound [X]") reads off the
   name and is put back from Takes wherever a table is printed. Two rows describe four statuses
@@ -3859,7 +4096,9 @@ content build writes them again.
   evade]`), since 0.45.0 `CANNOT` for kinds of movement (`[EFFECT CANNOT: movement]`, `[EFFECT
   CANNOT: move, step, rush, leap, squeeze]`) and `MUST` for the only Maneuvers a creature may
   use (`[EFFECT MUST: escape]`), since 0.47.0 `COVER` for cover made better while a creature has
-  the Condition (`[EFFECT COVER: +1]` on Taking Cover), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
+  the Condition (`[EFFECT COVER: +1]` on Taking Cover), since 0.48.0 a modifier line on a row
+  whose Takes is X may end `; IFT: X`, counting only against the creature the Condition is about
+  (`[EFFECT DEF: 4 situation, evade; IFT: X]` on Hidden), and since 0.39.0 a modifier line may end `; UNTIL: each round -1`, the Condition's
   own value dropping for each round that passes since it went on, on a row whose Takes is N;
   a row's lines count once on a roll, the stronger (0.36.0); Includes is how
   one Condition counts as another, with
@@ -4208,13 +4447,63 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.48.0 leaves to the table or to Mike** (awareness): **five cells and one column wait for him
+  to type** (the 0.48.0 changelog entry, What to type): in `data/conditions.xlsx` a column headed
+  `X counts as`, with `Wrong-Footed` in it on Hidden and on Undetected, the line `[EFFECT APPLY:
+  wrong-footed [actor]]` off Hidden (its two `DEF` lines stay) and Undetected's cell `N/A`; in
+  `data/actions_basic.xlsx` Seek `[RESOLVE seek]` and Point Out `[RESOLVE point out]` with Traits
+  `Auditory or Visual`; in `data/actions_skill.xlsx` Hide `[RESOLVE hide]`, Sneak `[RESOLVE
+  sneak]` and Lost in the Dark `[EFFECT SUBORDINATE: Hide]` with Cost `❶↺`. **The display, the
+  four Maneuvers, the light, the fog, the walls and the attack rules work at once, from the
+  shipped rows; the NUMBERS wait for the Conditions sheet** (Concealed's +2, Hidden's +4,
+  Wrong-Footed to what you cannot see). Rulings 543 to 560 and the readings made while it was
+  built are Claude's and his to overrule (`assets/open_decisions.json`); the four to know are 544
+  with 546 (a scene with Token Vision on, no global light and no lights is dark, so everyone
+  without darkvision is Hidden to everyone: light it, or turn off the world setting "Light
+  decides who is seen"), 550 (outside an encounter a move never reveals a hidden creature), 553
+  (a chat card outside the attack flow still names a creature its reader cannot see) and 554 (a
+  right guess at a square is unmistakable: the attack card names what was hit). **Restart
+  Foundry after updating**: the release adds a Region behavior and a twelfth stylesheet to the
+  manifest. Not built: an area attack against creatures the caster cannot see (the GM adds the
+  target); hearing, scent and touch as senses of their own (Stone Listener, Sensitive Hearing);
+  Killing Stillness's degree, Knife in the Dark, Blindsight, the Hunter Calling's sense,
+  Hunter's Aim, Look Harmless's results; hidden objects and traps (Seek keeps the Threshold the
+  GM types); the light a hidden creature carries; scenes with several Levels; `X counts as` on
+  other rows (Grabbed and Grabbing); `RESOLVE` words for Avoid Notice and Search (they go by the
+  Activity's name); an adversary's Avoid Notice; a Cast at a square; a line that
+  asks for "none of the three" (Observed). It is drawn, not secured. **Two open points from the
+  reviews**: targeted Maneuvers (Trip, Grapple, Feint, Demoralize) do not drop a target their
+  user cannot see, do not reveal their user, and their request cards are not masked (only
+  Strikes and Casts do); and what a line that waits on a result does on a Seek, Hide or Sneak
+  row, whose one roll has no single degree. Stated by the reviews and not changed: a forged
+  socket message from a creature's own owner (a free Point Out, an old unused Sneak card, the
+  move's end as the sender gives it); an attack whose stored coordinator is a player while a GM
+  has since joined reveals nothing; a Point Out row with a use rule settles nothing; a Prepared
+  Strike's remembered targets are attacked whether or not they have hidden since; with two GMs,
+  Reveal all on the second GM's screen lists nothing; "Bandit King" is still masked on a card
+  about an unseen "Bandit". Not driven live: a Sneak's die thrown again after its move, a Point
+  Out row with a check, Move Together with a paid Sneak, two GMs, `IF: EFFECT(hidden)` on an
+  attack line through a real attack (the self-test alone), an adversary's `IFT: X` attack line,
+  the per-frame redraw measured on a busy scene, the ruler's label for a Sneak on screen, a
+  Prepared Sneak, Sneak as a subordinate, action tracking off, a table with no GM. **`build-report.xlsx` was rewritten by this release's `--check` runs.** The test world was driven on 0.48.0 with a GM tab and a
+  player tab (**Foundry restarted twice for the manifest**: once for the Region behavior, once
+  for the version) and left as found (452 messages, his Combat with testpc8 active at round 4
+  and the game paused, every token where it was, the Bandit Prone, no awareness record on any
+  token, no party Actor), **its pending "Sync content" offer closed and NOT applied**, and no
+  fixture added. To try 0.48.0 there: right-click the Bandit's token and press the Awareness
+  button on its HUD, set it Hidden to Tess, and look at the player's screen; start a Combat with
+  Tess, Wren and the Bandit, draw a region over Tess with the Concealment behavior and use Hide
+  from her Maneuvers tab, then Seek as Wren; press Sneak on Tess's Maneuvers tab, pick Creep
+  and drag her; with the Bandit Hidden to Tess, target nothing and Strike, and choose Strike at
+  a square.
 - **0.47.0 leaves to the table or to Mike** (cover): **the two cells wait for him to type**
   (the 0.47.0 changelog entry, What to type): a new row in `data/conditions.xlsx` (Condition
   `Taking Cover`, Takes blank, Automation `[EFFECT COVER: +1]`) and Take Cover's cell in
   `data/actions_basic.xlsx` (`[VISIBLE not taking cover]` and `[EFFECT APPLY: taking cover;
-  UNTIL: movement or attack]`). As saved, his cell is `[VISIBLE not effect Taking Cover]` and
-  `[EFFECT APPLY: Taking Cover]`: once the row exists both lines find the Condition, but with no
-  `UNTIL` it never ends by itself. Cover on an attack needs no cell and works at once. Rulings
+  UNTIL: movement or attack]`). **As saved at 14:37 on 2026-12-04 Take Cover's cell is the
+  release's, character for character; the Taking Cover row is still not in
+  `data/conditions.xlsx`**, so until it is, `[VISIBLE not taking cover]` does not read and the
+  `APPLY` puts on a named Effect no `COVER` line reads. Cover on an attack needs no cell and works at once. Rulings
   524 to 532 are Claude's readings and his to overrule (`assets/open_decisions.json`); the three
   to know are 526 (Grapple and Feint carry no Attack trait, so they do not end Taking Cover; a
   defender's Riposte does), 527 (a raised tower shield gives Cover against every attacker,
@@ -5045,6 +5334,52 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-04 (awareness: who perceives whom, system 0.48.0; rulings 533 to 560 in the
+0.48.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decisions by question:
+revealed unless covered, a basic Defense only, detected like a failed Sneak, the GM only,
+RESOLVE words, graded by how much is blocked, the players roll, a marker where it was last
+seen): Hidden and Undetected as one status on a creature, hidden from everyone at once, now a
+state for every pair of creatures (Observed, Concealed, Hidden, Undetected), what an observer
+knows stored on the subject's token and what the light and the fog allow worked out when asked;
+every player's screen showing every token, now drawn from what that player's own creatures know
+(no token and a last-seen marker for Hidden, nothing for Undetected, a badge for Concealed, the
+name masked on the cards that are about an unseen creature); Seek, Hide, Sneak and Point Out,
+which only rolled, now settled by the GM's screen against every creature concerned from the one
+roll, with the players rolling for an adversary's; Sneak a selected movement, paid and rolled as
+it is selected; a defender that cannot see its attacker answering with a basic Defense alone, a
+player unable to aim at what their creature cannot see, Strike at a square, and what an attack
+reveals written once as it resolves; light, darkvision and low-light vision, a Concealment
+region and cover from walls read off the map; the numbers (Concealed's +2, Hidden's +4,
+Wrong-Footed to what you cannot see) read at the roll for its two creatures from the Conditions
+sheet's own `IFT: X` lines and its new `X counts as` column; Avoid Notice and Search read as an
+encounter begins, and a GM's card with Reveal all as it ends. No kind and no hook point is new.
+Checked by 409 self-test checks, `node --check` on every module, `build_all.mjs --check`
+(handbook drift alone), the style check (the em-dash in Dwarf Lore B13 and its copies in his own
+built files), scratch builds of the committed data (the Grammar journal alone moves; the
+committed Conditions sheet unmoved), of a sheet with the column and the three rows and of the
+five cells (every line reads), and of a copy of his sheet as saved (11 lines on 8 rows unread,
+15 on 9 before), two second readers on the design before the plan was shown (about seventy
+findings), live in the test world with a GM tab and a player tab after each of the nine steps
+(six faults found by the drives and mended, an unlinked adversary's Sneak charged to its base
+actor among them), two independent reviews of the finished change (the runtime: one high, the
+Maneuvers tab telling a player whether a Hide had worked, two medium and thirteen lower; the
+grammar, the engine and the build: one high and latent, `IF: EFFECT(hidden)` on an attack line
+never read for the attack's two creatures, one medium and seven lower; all mended but what is
+stated) and a second live pass for the mends (the 0.48.0 changelog entry lists what, and what
+was not driven). Not built, and said so: an area attack against what the caster cannot see,
+hearing and scent as senses, the Talents that bend awareness, hidden objects and traps, targeted
+Maneuvers at an unseen creature, the handbook sync (deferred by Mike until the module is
+finalized). The release carries the code and the records: the five cells and the column are his
+to type, build and sync, and his workbooks in progress, the Conditions sheet and the handbook
+among them, were not converted, built, staged or written. `data/SYNC.json` is untouched.
+Committed on 2026-12-04 at his word and tagged `v0.48.0`. Left out of the commit: his workbooks
+in progress (the three new actions workbooks, `talents_ancestries`, `talents_callings`,
+`talents_skills`), the Conditions sheet, the deletion of the three old actions workbooks, the
+handbook and his deletion of the older editions, and the built files his own content runs left
+(the web app, the viewer, `trees.json`, `roster.json`, `actions.json`, `conditions.json`, the
+pack sources but the Grammar journal, the system's content files, the plates, the build reports,
+`automation-cells-report.md` and `build/report-seen.json`). Not pushed until he says.
 
 Cleared 2026-12-04 (cover: Take Cover in the grammar, and cover on an attack, system 0.47.0;
 rulings 516 to 532 in the 0.47.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's

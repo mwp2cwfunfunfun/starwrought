@@ -26,6 +26,8 @@
 import * as SW from "../config.mjs";
 import { gapBetween } from "./geometry.mjs";
 import { reachesOf, previewOf } from "./reach.mjs";
+// AWARENESS (0.48.0): the tracker's targets line names only creatures this user knows to be there.
+import { knownToClient } from "../helpers/awareness.mjs";
 
 const FLAG = "targets";
 
@@ -374,7 +376,8 @@ function onRenderTracker(app, element) {
 
     const names = (token.getFlag(SW.SYSTEM_ID, FLAG)?.ids ?? [])
       .map(id => token.parent?.tokens.get(id))
-      .filter(t => t && (t.id !== token.id) && (!t.hidden || game.user.isGM))
+      // Never a creature the GM has hidden, nor one this user does not know to be there (0.48.0).
+      .filter(t => t && (t.id !== token.id) && (!t.hidden || game.user.isGM) && knownToClient(t))
       .map(t => t.name);
     if (!names.length) continue;
 

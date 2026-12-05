@@ -543,6 +543,34 @@ def why(message, text, data, vocab, item_name=""):
     # the immunity hints, whose wording ("is read on a Condition's row for now") this one shares.
     # What a Condition forbids (0.45.0): the movement lines of CANNOT, and MUST. Before the
     # Defense hints below, whose opening words ("cannot names a defense") a movement slip shares.
+    # Awareness (0.48.0): `IFT: X`, the creature a Condition is about, read on a row of
+    # data/conditions.xlsx whose Takes is X; and one creature's state to another, which has no `mine`.
+    # The review of 0.48.0: a hint says "write" only of what reads where the line stands, so the
+    # slips of X are told the slip alone, and the other form is offered only where the message does.
+    if "is the value of a condition that takes n, and `ift: x`" in low:
+        return "wrong shape", "a row takes N or X, never both: on a row that takes X put a whole number in place of N; on a row that takes N take the `IFT: X` off"
+    if "could never hold together" in low:
+        return "wrong shape", "a creature is in one of Concealed, Hidden and Undetected to another, never two: give each state a line of its own"
+    if "beside if: claim" in low and "does not read if: effect(" in low:
+        return "wrong shape", "on an attack line take the claim or the awareness condition off: the claim is asked at the die, before the defender is known"
+    if low.startswith("effect(observed) is not read"):
+        return "not yet readable", "Observed is no Condition: take the condition off, or say which of Concealed, Hidden and Undetected the line waits for"
+    if low.startswith("x takes nothing in parentheses"):
+        return "mis-typed", "take the parentheses off: X is a bare word, read after IFT: on a row of data/conditions.xlsx whose Takes is X"
+    if low.startswith("x is the roll's other party"):
+        return "mis-typed", "X is asked about after IFT:, never IF:, and only on a row of data/conditions.xlsx whose Takes is X"
+    if low.startswith("ift: x is given twice"):
+        return "mis-typed", "keep one `IFT: X` on the line"
+    if "reads ift: x on the row of a condition whose takes is x" in low:
+        if "write `ift: effect(<name>)`" in low:
+            return "wrong shape", "`IFT: X` is read on a row of data/conditions.xlsx whose Takes is X; here ask what the other creature has: `IFT: EFFECT(<name>)`"
+        return "wrong shape", "`IFT: X` is read on a row of data/conditions.xlsx whose Takes is X: take it off this line"
+    if "so ift: x could never hold" in low:
+        return "wrong shape", "this tag's roll has no other creature in it: take the `IFT: X` off, or move the bonus to DEF, ATK or CHECK"
+    if "this condition is about nobody: put x in the row's takes cell" in low:
+        return "wrong shape", "put X in the row's Takes cell, or take the `IFT: X` off the line"
+    if "mine) is not read: " in low:
+        return "mis-typed", "take the `, mine` off: one creature's state to another has none"
     # Cover (0.47.0): the COVER line, read on a row of data/conditions.xlsx alone, and the window
     # that ends when the creature moves or attacks. Before the immunity hints, whose wording ("is
     # read on a Condition's row for now") the first shares.

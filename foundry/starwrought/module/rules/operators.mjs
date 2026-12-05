@@ -49,6 +49,8 @@
 import { RuleSyntaxError } from "./syntax.mjs";
 import { RANKS, THREATS, DEGREES, isLoreSlug, flagKey, ruleCarrierKey, slugify, plainName, LEGACY_BONUS_TYPES } from "../config.mjs";
 import { listHas } from "./effect-list.mjs";
+// 0.48.0: the three awareness states that are Conditions (pure; it imports the degree table alone).
+import { AWARENESS_CONDITIONS } from "../combat/awareness-rules.mjs";
 
 /**
  * The operator names of the 0.13.0 form (`kind: arg, arg, OP(...)`), refused since 0.17.0. The
@@ -82,7 +84,10 @@ export function emptyOps() {
     // 0.32.0: `IF: COST(<n>)`, the version of the Maneuver that was used, by its listed cost (never
     // a price a Condition raised; 0.37.0, ruling 380). Read by `apply` alone; null when the line
     // names none.
-    cost: null
+    cost: null,
+    // 0.48.0: `IFT: X`, on the row of a Condition whose Takes is X: the roll's other party is the
+    // creature the Condition is about ("Hidden to X": the +4 is against X alone). Read by `bonus`.
+    x: false
   };
 }
 
@@ -646,7 +651,7 @@ export function readDegree(word) {
  * @returns {object}            The same ops.
  */
 export function refuseComponents(ops, tag, allowed) {
-  const names = { when: "IF", for: "FOR", while: "IF: ALLIES(...)", against: "IFT: <Threat>", seen: "IF: SEEN", limit: "LIMIT", claim: "IF: CLAIM(...)", marked: "IFT: MARKED", until: "UNTIL", set: "VALUE", used: "IF: EFFECT(...)", has: "EFFECT(<name>)", cost: "IF: COST(<n>)" };
+  const names = { when: "IF", for: "FOR", while: "IF: ALLIES(...)", against: "IFT: <Threat>", seen: "IF: SEEN", limit: "LIMIT", claim: "IF: CLAIM(...)", marked: "IFT: MARKED", until: "UNTIL", set: "VALUE", used: "IF: EFFECT(...)", has: "EFFECT(<name>)", cost: "IF: COST(<n>)", x: "IFT: X" };
   const empty = emptyOps();
   for (const [key, value] of Object.entries(ops ?? {})) {
     if (allowed.includes(key)) continue;
@@ -800,6 +805,16 @@ export function readsOtherEffects(rule) {
 }
 
 /**
+ * Does this rule ask whether a creature is Concealed, Hidden or Undetected, of EITHER side
+ * (0.48.0; the review)? Those are states of one creature TO another, so such a rule is read where
+ * the roll's two parties are known: at a Strike's pairing as well as wherever `IFT:` is, and
+ * never on the attack flow's blind die, which knows nobody and whose pairings ask again.
+ */
+export function asksAwareness(rule) {
+  return (effectConditions(rule) ?? []).some(h => AWARENESS_CONDITIONS.includes(h.condition));
+}
+
+/**
  * Do a rule's `EFFECT(<name>)` conditions hold (0.31.0; ruling 307)? `IF:` asks the roller's list
  * and `IFT:` the other party's (./effect-list.mjs). A rule without one holds; one that asks about
  * a creature whose list is not known does not, as MARKED does not hold with no other party.
@@ -807,10 +822,18 @@ export function readsOtherEffects(rule) {
  * @param {{self?: object|null, other?: object|null}} lists  Each an `EffectList`, or null.
  * @returns {boolean}
  */
-export function effectHolds(rule, lists) {
+export function effectHolds(rule, lists, pair = null) {
   const has = effectConditions(rule);
   if (has === null) return false;
   for (const h of has) {
+    // AWARENESS (0.48.0; rulings 543 and 544): Concealed, Hidden and Undetected are states of one
+    // creature TO another, so where the roll's two parties are known the pair answers: `IF:` asks
+    // how the other party perceives the roller, `IFT:` how the roller perceives the other party.
+    // With no pair (a roll at nobody) the creature's own status answers, which means "to everyone".
+    if (pair && AWARENESS_CONDITIONS.includes(h.condition)) {
+      if (((h.on === "other") ? pair.other : pair.self) !== h.condition) return false;
+      continue;
+    }
     // `mine` (0.32.0) is asked of the creature whose roll this is: `lists.by` is its uuid.
     // The VIEWER (0.33.0) is the creature on the other side of the question, which a Condition
     // held "against X" needs: the roller when the other party's list is read, the other party
@@ -855,6 +878,11 @@ export function needsMoment(rule) {
   // the roller is the sheet's to read (its own effects are known when it is prepared), so a bonus
   // that waits on one shows in the sheet's Threshold while the Effect is on.
   if (readsOtherEffects(rule)) return true;
+  // 0.48.0: `IFT: X` is about the roll's other party, as MARKED is. And an awareness state on
+  // the ROLLER is one too: "while you are Hidden" is Hidden to the creature the roll is against,
+  // which the sheet's own number cannot know.
+  if (rule.x === true) return true;
+  if ((effectConditions(rule) ?? []).some(h => AWARENESS_CONDITIONS.includes(h.condition))) return true;
   return !!(rule.while || rule.against || rule.limit || rule.seen || rule.claim || rule.marked);
 }
 
@@ -884,6 +912,8 @@ export function summarizeOperators(rule) {
     else bits.push(rule.against.reach ? `against a ${rule.against.reach} Blow` : `against a ${titled(rule.against.threat)}`);
   }
   if (rule?.marked) bits.push("against the creature you marked");
+  // 0.48.0: `IFT: X`, on a Condition's row that takes X.
+  if (rule?.x === true) bits.push("against the creature it is about");
   // 0.31.0: `IF: EFFECT(<name>)` and `IFT: EFFECT(<name>)`. A Condition is something a creature
   // IS ("while you are Prone"); a named Effect something it HAS ("while you have Taking Cover").
   for (const h of effectConditions(rule) ?? []) {

@@ -56,10 +56,16 @@ export function emptyConditionSet() {
  * @param {Iterable<[string, {value?: number, by?: string|null}]>|Map} [input.direct]
  *        The Conditions on the creature itself: id to its value and who applied it.
  * @param {boolean} [input.torso]   Its Torso carries a Wound or a Critical Hit effect.
+ * @param {Iterable<[string, string]>} [input.against]
+ *        Conditions held against ONE creature from the start (0.48.0): `[id, uuid]` pairs. What
+ *        such a Condition includes is held against that creature too, so "Wrong-Footed against
+ *        the Bandit" spreads to "Off-Guard against the Bandit". Awareness is the first to use it
+ *        (a creature is Hidden TO an observer, and that observer Wrong-Footed TO it), read at the
+ *        moment of a roll for the pair the roll is between (rules/engine.mjs).
  * @param {Object<string, object>} [registry]  The Conditions' records (the live registry).
  * @returns {{held: Map, against: Map, unknown: Set}}
  */
-export function closeConditions({ direct = [], torso = false } = {}, registry = CONDITIONS) {
+export function closeConditions({ direct = [], torso = false, against = [] } = {}, registry = CONDITIONS) {
   const set = emptyConditionSet();
   const hold = (id, entry) => {
     const have = set.held.get(id);
@@ -74,8 +80,9 @@ export function closeConditions({ direct = [], torso = false } = {}, registry = 
   const holdAgainst = (id, uuid, via) => {
     const who = set.against.get(id) ?? set.against.set(id, new Map()).get(id);
     const have = who.get(uuid);
-    if (!have) who.set(uuid, { via: [via] });
-    else if (!have.via.includes(via)) have.via.push(via);
+    // A Condition handed in as held against one creature comes through nothing (`via` null).
+    if (!have) who.set(uuid, { via: via ? [via] : [] });
+    else if (via && !have.via.includes(via)) have.via.push(via);
   };
 
   // The includers whose "against X" found its X, and those met with nobody to name: `unknown` is
@@ -120,6 +127,14 @@ export function closeConditions({ direct = [], torso = false } = {}, registry = 
 
   // The Conditions on the creature itself (and its Torso's Off-Guard), each with its own applier.
   for (const [id, held] of [...set.held]) spread(id, held.bys[0] ?? null, null);
+  // The Conditions handed in as held against one creature (0.48.0), and what each includes.
+  for (const pair of (against ?? [])) {
+    const id = String(pair?.[0] ?? "");
+    const uuid = String(pair?.[1] ?? "");
+    if (!id || !uuid || !registry[id]) continue;
+    holdAgainst(id, uuid, null);
+    spread(id, uuid, uuid);
+  }
   for (const id of nameless) if (!named.has(id)) set.unknown.add(id);
   // A Condition held against everyone is not also listed against one creature.
   for (const id of [...set.against.keys()]) if (set.held.has(id)) set.against.delete(id);

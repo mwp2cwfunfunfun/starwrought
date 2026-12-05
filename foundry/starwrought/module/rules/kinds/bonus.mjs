@@ -66,7 +66,9 @@
  */
 
 import { RuleSyntaxError, CONDITION_ROW } from "../syntax.mjs";
-import { rankMeets, whoMatches, compare, hasTrait, needsMoment, againstHolds, markedHolds, effectHolds, readsOtherEffects, refuseOutcome, summarizeOperators, titled, readTargetName, readBonusType, untilWords } from "../operators.mjs";
+// 0.48.0: the three awareness states that are Conditions (pure; it imports the degree table alone).
+import { AWARENESS_CONDITIONS } from "../../combat/awareness-rules.mjs";
+import { rankMeets, whoMatches, compare, hasTrait, needsMoment, againstHolds, markedHolds, effectHolds, readsOtherEffects, asksAwareness, refuseOutcome, summarizeOperators, titled, readTargetName, readBonusType, untilWords } from "../operators.mjs";
 import { effectsOn } from "../effect-list.mjs";
 import { slugify, plainName, isLoreSlug, DEFENSES, flagKey, ruleCarrierKey } from "../../config.mjs";
 
@@ -220,6 +222,51 @@ export default {
       if (other && e.ops.claim) {
         throw new RuleSyntaxError(`${TAG} does not read IFT: EFFECT(${other.name}) beside IF: CLAIM(...): a claim is asked at the die, before the other party is known`);
       }
+      // 0.48.0: `IFT: X`. X is the creature a Condition is about ("Hidden to X"), so the condition
+      // is read on the row of a Condition whose Takes is X and nowhere else; and a line with no
+      // other party could never hold.
+      // WHAT A MESSAGE OFFERS MUST READ WHERE IT STANDS (the review of 0.48.0): the tag that has
+      // no other party is told so first, on any carrier (through the first cut an INIT line on a
+      // Talent was told to write `IFT: EFFECT(<name>)`, which INIT refuses); the other form is
+      // offered only where it reads, never beside a FOR that reaches others (an aura's ring is
+      // one) or a claim, which refuse it; and a line that is scaled by a Condition's value and is
+      // about the creature X is told that a row takes N or X, never both (it was sent from one
+      // Takes cell to the other and back).
+      if (e.ops.x) {
+        if (["init", "speed"].includes(e.tag)) {
+          throw new RuleSyntaxError(`${TAG} has no other party, so IFT: X could never hold`);
+        }
+        if (context?.itemType !== CONDITION_ROW) {
+          const reads = !(e.ops.for && (e.ops.for.who !== "self")) && !e.ops.claim;
+          throw new RuleSyntaxError(`${TAG} reads IFT: X on the row of a Condition whose Takes is X, where X is the creature the Condition is about${reads ? "; for a creature that has a Condition or an Effect write `IFT: EFFECT(<name>)`" : ""}`);
+        }
+        if (e.scale) {
+          const takes = String(context.takes ?? "").trim().toLowerCase();
+          throw new RuleSyntaxError(`\`${e.value < 0 ? "-" : ""}N\` is the value of a Condition that takes N, and \`IFT: X\` the creature of one that takes X: a row takes one or the other, so a line cannot use both${(takes === "x") ? "; this row takes X, so write a whole number in place of N" : (takes === "n") ? "; this row takes N, so leave `IFT: X` out" : ""}`);
+        }
+        if ((context.takes !== undefined) && (String(context.takes ?? "").trim().toLowerCase() !== "x")) {
+          throw new RuleSyntaxError("`IFT: X` is the creature a Condition is about, and this Condition is about nobody: put X in the row's Takes cell");
+        }
+      }
+      // An awareness state of the roller's own beside a claim on an attack line could never hold
+      // in the attack flow (the review of 0.48.0): the claim is asked at the die, which knows
+      // nobody, and who is Hidden to whom is asked at the pairing, which drops an offer.
+      // (Neither is said on a Condition's row, which takes no EFFECT(...) at all and is told so below.)
+      const offRow = context?.itemType !== CONDITION_ROW;
+      const ownAwareness = !offRow ? null : (e.ops.has ?? []).find(h => (h.on === "self") && AWARENESS_CONDITIONS.includes(h.condition));
+      if (ownAwareness && e.ops.claim && (e.tag === "atk")) {
+        throw new RuleSyntaxError(`${TAG} does not read IF: EFFECT(${ownAwareness.name}) beside IF: CLAIM(...): a claim is asked at the die, before the defender is known, and ${ownAwareness.name} is asked of the attacker and each defender`);
+      }
+      // Two awareness states for one side of one line could never hold together (the review): the
+      // state is exact, and a creature is in one of them to another. "A foe I cannot see" is a
+      // line for each state, which count once, being one Talent's.
+      for (const on of (offRow ? ["self", "other"] : [])) {
+        const states = (e.ops.has ?? []).filter(h => (h.on === on) && AWARENESS_CONDITIONS.includes(h.condition));
+        if (states.length > 1) {
+          const prefix = (on === "other") ? "IFT" : "IF";
+          throw new RuleSyntaxError(`${prefix}: EFFECT(${states[0].name}) and ${prefix}: EFFECT(${states[1].name}) could never hold together: a creature is in one of those states to another, never two. A line for each state says "either", and the lines of one Talent count once on a roll`);
+        }
+      }
       // A CONDITION'S ROW (0.33.0; rulings 322 to 326): the line acts for whoever HAS the Condition,
       // a character or an adversary, so it may ask about the attack answered (a Threat, a trait)
       // and nothing about an owner: no rank, no choice, no reach to others, no once-a-round. Each
@@ -236,7 +283,7 @@ export default {
                       : e.ops.has ? "EFFECT(...)"
                         : null;
         if (refused) {
-          throw new RuleSyntaxError(`${TAG} on a Condition's row does not take ${refused} yet: the line acts for whoever has the Condition, and may ask only about the attack it answers (IFT: RANGED, MELEE, BLOW, BLAST, BLIGHT, BEGUILEMENT, TRAIT(...))`);
+          throw new RuleSyntaxError(`${TAG} on a Condition's row does not take ${refused} yet: the line acts for whoever has the Condition, and may ask only about the attack it answers (IFT: RANGED, MELEE, BLOW, BLAST, BLIGHT, BEGUILEMENT, TRAIT(...)) and, on a row that takes X, about that creature (IFT: X)`);
         }
         if (e.scale && (context.takes !== undefined) && (String(context.takes ?? "").trim().toLowerCase() !== "n")) {
           throw new RuleSyntaxError(`\`${e.value < 0 ? "-" : ""}N\` is the Condition's own value, and this Condition takes none: put N in the row's Takes cell, or write a whole number`);
@@ -268,7 +315,10 @@ export default {
         ...(e.scale ? { scale: e.scale } : {}),
         // `until` (0.39.0): on a Condition's row, how its own value drops as rounds pass
         // (`{ who: "round", n, step, each: true }`; ../clock.mjs, `fadeOf`). Copied only when set.
-        ...(e.ops.until ? { until: e.ops.until } : {})
+        ...(e.ops.until ? { until: e.ops.until } : {}),
+        // `x` (0.48.0): `IFT: X`, the other party is the creature the Condition is about. Copied
+        // only when set.
+        ...(e.ops.x ? { x: true } : {})
       };
     }
     // A bonus is an effect: a feature block names no bonus, and the 0.13.0 form is refused by the
@@ -350,12 +400,32 @@ export default {
         // A pairing asks for the rules about the other party alone (0.15.0, ruling 175): the one
         // blind die already carried everything else, and a claim was the dialog's. Since 0.31.0 a
         // rule that reads the other party's Effects (`IFT: EFFECT(...)`) is one of them.
-        if (context?.pairingOnly && !(rule.marked || readsOtherEffects(rule) || against)) continue;
+        // Since 0.48.0 (the review) so is a rule that asks whether EITHER side is Concealed, Hidden
+        // or Undetected: `IF: EFFECT(hidden)` on an attack line is "while I am Hidden to this
+        // defender", which only the pairing can say. Through the first cut the pairing dropped it
+        // and the blind die answered from the attacker's own status, so an attacker Hidden to one
+        // defender by its record got nothing, and one carrying the status got the bonus against a
+        // defender that saw it. ON THE FLOW'S BLIND DIE such a rule is left out (`flowDie`): its
+        // pairings ask. A Strike at nobody has no pairing, and there the status answers.
+        const aware = asksAwareness(rule);
+        if (context?.pairingOnly && !(rule.marked || readsOtherEffects(rule) || against || (rule.x === true) || aware)) continue;
+        if (aware && (context?.flowDie === true)) continue;
         // AGAINST X (0.33.0): the roll's other party must be one of the creatures this Condition is
         // held against. With nobody known (the blind attack die, the sheet) it does not hold.
+        // (`context.otherUuid`: the engine's, for a party known by its token alone; 0.48.0.)
+        const otherUuid = context?.other?.uuid ?? context?.other?.actor?.uuid ?? context?.otherUuid ?? null;
         if (against) {
-          const otherUuid = context?.other?.uuid ?? context?.other?.actor?.uuid ?? null;
           if (!otherUuid || !against.includes(String(otherUuid))) continue;
+        }
+        // IFT: X (0.48.0): the other party must be the creature this Condition is ABOUT: one of
+        // those it is held against; or, for one held against everyone, one of those who put it
+        // there (its applied record). A status toggled by hand names nobody, so the line waits for
+        // the pair's own carrier (../engine.mjs, `pairCarriers`: Hidden TO this creature).
+        // Concealed, Hidden and Undetected on the token itself are "to everyone" (ruling 543) and
+        // are about no one creature, whoever put them there: only the pair's carrier answers.
+        if (rule.x === true) {
+          const about = against ?? ((AWARENESS_CONDITIONS.includes(held?.id) || !Array.isArray(held?.bys)) ? [] : held.bys);
+          if (!otherUuid || !about.includes(String(otherUuid))) continue;
         }
         // MARKED (0.15.0): the other party must be the creature this Talent marked.
         if (!markedHolds(rule, { item: carrier, owner }, context)) continue;
@@ -367,7 +437,9 @@ export default {
             self: effectsOn(actor), other: effectsOn(context?.other?.actor ?? null), by: actor?.uuid ?? null,
             otherBy: context?.other?.uuid ?? context?.other?.actor?.uuid ?? null
           };
-          if (!effectHolds(rule, lists)) continue;
+          // Concealed, Hidden and Undetected are asked of the PAIR where one is known (0.48.0):
+          // the roller to the other party for `IF:`, the other party to the roller for `IFT:`.
+          if (!effectHolds(rule, lists, context?.awareness ?? null)) continue;
         }
 
         // IF: every condition holds for the OWNER, the roll's own rank for `Rank`, the attack

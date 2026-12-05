@@ -223,7 +223,13 @@ export class AttackWorkflow {
           // may set it. THE THRESHOLD ABOVE STAYS FREE OF IT: the bonus is added wherever the
           // number is read (`coverOf`), so a change after the reveal needs no recount.
           cover: isCoverRecord(target.cover) ? clone(target.cover) : null,
-          resolutionMessageId: null
+          resolutionMessageId: null,
+          // AWARENESS (0.48.0; ruling 536): the attacker is Hidden or Undetected TO THIS DEFENDER
+          // as the attack is declared, so it answers with a basic Defense alone (`profileFor`).
+          // The coordinator fills it. Nothing secret: the defender's own prompt says so.
+          unaware: target.unaware === true,
+          // The attacker struck at a square and this defender stood in it (ruling 554).
+          guessed: target.guessed === true
         };
       }),
       attackRoll: null,
@@ -242,18 +248,26 @@ export class AttackWorkflow {
    * basic Defense answers (a Reaction Strike), whether the melee-only Reactions apply, and whether
    * the resolution offers Position (never for a spell). A record from before 0.12.0 names none of
    * this and reads as a Blow.
+   *
+   * FOR ONE DEFENDER (0.48.0; ruling 536, Mike: "A basic Defense only"): hand the target row in
+   * as well, and a defender the attacker is Hidden or Undetected to (`target.unaware`) answers
+   * with a basic Defense alone, whatever the Maneuver. `unaware` says that was why. With no
+   * target the answer is the Maneuver's own, as it always was.
    * @param {object} maneuver
-   * @returns {{defenses: string[], basicOnly: boolean, melee: boolean, canPosition: boolean, source: string}}
+   * @param {object|null} [target]  One of the workflow's target rows.
+   * @returns {{defenses: string[], basicOnly: boolean, unaware: boolean, melee: boolean, canPosition: boolean, source: string}}
    */
-  static profileFor(maneuver) {
+  static profileFor(maneuver, target = null) {
     const m = maneuver ?? {};
     const source = m.source ?? "weapon";
     const threat = SW.THREATS[m.threat] ? m.threat : "blow";
     const named = Array.isArray(m.defenses) ? m.defenses.filter(d => SW.DEFENSES[d]) : [];
+    const unaware = target?.unaware === true;
     return {
       source,
       defenses: named.length ? [...named] : [...SW.THREATS[threat].defenses],
-      basicOnly: !!m.basicOnly || !!m.reaction,
+      basicOnly: !!m.basicOnly || !!m.reaction || unaware,
+      unaware,
       melee: (source !== "spell") && !m.ranged,
       canPosition: source !== "spell"
     };
@@ -552,7 +566,10 @@ export class AttackWorkflow {
         threshold: AttackWorkflow.thresholdVisibleTo(workflow, target, user, policy) ? target.threshold : null,
         // 0.47.0: nothing of a pairing's cover is secret (it is what stands on the map).
         cover: clone(target.cover ?? null),
-        resolutionMessageId: target.resolutionMessageId ?? null
+        resolutionMessageId: target.resolutionMessageId ?? null,
+        // 0.48.0: whether this defender could see the attack coming, and whether it was a guess.
+        unaware: target.unaware === true,
+        guessed: target.guessed === true
       })),
       attackRoll: clone(workflow.attackRoll),
       log: [...(workflow.log ?? [])],

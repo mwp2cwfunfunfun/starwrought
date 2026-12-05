@@ -14,6 +14,12 @@
  *    that is within the character's reach. A token the players are not shown (hidden on the scene),
  *    a party token and a dead body are not counted. Null, "cannot tell", when the character has no
  *    token on the viewed scene or is Blinded;
+ *  - what it has to hide behind (0.48.0; `concealment`, `cover`): whether the light or a
+ *    Concealment Region conceals it from some creature the character knows of, and whether a wall
+ *    or a creature in the line gives it cover from one (canvas/perception.mjs, `hidingFacts` with
+ *    `sheet`). Never by who can locate the character, which a Hide's result changes and the GM
+ *    alone is told (ruling 538). Null, "cannot tell", when the character has no token on the
+ *    viewed scene;
  *  - the encounter: whether the character is a fighter in a running one, the actions left, whether
  *    it is the character's Opportunity, whether the GM's approval of one off-turn Maneuver stands,
  *    and the `trackActions` setting.
@@ -39,6 +45,8 @@ import { setting } from "./settings.mjs";
 import { limitWords } from "../rules/limit.mjs";
 // What the character's Conditions forbid (0.45.0): kinds of movement, and every row a MUST does not name.
 import { forbiddenMoves, onlyManeuvers, rowForbidden } from "../rules/cannot.mjs";
+// What the character has to hide behind (0.48.0): concealment and cover, creature by creature.
+import { hidingFacts } from "../canvas/perception.mjs";
 
 /** The Bind states a character may be in; anything else is no Bind. */
 const BIND_STATES = Object.freeze(["neutral", "controlling", "controlled"]);
@@ -142,6 +150,25 @@ export function situationOf(actor) {
   let near;
   let looked = false;
   let forbids = null;
+  // WHAT IT HAS TO HIDE BEHIND (0.48.0) is worked out only when a row asks (`[VISIBLE concealment
+  // or cover]`, Hide's), and then once: it is a wall test for every creature that can locate it.
+  let hiding;
+  let hidingRead = false;
+  const hidingOf = () => {
+    if (!hidingRead) {
+      hidingRead = true;
+      hiding = null;
+      try {
+        const own = actor.tokenOnScene?.() ?? null;
+        // By what the character KNOWS, never by who can locate it: a Hide's result is the GM's
+        // alone (ruling 538), so the tab must not follow it (canvas/perception.mjs).
+        hiding = own ? hidingFacts(own, { sheet: true }) : null;
+      } catch (error) {
+        console.error(`STARWROUGHT | ${actor.name}: what it has to hide behind could not be read`, error);
+      }
+    }
+    return hiding;
+  };
   // What the character has (0.33.0): its statuses closed over what each includes, so `[VISIBLE
   // off-guard]` holds for a Prone character and `not grabbed` fails for a Restrained one.
   const list = effectsOn(actor);
@@ -152,6 +179,13 @@ export function situationOf(actor) {
         near = nearOf(actor);
       }
       return near;
+    },
+    // Null, which the block reads as "cannot tell", with no token on the scene shown.
+    get concealment() {
+      return hidingOf()?.concealment ?? null;
+    },
+    get cover() {
+      return hidingOf()?.cover ?? null;
     },
     conditions: list ? [...list.conditions.keys()] : [...(actor.statuses ?? [])],
     // The character's named Effects (0.31.0): what is on it that is no Condition, by slug.

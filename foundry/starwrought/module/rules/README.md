@@ -1,4 +1,80 @@
-# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0)
+# The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0; awareness: the pair read at the roll, `IFT: X`, and four `RESOLVE` words that are plain rows, 0.48.0)
+
+**0.48.0 (2026-12-04).** AWARENESS: THE PAIR IS READ AT THE ROLL (rulings 533 to 560; no kind
+and no hook point is new; thirty-three kinds). Mike: "even allies should not automatically be
+able to see hidden allies". Every pair of creatures has a state, Observed, Concealed, Hidden or
+Undetected, and the grammar reads it in five places.
+
+- **ONE CREATURE'S STATE TO ANOTHER IS NEVER PART OF A PREPARED SET.** It is the worse of what
+  the observer knows (a record on the subject's token) and what the light and the fog allow at
+  that moment, which is never stored. So the engine works it out when a roll or a Threshold
+  read names its OTHER PARTY: `setPairReader`, `pairAwareness(actor, context)` and
+  `pairCarriers` in `engine.mjs`, fed by `awarenessPairFor` in `scene.mjs` (`{ self, other,
+  wrongFooted }`; `self` is how the other party perceives the roller). The engine stays pure:
+  with no reader handed in (the self-test, the build) no pair is ever known. The context a
+  kind's `modifiers` hook is handed carries it as `context.awareness`.
+- **WHAT THE PAIR ADDS, AND ONLY TO THE `modifiers` HOOK POINT**: carriers built by
+  `conditionCarrier`, each held against the other party's uuid: the roller's own state to it
+  (the row's lines that wait on `IFT: X`), what the row of the OTHER party's state says under
+  `X counts as` (closed over Includes by `closeConditions({ against })`), and Wrong-Footed
+  while a critical failure's entry stands. A Condition the roller already holds keeps its own
+  carrier and the pair adds only its `x` lines, so one Condition is still one circumstance.
+  **WHAT A PAIR GIVES IS MODIFIERS, AND NOTHING ELSE**: a state held to one creature is no
+  status and is on no Effects list, and neither is the Wrong-Footed it makes X, so a Talent's
+  `IFT: EFFECT(off-guard)` does not see it, and a `CANNOT`, `COST`, `IMMUNE`, `MUST` or
+  `COVER` line on one of the three rows acts only while the Condition is a status on the
+  token (the Conditions build warns of such a line). The other party's actor is found by
+  `otherActorUuid(other)` (its own uuid, its actor's, else its token's actor), which the
+  engine also hands a hook as `context.otherUuid`: a roll may know its other party by a
+  token alone (a Maneuver's check with a token targeted and no Defense read, a reroll).
+- **`IFT: X`** (`effects.mjs`, `kinds/bonus.mjs`): `ops.x`, stored `x: true` (the kind's
+  `parse` returns a fixed list of fields, so a new ops key must be copied there). Read on a
+  Condition's row whose Takes is X, by `CHECK`, `SKILL`, `ATK` and `DEF`; refused with
+  parentheses, after `IF:`, twice, on a Talent, a Maneuver or a custom effect, on `INIT` and
+  `SPEED`, and on a row that is about nobody. In the hook the other party must be one of the
+  creatures the carrier is held against, else one of those who applied the Condition; for
+  Concealed, Hidden and Undetected held as a status ("to everyone") nobody is, and only the
+  pair's carrier answers. A pairing asks for it (`pairingOnly` lets `x` through).
+- **`EFFECT(hidden)`, `EFFECT(concealed)`, `EFFECT(undetected)`** are asked of the pair where
+  one is known (`effectHolds(rule, lists, pair)` in `operators.mjs`): `IF:` is `pair.self`,
+  `IFT:` is `pair.other`, the state named exactly. With no pair the status answers. `mine` is
+  refused beside one, and what the message offers reads. `needsMoment` is true for an `x` rule
+  and for a rule that asks an awareness state, so neither is in a sheet's number.
+  **AN ATTACK LINE THAT ASKS AN AWARENESS STATE IS READ AT THE PAIRING** (the review of
+  0.48.0): `asksAwareness(rule)` (`operators.mjs`) lets it through `pairingOnly` beside
+  `MARKED`, `x` and an other-party Effect, and the `bonus` hook passes it over on the flow's
+  blind die (`context.flowDie`, set by `dice/check/modifiers.mjs` from `cfg.flowDie`, which a
+  Strike and a Cast set for the die rolled before the defenders are known). A Strike at
+  nobody is no flow die and still reads the status. **A new roll that is made before its
+  other party is known sets `flowDie`, or such a line reads the roller's own status there.**
+  Refused at parse, off a Condition's row: two of the three states for one side of a line
+  ("could never hold together"), an awareness state of the roller's beside `IF: CLAIM(...)`
+  on an `ATK` line (a claim is asked at the die), and `EFFECT(observed)`.
+- **`SEEN`** asks the pair through `canSeeToken` (`scene.mjs`): a wall, a hidden token, and
+  then Observed or Concealed TO THAT CREATURE.
+- **`VISIBLE`** (`visible.mjs`) reads `concealment` and `cover` off the situation, and the
+  words `hidden`, `undetected` and `concealed`, bare or after `with`, always answer "cannot
+  tell": what a Hide did is the GM's to know, so the tab never says it worked. The kind warns
+  at parse (`context.warn`) that such a block never takes its row off the tab. The situation
+  asks `hidingFacts(own, { sheet: true })`: by the creatures the character KNOWS of, never by
+  who can locate it, which is what a Hide changes.
+- **FOUR `RESOLVE` WORDS THAT ARE PLAIN ROWS** (`native.mjs`; `RESOLVERS` in
+  `documents/maneuvers.mjs`): `seek`, `hide`, `sneak`, `point-out` carry `awareness` and
+  neither `run` nor `elsewhere`, so `nativeOf` (`cost.mjs`) answers `runs: false` with
+  `awareness: <word>`, and the row is paid, raised, counted and rolled on the ordinary road.
+  `manyPlan` (`check.mjs`) is the check of a row whose one roll is read against many
+  creatures: never a Defense of one target. **A new reader of "does the system run this row"
+  must not take these four for rows paid another way.** A Point Out row that also declares a
+  check is settled after its roll, unless the roll is known to have failed.
+- **THE CONDITIONS SHEET'S `X counts as`** is `xCountsAs` (ids) on the registry record
+  (`config/conditions.mjs`), read once every row is known, as Includes are.
+- **Sneak is no row "used by moving"**: `MOVEMENT_ROWS` (`move-kinds.mjs`) stays six, and the
+  drag of a Sneak never applies the row's lines a second time. A paid selection goes before a
+  Maneuver's Move on the same drag (`maneuverMoveOf` answers null while `paidChoice(token)`).
+- **A MESSAGE OFFERS A LINE ONLY WHERE THAT LINE READS** (the review): the `IFT: X` refusals
+  test `INIT` and `SPEED` first, offer `IFT: EFFECT(<name>)` only with no `FOR` that reaches
+  others and no claim, and say of `-N` beside `IFT: X` which of the two this row takes; the
+  `mine` refusal says to take `, mine` off and offers no line.
 
 **0.47.0 (2026-12-04).** COVER: A WINDOW THAT ENDS AT AN EVENT, AND THE `cover` KIND (rulings
 516 to 532; one kind is new, the thirty-third, with no hook, and no hook point is). Mike drafted

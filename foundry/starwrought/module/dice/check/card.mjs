@@ -359,6 +359,19 @@ export function cardFlags(result, position) {
     // `itemUuid` and `slug` on a player's Defense rolled for an adversary's Maneuver, whose degree
     // is read from the other side; `resultOf` on the Maneuver's result card, naming that roll.
     if (cfg.checkRequest && (typeof cfg.checkRequest === "object")) flags.check = { ...cfg.checkRequest };
+    // A roll read against many creatures (0.48.0; documents/awareness-settle.mjs): the word (a
+    // Seek, a Hide) and the roller's token, which the one writer of awareness settles as the
+    // card arrives; `from` and `tokenId` on a roll a player made for an adversary's, naming the
+    // request card and the creature that rolled. A reroll copies it, and is settled as a roll.
+    if (cfg.awareness && (typeof cfg.awareness === "object") && cfg.awareness.word) {
+      flags.awareness = {
+        word: String(cfg.awareness.word),
+        tokenUuid: String(cfg.awareness.tokenUuid ?? ""),
+        ...(cfg.awareness.from ? { from: String(cfg.awareness.from), tokenId: String(cfg.awareness.tokenId ?? "") } : {}),
+        // A Sneak's roll says which Sneak it was: a Creep's Critical Failure leaves nobody Wrong-Footed.
+        ...((cfg.awareness.word === "sneak") ? { creep: cfg.awareness.creep === true } : {})
+      };
+    }
     if (cfg.withholdThreshold === true) flags.withheldThreshold = true;
     if (cfg.targetDefenseKey) flags.targetDefense = cfg.targetDefenseKey;
     if (cfg.rerollOf) flags.rerollRule = cfg.rerollRule ?? null;

@@ -177,6 +177,10 @@ export async function prompt(cfg, parts) {
     // A Defense rolled inside the attack flow meets the coordinator's Threshold, an adversary's
     // withheld from players, so the dialog offers no box for one (live test, 2026-10-01).
     thresholdWithheld: !!cfg.workflow,
+    // A roll the one writer of awareness reads against each creature's own number (0.48.0): a Hide,
+    // and a roll made for an adversary's Seek or Hide, have no one Threshold to type, so the dialog
+    // offers no box. A character's own Seek keeps it, for the Threshold the GM sets for a hidden thing.
+    readByGm: !!cfg.awareness?.from || ["hide", "sneak"].includes(cfg.awareness?.word),
     threshold: Number.isNumeric(cfg.threshold) ? cfg.threshold : "",
     rollModes: CONFIG.Dice.rollModes,
     rollMode: cfg.rollMode,

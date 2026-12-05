@@ -33,7 +33,16 @@ import { AttackWorkflow, ACTIONS, TERMINAL_PHASES } from "./attack-workflow.mjs"
 import { renderAttackCard, updateAttackCard, mayControl } from "./attack-card.mjs";
 import { SwCheck } from "../dice/check.mjs";
 import { isLegalAnswer, refusedDefense, postureName, postureBonus, postureZone, postureRule } from "../helpers/answers.mjs";
-import { gapBetween, tokensBetween } from "../canvas/geometry.mjs";
+import { gapBetween } from "../canvas/geometry.mjs";
+// COVER (0.47.0; walls since 0.48.0): what the system finds between two creatures, one finder for
+// an attack and for hiding.
+import { coverSourcesBetween, coverGradeBetween, viewing } from "../canvas/perception.mjs";
+// AWARENESS (0.48.0): who the attacker is unseen by as the attack is declared, and what the
+// attack reveals once it has resolved.
+import { isUnseen, staysUnseen } from "./awareness-rules.mjs";
+import { stateBetween, knownBetween, capBetween, creatureInSquare } from "../helpers/awareness.mjs";
+import { requestAwareness, hasAwarenessWriter } from "../documents/awareness.mjs";
+import { postAwarenessCard } from "../documents/cards/awareness.mjs";
 // 0.47.0: cover. The arithmetic is cover-rules.mjs's; the grades a Condition adds are read by
 // rules/cover.mjs (`coverStepOf`).
 import { coverRecord, coverOnCard, coverMayApply, isCoverRecord, readCoverPayload, gradeOf, coverZones } from "./cover-rules.mjs";
@@ -41,7 +50,7 @@ import { coverStepOf } from "../rules/cover.mjs";
 import { AttackSocket, SOCKET } from "./attack-socket.mjs";
 import { resolveSource, maneuverFrom, costOf, meleeAnswers, attackThreshold, describe, resolveArgs, rollBlind } from "./attack-source.mjs";
 import { threatContext, writeRuleMarks, sceneContextFor, encounterContext } from "../rules/scene.mjs";
-import { ruleModifiers } from "../rules/engine.mjs";
+import { ruleModifiers, conditionModifiers } from "../rules/engine.mjs";
 // 0.35.0: a defender immune to a trait the attack carries (a Condition's `IMMUNE: TRAIT(...)`).
 import { immunityRecord } from "../rules/prevent.mjs";
 // 0.47.0: an Effect that lasts `UNTIL: attack` ends once an attack's dice are in.
@@ -80,6 +89,8 @@ const REASONS = Object.freeze({
   illegalDefense: "STARWROUGHT.Attack.illegalDefense",
   unusableDefense: "STARWROUGHT.Attack.unusableDefense",
   basicOnly: "STARWROUGHT.Reaction.basicOnly",
+  // 0.48.0: a Reaction or a Posture against an attacker the defender cannot see.
+  unaware: "STARWROUGHT.Attack.unawareRefused",
   badRoll: "STARWROUGHT.Attack.badRoll",
   timeout: "STARWROUGHT.Attack.timeout",
   error: "STARWROUGHT.Attack.failed"
@@ -644,19 +655,27 @@ export class AttackCoordinator {
    * @param {boolean} [spec.prepared]       A Prepared Maneuver being finished: already paid.
    * @param {boolean} [spec.free]           A Strike a Reaction paid for.
    * @param {boolean} [spec.thrown]         Throw it; inferred from distance when omitted.
-   * @returns {Promise<object|null>} the public state, or null when nothing was declared
+   * @param {{x: number, y: number}|null} [spec.square]  STRIKE AT A SQUARE (0.48.0; ruling 554): a
+   *                                        point of the attacker's scene in place of targets. The
+   *                                        coordinator says what stands there: something the
+   *                                        attacker knows of, and the attack is declared against
+   *                                        it; nothing, and the answer is `{ missed: true }`.
+   * @returns {Promise<object|null>} the public state; `{ missed: true }` for a square with nothing
+   *          in it; null when nothing was declared
    */
   static async declare({
     attacker, weaponId = null, attackId = null, talentId = null, strike, cast = null, reaction = null,
-    targets = [], prepared = false, free = false, thrown
+    targets = [], prepared = false, free = false, thrown, square = null
   } = {}) {
     if (!attacker) return null;
     if (!attacker.isOwner) {
       ui.notifications.warn(localize("STARWROUGHT.Notify.notOwner"));
       return null;
     }
+    const at = (square && Number.isFinite(Number(square.x)) && Number.isFinite(Number(square.y)))
+      ? { x: Number(square.x), y: Number(square.y) } : null;
     const tokens = (targets ?? []).filter(t => t && (t.actor ?? t.document?.actor));
-    if (!tokens.length) {
+    if (!tokens.length && !at) {
       ui.notifications.warn(localize("STARWROUGHT.Attack.noTargets"));
       return null;
     }
@@ -675,10 +694,13 @@ export class AttackCoordinator {
       targets: tokens.map(t => {
         const doc = t.document ?? t;
         return { tokenUuid: doc.uuid ?? "", actorUuid: (t.actor ?? doc.actor).uuid };
-      })
+      }),
+      // Only where no target was named: a Strike at a square is a guess, never a second target.
+      square: tokens.length ? null : at
     };
     const reply = await AttackCoordinator.request("declare", { workflowId: null, expectedRevision: null, payload });
     if (!reply?.ok) return null;
+    if (reply.missed) return { missed: true };
     return reply.public ?? AttackCoordinator.get(reply.workflowId);
   }
 
@@ -1004,6 +1026,15 @@ export class AttackCoordinator {
       if (!actor) continue;
       targets.push({ actor, tokenDoc });
     }
+    // STRIKE AT A SQUARE (0.48.0; ruling 554): no target was named, only a place. What stands
+    // there is this client's to say, from the scene's own tokens: a creature the attacker knows
+    // of, and the attack is declared against it and names it (a right guess is unmistakable);
+    // nothing, and the Strike is spent on nothing, which the attacker's client pays for and says.
+    if (!targets.length && payload.square) {
+      const found = AttackCoordinator.#squareTarget(resolveTokenDoc(payload.attackerTokenUuid) ?? attacker.tokenOnScene?.() ?? null, payload.square);
+      if (!found) return { ok: true, missed: true };
+      targets.push({ actor: found.actor, tokenDoc: found, guessed: true });
+    }
     if (!targets.length) return { ok: false, reason: "noTargets" };
 
     // SHOTS (0.29.0): a shot write for this weapon still in flight (the take of a Blow just
@@ -1037,6 +1068,24 @@ export class AttackCoordinator {
       targets: targets.map(({ actor, tokenDoc }) => snapshot(actor, tokenDoc)),
       // An attack ends with its Combat.
       combatId
+    });
+    // AWARENESS (0.48.0; rulings 535 and 536): who cannot see this attack coming. The attacker
+    // is Hidden or Undetected TO THAT DEFENDER as the attack is declared (what the defender
+    // knows, what the light allows, a Blinded defender), so it answers with a basic Defense alone
+    // (`AttackWorkflow.profileFor`), and it is Wrong-Footed to the attacker for this attack, which
+    // the Threshold reads for itself from the pair (rules/engine.mjs). Read once, here: what the
+    // attack then reveals is written only when it has resolved (`#settleAwareness`).
+    workflow.targets.forEach((target, index) => {
+      const doc = targets[index]?.tokenDoc ?? null;
+      target.guessed = targets[index]?.guessed === true;
+      try {
+        target.unaware = !!attackerToken && !!doc && (attackerToken.parent === doc.parent) && (attackerToken.id !== doc.id)
+          && isUnseen(stateBetween(attackerToken, doc));
+      } catch (err) {
+        console.error("STARWROUGHT | whether a defender can see its attacker could not be read", err);
+        target.unaware = false;
+      }
+      if (target.guessed) workflow.log.push(format("STARWROUGHT.Attack.guessedLog", { attacker: workflow.attacker.name, name: target.name }));
     });
     // COVER (0.47.0; rulings 518 and 527): what the system finds for each defender as the
     // attack is declared. Never allowed to stop the declaration: with anything amiss the
@@ -1096,7 +1145,8 @@ export class AttackCoordinator {
     const defenseLabel = SW.DEFENSES[defense] ? localize(SW.DEFENSES[defense].label) : defense;
     // What this Maneuver may be answered with (0.12.0, `profileFor`): the Threat's two Defenses,
     // a basic Defense alone for a Reaction Strike, the melee-only Reactions only against a melee Blow.
-    const profile = AttackWorkflow.profileFor(workflow.maneuver);
+    // Since 0.48.0 for THIS defender: one the attacker is unseen by answers with a basic Defense alone.
+    const profile = AttackWorkflow.profileFor(workflow.maneuver, target);
     const melee = meleeAnswers(workflow.maneuver);
     if (!profile.defenses.includes(defense)) {
       return { ok: false, reason: "illegalDefense", reasonData: { name: actor.name, defense: defenseLabel, threat: localize(SW.THREATS[workflow.maneuver?.threat]?.label ?? SW.THREATS.blow.label) } };
@@ -1109,7 +1159,11 @@ export class AttackCoordinator {
     if (unusable) {
       return { ok: false, reason: "unusableDefense", reasonData: { name: actor.name, defense: defenseLabel, reason: localize(SW.conditionNameKey(unusable)) } };
     }
-    if (profile.basicOnly && (reaction || posture)) return { ok: false, reason: "basicOnly" };
+    if (profile.basicOnly && (reaction || posture)) {
+      return profile.unaware
+        ? { ok: false, reason: "unaware", reasonData: { name: actor.name } }
+        : { ok: false, reason: "basicOnly" };
+    }
     // A Reaction that answers a melee Blow only (Slip the Line, Parry, Deflecting Palms;
     // SW.REACTIONS `melee`) is refused against an arrow or a spell, by name.
     if (reaction && SW.REACTIONS[reaction]?.melee && !melee) {
@@ -1312,48 +1366,15 @@ export class AttackCoordinator {
   /* -------------------------------------------- */
 
   /**
-   * Does this token give cover by standing in a line (ruling 527)? Never one that is hidden
-   * from the players, or whose creature is Hidden or Undetected: with no GM connected the
-   * attacker's own client reads this, and cover from a creature nobody has found would tell on
-   * it. Never the fallen (Unconscious, Dying, Dead), and never a party's marker.
-   */
-  static #givesCover(doc) {
-    const actor = doc?.actor;
-    if (!actor || doc.hidden || (actor.type === SW.PARTY_TYPE)) return false;
-    if (((actor.system?.dying ?? 0) > 0) || (actor.system?.conscious === false)) return false;
-    const statuses = actor.statuses ?? new Set();
-    return !["unconscious", "dying", "dead", "hidden", "undetected"].some(s => statuses.has(s));
-  }
-
-  /**
    * WHAT THE SYSTEM FINDS FOR ITSELF (0.47.0; Mike: the GM sets cover "except in cases where it
-   * can be automated"; rulings 518 and 527):
-   *  - a creature standing in the straight line between the two, middle to middle with heights
-   *    counted (canvas/geometry.mjs, `tokensBetween`): Lesser Cover, however many stand there;
-   *  - a raised shield that gives cover (the tower shield: `system.cover`): Cover, against every
-   *    attacker whichever way it faces.
-   * With no token for either fighter there is no line to draw, and only the shield is found.
-   * @returns {Array<{kind: string, name: string}>}
+   * can be automated"; rulings 518 and 527; walls since 0.48.0, ruling 540): a creature standing
+   * in the straight line between the two, a raised shield that gives cover, and a wall by how
+   * much of the defender it keeps from the attacker. The finder is canvas/perception.mjs's,
+   * shared with hiding; a wall is found only where this client is showing the scene.
+   * @returns {Array<{kind: string, name: string, grade?: string}>}
    */
   static #coverSources(attackerToken, defender, defenderToken) {
-    const sources = [];
-    try {
-      for (const item of defender?.items ?? []) {
-        if ((item.type === "shield") && item.system?.cover && item.system?.raised && item.system?.held) sources.push({ kind: "shield", name: item.name });
-      }
-    } catch (err) {
-      console.error("STARWROUGHT | a defender's shield could not be read for cover", err);
-    }
-    try {
-      const scene = defenderToken?.parent ?? null;
-      if (attackerToken && defenderToken && scene && (attackerToken.parent === scene) && (attackerToken.id !== defenderToken.id)) {
-        const others = [...scene.tokens].filter(doc => (doc.id !== attackerToken.id) && (doc.id !== defenderToken.id) && AttackCoordinator.#givesCover(doc));
-        for (const doc of tokensBetween(attackerToken, defenderToken, others)) sources.push({ kind: "creature", name: doc.name });
-      }
-    } catch (err) {
-      console.error("STARWROUGHT | the line between two fighters could not be read for cover", err);
-    }
-    return sources;
+    return coverSourcesBetween(attackerToken, defenderToken, { subject: defender });
   }
 
   /**
@@ -1963,11 +1984,89 @@ export class AttackCoordinator {
     }
     if (workflow.phase !== "resolving") return;
 
+    // What the attack reveals (0.48.0): once, now that every pairing has resolved.
+    await AttackCoordinator.#settleAwareness(workflow);
+
     AttackWorkflow.transition(workflow, "complete");
     AttackCoordinator.#bump(workflow, { phase: true });
     await AttackCoordinator.#persist(workflow);
     await AttackCoordinator.#broadcast(workflow, "complete");
     AttackCoordinator.#forget(workflow.id);
+  }
+
+  /**
+   * WHAT STANDS IN A SQUARE STRUCK AT (0.48.0; ruling 554): the creature whose space holds the
+   * point, the nearest by its middle when two do. Never the attacker, a token the players are not
+   * shown, or a party's marker; and never a creature the attacker has no idea is there (the
+   * Undetected row: it "cannot target you at all"), so a guess finds what is Hidden to the
+   * attacker, and anything it can see.
+   * @param {TokenDocument|null} attackerToken
+   * @param {{x: number, y: number}} square  A point of the attacker's scene, in pixels.
+   * @returns {TokenDocument|null}
+   */
+  static #squareTarget(attackerToken, square) {
+    // One reading, shared with Point Out (helpers/awareness.mjs).
+    return creatureInSquare(attackerToken, square);
+  }
+
+  /**
+   * WHAT AN ATTACK REVEALS (0.48.0; ruling 535, Mike: "Revealed unless covered"). Written ONCE,
+   * when the attack has resolved, so a cancelled or a replaced declaration reveals nothing.
+   *
+   * For each defender that did not know where the attacker was (Hidden or Undetected to it, by
+   * what it KNOWS: a record, or the status on the attacker's token):
+   *  - it now knows something is there, and where the attack came from (at least Hidden, with the
+   *    attacker's place);
+   *  - and "Staying hidden" decides the rest: with no concealment and no cover from that
+   *    defender, the attacker is Observed by it. Its own shield is nothing to hide behind
+   *    (ruling 549).
+   * An attacker the defender could not see only because of the dark has nothing stored to
+   * change: the light still decides. Only the attack's own defenders learn anything.
+   *
+   * The map is read on this client. Where it is not showing the scene, the attacker is left
+   * Hidden and the GM is told it was not judged. With no GM connected nothing is written
+   * (ruling 552). The GM alone is told what changed (ruling 538). Never throws.
+   */
+  static async #settleAwareness(workflow) {
+    try {
+      const attackerToken = resolveTokenDoc(workflow.attacker?.tokenUuid);
+      const scene = attackerToken?.parent ?? null;
+      if (!attackerToken || !scene || !game.user.isGM || !hasAwarenessWriter()) return;
+      const read = viewing(scene);
+      const operations = [];
+      const unjudged = [];
+      for (const target of workflow.targets ?? []) {
+        const defenderToken = resolveTokenDoc(target.tokenUuid);
+        if (!defenderToken || (defenderToken.parent !== scene) || (defenderToken.id === attackerToken.id)) continue;
+        if (!isUnseen(knownBetween(attackerToken, defenderToken))) continue;
+        operations.push({ subject: attackerToken.id, observer: defenderToken.id, op: "atLeast", state: "hidden" });
+        if (!read) {
+          unjudged.push(defenderToken.name);
+          continue;
+        }
+        const cover = coverGradeBetween(defenderToken, attackerToken, { shield: false });
+        const stays = staysUnseen({ cap: capBetween(attackerToken, defenderToken), cover, sight: cover !== "total" });
+        if (!stays) operations.push({ subject: attackerToken.id, observer: defenderToken.id, op: "reveal" });
+      }
+      if (!operations.length) return;
+      const escape = value => foundry.utils.escapeHTML(String(value ?? ""));
+      const title = format("STARWROUGHT.Awareness.attackTitle", { name: workflow.attacker?.name ?? "" });
+      const notes = unjudged.length ? [escape(format("STARWROUGHT.Awareness.notJudged", { name: workflow.attacker?.name ?? "", observers: unjudged.join(", ") }))] : [];
+      const result = await requestAwareness(scene, operations, {
+        key: `attack:${workflow.id}`,
+        // Where this GM's client is not the writer, the writer posts the card from what it
+        // changed (the review of 0.48.0): this client gets no changes back to say.
+        say: { title, notes, actorUuid: attackerToken.actor?.uuid ?? null, from: workflow.messageId ?? null }
+      });
+      if (!result || result.sent) return;
+      await postAwarenessCard({
+        scene, title, changes: result.changes ?? [], notes,
+        actor: attackerToken.actor ?? null,
+        flags: { from: workflow.messageId ?? null }
+      });
+    } catch (err) {
+      console.error(`STARWROUGHT | attack workflow ${workflow.id}: what the attack reveals could not be settled`, err);
+    }
   }
 
   /**
@@ -2040,7 +2139,23 @@ export class AttackCoordinator {
       // The Controlled implement's -2 is the plan's (0.27.0): the Bind it came from ended before
       // this card, so a live read would lose it for every defender of the attack.
       // The adversary's Conditions as they stand now (0.33.0): read once here, and kept on the card.
+      // READ FOR THIS DEFENDER (the review of 0.48.0): the sheet's `attackShift` holds only the
+      // lines that need no moment, so an attack line that asks about the attack or about the
+      // creature a Condition is held to (`IFT: RANGED`, and since 0.48.0 `IFT: X` on Hidden's
+      // row) never reached an adversary's Attack Threshold. The whole reading is asked here, with
+      // the defender as the other party, as an adversary's Defense is read.
       conditionShift = Number(attacker.system?.attackShift) || 0;
+      if (attacker.type !== "character") {
+        try {
+          const lines = conditionModifiers(attacker, {
+            kind: "attack", slug: "", item: null,
+            other: { actor: defender, uuid: defender.uuid, tokenUuid: defenderToken?.uuid ?? null, name: String(defenderToken?.name ?? defender.name ?? "") }
+          });
+          conditionShift = Number(SW.resolveModifiers(lines).total) || 0;
+        } catch (err) {
+          console.error("STARWROUGHT | an adversary's Conditions could not be read for this defender", err);
+        }
+      }
       threshold = AttackCoordinator.#attackThreshold(attacker, maneuver, { controlled: !!workflow.bind?.controlledAttack, conditions: conditionShift });
       showThreshold = false;
       speakerActor = defender;

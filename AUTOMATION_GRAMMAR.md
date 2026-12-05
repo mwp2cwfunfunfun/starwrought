@@ -36,7 +36,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[SPEED 6]`, `[SPEED +1]` | Speed in feet per Move, or an adjustment to it | 2 |
 | `[REACH 2]`, `[REACH +1]` | Natural Reach in feet, or an adjustment to it | 2 |
 | `[VIGOR 8]`, `[VIGOR opening 12]` | Vigor per level; a Calling's Opening Vigor | 2 |
-| `[SENSES Low-light vision]` | a sense | 2 |
+| `[SENSES Low-light vision]` | a sense. `low-light vision` and `darkvision` are read by the light (0.48.0) | 2 |
 | `[LANGUAGE Common, Serrovine]` | languages known | 2 |
 | `[Acrobatics trained]`, `[Lore trained]` | a Trained Root at creation, one directed Talent Point | 2 |
 | `[POINT Skill]`, `[POINT 2 Skill different]` | Talent Points at creation, by scope | 2 |
@@ -50,7 +50,9 @@ Every block the cell reads, one example each. Case never matters.
 | `[VISIBLE bind, neutral]` | ... you are in a Bind in that state: `neutral`, `controlling`, `controlled` (0.31.0) | 2 |
 | `[VISIBLE creature adjacent with dying]` | ... a creature that near has a Condition, or `with effect <Name>` a named Effect (0.31.0) | 2 |
 | `[VISIBLE bind or exposed or critically hit]` | ... one of your Zones is Exposed, or carries a Critical Hit effect; `exposed legs` and `critically hit arms` for one Zone (0.40.1). Recenter's cell | 2 |
+| `[VISIBLE concealment or cover]` | ... the light, fog or something in the way keeps a creature you know of from seeing all of you (0.48.0). What Hide needs | 2 |
 | `[RESOLVE strike]` | on a Maneuver's own row: the system's own code runs this row, whatever the row is called (0.40.0) | 2 |
+| `[RESOLVE seek]`, `[RESOLVE hide]`, `[RESOLVE sneak]`, `[RESOLVE point out]` | on a Maneuver's own row: the row is paid, counted and rolled as any row is, and the GM's screen then settles who perceives whom from that one roll, creature by creature (0.48.0) | 2 |
 | `[RESOLVE parry]`, `[RESOLVE posture]` | on a Talent's own row: the Talent gives that Reaction, which the system's own code runs; `posture` is the general Posture rule (0.40.0) | 2 |
 | `[LIMIT 1 round]`, `[LIMIT 1 encounter per target]` | on a Maneuver's own row: how often it may be used, in one `opportunity`, `round`, `encounter` or `day`. A used-up row leaves the Maneuvers tab, and a use past the limit goes ahead and is said: nothing is refused (0.44.0) | 2, 4 |
 | `[CHECK Athletics vs Guard]` | on a Maneuver's own row: the check the Maneuver rolls, and the Defense it is read against (0.34.0) | 2 |
@@ -103,8 +105,10 @@ Every block the cell reads, one example each. Case never matters.
 | `; IF: EFFECT(Taking Cover)` | ... while YOU have that Condition or named Effect (CHECK, SKILL, ATK, DEF, INIT and SPEED lines; 0.31.0) | 3 |
 | `; IFT: EFFECT(prone)` | ... while the roll's OTHER PARTY has that Condition or named Effect (the same lines; 0.31.0) | 3 |
 | `; IFT: EFFECT(wrong-footed, mine)` | ... and only when YOU put it there with a Maneuver's APPLY (0.32.0) | 3 |
+| `; IFT: EFFECT(hidden)` | ... while the roll's other party is Hidden TO YOU; `IF: EFFECT(hidden)` while you are Hidden to it. `concealed` and `undetected` read the same way: each is one creature's state to another (0.48.0) | 3 |
 | `; IFT: TRAIT(Fear)` | ... against an attack carrying the trait | 3 |
 | `; IFT: MARKED` | ... against the creature the MARK named | 3 |
+| `; IFT: X` | on a **Condition's own row** whose Takes is X: against the creature the Condition is about, and nobody else (Hidden to X; 0.48.0) | 3, 11 |
 | `; IFT: BLOW` (`BLAST`, `BLIGHT`, `BEGUILEMENT`, `MELEE`, `RANGED`) | ... against that Threat, or a Blow by its reach | 3 |
 | `; IFT: CHECK(intimidation)` | ... against a check of that Constellation read on this Defense | 3 |
 | `; FOR: allies 15` | ... given to allies within 15 ft (`self`, `enemies`, `all`, `self+allies`) | 3 |
@@ -286,7 +290,7 @@ one in the table. Several `IF:`/`IFT:` components on one line must all hold.
 |---|---|---|
 | `RANK(Origin >= trained)` | the owner's rank in that Constellation: `=`, `>=` or `<=`; `Origin` is the pooled Ancestry, Bloodline and Culture rank; a group (a Combat Style, a magical specialty) is refused naming its parent | `IF:` |
 | `RANK(roll = untrained)` | the rank the roll is made at, Handling included (`roll` is the reserved word): the borrowed Constellation's when a `USE` stands (ruling 217); on a `USE` line itself, the check's own rank, before any swap | `IF:` |
-| `SEEN` | the recipient can see you: a straight line from their token's centre to yours crosses no sight-blocking wall, they are not Blinded, your token is not hidden nor you Hidden or Undetected (ruling 170) | `IF:` |
+| `SEEN` | the recipient can see you: a straight line from their token's centre to yours crosses no sight-blocking wall, your token is not hidden, and you are Observed or Concealed TO THAT CREATURE (ruling 170; since 0.48.0 the last part is asked of the two creatures, so a Blinded recipient, or one you are Hidden to, does not see you while another does) | `IF:` |
 | `ALLIES(>=1, 0)` | how many allies stand within the range of the owner; `>=`, `<=`, `=`, `>`, `<` | `IF:` |
 | `ENEMIES(>=2, 15)` | how many enemies stand within the range | `IF:` |
 | `ALL(>=3, 5)` | how many creatures of either side stand within the range | `IF:` |
@@ -296,8 +300,10 @@ one in the table. Several `IF:`/`IFT:` components on one line must all hold.
 | `EFFECT(Aid, used)` | a used Effect (0.25.0): a roll of yours, made at your own Opportunity that is still running, has used up the Effect of that name, and it was a bonus another creature gave you. The name is the Maneuver whose result it was. Only `SUBORDINATE` reads it, and only after `IF:` | `IF:` |
 | `EFFECT(Taking Cover)`, `EFFECT(prone)` | a creature HAS it now (0.31.0): a Condition by its name, or a named Effect, anything on the creature that is no Condition (the Effects list, below). **The prefix says whose: `IF:` is the creature rolling, `IFT:` the roll's other party.** A line may hold one of each. Only the `bonus` lines read it (CHECK, SKILL, ATK, DEF, INIT, SPEED), and not beside a `FOR` that reaches others, an aura's ring included. After `IFT:` it is refused on an INIT or a SPEED line (neither has another party) and beside `IF: CLAIM(...)` (a claim is asked before the other party is known) | `IF:` or `IFT:` |
 | `EFFECT(wrong-footed, mine)` | the same, narrowed to an Effect that the creature rolling put there with a Maneuver's `APPLY` (0.32.0; ruling 319): "Wrong-Footed to you". An Effect put on by any other means (a GM's hand, a Critical Hit, another creature's Maneuver) is not yours. Read after either prefix, by the same lines | `IFT:` |
+| `EFFECT(hidden)`, `EFFECT(concealed)`, `EFFECT(undetected)` | awareness (0.48.0; rulings 543 and 544): each of the three is one creature's state TO another, so where the roll has two parties the question is asked of those two and never of a status. `IF: EFFECT(hidden)`: you are Hidden to the roll's other party. `IFT: EFFECT(hidden)`: the other party is Hidden to you. The state is the one named and no other (Undetected is not Hidden), and it is the worse of what is known and what the light and the fog allow at that moment. A roll at nobody asks the creature's own status, which means "to everyone". Such a line is never part of the number on a sheet, and `mine` is refused: there is nobody for it to be. **On an attack line it is read for each defender**, as the attack resolves against that one, and never on the die rolled before the defenders are known: `[EFFECT ATK: 2 situation; IF: EFFECT(hidden)]` counts against a defender you are Hidden to and not against one that sees you. Two of the three for one side of one line are refused (a creature is in one state to another: write a line for each, and one Talent's lines count once); `IF: EFFECT(hidden)` beside `IF: CLAIM(...)` is refused on an `ATK` line; and `EFFECT(observed)` is refused, since Observed is no Condition and a line cannot yet ask for "none of the three" | `IF:` or `IFT:` |
 | `TRAIT(Fear)` | the attack answered carries the trait (a weapon's, an adversary attack's or a spell Talent's), matched on its first word; the build warns when nothing shipping carries it (ruling 171). On a `COST` line it is the trait of the thing being USED, written `IF: TRAIT(Concentrate)`, one word, and only a trait the thing carries outright counts (0.37.0) | `IFT:` |
 | `MARKED` | the other party is the creature this Talent's or Maneuver's `MARK` named (FG's `IFT: CUSTOM(Hunt Prey)`) | `IFT:` |
+| `X` | the other party is the creature this Condition is about (0.48.0): on a Condition's row whose Takes is X, the X of "Hidden to X". No parentheses. Read by the `bonus` lines that have another party (CHECK, SKILL, ATK, DEF), so `[EFFECT DEF: 4 situation, evade; IFT: X]` on Hidden's row is +4 Evade against the one creature you are Hidden to and nothing against anyone else. Refused on a Talent, a Maneuver and a custom effect, on a row whose Takes is not X, and on INIT and SPEED lines | `IFT:` |
 | `BLOW` | the Threat answered is a Blow (a weapon's Strike, an adversary's attack row) | `IFT:` |
 | `BLAST` | the Threat answered is a Blast | `IFT:` |
 | `BLIGHT` | the Threat answered is a Blight | `IFT:` |
@@ -1215,6 +1221,9 @@ The words:
 | `critically hit` | one of the character's Zones carries a Critical Hit effect, the one that lasts until a Recenter (0.40.1) |
 | `critically hit head` (`torso`, `arms`, `legs`) | that Zone does |
 | `... with exposed`, `... with critically hit arms` | after any of the four nearness words: such a token is that near AND a Zone of its is Exposed, or Critically Hit. `foe in reach with exposed` |
+| `concealment` | the light, or a Concealment region, keeps some creature the character knows of from seeing all of it (0.48.0). Read on the map; with no token on the scene viewed the system cannot tell, and the row stays listed. Asked of every creature the character KNOWS is there, whatever that creature makes of the character: who can locate the character is what a Hide changes, and the tab must not follow that (ruling 538) |
+| `cover` | something gives the character at least Lesser Cover from a creature it knows of (0.48.0): a wall, or a creature in the line. Never a shield of its own. `concealment or cover` is what Hide needs |
+| `hidden`, `undetected`, `concealed` | these three read, and always answer "cannot tell" (0.48.0): each is a state to ONE creature at a time, and what a Hide or a Sneak did is the GM's to know, so a row that names one is always listed and the tab never says a Hide worked. The same after `with` (`foe within 30 with hidden`): cannot tell, never "no". The block reads with a warning, since it never takes its row off the tab (`concealed or cover` is one slip from Hide's `concealment or cover`) |
 
 **A Zone's own state (0.40.1; rulings 420 to 428).** Exposed is a Condition, and so since 0.40.1
 is Critically Hit (section 11): each is four statuses on the token, one for each Zone, that MIRROR
@@ -1741,9 +1750,32 @@ The words on a **Maneuver's own row**:
 | `[RESOLVE reload]` | loads the weapon in hand at that weapon's own Reload cost, taking ammunition. A character's alone: on an adversary the row is a plain Maneuver. Listed while a weapon in hand is not full |
 | `[RESOLVE raise a shield]` | raises the shield in hand. Listed while a shield is in hand |
 | `[RESOLVE lower the visor]`, `[RESOLVE raise the visor]` | lowers, or raises, the Visored helm that is worn, at the Maneuver's cost |
+| `[RESOLVE seek]` | SETTLES (0.48.0): the row is used as any row is (paid, raised, counted) and rolls Awareness; the GM's screen then reads that one roll against the Stealth of each creature within 30 feet that the seeker does not have Observed, and each Success moves that creature one state toward Observed, a Critical Success two. A creature brought from Undetected to Hidden is FOUND: the seeker knows where it is, and its player's screen marks the place. The GM is told every result; the seeker's players are told what was found |
+| `[RESOLVE hide]` | SETTLES (0.48.0): rolls Stealth; the GM's screen reads that one roll against the Awareness of each creature that can locate the hider and that it has Concealment or at least Lesser Cover from, and a Success makes it Hidden to that creature. The GM alone is told, so the row does not leave the tab when a Hide works: it is listed while the map says the creature has concealment or cover from some creature it knows of |
+| `[RESOLVE point out]` | SETTLES (0.48.0): no roll. The creature targeted, or the one in a square clicked on the map, becomes Hidden rather than Undetected, or Concealed rather than Hidden, to each ally that can hear or see the one pointing. On a row that also declares a check, the roll is made first and the pointing is settled unless the roll is known to have failed |
+| `[RESOLVE sneak]` | SELECTS and SETTLES (0.48.0), in an encounter: the row asks which Sneak (Quick Sneak ❶ or Creep ❷), is paid and rolls Stealth, and the next drag in this Opportunity is the Sneak, already paid, by any route within half Speed. When the token has moved, the GM's screen reads that one roll against the Awareness of each creature the mover was Hidden or Undetected to, where the move ended: a Success keeps it hidden where it still has concealment or cover, a Failure is detected, and a Critical Failure of a Quick Sneak leaves the mover Wrong-Footed to that creature. A creature that is no character throws no die (the players roll, each for their own creature), and where its move ends in the open to a creature it is detected at once, with nobody asked. A Sneak's die thrown again after its move was judged changes nothing, and the GM is told so. Using the row again before the drag abandons the Sneak (the actions stay spent). Outside an encounter the row is a plain row. The GM alone is told |
 
 "Listed while" is the condition the system carries in code for that word, in the words of
 `visible` above. A `[VISIBLE ...]` block of the row's own replaces it.
+
+**The four words that SETTLE are plain rows to everything else** (0.48.0; rulings 533 to 560).
+Seek, Hide, Point Out and Sneak are paid from their own row, so a Condition's `COST` line raises
+them (Heedless raises Seek, which carries Concentrate), a `[LIMIT ...]` block counts them, and
+another Maneuver may perform one as part of itself (`[EFFECT SUBORDINATE: Hide]` on Lost in the
+Dark). A `[CHECK ...]` block on the row says which Constellation is rolled; it is never read
+against one target's Defense, since every creature concerned is read for itself. An
+adversary's Seek and Hide are rolled by the players, each for their own creature, and so is its
+Sneak, once it has moved. With no GM connected none of the four can be settled: the Maneuver
+says so and spends nothing.
+
+**A Sneak is a Move to everything that asks about movement.** A Condition that forbids a Move
+forbids a Sneak (`[EFFECT CANNOT: move]`, and a `MUST` that does not name it), and a Sneak into
+a foe's reach offers that foe an Intercept, unless the mover is Hidden or Undetected to it as
+the move begins. The row's own `APPLY` lines land with its roll, as any rolled Maneuver's do;
+the drag is the rest of that use and never a second one. **A move made with no Sneak** by a
+creature that is Hidden or Undetected to someone is a failed Sneak against that creature, and
+any move that ends with no concealment and no cover from a creature leaves the mover Observed by
+it (in an encounter, for a fighter's own movement).
 
 The words on a **Talent's own row**, each a Reaction:
 
@@ -2068,7 +2100,13 @@ The ring on the map, `[AURA ...]`. A drawing: what happens inside it is the Tale
 `[VIGOR N]` or `[VIGOR opening N]`.
 
 ### `sense`
-`[SENSES X]`.
+`[SENSES X]`. Two senses are read since 0.48.0 (ruling 546), by their first words, on a
+character's Talents and in an adversary's Senses field (a list is parted at a comma, a
+semicolon, a slash, `&` and the word `and`, so "low-light vision and darkvision" is both):
+`low-light vision` (dim light does not
+make a creature Concealed to you) and `darkvision` (neither dim light nor darkness does
+anything to what you see). A darkness source on the map is magical darkness, and leaves a
+creature in it Hidden to both. Any other sense is listed on the sheet and read by nothing.
 
 ### `language`
 `[LANGUAGE X, Y]`.
@@ -2625,6 +2663,86 @@ remembered between attacks; Take Cover's own Requirements; cover made worse; a `
 a Talent (Woven Wall, Living Camouflage) or one that asks about the attacker (Clear the Line,
 Hunter's Aim).
 
+### Awareness (0.48.0)
+
+Who perceives whom, creature by creature. Three workbooks. The four Maneuvers work from the
+rows as they stand, because a row named Seek, Hide, Sneak or Point Out is run by its name; the
+numbers (Concealed's +2, Hidden's +4, Wrong-Footed to what you cannot see) wait for the
+Conditions sheet.
+
+`data/conditions.xlsx`: a new column headed `X counts as`, and the three rows.
+
+```
+  Concealed [X]    Automation    [EFFECT DEF: 2 situation, evade; IFT: X]
+                                 [EFFECT DEF: 2 situation, guard; IFT: X]
+                   X counts as   (blank)
+
+  Hidden [X]       Automation    [EFFECT DEF: 4 situation, evade; IFT: X]
+                                 [EFFECT DEF: 4 situation, guard; IFT: X]
+                   X counts as   Wrong-Footed
+
+  Undetected [X]   Automation    N/A
+                   X counts as   Wrong-Footed
+```
+
+- Against the sheet as Mike saved it on 2026-12-04: Concealed's cell reads as it is, now that
+  `IFT: X` is a word. Hidden keeps its two `DEF` lines and loses `[EFFECT APPLY: wrong-footed
+  [actor]]`. Undetected's whole cell is that same line, so it becomes `N/A`.
+- What that line meant is the `X counts as` cell: X, the creature that cannot see you, counts
+  as Wrong-Footed against you, and Wrong-Footed's own row makes that Off-Guard against you.
+- `X` in a row is the creature the Condition is about. For these three rows it is whichever
+  creature the roll is against, read from the two of them at that moment: what that creature
+  knows of you, and what the light and the fog allow.
+- The `DEF` lines name no Threat, so the +2 and +4 also count against a Blast met with Evade
+  and a Beguilement met with Guard. Cover counts against fewer. Hidden's +4 and cover add: they
+  are two circumstances.
+
+The Maneuvers. Seek and Point Out are on `data/actions_basic.xlsx`; Hide, Sneak and Lost in the
+Dark on `data/actions_skill.xlsx`:
+
+```
+  Seek ❶              [RESOLVE seek]
+
+  Point Out ❶         [RESOLVE point out]
+                      and its Traits cell: Auditory or Visual
+
+  Hide ❶              [RESOLVE hide]
+
+  Sneak ❶ to ❷        [RESOLVE sneak]
+
+  Lost in the Dark    [EFFECT SUBORDINATE: Hide]
+                      and its Cost cell: ❶↺
+```
+
+- **Point Out's Traits.** The Effect says "hear or see". Written `Auditory, Visual`, two
+  traits, an ally immune to either gets nothing, so a Blinded ally is told nothing. Written
+  `Auditory or Visual`, one trait, only an ally that can neither hear nor see is left out.
+- **Hide needs no `VISIBLE` block.** With `[RESOLVE hide]`, or by its name, the row is listed
+  while the map says the creature has concealment or cover from someone it knows of.
+  `[VISIBLE concealment or cover]` says the same on a row of another name. (Never "from someone
+  that can locate it": that is what a Hide changes, and the tab would then say whether the Hide
+  worked.)
+- **Lost in the Dark's Cost.** The Reaction trait alone does not make a row a Reaction to the
+  system: the ↺ in the Cost cell does. Without it the row can be used only at the creature's
+  own Opportunity, when its Trigger cannot happen.
+- **No `[CHECK ...]` block is needed.** Seek rolls Awareness and Hide and Sneak roll Stealth by
+  their word. A block on the row names the Constellation rolled in its place. A Defense after
+  `vs` is not read there, since each creature concerned is read for itself; a number after it
+  (`[CHECK Awareness vs 15]`) is the Threshold the roll window opens on, which is how a Seek
+  is read against a hidden object.
+- A bonus that waits on awareness, on a Talent or a Maneuver a character owns:
+
+```
+  [EFFECT ATK: 1 situation; IFT: EFFECT(hidden)]     +1 to attacks against a creature that is Hidden to you
+  [EFFECT DEF: 1 situation, evade; IF: EFFECT(concealed)]   +1 Evade against a creature you are Concealed to
+```
+
+What a line cannot say yet: `X counts as` on any other row (Grabbed and Grabbing); a sense of
+hearing, scent or touch (Stone Listener, Sensitive Hearing); a Talent that changes what a Hide
+or a Sneak does (Killing Stillness, Knife in the Dark); a `RESOLVE` word for Avoid Notice and
+Search, which go by the Activity's name; hidden objects and traps, for which Seek keeps the
+Threshold the GM types.
+
 ## 6. Character Effects
 
 The character sheet's **Effects** tab (0.16.0, the Overview's panel through 0.16.0; Mike: FG's
@@ -2926,8 +3044,29 @@ written on the Maneuver's row.
   kind). Each defender of an attack has cover that the system found (a creature in the line, a
   raised tower shield) or the GM set, raised a grade by Taking Cover where there is any. It is
   a Situation bonus to the Defense that answers a Blow, or a Blast met with Evade, and a Hit
-  may not be placed on a covered Zone. Still the table's: cover from walls and terrain unless
-  the GM sets it, concealment, and cover on a Maneuver's own check.
+  may not be placed on a covered Zone. Since 0.48.0 a wall gives cover the system finds
+  (ruling 540): nine points of the defender's space are asked from the middle of the attacker's,
+  and one or two hidden by a wall is Lesser Cover, three to five Cover, six to eight Greater,
+  all nine Total. Still the table's: cover from terrain unless the GM sets it, and cover on a
+  Maneuver's own check.
+- **Who perceives whom is held creature by creature** (0.48.0; rulings 533 to 560). Each pair of
+  creatures has a state, Observed, Concealed, Hidden or Undetected: the worse of what the
+  observer KNOWS (a record on the subject's token, written by the GM's screen alone; a Hidden,
+  Undetected or Concealed status on a token is that state "to everyone") and what the light and
+  the fog allow at that moment, which is never stored. Each player's screen is drawn from the
+  best view among that player's own creatures: no token and no tracker row for Undetected, no
+  token and a marker where it was last seen for Hidden, a badge for Concealed. A roll or a
+  Threshold read that has another party reads the pair: Concealed's and Hidden's `IFT: X`
+  lines, the `X counts as` cell, `IF:` and `IFT: EFFECT(hidden)`, and `SEEN`. Seek, Hide, Sneak
+  and Point Out are settled from one roll, read against each creature concerned. In an
+  encounter a fighter's own move and its attack change the state by themselves. A defender
+  that cannot see its attacker answers with a basic Defense alone. The light, a Concealment
+  region and the walls are read on a screen that shows the scene: with the GM on another scene
+  only what is known counts, and the GM is told. With no GM connected nothing is settled, and
+  the Maneuvers say so and spend nothing. It is drawn, not secured: the data still reaches
+  every client, as with Foundry's own hidden tokens. Still the table's: an area attack against
+  creatures the caster cannot see, hearing, scent and touch as senses of their own, hidden
+  objects and traps, and the light a hidden creature carries.
 - **Nothing reads a Talent's Effect text.** What the cell does not say, the system does not do:
   every clause with no line for it is the table's.
 - **Adversaries.** A rule on an adversary's Item is indexed but no adversary roll asks for
@@ -3117,6 +3256,18 @@ written on the Maneuver's row.
 | `<TAG> does not take IF: EFFECT(<name>, used): a used Effect is what a SUBORDINATE line waits for. For an Effect you have now, write \`IF: EFFECT(<name>)\`` | the used form on a bonus line |
 | `<TAG> does not read EFFECT(...) beside a FOR that reaches others (an aura's ring is one): ...` | `EFFECT(...)` with `FOR: allies ...`, or inside an `[AURA ...]` block (0.31.0) |
 | `IF: EFFECT(<name>) is given twice` | the same name twice after the same prefix; one after `IF:` and one after `IFT:` is fine |
+| `X takes nothing in parentheses: it is the bare word X, the creature a Condition is about` | `IFT: X(Tess)`: X names nobody in the cell. It is whoever the Condition is about when the roll is made (0.48.0). The message offers no line: `IFT: X` reads on one kind of row alone |
+| `X is the roll's other party (the creature the Condition is about): it is asked after IFT:, never after IF:` | `IF: X`: the prefix is `IFT:` |
+| `IFT: X is given twice` | keep one |
+| `<TAG> reads IFT: X on the row of a Condition whose Takes is X, where X is the creature the Condition is about; for a creature that has a Condition or an Effect write \`IFT: EFFECT(<name>)\`` | `IFT: X` on a Talent, a Maneuver or a custom effect. There X is nobody: ask what the other creature has. The second half is said only where that form reads: never beside a `FOR` that reaches others, in an aura's block, or beside a claim |
+| `<TAG> has no other party, so IFT: X could never hold` | `IFT: X` on an `INIT` or a `SPEED` line, on any carrier |
+| `` `-N` is the value of a Condition that takes N, and `IFT: X` the creature of one that takes X: a row takes one or the other, so a line cannot use both `` | `-N` and `IFT: X` on one line of a Condition's row. The message ends with what to do on this row: a whole number in place of N on a row that takes X, the `IFT: X` out on a row that takes N |
+| `IFT: EFFECT(Hidden) and IFT: EFFECT(Undetected) could never hold together: ...` | two of Concealed, Hidden and Undetected for one side of one line. A line for each says "either" |
+| `ATK does not read IF: EFFECT(Hidden) beside IF: CLAIM(...): ...` | an awareness state of your own beside a claim on an attack line: the claim is asked at the die, and who is Hidden to whom when each defender is known |
+| `EFFECT(observed) is not read: ...` | Observed is no Condition, and a line cannot yet ask for none of the three |
+| `VISIBLE cannot tell who is <state> to whom, so this block never takes the row off the Maneuvers tab; ...` | a warning, and the block reads: `hidden`, `undetected` or `concealed` in a `[VISIBLE ...]` block, bare or after `with` |
+| `` `IFT: X` is the creature a Condition is about, and this Condition is about nobody: put X in the row's Takes cell `` | `IFT: X` on a row whose Takes is blank, `N` or `Zone` |
+| `EFFECT(<name>, mine) is not read: <name> is one creature's state to another, asked of the two creatures of the roll, so nobody's doing is asked of it. Take \`, mine\` off` | `mine` beside `hidden`, `concealed` or `undetected`. No line is offered: what is left reads wherever the line already reads `EFFECT(...)` |
 | `TRAIT is a feature and is written in brackets: \`[TRAIT Human]\`` | a feature keyword typed as a line, without its brackets |
 | `"substitute" is the kind's name, and its tag is USE: write \`[EFFECT USE: Presence, Origin, aid]\`` | a kind's stored name typed as a line (`substitute: Presence, Origin, aid`; 0.21.0): an effect is written with its tag. On a custom effect row the message offers the bare `USE: Presence, Origin, aid`. A feature kind's name is told its keyword, which is not always the name (`initiative: OPTION Endure` is told `[INIT OPTION Endure]`, `sense: ...` is told `[SENSES ...]`; 0.41.0), and a bonus under it is told the tag (`initiative: 1 situation` is told `[EFFECT INIT: 1 situation]`) |
 | `USE is an effect tag and takes a colon: write \`[EFFECT USE: Presence, Origin, aid]\`` | a tag typed without its colon (`use Presence, Origin, aid`; 0.21.0); any tag is told the same in its own word (`CHECK is an effect tag and takes a colon: ...` when what follows reads like a bonus; `check Athletics vs Guard` is told its brackets), but `SPEED`, which is a feature keyword first |
@@ -3244,6 +3395,10 @@ written on the Maneuver's row.
 | `NEW CONDITION: "<Name>" is made by its row (the system has no Condition of that name). If it is a slip for another row's name, mend the row.` | not a failure: a row of the Conditions workbook that names no Condition the system has makes one. Printed every build, so a typo in a name is seen at once |
 | `... / Conditions: no row for <names>. Every Condition the system has needs its row: the workbook is the only source for what a Condition says` | a row the system needs was deleted or renamed; put it back |
 | `... / Conditions / <Name>: Includes says "against X", and this Condition's Takes is not X: there is no creature for X to be` | set Takes to X, or drop `against X` |
+| `... / Conditions / <Name>: X counts as says "<names>", and this Condition's Takes is not X: there is no creature for X to be` | the `X counts as` cell is filled on a row that is about nobody. Put `X` in its Takes cell, or empty the cell. Stops the build (0.48.0) |
+| `"<Name>": X counts as "<Other>", which is no Condition` / `"<Name>": X cannot count as <Name> itself` | the `X counts as` cell names Conditions by the Condition column, comma separated, and never the row's own. Stops the build |
+| `WARNING: ... / Conditions / <Name>: X counts as is not read on this row yet: it is read on the Concealed, Hidden and Undetected rows, where X is the creature that does not see you` | not a failure: the cell is kept and does nothing (ruling 558). If the row should make X count as something, say so |
+| `WARNING: ... / Conditions / <Name>: the <Family> row describes the four Zones' statuses together, and its X counts as is read by nothing; ...` | Exposed and Critically Hit carry no lines and no `X counts as`: empty the cell |
 | `"<Name>" would be read as the Condition "<Other>" wherever a cell names it: the two names differ only by a mark; rename the row` | a row whose name is another Condition's but for an apostrophe or the like |
 | `"<Name>" includes "<Other>", which is no Condition` / `"<Name>" includes itself` / `two rows describe the Condition "<Name>"` / `"<Name>" cannot name a Condition: the word already means something else where a Condition is read` / `"<Name>" cannot name a Condition: Critically Hit is the system's own, and ONE row named Critically Hit describes its four statuses (Head, Torso, Arms, Legs)` (the same for Exposed; 0.40.1) / `"<Name>": only the system's own Conditions take a Zone (Exposed, Critically Hit)` / `"<Name>" is marked System, and the system knows no Condition of that name` | a row the registry cannot take; nothing is written |
 | `WARNING: ... / Conditions / <Name>: lines 1 and 2 both reach Defenses; lines 2 and 3 both reach attacks. A Condition counts once on a roll, so only the stronger of two such lines applies there; a bare CHECK reaches every roll and Threshold, so a line of the same size beside it can go` | not a failure: two lines of one row, of one sign, reach one roll. Since 0.36.0 only the stronger counts there (through 0.35.1 both did, and the warning said so). The last clause is printed only when one of the lines is a bare `CHECK`: two narrower lines each still count where the other does not reach (a `SKILL` line does not reach the default Initiative, so an `INIT` line beside it is not spare) |
@@ -3604,6 +3759,23 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   Evade and Guard; and the Conditions build warns of a `COVER` line on a row that takes X and
   of two on one row.
 
+- **0.48.0** (2026-12-04): awareness, who perceives whom (rulings 533 to 560). Mike: "Ideally
+  it would be on an Actor by Actor basis --- that is, even allies should not automatically be
+  able to see hidden allies", then "Let's do it ALL, and with automation where possible".
+  Every pair of creatures has a state, Observed, Concealed, Hidden or Undetected, and no kind is
+  new: thirty-three stand. **Four `RESOLVE` words** (539): `seek`, `hide`, `sneak` and `point
+  out`, which are plain rows to the payment, the count and the roll, and are then settled by
+  the GM's screen against every creature concerned. **One condition**, `IFT: X`, the creature a
+  Condition is about, read on a Condition's row whose Takes is X by the lines that have another
+  party. **`EFFECT(hidden)`, `EFFECT(concealed)` and `EFFECT(undetected)` are asked of the two
+  creatures of the roll** after either prefix, and take no `mine`. **`SEEN` is asked of the
+  two creatures.** **`VISIBLE` reads two words**, `concealment` and `cover`, and the three
+  state names answer "cannot tell", so the tab never says a Hide worked (538). **The Conditions
+  sheet has a column**, `X counts as` (558): what the creature X counts as against whoever has
+  the Condition to it, read on the Concealed, Hidden and Undetected rows. **`[SENSES ...]` is
+  read** for low-light vision and darkvision. A Sneak is a selected movement that is paid and
+  rolled as it is selected (551), and a Move to everything that asks about movement.
+
 ## 11. The Conditions workbook
 
 `data/conditions.xlsx` is the only source for what a Condition says and does (0.33.0; Mike,
@@ -3618,6 +3790,7 @@ follows. One sheet, `Conditions`, one row for each Condition:
 | Description | one line of flavor, as on a Talent's sheet (0.35.0). It shows in italics above the Effect in the Rules Reference journal and in the Condition's tooltip on a sheet; it may be blank |
 | Effect | the rules text players read: the tooltip on the Condition's row of a sheet and on the token's hover card, and the reference tables. Through 0.34.0 this column was headed Description; the build now requires it under this name. On a row whose Takes is `X`, write `[X]` where the creature's name should appear (0.35.1, below) |
 | Includes | other Conditions this one also counts as, comma separated |
+| X counts as | optional (0.48.0), on a row whose Takes is `X`: Conditions the creature X counts as against whoever has this Condition to it, comma separated (Hidden: `Wrong-Footed`). Read on the Concealed, Hidden and Undetected rows; below |
 | Automation | lines in this grammar, one to a line; `N/A` for a row that needs none |
 | System | `Yes` for the Conditions the system itself puts on and takes off (Dying, Wounded, Spent, Preparing, the Bind's three, Exposed, Critically Hit, Dead). Their rows hold the text; the system runs them |
 | Listed? | `Yes` prints the row in the reference tables; anything else keeps it in the system and out of the tables |
@@ -3643,6 +3816,7 @@ owner:
 [EFFECT CANNOT: move, step, rush, leap, squeeze]   Prone: a Crawl and nothing else (0.45.0)
 [EFFECT MUST: escape]                          Restrained: only Escape, and Pass (0.45.0)
 [EFFECT COVER: +1]                             Taking Cover: the cover you have is a grade better (0.47.0)
+[EFFECT DEF: 4 situation, evade; IFT: X]       Hidden: +4 Evade against the creature you are Hidden to (0.48.0)
 [EFFECT CHECK: -N condition; UNTIL: each round -1]   Frightened, with its value dropping (0.39.0)
 ```
 
@@ -3654,6 +3828,13 @@ owner:
   `BEGUILEMENT`, `MELEE`, `RANGED`, `TRAIT(<Trait>)`. Such a line is read where the attack is
   known (the Defense roll, the Threshold an attack is read against) and is not in the number on
   the sheet.
+- **And, on a row whose Takes is `X`, about that creature: `IFT: X`** (0.48.0). The line counts
+  only against the creature the Condition is about: for Concealed, Hidden and Undetected, the
+  creature you are in that state to; for any other such row, the creatures it is held against
+  (an Includes written `against X`), else whoever put it on with a Maneuver. A Condition
+  toggled by hand names nobody. Read on `CHECK`, `SKILL`, `ATK` and `DEF` lines, never on
+  `INIT`. Like the Threat conditions it is read where the other party is known, and is not in
+  the number on the sheet.
 - **Nothing else is read on a row yet**: `IF: RANK(...)`, `FOR:`, `IF: ALLIES(...)`, `IF: SEEN`,
   `LIMIT:`, `IF: CLAIM(...)`, `IFT: MARKED`, `EFFECT(...)`, any other tag (`SPEED`, `APPLY`)
   and every feature block are refused by name. `IMMUNE` is read in its `TRAIT(...)` form alone,
@@ -3717,6 +3898,36 @@ Off-Guard goes when Prone does.
   row (ruling 327), as they were in code: the creature has Off-Guard while either stands.
 - **Whose it is.** An included Condition is whose its includer is: an Off-Guard that comes from a
   Prone you applied is yours for `EFFECT(off-guard, mine)` (ruling 331).
+
+**`X counts as`** (0.48.0; ruling 558) is the other half of a Condition that is about a
+creature. Includes says what YOU count as; `X counts as` says what the creature X counts as,
+against you. Hidden's cell says `Wrong-Footed`: a creature you are Hidden to is Wrong-Footed
+to you, and through Wrong-Footed's own Includes it is Off-Guard against you and nobody else.
+
+- **Names of Conditions, comma separated**, by the Condition column, as Includes takes them.
+  A name that is no Condition, the row's own name, or a filled cell on a row whose Takes is
+  not `X` stops the build.
+- **Read on three rows**: Concealed, Hidden and Undetected, the states of one creature to
+  another. On any other row the cell is kept, does nothing, and the build says so.
+- **Read when a roll is made, for its two creatures**, from what each knows of the other and
+  what the light and the fog allow then. It is never a status on X's token, never in the
+  number on a sheet, and nothing has to take it off.
+- **Concealed, Hidden and Undetected are held one pair at a time.** A status of that name on
+  a token (from the token palette) is the state "to everyone", and the GM's Awareness window
+  sets it creature by creature. The row's `IFT: X` lines count against each creature the
+  state holds for, and the row's text is what a player reads.
+- **What a pair gives is modifiers, and nothing else.** A state held to one creature is no
+  status and is on no Effects list, and neither is the Wrong-Footed it makes X. So of a pair:
+  the three rows' bonus lines count, and X's Off-Guard counts on its Defense; a Talent's
+  `IFT: EFFECT(off-guard)` or `IFT: EFFECT(wrong-footed)` does NOT see it (those read the
+  creature's own Conditions, as they see a Feint's Wrong-Footed), nor does `[VISIBLE
+  off-guard]`; and any other line on one of the three rows (`CANNOT`, `COST`, `IMMUNE`,
+  `MUST`, `COVER`) acts only while the Condition is a status on the token. The Conditions
+  build says so of such a line. To ask about the pair itself, a line writes
+  `IF: EFFECT(hidden)` or `IFT: EFFECT(hidden)`.
+- **An adversary's attack reads them for each defender**: an `ATK` line of a Condition's row
+  that asks about the attack or about X (`IFT: RANGED`, `IFT: X`) moves the adversary's Attack
+  Threshold for the defender it holds against.
 
 **`[X]` in a row's text is the creature the Condition is about** (0.35.1; rulings 361 to 365).
 On a row whose Takes is `X`, write `[X]` in the Effect (or the Description) wherever the

@@ -61,6 +61,8 @@ import { MOVE_WORDS, ALL_MOVEMENT, moveNames } from "../../foundry/starwrought/m
 import { closeConditions, heldIds } from "../../foundry/starwrought/module/rules/condition-set.mjs";
 // 0.39.0: what a row says of its own value as rounds pass (`UNTIL: each round -1`).
 import { fadesOf, fadesDisagree } from "../../foundry/starwrought/module/rules/clock.mjs";
+// 0.48.0: the three awareness states that are Conditions, whose rows read "X counts as".
+import { AWARENESS_CONDITIONS as AWARENESS_ROWS } from "../../foundry/starwrought/module/combat/awareness-rules.mjs";
 
 /**
  * THE MUST CENSUS (0.45.0; the review): what each `MUST` line names, held to the sheets of actions
@@ -268,7 +270,9 @@ export function pageRows(conditions) {
 export function registryRows(json) {
   return (json?.conditions ?? []).map(c => ({
     name: c.name, takes: c.takes, ...textsOf(c), includes: c.includes, rules: c.rules,
-    system: c.system === true, icon: c.icon, listed: c.listed !== false, ...(c.statusId ? { statusId: c.statusId } : {})
+    system: c.system === true, icon: c.icon, listed: c.listed !== false, ...(c.statusId ? { statusId: c.statusId } : {}),
+    // 0.48.0: the sheet's "X counts as" column, on a record that has one.
+    ...((Array.isArray(c.xCountsAs) && c.xCountsAs.length) ? { xCountsAs: c.xCountsAs } : {})
   }));
 }
 
@@ -326,6 +330,18 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     if (includes.some(i => i.against) && (takes !== "x")) {
       errors.push(`${where}: Includes says "against X", and this Condition's Takes is not X: there is no creature for X to be`);
     }
+    // "X COUNTS AS" (0.48.0; ruling 558): on a row that takes X, what the creature X counts as
+    // against whoever has this Condition to it ("Hidden to X": X is Wrong-Footed against you).
+    // Read for the three awareness rows, which are held for one pair of creatures at a time; on
+    // any other row the cell is carried and said to be unread.
+    const counts = (Array.isArray(row.xCountsAs) ? row.xCountsAs : []).map(n => String(n ?? "").trim()).filter(Boolean);
+    if (counts.length && ownFamily) {
+      warnings.push(`${where}: the ${ownFamily.name} row describes the four Zones' statuses together, and its X counts as is read by nothing; ${ownFamily.own}`);
+    } else if (counts.length && (takes !== "x")) {
+      errors.push(`${where}: X counts as says "${counts.join(", ")}", and this Condition's Takes is not X: there is no creature for X to be`);
+    } else if (counts.length && !AWARENESS_ROWS.includes(name.toLowerCase())) {
+      warnings.push(`${where}: X counts as is not read on this row yet: it is read on the Concealed, Hidden and Undetected rows, where X is the creature that does not see you`);
+    }
     // `[X]` in a row's texts is the creature the Condition is about (0.35.1; Mike). Two slips are
     // said, and neither stops the build: the placeholder on a row that takes no creature, where
     // nothing can fill it; and a row that takes one and still writes it as a bare X with no `[X]`
@@ -366,7 +382,7 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     // What the row carries: its lines as read. With `lenient` a line that did not read rides
     // beside them as an error entry (the engine skips it, the sheet shows it red); without, a
     // row with such a line carries nothing, and the build stops below.
-    parsedRows.push({ row, name, takes, where, includes, rules: lenient ? ruleEntries(parsed) : (parsed.errors.length ? [] : parsed.rules) });
+    parsedRows.push({ row, name, takes, where, includes, counts: ownFamily ? [] : counts, rules: lenient ? ruleEntries(parsed) : (parsed.errors.length ? [] : parsed.rules) });
   }
 
   // 2. The registry. Nothing is changed when it refuses a row.
@@ -375,7 +391,8 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     try {
       answer = registerConditions(parsedRows.map(p => ({
         name: p.name, takes: p.takes, ...textsOf(p.row), includes: p.includes, rules: p.rules,
-        system: p.row.system === true, icon: p.row.icon, listed: p.row.listed !== false
+        system: p.row.system === true, icon: p.row.icon, listed: p.row.listed !== false,
+        ...(p.counts.length ? { xCountsAs: p.counts } : {})
       })));
     } catch (error) {
       errors.push(`${source.join(", ") || "data/conditions.xlsx"} / Conditions: ${error.message}`);
@@ -483,6 +500,21 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
     }
   }
 
+  // 3b3. THE THREE AWARENESS ROWS (0.48.0; the review). A creature is usually Concealed, Hidden
+  //       or Undetected TO ONE CREATURE (a record, the light), and what such a pair gives is the
+  //       row's bonus lines alone, read at the roll. Any other line on those rows (a Defense taken
+  //       away, a cost raised, an immunity, what is forbidden, cover made better) acts only while
+  //       the Condition is a STATUS on the token, which means "to everyone": said once for a row,
+  //       naming the lines, and it builds.
+  const TAG_OF = { cannot: "CANNOT", cost: "COST", prevent: "IMMUNE", must: "MUST", cover: "COVER" };
+  for (const p of parsedRows) {
+    if (!AWARENESS_ROWS.includes(String(p.name ?? "").toLowerCase())) continue;
+    const tags = [...new Set(p.rules.filter(rule => rule && !rule.error && Object.hasOwn(TAG_OF, rule.kind)).map(rule => TAG_OF[rule.kind]))];
+    if (!tags.length) continue;
+    warnings.push(`${p.where}: ${tags.join(", ")} on ${p.name} act${tags.length === 1 ? "s" : ""} only while ${p.name} is a status on the token, which means to everyone. `
+      + `A creature that is ${p.name} to one creature alone (a Hide, a Sneak, the light) takes the row's bonus lines and nothing else`);
+  }
+
   // 3c. WHAT A CONDITION FORBIDS (0.45.0; ruling 495). Through 0.44.0 the system's own code
   //     stopped a Prone creature's every movement but a Crawl, and a Supine creature's every
   //     movement. A sheet that says ANY such thing (a `CANNOT` line with kinds of movement, or a
@@ -532,6 +564,9 @@ export function buildConditions({ staged, resolve = null, lenient = false } = {}
       description: textsOf(p.row).description,
       effect: textsOf(p.row).effect,
       includes: p.includes,
+      // "X counts as" (0.48.0), as written; left out of a record that has none, so a sheet
+      // without the column builds the file it always built.
+      ...(p.counts.length ? { xCountsAs: p.counts } : {}),
       automation: String(p.row.automation ?? ""),
       rules: p.rules,
       system: p.row.system === true,

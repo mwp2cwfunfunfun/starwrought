@@ -41,6 +41,8 @@ import { conditionSetOf, heldIds } from "./condition-set.mjs";
 import { effectsOn } from "./effect-list.mjs";
 import { lyingOf } from "./move-kinds.mjs";
 import { MOVE_WORDS } from "./kinds/cannot.mjs";
+// 0.48.0: a selected Maneuver that is another kind of movement to whatever forbids it (a Sneak is a Move).
+import { movesAs } from "./move-kinds.mjs";
 import { DEFENSES, CONDITIONS, conditionHasRow, conditionsSayMovement } from "../config.mjs";
 
 /** The two Conditions the code itself took Evade away for, through 0.37.0, in the order it named them. */
@@ -333,7 +335,9 @@ export function rowForbidden({ slug = "", native = null } = {}, { cannot = null,
   if (must && !mustAllows(must, { word, slug })) {
     return { by: String(must.by ?? ""), only: (Array.isArray(must.only) ? must.only : []).map(entry => String(entry?.name ?? entry?.slug ?? "")) };
   }
-  const kind = MOVE_WORDS.includes(word) ? word : null;
+  // The Sneak row is forbidden with the Move (0.48.0): "Prone: cannot Move".
+  const as = movesAs(word);
+  const kind = MOVE_WORDS.includes(as) ? as : null;
   if (kind && cannot && (typeof cannot === "object") && cannot[kind]) return { by: String(cannot[kind]), kind };
   return null;
 }

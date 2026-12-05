@@ -120,6 +120,13 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
     Includes     other Conditions this one also counts as, comma separated. Prone: Off-Guard. A
                  creature is Off-Guard once, however many ways it got there. "Off-Guard against X"
                  means only against the creature that put this Condition on, and needs Takes = X.
+    X counts as  (0.48.0; optional) on a row whose Takes is X: Conditions the creature X counts as,
+                 against whoever has this Condition to it, comma separated. Hidden and Undetected:
+                 Wrong-Footed (the creature that cannot see you is Wrong-Footed to you, and so
+                 Off-Guard against you alone). Includes says what YOU count as; this says what X
+                 does. Read on the Concealed, Hidden and Undetected rows; on any other row the
+                 cell is kept, does nothing, and the build says so. A name that is no Condition,
+                 the row's own name, or a filled cell on a row whose Takes is not X stops the build.
     Automation   lines in the grammar, as on a Talent. A Condition's row reads CHECK, SKILL, ATK,
                  DEF and INIT, which act for whoever has the Condition (a character or an
                  adversary). CHECK with no target is EVERY ROLL AND THRESHOLD since 0.36.0 (Skill
@@ -129,7 +136,15 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  Condition counts once on a roll: where two of a row's lines reach it, only the
                  stronger applies, and the build says which lines meet. A row
                  after IFT: may ask about the attack answered (RANGED, MELEE, BLOW, BLAST, BLIGHT,
-                 BEGUILEMENT, TRAIT(...)). -N is the Condition's own value: [EFFECT DEF: -N
+                 BEGUILEMENT, TRAIT(...)), and, on a row whose Takes is X, about that creature:
+                 IFT: X (0.48.0). [EFFECT DEF: 4 situation, evade; IFT: X] on Hidden is +4 Evade
+                 against the one creature you are Hidden to, and nothing against anyone else. No
+                 parentheses, never after IF:, never on an INIT line, never beside -N (a row takes
+                 N or X, not both), and on a Condition's row alone (a Talent asks IFT:
+                 EFFECT(<name>)). Only such bonus lines are read for one creature: a CANNOT, COST,
+                 IMMUNE, MUST or COVER line on the Concealed, Hidden or Undetected row acts only
+                 while the Condition is a status on the token (to everyone), and the build says
+                 so. -N is the Condition's own value: [EFFECT DEF: -N
                  condition] on Frightened is -2 at Frightened 2. N/A is a row that needs none.
                  IMMUNITY TO A TRAIT (0.35.0): [EFFECT IMMUNE: TRAIT(Visual)] on Blinded,
                  [EFFECT IMMUNE: TRAIT(Auditory)] on Deafened. Whoever has the Condition is immune
@@ -735,6 +750,50 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
           [EFFECT APPLY: bound; IF: RESULT(failure)]
           [EFFECT APPLY: controlled; IF: RESULT(critical failure)]
     Close keeps [VISIBLE bind, controlling] and [RESOLVE close].
+  WHO PERCEIVES WHOM (0.48.0; rulings 533 to 560; Mike, 2026-12-04: "even allies should not
+    automatically be able to see hidden allies"). Every pair of creatures has a state of its
+    own, Observed, Concealed, Hidden or Undetected, and four rows settle it. Each takes one
+    block, and is otherwise a plain row: it is paid, counted and rolled as any row is.
+          [RESOLVE seek]         rolls Awareness, read against the Stealth of each creature within
+                                 30 feet that the seeker does not have Observed; a creature found
+                                 (Undetected to Hidden) is marked where it stands
+          [RESOLVE hide]         rolls Stealth, read against the Awareness of each creature that can
+                                 locate the hider and that it has concealment or cover from
+          [RESOLVE sneak]        asks Quick Sneak or Creep, pays, rolls Stealth; the next drag is
+                                 the Sneak, within half Speed
+          [RESOLVE point out]    no roll: the creature targeted, or the one in a square clicked
+                                 (with a [CHECK ...] block beside it the roll is made first, and
+                                 the pointing is settled unless the roll is known to have failed)
+    A row named Seek, Hide, Sneak or Point Out is run this way by its name, so the cells make it
+    explicit and nothing waits on them. No [CHECK ...] block is needed (Seek rolls Awareness, Hide
+    and Sneak Stealth, by their word); one on the row names another Constellation, and a number
+    after "vs" is the Threshold the roll window opens on (a Seek for a hidden object). A Defense
+    after "vs" is not read there: each creature concerned is read for itself. Hide needs no
+    [VISIBLE ...] block: the row is listed while the map says the creature has concealment or
+    cover from some creature it knows of, so it stays listed after a Hide, whatever the roll
+    did. On a row of another name the same is written
+          [VISIBLE concealment or cover]
+    The words hidden, undetected and concealed after VISIBLE, bare or after "with" (foe within
+    30 with hidden), read and always answer "cannot tell": each is a state to one creature at a
+    time, and what a Hide did is the GM's to know. Such a block never takes its row off the
+    tab, and the build warns of it ("concealed or cover" is one slip from the line above).
+    Point Out's Traits say which senses carry it: "Auditory, Visual" (two traits) leaves out an
+    ally immune to either, so a Blinded ally is told nothing; "Auditory or Visual" (one trait)
+    leaves out only an ally that can neither hear nor see. Lost in the Dark performs Hide:
+          [EFFECT SUBORDINATE: Hide]         and its Cost cell: ❶↺
+    The ↺ in the Cost cell is what makes a row a Reaction to the system; the Reaction trait
+    alone does not. An adversary's Seek, Hide and Sneak throw no die: the players roll, each for
+    their own creature. A bonus that waits on awareness, on a talent or an action a character
+    owns, asks the two creatures of the roll:
+          [EFFECT ATK: 1 situation; IFT: EFFECT(hidden)]            against a creature Hidden to you
+          [EFFECT ATK: 2 situation; IF: EFFECT(hidden)]             against a creature you are Hidden to
+          [EFFECT DEF: 1 situation, evade; IF: EFFECT(concealed)]   against a creature you are Concealed to
+    On an attack such a line is read for each defender. One state to a side of a line: for
+    "Hidden or Undetected" write a line for each (one talent's lines count once). EFFECT(observed)
+    is not read, and neither is "mine" beside a state. A list of senses in a [SENSES ...] block
+    is parted at a comma, a semicolon, a slash, & and the word "and".
+    The numbers themselves (Concealed's +2, Hidden's +4, Wrong-Footed to what you cannot see)
+    are the Conditions sheet's: its IFT: X lines and its X counts as column, above.
   THE CHECK IT ROLLS (0.34.0; Mike, 2026-11-19: "wouldn't it make sense if the check was also
     using automation grammar, as well as the success/failure effects?"). On an action's own row,
     one block that says what it rolls and what the roll is read against:

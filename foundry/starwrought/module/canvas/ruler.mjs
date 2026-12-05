@@ -34,6 +34,8 @@ import { chosenMove } from "../rules/move-kinds.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A Move made as part of a Maneuver (0.24.0): the ruler prices the drag as the charge will.
 import { asManeuverMove } from "../rules/maneuver-move.mjs";
+// AWARENESS (0.48.0): no ruler for a creature this user cannot see.
+import { drawnForClient } from "../helpers/awareness.mjs";
 
 /**
  * One colour per Move, first to twelfth (the system's ceiling, SW.ACTIONS_MAX). Gold first; the
@@ -66,6 +68,16 @@ export function registerMoveRuler() {
   const Base = CONFIG.Token.rulerClass;
 
   class SwTokenRuler extends Base {
+
+    /**
+     * AWARENESS (0.48.0): the ruler of a creature this user cannot see is not shown either. Core
+     * shows a friendly token's ruler to everyone while it is dragged or the highlight key is held,
+     * whether or not the token itself is drawn, which would trace a Hidden ally's path.
+     * @override
+     */
+    get isVisible() {
+      return super.isVisible && drawnForClient(this.token);
+    }
 
     /** Colour each highlighted square by the Move that pays for it. */
     _getGridHighlightStyle(waypoint, offset) {
@@ -211,7 +223,7 @@ export function registerMoveRuler() {
     #madeAt(waypoint, { travelled, terrain, numbers, doc, actor }) {
       const made = movementReadAs(waypoint.movementId ?? ((waypoint.stage === "pending") ? doc?.movement?.id : null));
       if (made?.chosen) {
-        const actions = (made.kind === "leap") ? (made.version ?? 1) : (made.kind === "rush") ? SW.RUSH_COST : 1;
+        const actions = ((made.kind === "leap") || (made.kind === "sneak")) ? (made.version ?? 1) : (made.kind === "rush") ? SW.RUSH_COST : 1;
         return { kind: made.kind, version: made.version, actions, moves: 1, chosen: true, broke: null, prepaid: 0, charge: 0, feet: travelled, held: false, done: true };
       }
       if (travelled <= 0) return null;
@@ -235,6 +247,8 @@ export function registerMoveRuler() {
       if (!move.done && ((move.charge ?? move.actions) > actionsLeft(this.token, move.held || (move.chosen === true)))) return OVER_BUDGET;
       if (move.kind === "step") return STEP_COLOR;
       if (move.kind === "squeeze") return STEP_COLOR;
+      // A Sneak goes no further than a Step does (0.48.0).
+      if (move.kind === "sneak") return STEP_COLOR;
       if (move.kind === "rush") return RUSH_COLOR;
       if (move.kind === "leap") return LEAP_COLOR;
       return MOVE_COLORS[Math.min(Math.max(1, move.moves), MOVE_COLORS.length) - 1];
@@ -307,7 +321,8 @@ function labelFor(move, refusal = null) {
   // Prepared (0.43.0): said, so the glyph is not read as a second charge.
   const paid = (move.prepaid > 0) ? ` · ${L("STARWROUGHT.Actions.movePaidLabel")}` : "";
   if (move.chosen) {
-    const name = (move.kind === "leap") ? `${L("STARWROUGHT.Actions.leapTitle")}: ${chosenName(move)}` : chosenName(move);
+    const name = (move.kind === "leap") ? `${L("STARWROUGHT.Actions.leapTitle")}: ${chosenName(move)}`
+      : (move.kind === "sneak") ? `${L("STARWROUGHT.Actions.sneakTitle")}: ${chosenName(move)}` : chosenName(move);
     // A broken limit is said whether or not the drop is refused: with the cap off it still lands.
     const why = move.broke ? ` · ${brokeLabel(move)}` : "";
     return `${g[move.actions] ?? move.actions} ${name}${paid}${why}`;

@@ -283,6 +283,31 @@ export function planOf(rules, stored = null) {
 }
 
 /**
+ * The plan of a row whose ONE roll is read against many creatures (0.48.0: Seek and Hide,
+ * documents/maneuvers.mjs): what the row's own `[CHECK ...]` block rolls where its cell declares
+ * one, else the Constellation the system gives it; never a Defense of one target, since the
+ * creatures on the other side are read for themselves once the die is thrown
+ * (documents/awareness-settle.mjs). A Threshold the block names still opens the roll window: a
+ * Seek may also be read against a number the GM sets, for a hidden object.
+ * @param {object|null} plan  `planOf`'s answer for the row.
+ * @param {string} slug       The Constellation the system gives the row.
+ * @param {string} [name]
+ * @returns {{enabled: boolean, declared: boolean, relevant: boolean, rolls: Array<{slug: string, name: string}>, defenses: string[], threshold: number|null, extra: number}}
+ */
+export function manyPlan(plan, slug, name = "") {
+  const own = (plan?.declared === true) && (plan.relevant === true || (Array.isArray(plan.rolls) && plan.rolls.length > 0));
+  return {
+    enabled: true,
+    declared: plan?.declared === true,
+    relevant: own ? plan.relevant === true : false,
+    rolls: own ? plan.rolls.map(roll => ({ slug: String(roll.slug), name: String(roll.name ?? "") })) : [{ slug: String(slug ?? ""), name: String(name ?? "") }],
+    defenses: [],
+    threshold: (own && Number.isFinite(plan.threshold)) ? plan.threshold : null,
+    extra: Number(plan?.extra) || 0
+  };
+}
+
+/**
  * The three stored fields a plan comes to, for the readers that have only ever had them and for
  * the build, which writes them on every row. A choice has no single answer, so two Constellations
  * store none (which an old reader takes as a Relevant Check, a wider pick and never a wrong one)

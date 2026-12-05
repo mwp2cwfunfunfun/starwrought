@@ -135,6 +135,9 @@
   {{else if thresholdWithheld}}
   {{!-- The attack flow's Defense roll: the Attack Threshold is the coordinator's, read on the card. --}}
   <p class="hint"><i class="fa-solid fa-eye-slash"></i> {{localize "STARWROUGHT.Roll.thresholdWithheld"}}</p>
+  {{else if readByGm}}
+  {{!-- A Hide, or a roll made for an adversary's Seek or Hide (0.48.0): no one Threshold to type. --}}
+  <p class="hint"><i class="fa-solid fa-eye-slash"></i> {{localize "STARWROUGHT.Roll.readByGm"}}</p>
   {{else}}
   <div class="form-group">
     <label>{{#if isDefense}}{{localize "STARWROUGHT.Roll.attackThreshold"}}{{else}}{{localize "STARWROUGHT.Field.threshold"}}{{/if}}</label>

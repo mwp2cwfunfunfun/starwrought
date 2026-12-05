@@ -2,7 +2,7 @@
   "id": "starwrought",
   "title": "STARWROUGHT",
   "description": "<p>STARWROUGHT is a classless d20 roleplaying game of tactical combat and earned growth. Characters are built from Talent Constellations rather than classes, Attributes emerge from the Talents in which you invest, and the table's critical moments Flare the Constellations that you grow from.</p>",
-  "version": "0.47.0",
+  "version": "0.48.0",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -26,6 +26,7 @@
     "styles/chargen.css",
     "styles/hud.css",
     "styles/auras.css",
+    "styles/awareness.css",
     "styles/chat.css",
     "styles/attack.css",
     "styles/party.css",
@@ -55,7 +56,8 @@
       "action": {}
     },
     "RegionBehavior": {
-      "difficultTerrain": {}
+      "difficultTerrain": {},
+      "concealment": {}
     }
   },
   "packFolders": [

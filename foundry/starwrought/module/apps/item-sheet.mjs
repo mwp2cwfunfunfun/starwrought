@@ -196,7 +196,9 @@ export class SwItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const runNotes = [];
     const resolves = (item.system.rules ?? []).filter(rule => rule && !rule.error && (rule.kind === "resolve"));
     const native = (item.type === "action") ? nativeOf(item, { actorType: item.actor?.type ?? "character" }) : null;
-    const runBy = (native && (native.runs || native.elsewhere)) ? { word: native.word, how: native.declared ? "declared" : "name" }
+    // (0.48.0: a row the system SETTLES after its roll, Seek, Hide and Point Out, is run by its
+    // word as much as any, and says so the same way.)
+    const runBy = (native && (native.runs || native.elsewhere || native.awareness)) ? { word: native.word, how: native.declared ? "declared" : "name" }
       : (item.type === "talent") ? reactionRunBy(item) : null;
     // A ROW THAT SETS THE BIND, AND A CELL THAT HAS NOT TAKEN OVER YET (0.46.0; the review). A
     // row named for a word that gives way to its cell (Gain Control), which has begun to say

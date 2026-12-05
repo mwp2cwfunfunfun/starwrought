@@ -34,6 +34,15 @@
  * like any Blow (0.12.0, ruling 161): the mover commits a basic Defense in the Combat Prompt (a
  * Reaction never triggers a Reaction), and nothing is read for them.
  *
+ * WHO PERCEIVES THE MOVER (0.48.0; rulings 537, 548, 550 and 551). A Sneak is the fourth selected
+ * movement: its row is paid and rolled as it is used (documents/item.mjs), which selects it, and
+ * its drag is free, within half Speed, and a Move to whatever forbids movement and to an
+ * Intercept. Once any drag has been charged, the GM's client is told the move was made, with the
+ * Sneak's roll when it was one, and settles what every other creature now knows of the mover
+ * (documents/awareness-settle.mjs, `settleMove`): moving without Sneak while Hidden is detected,
+ * and so is ending a move with no cover and no concealment. An Intercept is not offered to a foe
+ * that cannot see the mover.
+ *
  * Named documents/actions.mjs through 0.10.0, which read as the actions workbook or the Actions
  * pack; canvas/ruler.mjs reads the numbers and the classifier from here to colour a drag.
  */
@@ -59,8 +68,12 @@ import { resolveActor as resolveBindPartner } from "./bind.mjs";
 import { longestMelee } from "../data/items/weapon-traits.mjs";
 // What a drag is (0.43.0): the two tables and the selection, pure, shared with the ruler.
 import {
-  CHOICE_FLAG, PROVOKING_KINDS, classifyMove, chosenMove, moveCapped, selectionFrom, selectionKey
+  CHOICE_FLAG, PROVOKING_KINDS, CREEP, classifyMove, chosenMove, moveCapped, movesAs, selectionFrom, selectionKey
 } from "../rules/move-kinds.mjs";
+// 0.48.0: who perceives the mover. A foe that cannot see it is offered no Intercept.
+import { isUnseen } from "../combat/awareness-rules.mjs";
+import { awarenessOf, baselineFor, stateBetween } from "../helpers/awareness.mjs";
+import { placedAt } from "../canvas/perception.mjs";
 // What the mover cannot do (0.45.0): the kinds of movement its Conditions forbid, by their rows.
 import { forbiddenMoves, cannotWalk } from "../rules/cannot.mjs";
 // 0.47.0: an Effect that lasts `UNTIL: movement` ends with the creature's own drag.
@@ -133,6 +146,12 @@ export function registerMovementTracking() {
  * ruler must not price one as the Maneuver's Move either), when no record is live in the running
  * Opportunity, or when this token has already made its Move for it. One reading, for the charge
  * below and for the ruler.
+ *
+ * A SELECTION PAID FOR AS IT WAS MADE GOES FIRST (the review of 0.48.0; a Sneak, ruling 551):
+ * while one stands for this token the answer is null, so the next drag is that selection and the
+ * Maneuver's Move is the drag after. Through the first cut the Maneuver's Move won (ruling 465,
+ * written for a selection that costs nothing until it is dragged), so a mover that had paid for
+ * and rolled a Sneak was read as moving openly, detected, and left with the Sneak still selected.
  * @param {TokenDocument} token
  * @returns {{role: "user"|"ally", record: object, holder: Actor}|null}
  */
@@ -142,6 +161,7 @@ export function maneuverMoveOf(token) {
   if (!actor || !combat?.started) return null;
   if (combat.scene && (combat.scene.id !== token.parent?.id)) return null;
   if (!combatantOf(token)) return null;
+  if (paidChoice(token)) return null;
   const records = [];
   const holders = [];
   for (const combatant of combat.combatants) {
@@ -181,8 +201,27 @@ export function combatantOf(token) {
  * @returns {boolean}
  */
 export function dragIsRead(token) {
-  if (opportunityOf(token) || maneuverMoveOf(token)) return true;
+  if (opportunityOf(token) || maneuverMoveOf(token) || paidChoice(token)) return true;
   return !!combatantOutOfTurn(token) && (token?.actor?.canActNow?.() === true);
+}
+
+/**
+ * A SELECTION THAT WAS PAID FOR WHEN IT WAS MADE (0.48.0: a Sneak, ruling 551), live for this
+ * token and not yet used on this client; else null. Its Maneuver passed the gate and was paid as
+ * it was selected, so its drag asks nobody and is read wherever it is made in the Opportunity now
+ * running: outside the mover's own with the GM's leave already spent on the roll, and for a GM's
+ * drag of an adversary, where any other drag of the GM's is free (as a Move made as part of a
+ * Maneuver is).
+ * @param {TokenDocument} token
+ * @returns {object|null}  `selectionFrom`'s answer.
+ */
+function paidChoice(token) {
+  const actor = token?.actor;
+  if (!actor || !combatantOf(token)) return null;
+  const record = actor.getFlag?.(SW.SYSTEM_ID, CHOICE_FLAG) ?? null;
+  if (record?.paid !== true) return null;
+  const selection = selectionFrom({ tokenId: token.id, record, preparing: null, encounter: encounterContext(), used: consumed });
+  return (selection?.prepaid === true) ? selection : null;
 }
 
 /**
@@ -216,7 +255,7 @@ export function lyingFor(actor) {
 
 /** A kind of movement by the name its row prints: "Move", "Running Long Jump" is `chosenName`'s. */
 export function kindTitle(kind) {
-  return localize(`STARWROUGHT.Actions.${["move", "step", "crawl", "rush", "leap", "squeeze"].includes(kind) ? kind : "move"}Title`);
+  return localize(`STARWROUGHT.Actions.${["move", "step", "crawl", "rush", "leap", "squeeze", "sneak"].includes(kind) ? kind : "move"}Title`);
 }
 
 /**
@@ -265,12 +304,15 @@ const LEAP_NAMES = Object.freeze({
  */
 export function chosenName(selection) {
   if (selection?.kind === "leap") return localize(LEAP_NAMES[selection.version] ?? LEAP_NAMES[1]);
+  // A Sneak by its version (0.48.0): the Quick Sneak at one action, the Creep at two.
+  if (selection?.kind === "sneak") return localize((selection.version === CREEP) ? "STARWROUGHT.Actions.sneakCreep" : "STARWROUGHT.Actions.sneakQuick");
   return localize((selection?.kind === "squeeze") ? "STARWROUGHT.Actions.squeezeTitle" : "STARWROUGHT.Actions.rushTitle");
 }
 
-/** The row a selection is made from, and cancelled from: "Rush", "Leap" (whatever its version), "Squeeze". */
+/** The row a selection is made from, and cancelled from: "Rush", "Leap" (whatever its version), "Squeeze", "Sneak". */
 function chosenRow(selection) {
   if (selection?.kind === "leap") return localize("STARWROUGHT.Actions.leapTitle");
+  if (selection?.kind === "sneak") return localize("STARWROUGHT.Actions.sneakTitle");
   return chosenName(selection);
 }
 
@@ -407,6 +449,11 @@ function onTokenMoves(token, movement, options) {
     // drag of the token counts as the Move too, where any other drag of the GM's is free.
     combatant = combatantOf(token);
     if (!combatant) return;
+  } else if (!combatant && paidChoice(token)) {
+    // A selection paid for as it was made (0.48.0: a Sneak) asks nobody either: its row passed
+    // the gate and paid when it was rolled.
+    combatant = combatantOf(token);
+    if (!combatant) return;
   } else if (!combatant) {
     const waiting = combatantOutOfTurn(token);
     if (!waiting) return;
@@ -430,8 +477,9 @@ function onTokenMoves(token, movement, options) {
   // for a Prone mover. A selection made before the Condition went on is dropped; a Prepared Leap
   // stands, since its actions are paid, until the mover may Leap again, abandons it, or the
   // round ends. A mover with no Speed left is answered the same (`lyingFor`).
+  // A Sneak is a Move to whatever forbids movement (0.48.0; ../rules/move-kinds.mjs, `movesAs`).
   const barred = !selection ? null : lying.legless ? { legless: true, by: null }
-    : lying.cannot[selection.kind] ? { legless: false, by: lying.cannot[selection.kind] } : null;
+    : lying.cannot[movesAs(selection.kind)] ? { legless: false, by: lying.cannot[movesAs(selection.kind)] } : null;
   const dropped = barred ? { ...selection, ...barred } : null;
   const chosen = dropped ? null : selection;
   // A Leap is measured in plain feet (ruling 459); everything else by its cost, terrain counted,
@@ -490,7 +538,10 @@ function onTokenMoves(token, movement, options) {
     // and its card says what it broke.
     if (move.broke && capOn) {
       // A Prepared Leap is not cancelled by selecting it again: it is abandoned, from its card.
-      const key = (chosen.source === "prepared") ? "STARWROUGHT.Actions.preparedRefused" : "STARWROUGHT.Actions.chosenRefused";
+      // Nor is a selection that was paid for as it was made (0.48.0: a Sneak): using its row
+      // again abandons it, and the actions stay spent.
+      const key = (chosen.source === "prepared") ? "STARWROUGHT.Actions.preparedRefused"
+        : chosen.prepaid ? "STARWROUGHT.Actions.paidRefused" : "STARWROUGHT.Actions.chosenRefused";
       ui.notifications.warn(format(key, { name: actor.name, why: brokeWords(move), what: chosenRow(move) }));
       return false;
     }
@@ -627,6 +678,9 @@ export async function clearChoice(actor, nonce = "") {
  * @returns {Promise<{carries: boolean, words: string[]}>}  `carries`: the row has such a line at all.
  */
 async function useRow(actor, move, selection) {
+  // A SNEAK'S ROW WAS USED AT ITS ROLL (0.48.0): paid, counted and rolled there, with its own
+  // lines landing by the roll's road. The drag is the rest of that use, never a second one.
+  if (move.kind === "sneak") return { carries: false, words: [] };
   let row = null;
   if (selection?.itemUuid) {
     try { row = await fromUuid(selection.itemUuid); } catch { row = null; }
@@ -740,6 +794,41 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
   // a Leap and a Squeeze (ruling 464). The offer is a rules prompt, not a spend, so it does not
   // depend on the tracking setting.
   if (PROVOKING_KINDS.includes(move.kind)) offerIntercepts(token, movement, actor, move);
+
+  // WHO PERCEIVES THE MOVER NOW (0.48.0; rulings 537, 548, 550 and 551): the one writer of
+  // awareness, the GM's client, is told the move was made, with the Sneak's roll when it was one,
+  // and settles it once for the whole move. After the Intercepts are offered, which go by what
+  // each foe knew as the move began. Never awaited, and whatever the tracking setting says.
+  tellOfMove({ token, movement, selection });
+}
+
+/**
+ * Tell the one writer of awareness that a fighter has made a move of its own (0.48.0). Only when
+ * there is something the move could change: the mover is not Observed by everybody (a record on
+ * its token, or one of the three statuses), or the move was a Sneak. With no GM connected nothing
+ * is settled (ruling 552), and a plain move says nothing of it.
+ * @param {object} spec
+ * @param {TokenDocument} spec.token
+ * @param {object} spec.movement             The movement `preMoveToken` was handed.
+ * @param {object|null} [spec.selection]     The selection the drag used, when it was one.
+ */
+function tellOfMove({ token, movement, selection = null }) {
+  try {
+    const sneak = (selection?.kind === "sneak")
+      ? { card: String(selection.card ?? ""), creep: selection.version === CREEP, itemUuid: String(selection.itemUuid ?? "") }
+      : null;
+    const known = awarenessOf(token);
+    const tracked = !!sneak || (baselineFor(token) !== "observed")
+      || Object.keys(known?.to ?? {}).length > 0 || Object.keys(known?.wf ?? {}).length > 0;
+    if (!tracked) return;
+    const end = movement.pending?.waypoints?.at(-1) ?? movement.destination ?? null;
+    const destination = end ? { x: Number(end.x) || 0, y: Number(end.y) || 0, elevation: Number(end.elevation) || 0 } : null;
+    import("./awareness-settle.mjs")
+      .then(({ requestMoveSettle }) => requestMoveSettle({ token, movementId: movement.id ?? null, destination, sneak }))
+      .catch(err => console.error("STARWROUGHT | who perceives the mover could not be settled", err));
+  } catch (err) {
+    console.error("STARWROUGHT | the GM's client could not be told of a move", err);
+  }
 }
 
 /**
@@ -879,6 +968,7 @@ function moveLabel(move, feet) {
     rush: "STARWROUGHT.Actions.rushSpend",
     leap: "STARWROUGHT.Actions.leapSpend",
     squeeze: "STARWROUGHT.Actions.squeezeSpend",
+    sneak: "STARWROUGHT.Actions.sneakSpend",
     move: "STARWROUGHT.Actions.moveSpend"
   }[move.kind] ?? "STARWROUGHT.Actions.moveSpend";
   return format(key, { feet: Math.round(feet), moves: move.moves });
@@ -892,6 +982,7 @@ function moveTitle(move) {
     case "rush": return localize("STARWROUGHT.Actions.rushTitle");
     case "leap": return `${localize("STARWROUGHT.Actions.leapTitle")}: ${chosenName(move)}`;
     case "squeeze": return localize("STARWROUGHT.Actions.squeezeTitle");
+    case "sneak": return `${localize("STARWROUGHT.Actions.sneakTitle")}: ${chosenName(move)}`;
     default: return localize("STARWROUGHT.Actions.moveTitle");
   }
 }
@@ -965,6 +1056,17 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
       text = format("STARWROUGHT.Actions.squeezeText", { name, feet: rounded });
       notes.push(localize("STARWROUGHT.Actions.squeezeNote"));
       break;
+    case "sneak": {
+      // A Sneak, by its version (0.48.0): paid for and rolled when it was selected. Who has
+      // detected the mover is the GM's to know (ruling 538), so the card says none of it.
+      const version = chosenName(move);
+      glyph = g[move.actions] ?? g[1];
+      title = `${localize("STARWROUGHT.Actions.sneakTitle")}: ${escapeHTML(version)}`;
+      text = format("STARWROUGHT.Actions.sneakText", { name, feet: rounded, version: escapeHTML(version), cost: move.actions });
+      // An adversary throws no die for its Sneak (ruling 541): the players roll once it has moved.
+      notes.push(localize((actor.type === "npc") ? "STARWROUGHT.Actions.sneakNoteAsked" : "STARWROUGHT.Actions.sneakNote"));
+      break;
+    }
     default:
       glyph = g[1];
       title = move.moves > 1
@@ -1030,6 +1132,10 @@ function offerIntercepts(token, movement, actor, move) {
   if (!scene || !canvas?.ready || (canvas.scene?.id !== scene.id)) return;
   const origin = bodyOf(token, movement.origin);
   const path = [movement.origin, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])];
+  // Where the move ends, which is where it is inside the reach it entered: the token's document
+  // reports the place it has glided to so far, so the mover is asked about as it will stand.
+  const end = movement.pending?.waypoints?.at(-1) ?? movement.destination ?? null;
+  const there = end ? placedAt(token, end) : token;
 
   for (const foe of scene.tokens) {
     if ((foe.id === token.id) || !foe.actor?.system) continue;
@@ -1037,6 +1143,13 @@ function offerIntercepts(token, movement, actor, move) {
     if (foe.actor.system.reactions?.intercept !== true) continue;
     const statuses = foe.actor.statuses ?? new Set();
     if (statuses.has("unconscious") || statuses.has("dying") || statuses.has("dead")) continue;
+    // A foe that cannot see the mover is offered nothing (0.48.0): the mover is Hidden or
+    // Undetected to it, by what it knew as the move began (the move is settled after this) and
+    // what the light and the fog allow where the move ends. An offer would also tell its player
+    // that something is there.
+    let unseen = false;
+    try { unseen = isUnseen(stateBetween(there, foe)); } catch { unseen = false; }
+    if (unseen) continue;
 
     const reach = Number(foe.actor.system.totalReach ?? reachesOf(foe.actor).total) || 0;
     const before = gapBetween(origin, foe);

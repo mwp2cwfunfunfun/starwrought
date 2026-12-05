@@ -41,6 +41,8 @@ import {
 } from "./operators.mjs";
 import { THREATS, isLoreSlug } from "../config.mjs";
 import { readEffectName } from "./effect-list.mjs";
+// 0.48.0: the three awareness states that are Conditions (pure).
+import { AWARENESS_CONDITIONS } from "../combat/awareness-rules.mjs";
 
 /** The tags an effect line may begin with, each to the kind that reads it. Upper case in the document; case blind here. */
 export const EFFECT_TAGS = Object.freeze({
@@ -124,7 +126,7 @@ export function componentAsBlock(word) {
 const COMPONENT_TAG = Object.freeze({ UNTIL: ["give", "apply"], VALUE: ["alter"] });
 
 /** The condition words inside IF and IFT. `COST` since 0.32.0. */
-export const CONDITIONS = Object.freeze(["RANK", "SEEN", "ALLIES", "ENEMIES", "ALL", "CLAIM", "RESULT", "TRAIT", "MARKED", "BLOW", "BLAST", "BLIGHT", "BEGUILEMENT", "MELEE", "RANGED", "CHECK", "EFFECT", "COST"]);
+export const CONDITIONS = Object.freeze(["RANK", "SEEN", "ALLIES", "ENEMIES", "ALL", "CLAIM", "RESULT", "TRAIT", "MARKED", "BLOW", "BLAST", "BLIGHT", "BEGUILEMENT", "MELEE", "RANGED", "CHECK", "EFFECT", "COST", "X"]);
 
 /**
  * The second words `EFFECT(<name>, <word>)` reads: `used`, a roll has just used the Effect up
@@ -525,6 +527,17 @@ function readCondition(inside, ops, context, prefix) {
       if (arg) throw new RuleSyntaxError("MARKED takes nothing in parentheses; who may be marked is the MARK line's business");
       ops.marked = true;
       return;
+    case "X":
+      // 0.48.0: on the row of a Condition whose Takes is X ("Hidden to X"), the roll's other party
+      // is that creature: `[EFFECT DEF: 4 situation, evade; IFT: X]` is +4 against X alone. X is
+      // always the OTHER party, so the prefix is IFT; the kind says which rows read it.
+      // Neither message offers a line (the review of 0.48.0): `IFT: X` reads on one kind of row
+      // alone, and the kind says which, so a slip made anywhere else is told the slip and no more.
+      if (arg !== null) throw new RuleSyntaxError("X takes nothing in parentheses: it is the bare word X, the creature a Condition is about");
+      if (prefix !== "IFT") throw new RuleSyntaxError("X is the roll's other party (the creature the Condition is about): it is asked after IFT:, never after IF:");
+      if (ops.x) throw new RuleSyntaxError("IFT: X is given twice");
+      ops.x = true;
+      return;
     case "BLOW": case "BLAST": case "BLIGHT": case "BEGUILEMENT": case "MELEE": case "RANGED":
       if (ops.against) throw new RuleSyntaxError("a Threat condition is given twice");
       if (arg) throw new RuleSyntaxError(`${word} takes nothing in parentheses`);
@@ -583,6 +596,19 @@ function readCondition(inside, ops, context, prefix) {
       }
       const read = readEffectName(written);
       const on = (prefix === "IFT") ? "other" : "self";
+      // AWARENESS (0.48.0): Concealed, Hidden and Undetected are states of one creature TO
+      // another, asked of the roll's two parties, so nobody's doing is asked of them.
+      // The message offers no line (the review of 0.48.0): the plain form is refused in several
+      // places (an INIT line with IFT, an aura's block, a Condition's row, beside a claim), so the
+      // author is told what to take off, which is true wherever the line stands.
+      if (mine && AWARENESS_CONDITIONS.includes(read.condition)) {
+        throw new RuleSyntaxError(`EFFECT(${read.name}, mine) is not read: ${read.name} is one creature's state to another, asked of the two creatures of the roll, so nobody's doing is asked of it. Take \`, mine\` off`);
+      }
+      // `observed` is no Condition, so it would be stored as a named Effect called "observed" that
+      // nobody ever has (the review of 0.48.0). Told so; a bonus line has no `not` to say "seen".
+      if (!read.condition && (read.slug === "observed")) {
+        throw new RuleSyntaxError("EFFECT(observed) is not read: Observed is the absence of Concealed, Hidden and Undetected and no Condition of its own, and a bonus line cannot ask that a creature has none of them yet");
+      }
       const has = (ops.has ??= []);
       if (has.some(h => (h.on === on) && (h.slug === read.slug) && ((h.condition ?? null) === read.condition))) {
         throw new RuleSyntaxError(`${prefix}: EFFECT(${read.name}) is given twice`);

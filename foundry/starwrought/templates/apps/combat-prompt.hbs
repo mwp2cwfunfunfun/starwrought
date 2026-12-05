@@ -45,6 +45,9 @@
         {{/each}}
       </div>
       {{#if task.threatLine}}<p class="sw-note sw-prompt-hint">{{task.threatLine}}</p>{{/if}}
+      {{!-- AWARENESS (0.48.0): the defender cannot see the attacker. Said before a Defense is
+            picked, since it is why nothing but the Defense is asked. --}}
+      {{#if task.unawareNote}}<p class="sw-note sw-warn"><i class="fa-solid fa-eye-slash"></i> {{task.unawareNote}}</p>{{/if}}
     </div>
 
     {{#if task.defenseChosen}}

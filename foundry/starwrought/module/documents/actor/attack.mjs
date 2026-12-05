@@ -16,6 +16,10 @@ import { usesBoundImplement, attackBindPlan } from "../../combat/bind-rules.mjs"
 import { shotPlan } from "../../data/items/weapon-traits.mjs";
 // 0.47.0: an Effect that lasts `UNTIL: attack` ends with a Strike at no target.
 import { endEventWindows } from "../../rules/effects-state.mjs";
+// AWARENESS (0.48.0): what this creature cannot see cannot be aimed at, and may be guessed at.
+import { isUnseen } from "../../combat/awareness-rules.mjs";
+import { stateBetween, othersOf } from "../../helpers/awareness.mjs";
+import { shownName } from "../cards/unseen.mjs";
 
 /**
  * The Strikes in the middle of being declared or rolled, as "<actor uuid>|<weapon id>" (0.29.0; the
@@ -91,6 +95,9 @@ export const AttackMixin = Base => class extends Base {
       // Is this the attack's first die (0.26.0)? The flow throws one for each defender, and what
       // is said once for the attack is said with the first.
       firstDie = true,
+      // STRIKE AT A SQUARE (0.48.0; ruling 554): `true` to pick one on the map, a point to use
+      // it, nothing to be asked only when something is Hidden to this creature.
+      square: askedSquare,
       modifiers: givenModifiers, blind = false, ...rest
     } = options;
 
@@ -109,6 +116,41 @@ export const AttackMixin = Base => class extends Base {
     const free = askedFree || (reactionStrike === "riposte");
     // The flow's blind roll is the second step of a Strike that paid when it declared (0.5.3).
     const paid = !!(prepared || free || blind);
+
+    // WHAT THIS CREATURE CANNOT SEE CANNOT BE AIMED AT (0.48.0; rulings 535 and 554): a target
+    // that is Hidden or Undetected to it is dropped for a player, who is told how to guess at a
+    // square; the GM is told and the attack goes on, since an adversary's guess is the GM's. Asked
+    // BEFORE the gate, so a Strike that names only what cannot be seen spends nothing, not even
+    // the GM's leave. Never for the flow's blind dice, a Reaction's Strike (its card named the
+    // target) or a finished preparation's remembered targets.
+    // A FINISHED PREPARATION IS NEVER DROPPED HERE (the review of 0.48.0): its actions are spent
+    // and its preparation is settled before this is called, so a Finish that names only what
+    // cannot be seen goes on with no target (the square question, then the plain roll), where
+    // through the first cut the Strike was gone with nothing rolled.
+    let aimed = null;
+    if (!blind && !reactionStrike && !(askedTargets ?? []).length) {
+      const named = this.declaredTargets({ targetTokenId, targetUuid: askedTarget });
+      aimed = this.seenTargets(named);
+      if (named.length && !aimed.length && !prepared) return null;
+    }
+
+    // STRIKE AT A SQUARE is asked BEFORE the gate as well (the review of 0.48.0), wherever this
+    // creature may act without asking: the gate spends the GM's leave for one off-turn Maneuver,
+    // and through the first cut closing the question after it lost the leave with nothing done.
+    // Where the creature may not act yet, the gate goes first and sends its request, and the
+    // question is asked on the use the GM's leave allows. Null: the question was closed.
+    let squarePick;
+    let squareAsked = false;
+    if (!blind && !reactionStrike && aimed && !aimed.length
+        && !(SW.STRIKE_KINDS[strike].prepared && this.inEncounter && !paid)
+        && (paid || this.canActNow())) {
+      squareAsked = true;
+      squarePick = await this.#squareFor({ given: askedSquare, ask: rest.dialog !== false });
+      if ((squarePick === null) && !prepared) return null;
+      // A finished preparation whose question was closed is rolled at nobody, as a Finish with
+      // no target always has been: the roll's own window is where it may still be thought over.
+      if (squarePick === null) squarePick = undefined;
+    }
 
     // A Strike that is not a Reaction's, made outside this actor's Opportunity, waits for the GM
     // (0.19.0); a Prepared Strike finishing, a free Strike and the flow's blind roll were gated
@@ -130,6 +172,8 @@ export const AttackMixin = Base => class extends Base {
       const only = (remembered.length === 1) ? canvas.tokens?.get(remembered[0]) : null;
       if (only?.actor) targetToken = only;
     }
+    // A target dropped above (it cannot be seen) is no reference for reach either (0.48.0).
+    if (aimed && targetToken && !aimed.includes(targetToken)) targetToken = aimed[0] ?? null;
 
     // Declaring (brief, Entry points): every Strike at a target declares, a Reaction Strike (an
     // Intercept, the Riposte) included since 0.12.0 (ruling 161: the defender names a basic
@@ -142,7 +186,7 @@ export const AttackMixin = Base => class extends Base {
     // 0.25.0 a Prepared Committed Strike remembered one and Finished against it alone).
     const kept = declaring ? (askedTargets ?? []).map(uuid => this.#tokenFor(uuid)).filter(t => t?.actor) : [];
     const targets = !declaring ? []
-      : (kept.length ? kept : this.declaredTargets({ targetTokenId, targetUuid: askedTarget }));
+      : (kept.length ? kept : (aimed ?? this.declaredTargets({ targetTokenId, targetUuid: askedTarget })));
     if (declaring && targets.length && (!targetToken || kept.length)) targetToken = targets[0];
 
     const targetActor = targetToken?.actor ?? null;
@@ -211,12 +255,27 @@ export const AttackMixin = Base => class extends Base {
       if (blind || prepared) return;
       await this.sayForbidden?.({ word: "strike", name: game.i18n.format("STARWROUGHT.Forbidden.strike", { weapon: weapon.name }) });
     };
-    const declareStrike = async kindKey => {
+    const declareStrike = async (kindKey, square = null) => {
       const pub = await AttackCoordinator.declare({
-        attacker: this, weaponId, strike: kindKey, targets, prepared, free, thrown, reaction: reactionStrike
+        attacker: this, weaponId, strike: kindKey, targets, prepared, free, thrown, reaction: reactionStrike, square
       });
       if (!pub) return pub;
       await sayStrike();
+      // A SQUARE WITH NOTHING IN IT (0.48.0; ruling 554): the Strike is spent on nothing. There
+      // is no record behind it, so this client pays, takes the shot and ends what an attack
+      // ends, as for a Strike at no target, and says what happened.
+      if (pub.missed) {
+        if (!paid) {
+          const k = SW.STRIKE_KINDS[kindKey] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
+          await this.spendActions(k.cost, {
+            label: `${game.i18n.localize(k.label)} ${SW.ACTION_GLYPHS[k.cost]}: ${weapon.name}`
+          });
+        }
+        await settleShot();
+        await endEventWindows(this, "attack").catch(err => console.error(`STARWROUGHT | what ${this.name}'s attack ends could not be ended`, err));
+        await this.#announceEmptySquare(weapon, kindKey);
+        return pub;
+      }
       // The declaration stands, and the coordinator took the shot as it recorded the Blow, for a
       // Strike that pays here and for one already paid (a finished preparation, a Reaction's)
       // alike. The record says when the weapon was empty: the Strike goes on, and the table is told.
@@ -238,6 +297,20 @@ export const AttackMixin = Base => class extends Base {
       return pub;
     };
     if (declaring && targets.length && !preparesNow) return declareStrike(strike);
+
+    // STRIKE AT A SQUARE (0.48.0; ruling 554): nothing is targeted. A creature that is Hidden to
+    // this one is known to be somewhere, and is attacked by guessing where: a click on the map,
+    // which the coordinator reads. Offered only where it could matter (something is Hidden to
+    // this creature), or when the caller asks for it; never for a Strike about to Prepare (it
+    // asks when it Finishes) or a Reaction's.
+    if (declaring && !targets.length && !preparesNow && !reactionStrike) {
+      // Asked above, before the gate, wherever it could be; here for what is left (a finished
+      // preparation whose remembered targets have all left the scene).
+      let square = squareAsked ? squarePick : await this.#squareFor({ given: askedSquare, ask: rest.dialog !== false });
+      if ((square === null) && !prepared) return null;
+      if (square === null) square = undefined;
+      if (square) return declareStrike(strike, square);
+    }
 
     // A Strike at a target the weapon cannot reach is said on the card, never refused, so the GM
     // can adjudicate (Mike, 2026-10-01). Melee: the gap is more than Natural Reach plus the
@@ -370,6 +443,9 @@ export const AttackMixin = Base => class extends Base {
       reactionNote: null,
       defender: blind ? null : targetActor,
       defenderRigid: blind ? null : (targetActor?.rigidImplement ?? null),
+      // The flow's blind die (0.48.0; the review): a rule about who is Hidden to whom is left to
+      // the pairing, which knows the defender (rules/kinds/bonus.mjs, `flowDie`).
+      flowDie: blind === true,
       attackerTokenUuid: attackerToken?.uuid ?? "",
       // The token's name, not the actor's: the token name is the one the GM chose to show.
       targetName: targetToken?.name ?? "",
@@ -494,11 +570,16 @@ export const AttackMixin = Base => class extends Base {
     if (!item || (item.type !== "action") || !item.system.attack?.enabled) return null;
     if (!SW.STRIKE_KINDS[strike]) strike = SW.DEFAULT_STRIKE;
     // Every target must be an actor: a bare token has no Defense to answer with.
-    const targets = Array.from(game.user?.targets ?? []).filter(t => t?.actor);
-    if (!targets.length) {
+    const named = Array.from(game.user?.targets ?? []).filter(t => t?.actor);
+    if (!named.length) {
       ui.notifications.warn(game.i18n.localize("STARWROUGHT.Notify.noTarget"));
       return null;
     }
+    // AWARENESS (0.48.0; ruling 554): a target this adversary cannot see. The GM is told and the
+    // attack goes on (an adversary's guess is the GM's to allow); a player who runs an adversary
+    // of their own has it dropped, as for a character's Strike (`seenTargets`).
+    const targets = this.seenTargets(named);
+    if (!targets.length) return null;
     const workflow = await AttackCoordinator.declare({ attacker: this, attackId: itemId, strike, targets });
     if (!workflow) return null;
     // A Committed ❸ by an adversary is paid in full here: the Prepared machinery is a weapon's
@@ -532,6 +613,84 @@ export const AttackMixin = Base => class extends Base {
     const remembered = this.tokenOnScene()?.getFlag(SW.SYSTEM_ID, "targets")?.ids ?? [];
     const only = (remembered.length === 1) ? canvas.tokens?.get(remembered[0]) : null;
     return only?.actor ? [only] : [];
+  }
+
+  /**
+   * The targets this creature can aim at (0.48.0; rulings 535 and 554): a target that is Hidden
+   * or Undetected to it is dropped for a player, with a notice that says how to guess at a
+   * square; for the GM it is kept, with a notice (an adversary's guess is the GM's). A creature
+   * with no token on the scene sees whatever it is handed.
+   * @param {Token[]} targets
+   * @returns {Token[]}
+   */
+  seenTargets(targets) {
+    const list = Array.isArray(targets) ? targets : [];
+    const own = this.tokenOnScene?.() ?? null;
+    if (!own || !list.length) return list;
+    const unseen = list.filter(t => {
+      const doc = t?.document ?? t;
+      try { return !!doc && (doc.parent === own.parent) && (doc.id !== own.id) && isUnseen(stateBetween(doc, own)); }
+      catch { return false; }
+    });
+    if (!unseen.length) return list;
+    const names = unseen.map(t => { const doc = t.document ?? t; return shownName(doc.uuid, doc.name); }).join(", ");
+    if (game.user.isGM) {
+      ui.notifications.info(game.i18n.format("STARWROUGHT.Awareness.gmGuess", { name: this.name, targets: names }));
+      return list;
+    }
+    ui.notifications.warn(game.i18n.format("STARWROUGHT.Awareness.cannotSee", { name: this.name, targets: names }));
+    return list.filter(t => !unseen.includes(t));
+  }
+
+  /**
+   * The square a Strike with no target is aimed at (0.48.0; ruling 554): the point the caller
+   * gave; else, when the caller asked for one or something is Hidden to this creature and the
+   * player says so, one click on the map.
+   * @returns {Promise<{x: number, y: number}|null|undefined>}  A point; `undefined` for "no
+   *          square, the Strike is at nobody"; null when the question or the pick was closed.
+   */
+  async #squareFor({ given = undefined, ask = true } = {}) {
+    if (given && (typeof given === "object") && Number.isFinite(Number(given.x)) && Number.isFinite(Number(given.y))) {
+      return { x: Number(given.x), y: Number(given.y) };
+    }
+    const own = this.tokenOnScene?.() ?? null;
+    if (!own || !canvas?.ready || (own.parent !== canvas.scene)) return undefined;
+    if (given !== true) {
+      // The GM aims an adversary's guess by targeting; a Shift-click asks nothing.
+      if (!ask || game.user.isGM) return undefined;
+      let hidden = false;
+      try { hidden = othersOf(own).some(t => !t.hidden && (stateBetween(t, own) === "hidden")); } catch { hidden = false; }
+      if (!hidden) return undefined;
+      const choice = await foundry.applications.api.DialogV2.wait({
+        window: { title: game.i18n.localize("STARWROUGHT.Awareness.squareTitle"), icon: "fa-solid fa-crosshairs" },
+        content: `<p>${foundry.utils.escapeHTML(game.i18n.format("STARWROUGHT.Awareness.squareAsk", { name: this.name }))}</p>`,
+        buttons: [
+          { action: "square", label: game.i18n.localize("STARWROUGHT.Awareness.squareYes"), icon: "fa-solid fa-crosshairs", default: true },
+          { action: "none", label: game.i18n.localize("STARWROUGHT.Awareness.squareNo"), icon: "fa-solid fa-dice-d20" }
+        ],
+        rejectClose: false
+      }).catch(() => null);
+      if (!choice) return null;
+      if (choice !== "square") return undefined;
+    }
+    const { pickPoint } = await import("../../canvas/pick.mjs");
+    const point = await pickPoint({ hint: game.i18n.format("STARWROUGHT.Awareness.pickSquare", { name: this.name }) });
+    return point ?? null;
+  }
+
+  /** "It struck at a square, and nothing was there" (0.48.0; ruling 554): the Strike is spent. */
+  async #announceEmptySquare(weapon, kindKey) {
+    const kind = SW.STRIKE_KINDS[kindKey] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
+    const title = `${SW.ACTION_GLYPHS[kind.cost] ?? ""} ${game.i18n.localize(kind.label)}: ${weapon.name}`;
+    const body = game.i18n.format("STARWROUGHT.Awareness.emptySquare", { name: this.name });
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      content: `<div class="starwrought action-card sw-empty-square">
+        <h3>${foundry.utils.escapeHTML(title)}</h3>
+        <p><i class="fa-solid fa-crosshairs"></i> ${foundry.utils.escapeHTML(body)}</p></div>`,
+      whisper: this.hasPlayerOwner ? [] : ChatMessage.getWhisperRecipients("GM").map(u => u.id),
+      flags: { [SW.SYSTEM_ID]: { kind: "emptySquare" } }
+    });
   }
 
   /**

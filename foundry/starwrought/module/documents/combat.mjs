@@ -36,6 +36,8 @@ import { settleGivenResults, settleLoneStep, endManeuverMoves, timedLines, postT
 // What an adversary's Conditions put on its Initiative (0.33.0).
 import { conditionModifiers } from "../rules/engine.mjs";
 import { setting } from "../helpers/settings.mjs";
+// AWARENESS (0.48.0): a creature this user does not know to be there has no tracker row.
+import { knownToClient } from "../helpers/awareness.mjs";
 import { registerCardButtons } from "../helpers/cards.mjs";
 import {
   registerRoundCards, postRecoveryReminder, postWindReminder, postPersistentReminder, postPreparedCard,
@@ -83,6 +85,20 @@ function npcInitiative(actor) {
 }
 
 export class SwCombatant extends Combatant {
+  /**
+   * @inheritdoc
+   * AWARENESS (0.48.0; ruling 535; Mike: "undetected (PC doesn't see token and also doesn't see
+   * actor on combat tracker)"): a creature that is Undetected to every creature this user sees
+   * through is not listed. A Hidden one is: its player knows it is there. The GM and the
+   * creature's own owner always see the row (`knownToClient` answers for both).
+   */
+  get visible() {
+    if (!super.visible) return false;
+    if (this.isOwner) return true;
+    const token = this.token;
+    return token ? knownToClient(token) : true;
+  }
+
   /**
    * @inheritdoc
    * PHB v4.10: Initiative is Attribute Bonus + Proficiency Bonus + bonuses, with the helm penalty

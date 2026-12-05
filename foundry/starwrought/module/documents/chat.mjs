@@ -48,6 +48,11 @@ import { drawGainControlWidget, drawGainControlRequest, applyGainControlFromCard
 // 0.34.0: a Maneuver's check that waits on another player (the target's pick of a Defense, and
 // a player's roll for an adversary's Maneuver).
 import { drawCheckRequest, answerFromCard, withdrawFromCard, rollFromCard, defendFromCard, postResultFromCard } from "./cards/check-request.mjs";
+// 0.48.0: a creature this viewer does not know of is not named on the attack flow's cards.
+import { maskUnseenNames } from "./cards/unseen.mjs";
+// 0.48.0: an adversary's Seek or Hide, which the players roll for.
+import { drawAwarenessRequest, rollAwarenessFromCard } from "./cards/awareness-request.mjs";
+import { drawEncounterEnd, revealAllFromCard } from "./cards/awareness-end.mjs";
 
 /** The resolvers, under the names other modules imported from here through 0.10.0. */
 export { resolveActor, resolveTokenDoc, ownedActor } from "./cards/shared.mjs";
@@ -246,6 +251,10 @@ export function onRenderChatMessage(message, html) {
   // A Maneuver's check that waits on another player (0.34.0): the request, its answer and a
   // player's roll for an adversary's Maneuver, each drawn from the cards that name it.
   drawCheckRequest(message, html, flags);
+  // An adversary's Seek or Hide (0.48.0): the creatures that have rolled for it lose their button.
+  drawAwarenessRequest(message, html, flags);
+  // Who is still hidden as an encounter ends (0.48.0; ruling 559): the GM's "Reveal all".
+  drawEncounterEnd(message, html, flags);
   // Parry's free Gain Control is one attempt for a card: the button goes once a roll names it.
   if (html.querySelector("[data-sw-action='gainControlFree']") && answerTo(message.id)) {
     for (const el of html.querySelectorAll("[data-sw-action='gainControlFree']")) el.remove();
@@ -262,6 +271,11 @@ export function onRenderChatMessage(message, html) {
   // it is the brief's visibility policy, read from the setting and actor ownership, never from a
   // flag (an adversary's Threshold is never in the flags at all).
   if (flags.kind === ATTACK_CARD_KIND) pruneAttackThresholds(html, flags.attackWorkflow);
+
+  // AWARENESS (0.48.0; ruling 553): a creature this viewer does not know of (Undetected to every
+  // creature they see through) is "an unseen creature" on the attack flow's cards. Last, so what
+  // the widgets above wrote is covered too. Never for the GM.
+  maskUnseenNames(message, html, flags);
 
   for (const button of html.querySelectorAll("[data-sw-action]")) {
     if (button.dataset.swAction === "rulesPage") continue;
@@ -296,6 +310,9 @@ async function onCardButton(event, message, flags) {
       case "checkRoll": return await rollFromCard(message, flags);
       case "checkDefend": return await defendFromCard(message, flags, button);
       case "checkResult": return await postResultFromCard(message);
+      // A player's roll for an adversary's Seek or Hide (0.48.0; documents/cards/awareness-request.mjs).
+      case "awarenessRoll": return await rollAwarenessFromCard(message, flags, button);
+      case "awarenessRevealAll": return await revealAllFromCard(message, flags);
       case "expose":
       case "exposeZone": return await exposeFromCard(message, flags, button);
       case "preventExpose": return await preventExposeFromCard(message, flags, button);

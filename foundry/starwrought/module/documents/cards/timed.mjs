@@ -63,6 +63,9 @@ function hiddenFromPlayers(actor) {
  * @returns {string[]}
  */
 export function audienceOf(line) {
+  // A line that is the GM's alone (0.48.0: who a creature is no longer Wrong-Footed to, which a
+  // Hide's or a Sneak's result put on) goes to the GM whatever became of its card.
+  if (line.gm === true) return gms();
   const chat = line.from ? (game.messages.get(line.from) ?? null) : undefined;
   return audienceFor({
     card: chat ? { blind: !!chat.blind, whisper: Array.isArray(chat.whisper) ? [...chat.whisper] : [], author: chat.author?.id ?? null } : chat,

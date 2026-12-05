@@ -391,7 +391,10 @@ export function baseModifiers(actor, cfg, candidate = null) {
     kind: cfg.kind, slug: cfg.slug ?? "", item: cfg.item ?? null, rank: cfg.rank ?? "untrained",
     threat: cfg.threat ?? null, other: otherOf(cfg), scene: sceneContextFor(actor, cfg.token ?? null), encounter: encounterContext(),
     // The tracker's own Initiative die (0.22.0): a total nothing is written after.
-    leavePending: cfg.leavePending === true
+    leavePending: cfg.leavePending === true,
+    // The attack flow's blind die (0.48.0; the review): it knows nobody, and each of its pairings
+    // asks again, so a rule about who is Hidden to whom is the pairing's and not this die's.
+    flowDie: cfg.flowDie === true
   });
   parts.push(...applied);
   cfg.ruleOffers = offered;

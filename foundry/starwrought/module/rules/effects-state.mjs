@@ -408,10 +408,16 @@ export function timedLines() {
   return { lines: [] };
 }
 
-/** Put one line in a sink. A missing sink, actor or text says nothing. */
-export function sayLine(sink, actor, text, { from = null, open = false } = {}) {
+/**
+ * Put one line in a sink. A missing sink, actor or text says nothing. `gm` (0.48.0): the line is
+ * the GM's alone whatever became of the card that put the thing on (what a Hide or a Sneak left a
+ * creature Wrong-Footed to is the GM's to know, ruling 538; through the first cut such a line
+ * went to the creature's owners once that card had been deleted, and to the table when the entry
+ * named no card). The key is on the line only when set, so every older line keeps its shape.
+ */
+export function sayLine(sink, actor, text, { from = null, open = false, gm = false } = {}) {
   if (!sink || !actor || !text) return;
-  sink.lines.push({ actor, text: String(text), from: from ? String(from) : null, open: open === true });
+  sink.lines.push({ actor, text: String(text), from: from ? String(from) : null, open: open === true, ...((gm === true) ? { gm: true } : {}) });
 }
 
 /**
@@ -605,6 +611,35 @@ export async function settleGivenResults(combat, change = {}, { sink = null } = 
   return withSink(sink, {}, own => sweepClock(combat, change, own));
 }
 
+/**
+ * OTHER THINGS THAT COUNT TIME AND ARE KEPT ELSEWHERE (0.48.0) join the clock's one sweep here,
+ * so this module imports none of them (it loads in Node, where the self-test drives it). The first:
+ * "Wrong-Footed to that creature until your next Opportunity", held for one pair of creatures on a
+ * token (documents/awareness-settle.mjs).
+ *
+ * A sweep is `(combat, turn, { sink, over }) -> Promise`: `turn` is the change as every sweep
+ * reads it (`turnOf`: `combat`, `ended`, `began`, `round`, `roundEnded`, `at`); `over` says the
+ * encounter itself has ended, when `turn` carries the Combat's id alone. What it ends it says
+ * into `sink` (`sayLine`). A sweep that throws is logged and costs the others nothing.
+ * @type {Function[]}
+ */
+const clockSweeps = [];
+
+/** Add a sweep to the clock (see above). Adding one twice adds it once. */
+export function addClockSweep(sweep) {
+  if ((typeof sweep === "function") && !clockSweeps.includes(sweep)) clockSweeps.push(sweep);
+}
+
+async function runClockSweeps(combat, turn, options) {
+  for (const sweep of clockSweeps) {
+    try {
+      await sweep(combat, turn, options);
+    } catch (error) {
+      console.error("STARWROUGHT | a sweep of the clock failed:", error);
+    }
+  }
+}
+
 /** The body of `settleGivenResults`: every sweep of the clock, its lines into `own`. */
 async function sweepClock(combat, change, own) {
   const turn = turnOf(combat, change);
@@ -618,6 +653,8 @@ async function sweepClock(combat, change, own) {
   await settleConditionClocks(combat, turn, { sink: own });
   // 0.44.0: and the uses counted against a Maneuver's own `[LIMIT ...]`, which says nothing.
   await settleUses(combat, turn);
+  // 0.48.0: and whatever else counts time and is kept elsewhere (`addClockSweep`).
+  await runClockSweeps(combat, turn, { sink: own, over: false });
   for (const actor of holdersOf(combat)) {
     try {
       if (!responsibleFor(actor)) continue;
@@ -1355,6 +1392,8 @@ async function sweepEncounterEnd(combat, sink) {
   await settleAppliedEffects(combat, {}, { over: true, sink });
   // 0.44.0: the uses counted against a Maneuver's limit in this Combat go with it, unsaid.
   await endUses(combat);
+  // 0.48.0: and whatever else ends with the encounter and is kept elsewhere (`addClockSweep`).
+  await runClockSweeps(combat, { combat: combat?.id ?? null }, { sink, over: true });
   // 0.39.0: and all of it is said, one card for each creature, as this function returns.
   // 0.25.0: a used Effect of this Combat goes with it wherever its holder is by now. The sweep
   // above walks the fighters; one whose Combatant or token was removed while it held the Effect

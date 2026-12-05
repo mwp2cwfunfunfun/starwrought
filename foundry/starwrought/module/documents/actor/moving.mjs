@@ -41,7 +41,8 @@ export const MovingMixin = Base => class extends Base {
   movementSelection(tokenId = null) {
     const record = this.getFlag(SW.SYSTEM_ID, CHOICE_FLAG);
     if (choiceLive(record, encounterContext()) && (!tokenId || (record.tokenId === tokenId))) {
-      return { kind: record.kind, version: record.version ?? null, prepared: false, ready: true };
+      // `paid` (0.48.0): a Sneak, paid for and rolled as it was selected.
+      return { kind: record.kind, version: record.version ?? null, prepared: false, ready: true, paid: record.paid === true };
     }
     const prep = this.system?.actions?.preparing;
     if (prep && CHOSEN_KINDS.includes(prep.movement)) {
@@ -131,6 +132,11 @@ export const MovingMixin = Base => class extends Base {
       const own = (item && (item.parent === this)) ? (doc.actor.items.get(item.id) ?? item) : item;
       return doc.actor.chooseMovement({ kind, item: own, token: doc });
     }
+    // A SNEAK IS SELECTED BY USING ITS ROW (0.48.0; ruling 551): it is paid and rolled as it is
+    // selected, on the road every Maneuver is used on (documents/item.mjs), which abandons a
+    // Sneak already selected, refuses one a Condition forbids, and outside an encounter rolls the
+    // plain row. The Token HUD's button is a door to that use.
+    if (kind === "sneak") return item ? item.use({ actor: this }) : null;
     // OUTSIDE AN ENCOUNTER nothing is selected: the row shows its card, as it always has.
     if (!doc || !combatantOf(doc)) return item ? item.toMessage({ actor: this }) : null;
 

@@ -432,6 +432,69 @@ RULES = [
     # words "is read on a Condition's row for now".
     # Two warnings of the Conditions build, so "Automation" and never "Automation cell" (a warning
     # of that step filed there is taken out of the report in favour of the Red cells analysis).
+    # 0.48.0: awareness. `IFT: X`, the creature a Condition is about, and the Conditions sheet's
+    # "X counts as" column. ABOVE the older rows of a Condition's row ("on a Condition's row does
+    # not take"), and each keyed on a message's own words.
+    # The review of 0.48.0: a recommendation says "write" only of what reads where the line
+    # stands. `IFT: X` reads on one kind of row, so the slips below are told the slip alone.
+    (r"`-?N` is the value of a Condition that takes N, and `IFT: X`", "Fix", "Automation cell",
+     "A row of data/conditions.xlsx takes N (its own value) or X (the creature it is about), never both, so one line cannot be "
+     "scaled by N and be about X. On a row that takes X put a whole number in place of N; on a row that takes N take the IFT: X off."),
+    (r"could never hold together", "Fix", "Automation cell",
+     "A creature is Concealed, Hidden or Undetected to another, never two of them at once, so a line that asks for two never "
+     "counts. Give each state a line of its own on the same Talent: they count once on a roll, the stronger."),
+    (r"does not read IF: EFFECT\([^)]*\) beside IF: CLAIM", "Fix", "Automation cell",
+     "On an attack line, whether you are Hidden to a defender is asked when each defender is known, and a claim is asked at the "
+     "die, before that. Take one of the two off the line."),
+    (r"EFFECT\(observed\) is not read", "Fix", "Automation cell",
+     "Observed is no Condition: it is what a creature is when it is none of Concealed, Hidden and Undetected, and a bonus line "
+     "cannot ask for none of them yet. Take the condition off, or say which state the line waits for."),
+    (r"X takes nothing in parentheses", "Fix", "Automation cell",
+     "Take the parentheses off: X is a bare word. It is read after IFT: on a row of data/conditions.xlsx whose Takes is X, where "
+     "it is the creature the Condition is about."),
+    (r"X is the roll's other party", "Fix", "Automation cell",
+     "X is asked about after IFT:, never after IF:, and only on a row of data/conditions.xlsx whose Takes is X."),
+    (r"IFT: X is given twice", "Fix", "Automation cell",
+     "Keep one IFT: X on the line."),
+    (r"reads IFT: X on the row of a Condition whose Takes is X", "Fix", "Automation cell",
+     "IFT: X is read on a row of data/conditions.xlsx whose Takes is X, and nowhere else. Where the message offers it, ask what "
+     "the other creature has instead with IFT: EFFECT(<name>); beside a FOR that reaches others, an aura's ring or a claim that "
+     "is not read either, and the IFT: X simply goes."),
+    (r"so IFT: X could never hold", "Fix", "Automation cell",
+     "This tag's roll has no other creature in it (an Initiative, a Speed), so a line about the creature X can never count. "
+     "Take the IFT: X off, or move the bonus to a tag that is rolled against a creature (DEF, ATK, CHECK)."),
+    (r"this Condition is about nobody: put X in the row's Takes cell", "Fix", "Automation cell",
+     "IFT: X needs a creature for X to be. Put X in the row's Takes cell (as Hidden, Concealed and Undetected have), or take the "
+     "IFT: X off the line."),
+    (r"mine\) is not read: ", "Fix", "Automation cell",
+     "Hidden, Undetected and Concealed are one creature's state to another, so there is nobody for `mine` to be. Take the "
+     "`, mine` off; what is left is asked of the roll's two creatures wherever the line already reads EFFECT(...)."),
+    # A warning of the parse (the review of 0.48.0), so "Automation" and never "Automation cell".
+    (r"VISIBLE cannot tell who is", "Fix", "Automation",
+     "The Maneuvers tab cannot tell who is Concealed, Hidden or Undetected to whom, so a VISIBLE block that names one of them "
+     "always lists its row. If the row should be listed only when there is something to hide behind, write "
+     "[VISIBLE concealment or cover]; otherwise take the word out of the block."),
+    # The Conditions build's own (never "Automation cell": the report drops that step's
+    # "Automation cell" findings in favour of the Red cells analysis).
+    (r"acts? only while \w+ is a status on the token", "Decision", "Data",
+     "A creature is usually Concealed, Hidden or Undetected to one creature (a Hide, a Sneak, the light), and then only the "
+     "row's bonus lines are read. A CANNOT, COST, IMMUNE, MUST or COVER line on one of those three rows acts only while the "
+     "Condition is a status on the token, which means to everyone. Leave it if that is meant; if it should hold against the "
+     "one creature too, say so and Claude will plan it."),
+    (r"X counts as says \"[^\"]*\", and this Condition's Takes is not X", "Error", "Data",
+     "The X counts as cell says what the creature X counts as, so the row needs a creature: put X in its Takes cell, or empty "
+     "the X counts as cell."),
+    (r"X counts as \"[^\"]*\", which is no Condition", "Error", "Data",
+     "The X counts as cell names Conditions, by the names in the Condition column, separated by commas (Hidden: Wrong-Footed). "
+     "Mend the name, or add that Condition's row."),
+    (r"X cannot count as .* itself", "Error", "Data",
+     "A Condition cannot make X count as that same Condition. Name another one in the X counts as cell, or empty it."),
+    (r"X counts as is not read on this row yet", "Decision", "Data",
+     "The X counts as column is read on the Concealed, Hidden and Undetected rows, where X is the creature that does not see you. "
+     "On another row the cell is kept and does nothing. If this Condition should make X count as something (Grabbed and Grabbing), "
+     "say so and Claude will plan it; otherwise empty the cell."),
+    (r"and its X counts as is read by nothing", "Fix", "Data",
+     "A row that describes the four Zones' statuses (Exposed, Critically Hit) carries no lines and no X counts as. Empty the cell."),
     # 0.47.0: cover. ABOVE the immunity rows, which hold the words "is read on a Condition's row
     # for now", and each keyed on a message's opening words.
     (r"write `UNTIL: movement( or attack)?`|write `UNTIL: attack`", "Fix", "Automation cell",
@@ -583,7 +646,8 @@ RULES = [
      "limited or conditional, say how and Claude will propose the word."),
     (r"is not read on a Condition's row yet|on a Condition's row does not take|on a Condition's row yet|a Condition's row takes", "Fix", "Automation cell",
      "A Condition's row reads CHECK, SKILL, ATK, DEF and INIT lines, IMMUNE: TRAIT(...) written alone, COST: <n>; IF: TRAIT(...), CANNOT (a Defense, or kinds of movement), MUST: <Maneuver> and COVER: +<n>, all of which act for whoever has "
-     "the Condition. What this line asks for has no word there yet: say what the Condition should do and Claude will propose it, and "
+     "the Condition; a modifier line may ask about the attack it answers (IFT: RANGED, MELEE, BLOW, BLAST, BLIGHT, BEGUILEMENT, TRAIT(...)) and, on a row whose Takes is X, about that creature (IFT: X). "
+     "What this line asks for has no word there yet: say what the Condition should do and Claude will propose it, and "
      "mark the cell N/A meanwhile."),
     (r"is a Condition's own value|this Condition takes none", "Fix", "Automation cell",
      "-N is the Condition's own value: write it only on a row of data/conditions.xlsx whose Takes is N; anywhere else write a whole number."),

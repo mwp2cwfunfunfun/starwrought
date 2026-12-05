@@ -1023,6 +1023,8 @@ def equipment_only():
 #   Effect       the rules text players read (0.35.0; the column was "Description" through 0.34.0)
 #   Includes     other Conditions this one also counts as, comma separated ("Off-Guard"; or
 #                "Off-Guard against X": only against the creature that put this Condition on)
+#   X counts as  (0.48.0; optional) on a row whose Takes is X: the Conditions the creature X counts
+#                as against whoever has this one to it ("Hidden to X": X is Wrong-Footed)
 #   Automation   lines in the grammar, as on a Talent; N/A for a row that needs none
 #   System       Yes for the Conditions the system itself puts on and takes off
 #   Listed?      Yes to print the row in the reference tables (web app, compendium, journal)
@@ -1037,7 +1039,10 @@ CONDITIONS_SHEET = "Conditions"
 # 0.35.0 (Mike, 2026-11-19: "to bring it in line with other spreadsheets"): Effect is the rules
 # text and Description the flavor line. Through 0.34.0 the one column, Description, was the rules.
 CONDITION_COLUMNS = {"name": "condition", "takes": "takes", "description": "desc", "effect": "effect", "includes": "include",
-                     "automation": "automation", "system": "system", "listed": "listed", "icon": "icon", "notes": "note"}
+                     "automation": "automation", "system": "system", "listed": "listed", "icon": "icon", "notes": "note",
+                     # 0.48.0: "X counts as", on a row whose Takes is X: what the creature X counts as
+                     # against whoever has this Condition to it (Hidden: Wrong-Footed).
+                     "counts": "x counts"}
 CONDITION_TAKES = {"": "", "n": "N", "zone": "Zone", "x": "X"}
 CONDITION_SUFFIX = re.compile(r"\s*(?:\[\s*(zone|x)\s*\]|\s((?-i:N)))\s*$", re.I)
 CSTAGED = os.path.join(ROOT, "build", "conditions.staged.json")
@@ -1102,9 +1107,13 @@ def parse_conditions_workbook(wb, fname, conditions, warnings, errors, defined):
         system = raw("system").lower() == "yes"
         # Listed?: a sheet without the column lists every row; with it, only a Yes.
         listed = enabled_flag(cellv("listed"), "listed" in cm)
-        conditions.append({"name": name, "takes": takes, "description": description, "effect": effect, "includes": includes,
-                           "automation": automation, "system": system, "listed": listed,
-                           "icon": raw("icon"), "notes": raw("notes"), "row": i, "workbook": fname})
+        staged = {"name": name, "takes": takes, "description": description, "effect": effect, "includes": includes,
+                  "automation": automation, "system": system, "listed": listed,
+                  "icon": raw("icon"), "notes": raw("notes"), "row": i, "workbook": fname}
+        # "X counts as" (0.48.0): comma separated names, carried only when the cell says something.
+        counts = [t for t in (blank_none(x) for x in raw("counts").split(",")) if t]
+        if counts: staged["xCountsAs"] = counts
+        conditions.append(staged)
         n += 1
     return n
 

@@ -189,7 +189,11 @@ export const RESERVED_CONDITION_NAMES = Object.freeze([
   // 0.35.0: the two words `IMMUNE:` reads that are no Condition. A row named "Expose" would take
   // the id the `prevent` kind keeps for an Exposed Zone (an open hole through 0.34.0), and one
   // named "Trait" the id it keeps for immunity to a trait.
-  "expose", "trait"
+  "expose", "trait",
+  // 0.48.0: the two words `[VISIBLE ...]` reads for what Hide needs. A row named "Cover" or
+  // "Concealment" would be read as the word and never as the Condition. ("Taking Cover" is a name
+  // of its own.) And `x`, which `IFT: X` reads as the creature a Condition is about.
+  "concealment", "cover", "x"
 ]);
 
 /**
@@ -300,7 +304,10 @@ function builtInRecord(record) {
     mirror: mirrors(record), rulesPage: record.rulesPage ?? null,
     statusId: record.statusId ?? null, system: record.system === true,
     aliases: [...(record.aliases ?? [])], builtIn: true,
-    takes: record.numeric ? "n" : (mirrors(record) ? "zone" : ""), effect: "", flavor: "", includes: [], rules: [], listed: true
+    takes: record.numeric ? "n" : (mirrors(record) ? "zone" : ""), effect: "", flavor: "", includes: [], rules: [], listed: true,
+    // 0.48.0: what the creature X counts as, against whoever has this Condition to X (the sheet's
+    // "X counts as" column: Hidden and Undetected say Wrong-Footed). Ids; empty for a row without.
+    xCountsAs: []
   };
 }
 
@@ -366,6 +373,8 @@ export function readInclude(entry) {
  * statusId? }`. `effect` is the rules text and `description` the flavor line (0.35.0); a row with
  * no `effect` key was built before then, when `description` was the rules, and is read so.
  * `includes` is a list of names (or `{ name, against }`), `rules` the parsed Automation lines.
+ * `xCountsAs` (0.48.0) is a list of names, on a row whose Takes is X: what the creature X counts
+ * as against whoever has this Condition to it ("Hidden to X": X is Wrong-Footed against you).
  *
  * @param {Array<object>} rows
  * @returns {{created: string[], matched: string[], missing: string[], optional: string[]}}  The
@@ -398,6 +407,12 @@ export function registerConditions(rows) {
     const icon = String(row.icon ?? "").trim();
     const listed = row.listed !== false;
     const includes = (Array.isArray(row.includes) ? row.includes : []).map(readInclude).filter(Boolean);
+    // "X counts as" (0.48.0): names, read once every row is known, as Includes are.
+    const counts = (Array.isArray(row.xCountsAs) ? row.xCountsAs : [])
+      .map(entry => String(((entry && (typeof entry === "object")) ? (entry.name ?? entry.id) : entry) ?? "").trim()).filter(Boolean);
+    if (counts.length && (takes !== "x") && !Object.hasOwn(FAMILY_IDS, key)) {
+      throw new Error(`"${label}": X counts as says "${counts.join(", ")}", and this Condition's Takes is not X: there is no creature for X to be`);
+    }
 
     // The one "Exposed" row describes the four statuses that mirror the Zones, and the one
     // "Critically Hit" row the four that mirror their Critical Hit effects (0.40.1). The row gives
@@ -420,7 +435,7 @@ export function registerConditions(rows) {
       next[builtIn] = { ...next[builtIn], label, takes: takes || next[builtIn].takes, effect, flavor, rules, listed, ...(icon ? { img: icon } : {}) };
       words.set(key, builtIn);
       matched.push(builtIn);
-      pending.push({ id: builtIn, label, includes });
+      pending.push({ id: builtIn, label, includes, counts });
       continue;
     }
 
@@ -457,16 +472,16 @@ export function registerConditions(rows) {
       id, name: label, label, img: icon || DEFAULT_CONDITION_ICON,
       numeric: takes === "n", zone: null, criticalZone: null, mirror: false, rulesPage: null,
       statusId: String(row.statusId ?? "").trim() || newStatusId(id), system: false,
-      aliases: [], builtIn: false, takes, effect, flavor, includes: [], rules, listed
+      aliases: [], builtIn: false, takes, effect, flavor, includes: [], rules, listed, xCountsAs: []
     };
     words.set(key, id);
     words.set(id, id);
     created.push(id);
-    pending.push({ id, label, includes });
+    pending.push({ id, label, includes, counts });
   }
 
   // Includes are read once every row is known, so a row may name one that comes after it.
-  for (const { id, label, includes } of pending) {
+  for (const { id, label, includes, counts } of pending) {
     const out = [];
     for (const entry of includes) {
       const target = words.get(squeeze(conditionRowName(entry.name))) ?? null;
@@ -474,7 +489,15 @@ export function registerConditions(rows) {
       if (target === id) throw new Error(`"${label}" includes itself`);
       if (!out.some(e => (e.id === target) && (e.against === entry.against))) out.push({ id: target, against: entry.against });
     }
-    next[id] = { ...next[id], includes: out };
+    // "X counts as" (0.48.0): each name a Condition, never this one.
+    const as = [];
+    for (const name of counts ?? []) {
+      const target = words.get(squeeze(conditionRowName(name))) ?? null;
+      if (!target || next[target]?.mirror) throw new Error(`"${label}": X counts as "${name}", which is no Condition`);
+      if (target === id) throw new Error(`"${label}": X cannot count as ${label} itself`);
+      if (!as.includes(target)) as.push(target);
+    }
+    next[id] = { ...next[id], includes: out, xCountsAs: as };
   }
 
   const statusIds = new Map();
@@ -487,7 +510,9 @@ export function registerConditions(rows) {
 
   for (const id of Object.keys(CONDITIONS)) delete CONDITIONS[id];
   for (const [id, record] of Object.entries(next)) {
-    CONDITIONS[id] = Object.freeze({ ...record, includes: Object.freeze(record.includes.map(e => Object.freeze({ ...e }))) });
+    CONDITIONS[id] = Object.freeze({
+      ...record, includes: Object.freeze(record.includes.map(e => Object.freeze({ ...e }))), xCountsAs: Object.freeze([...(record.xCountsAs ?? [])])
+    });
   }
   WORDS = words;
   SAYS_MOVEMENT = Object.values(next).some(record => (Array.isArray(record.rules) ? record.rules : []).some(saysMovement));

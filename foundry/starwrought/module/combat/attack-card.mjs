@@ -53,7 +53,9 @@ const PUBLIC_KEYS = Object.freeze([
 ]);
 const TARGET_KEYS = Object.freeze([
   "id", "actorUuid", "tokenUuid", "name", "isPlayer", "controllerUserIds",
-  "committed", "revealed", "roller", "rollType", "roll", "outcome", "threshold", "cover", "resolutionMessageId"
+  "committed", "revealed", "roller", "rollType", "roll", "outcome", "threshold", "cover", "resolutionMessageId",
+  // 0.48.0: the attacker is unseen by this defender (a basic Defense only); it stood in the square struck at.
+  "unaware", "guessed"
 ]);
 
 /* -------------------------------------------- */
@@ -85,6 +87,8 @@ export function publicStateOf(workflow) {
       const row = {};
       for (const key of TARGET_KEYS) row[key] = (key in target) ? target[key] : null;
       row.committed = !!row.committed;
+      row.unaware = row.unaware === true;
+      row.guessed = row.guessed === true;
       return row;
     })
     : [];
@@ -397,6 +401,10 @@ export function attackCardContext(state, { forUser = null } = {}) {
       outcome: target.outcome ? { key: target.outcome, label: L(outcomeLabelKey(target.outcome)) } : null,
       threshold: showThreshold ? F("STARWROUGHT.Attack.vs", { threshold: Number(target.threshold) + coverBonus }) : "",
       cover: cover ? { label: cover.label, tip: cover.tip, total: cover.total } : null,
+      // AWARENESS (0.48.0; ruling 536): the defender cannot see the attacker, so only a basic
+      // Defense answers. Said on the row, since it is why no Reaction will be revealed.
+      unaware: (target.unaware === true) ? F("STARWROUGHT.Attack.unaware", { name: target.name }) : "",
+      guessed: (target.guessed === true) ? L("STARWROUGHT.Attack.guessed") : "",
       resolutionMessageId: target.resolutionMessageId ?? null,
       button
     };

@@ -18,6 +18,9 @@
  * what an encounter pins for everyone. Click opens the palette to choose; right-click switches
  * every ring on this actor off. Owners and the GM see it, on characters and adversaries alike.
  *
+ * For the GM, the Awareness button (0.48.0): lit, with a count, while some creature on the scene
+ * does not have this token Observed; a click opens the Awareness window (apps/awareness.mjs).
+ *
  * The stance button of 0.4.2 to 0.11.0 is gone (0.12.0, ruling 159): "The defender chooses one
  * of the two Defenses that answer it" is a choice made per attack in the Combat Prompt, and
  * nothing stands ready to be read as a default.
@@ -28,6 +31,9 @@ import { actionPips } from "../helpers/actor-context.mjs";
 import { rangesFor } from "../canvas/auras.mjs";
 import { SwAuraPalette } from "./aura-palette.mjs";
 import { combatantOf, dragIsRead, movementNumbers } from "../documents/movement.mjs";
+// AWARENESS (0.48.0): the GM's button, and what it counts.
+import { isCreatureToken, unobservedBy } from "../helpers/awareness.mjs";
+import { SwAwarenessWindow } from "./awareness.mjs";
 
 /** Register the HUD injection, the re-render that keeps its counter live, and the zoom counter-scale. */
 export function registerTokenHud() {
@@ -38,6 +44,16 @@ export function registerTokenHud() {
   // review of 0.43.0): an open HUD follows it, and a lone fighter's step to itself.
   Hooks.on("combatTurnChange", onTurnMoved);
   Hooks.on("starwrought.loneStep", onTurnMoved);
+  // AWARENESS (0.48.0): the GM's badge follows the records on the open HUD's own token.
+  Hooks.on("updateToken", onTokenAwareness);
+}
+
+/** The open HUD's token had what others know of it changed: the GM's Awareness badge follows. */
+function onTokenAwareness(doc, changes) {
+  const hud = canvas.tokens?.hud;
+  if (!game.user.isGM || !hud?.rendered || (hud.object?.document !== doc)) return;
+  if (!foundry.utils.hasProperty(changes, `flags.${SW.SYSTEM_ID}`)) return;
+  hud.render();
 }
 
 /** The turn moved while the HUD is open: draw it again, on the next tick, when the turn has settled. */
@@ -81,8 +97,9 @@ function onRenderTokenHud(hud, element) {
 
   const counter = actionsCounter(actor);
   const ring = auraButton(hud, actor);
-  // All above core's own controls: the counter first, the ring beneath it.
-  column.prepend(...[counter, ring].filter(Boolean));
+  const aware = awarenessButton(hud);
+  // All above core's own controls: the counter first, the ring beneath it, then the GM's Awareness.
+  column.prepend(...[counter, ring, aware].filter(Boolean));
   // The movement buttons go under core's controls on the other side, where there is room.
   const moves = movementButtons(hud, actor);
   if (moves.length) (element.querySelector(".col.left") ?? column).append(...moves);
@@ -102,7 +119,7 @@ function onActorChanged(actor, changes) {
 /* -------------------------------------------- */
 
 /**
- * Rush, Leap and Squeeze (0.43.0): one button each, for a token that fights in the running
+ * Rush, Leap and Squeeze (0.43.0), and Sneak (0.48.0): one button each, for a token that fights in the running
  * encounter, while a drag of it would be read or something already stands selected (so it can be
  * seen and cancelled). The tooltips say how far each carries this creature.
  * @returns {HTMLButtonElement[]}
@@ -118,7 +135,9 @@ function movementButtons(hud, actor) {
   const specs = [
     { kind: "rush", icon: "fa-solid fa-person-running", tip: F("STARWROUGHT.Movement.hudRush", { feet: numbers.rush }) },
     { kind: "leap", icon: "fa-solid fa-frog", tip: F("STARWROUGHT.Movement.hudLeap", { quick: leap(1), standing: leap(2), running: numbers.speed + leap(3) }) },
-    { kind: "squeeze", icon: "fa-solid fa-compress", tip: F("STARWROUGHT.Movement.hudSqueeze", { feet: numbers.step }) }
+    { kind: "squeeze", icon: "fa-solid fa-compress", tip: F("STARWROUGHT.Movement.hudSqueeze", { feet: numbers.step }) },
+    // Sneak (0.48.0): the button uses the Sneak row, which pays, rolls and selects (ruling 551).
+    { kind: "sneak", icon: "fa-solid fa-user-ninja", tip: F("STARWROUGHT.Movement.hudSneak", { feet: numbers.step }) }
   ];
   return specs.map(spec => {
     const lit = selection?.kind === spec.kind;
@@ -127,7 +146,8 @@ function movementButtons(hud, actor) {
     button.className = `control-icon sw-hud-move sw-hud-move-${spec.kind}`;
     if (lit) button.classList.add("sw-lit");
     button.dataset.tooltip = lit
-      ? `${spec.tip} ${game.i18n.localize(selection.prepared ? "STARWROUGHT.Movement.hudPrepared" : "STARWROUGHT.Movement.hudSelected")}`
+      // A selection paid for as it was made (0.48.0: a Sneak) is abandoned, not cancelled.
+      ? `${spec.tip} ${game.i18n.localize(selection.prepared ? "STARWROUGHT.Movement.hudPrepared" : selection.paid ? "STARWROUGHT.Movement.hudPaid" : "STARWROUGHT.Movement.hudSelected")}`
       : spec.tip;
     button.setAttribute("aria-label", button.dataset.tooltip);
     const icon = document.createElement("i");
@@ -171,6 +191,46 @@ function actionsCounter(actor) {
   }
   box.append(count, pips);
   return box;
+}
+
+/* -------------------------------------------- */
+
+/**
+ * The GM's Awareness button (0.48.0): lit while some creature on the scene does not have this
+ * token Observed, with how many as its badge. A click opens the Awareness window beside it (a
+ * second click closes it). GM only: what one creature knows of another is the GM's to see whole.
+ * @returns {HTMLButtonElement|null}
+ */
+function awarenessButton(hud) {
+  const doc = hud.object?.document;
+  if (!game.user.isGM || !isCreatureToken(doc)) return null;
+  const count = unobservedBy(doc).length;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "control-icon sw-hud-awareness";
+  if (count) button.classList.add("sw-lit");
+  button.dataset.tooltip = count
+    ? game.i18n.format("STARWROUGHT.Awareness.hudTooltip", { count })
+    : game.i18n.localize("STARWROUGHT.Awareness.hudTooltipNone");
+  button.setAttribute("aria-label", button.dataset.tooltip);
+
+  const icon = document.createElement("i");
+  icon.className = "fa-solid fa-eye-low-vision";
+  icon.inert = true;
+  button.append(icon);
+  if (count) {
+    const badge = document.createElement("span");
+    badge.className = "sw-hud-badge";
+    badge.textContent = String(count);
+    badge.inert = true;
+    button.append(badge);
+  }
+  button.addEventListener("click", async event => {
+    event.preventDefault();
+    await SwAwarenessWindow.open(doc, { anchor: button });
+  });
+  return button;
 }
 
 /* -------------------------------------------- */

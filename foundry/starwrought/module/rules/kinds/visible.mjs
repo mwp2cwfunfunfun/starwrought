@@ -32,6 +32,8 @@
 
 import { RuleSyntaxError } from "../syntax.mjs";
 import { readVisible, visibleWords } from "../visible.mjs";
+// The three states of one creature to another (0.48.0), as the reader itself knows them.
+import { AWARENESS_CONDITIONS as AWARENESS_WORDS } from "../../combat/awareness-rules.mjs";
 
 const EXAMPLE = "[VISIBLE prone or supine]";
 
@@ -50,7 +52,18 @@ export default {
     if (context?.itemType && (context.itemType !== "action")) {
       throw new RuleSyntaxError("VISIBLE is written on the Maneuver's own row: it says when the Maneuvers tab lists that Maneuver");
     }
-    return readVisible(args);
+    const read = readVisible(args);
+    // AWARENESS WORDS NEVER TAKE A ROW OFF THE TAB (0.48.0; ruling 538, and the review): Concealed,
+    // Hidden and Undetected are states to one creature at a time, so the tab cannot tell them, and
+    // an alternative that names one is always "cannot tell". The block reads; the author is told,
+    // since `concealed or cover` is one slip from Hide's `concealment or cover` and would list the
+    // row always.
+    const aware = (read?.any ?? []).map(term => ((term?.test === "condition") && AWARENESS_WORDS.includes(term.id)) ? term.id
+      : ((term?.test === "near") && AWARENESS_WORDS.includes(term.with?.condition)) ? term.with.condition : null).filter(Boolean);
+    if (aware.length) {
+      context.warn?.(`VISIBLE cannot tell who is ${[...new Set(aware)].join(" or ")} to whom, so this block never takes the row off the Maneuvers tab; what Hide needs is \`[VISIBLE concealment or cover]\``);
+    }
+    return read;
   },
 
   /** `listed while: Prone or Supine`; `listed while: a foe in reach`. */

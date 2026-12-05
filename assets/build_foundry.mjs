@@ -2180,7 +2180,9 @@ for (const warning of mustCensus({ asked: automationTally.mustAsked, actions: sh
   // By the row's own word (0.40.0): its `[RESOLVE ...]` block first, else its name. Through
   // 0.39.0 these asked two tables for the row's slug, so a row that was renamed fell out of both.
   const rowAs = carrier => nativeOf({ name: carrier?.name ?? "", type: "action", system: { rules: carrier?.rules ?? [] } });
-  const runsElsewhere = (slug, carrier) => !!rowAs(carrier);
+  // A row the system only SETTLES after it has been used as a plain row (0.48.0: Seek, Hide, Point
+  // Out) neither runs nor is paid elsewhere: its APPLY lines land as any row's.
+  const runsElsewhere = (slug, carrier) => { const as = rowAs(carrier); return !!(as && (as.runs || as.elsewhere)); };
   // A kind with a `use` hook takes the whole use of its row (MARK, PERMIT, SUBORDINATE), so a
   // CHECK block beside one is never rolled (0.34.0): asked of the registry, so a later kind that
   // gains the hook is covered with no change here.

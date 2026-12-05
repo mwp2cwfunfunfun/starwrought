@@ -18,7 +18,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-chat: "0.47.0"; }
+:root { --sw-css-version-chat: "0.48.0"; }
 
 /* --------------------------------------------------------------------------
    Chat cards
@@ -286,3 +286,19 @@
 .starwrought .sw-answering strong { color: var(--sw-flare); font-size: 1rem; }
 .starwrought .sw-answering-note { font-size: 0.72rem; color: var(--sw-ink-dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .starwrought .sw-answering-note .fa-triangle-exclamation { color: #d9534f; }
+
+/* --------------------------------------------------------------------------
+   Awareness (0.48.0): the GM's record of who perceives whom, an adversary's
+   request to the players (its rows are the Awareness window's rows, from
+   awareness.css, lighter), what an encounter leaves hidden with its "Reveal
+   all", a Strike at a square nobody stood in, and the attack card's line for
+   a defender that cannot see the attack coming.
+   -------------------------------------------------------------------------- */
+.starwrought.action-card.sw-awareness-card { border-left: 3px solid #7fb6d8; }
+.starwrought.action-card.sw-awareness-request { border-left: 3px solid #c07ad8; }
+.starwrought.action-card.sw-empty-square { border-left: 3px solid var(--sw-edge); }
+.starwrought .sw-awareness-rows { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.35rem; }
+.starwrought.action-card .sw-awareness-row { border-left-width: 1px; justify-content: space-between; }
+.starwrought .sw-awareness-rolled { font-size: 0.72rem; color: var(--sw-green); }
+.starwrought .sw-awareness-end { margin-top: 0.4rem; }
+.starwrought .sw-card-note.sw-attack-unaware { color: #c07ad8; }

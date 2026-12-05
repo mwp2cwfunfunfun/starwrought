@@ -259,6 +259,10 @@ export async function rerollCheck(message, flags, { roll, reason = "", rule = nu
     // immunity again with them, as it is posted (dice/check/card.mjs).
     ...(Array.isArray(flags.itemTraits) ? { itemTraits: [...flags.itemTraits] } : {}),
     ...(flags.usedOn?.uuid ? { usedOn: { ...flags.usedOn } } : {}),
+    // A roll read against many creatures (0.48.0: a Seek, a Hide, or a player's roll for an
+    // adversary's): the new card carries the same word, and the one writer of awareness settles
+    // it as a roll of its own (documents/awareness-settle.mjs). What the first die changed stands.
+    ...(flags.awareness?.word ? { awareness: { ...flags.awareness } } : {}),
     label: foundry.utils.unescapeHTML?.(label) ?? label,
     subtitle: "",
     threshold: withhold ? null : threshold,

@@ -63,9 +63,10 @@ import { RESOLVERS, resolverOf } from "../documents/maneuvers.mjs";
  * @param {object} [options]
  * @param {string} [options.actorType="character"]  Who is using it: an entry that is a
  *        character's alone (Reload) runs nothing for anyone else, whose row is a plain Maneuver.
- * @returns {{word: string, name: string, declared: boolean, resolver: object, runs: boolean, elsewhere: string|null}|null}
+ * @returns {{word: string, name: string, declared: boolean, resolver: object, runs: boolean, elsewhere: string|null, awareness: string|null}|null}
  *          `runs`: the system does the Maneuver itself and pays there; `elsewhere`: the i18n key of
- *          the line a row says when the drag or the spell pays for it.
+ *          the line a row says when the drag or the spell pays for it; `awareness` (0.48.0): the
+ *          row is used as a plain row and the system settles what it changes afterwards.
  *
  * THE NAME GIVES WAY TO THE CELL (0.46.0; ruling 508): a row named Gain Control that declares
  * its own `[CHECK ...]` block and no RESOLVE block is run by its cell (./native.mjs,
@@ -80,7 +81,10 @@ export function nativeOf(item, { actorType = "character" } = {}) {
   const runs = (typeof resolver.run === "function") && !(resolver.characterOnly && (actorType !== "character"));
   return {
     word: found.word, name: found.entry.name, declared: found.declared, resolver, runs,
-    elsewhere: (!runs && resolver.elsewhere) ? resolver.elsewhere : null
+    elsewhere: (!runs && resolver.elsewhere) ? resolver.elsewhere : null,
+    // 0.48.0: a row the system SETTLES after it is used as a plain row (Seek, Hide, Point Out).
+    // Neither run nor paid elsewhere: every reader of the cost treats it as any row.
+    awareness: (!runs && (typeof resolver.awareness === "string")) ? resolver.awareness : null
   };
 }
 

@@ -44,6 +44,9 @@ import { threatContext } from "../rules/scene.mjs";
 // 0.47.0: a pairing's cover, in words, as a bonus on the numbers shown, and as the GM's control.
 import { coverWords, coverBonusFor, coverControls, gradeName } from "../helpers/cover.mjs";
 import { coverMayApply } from "../combat/cover-rules.mjs";
+// 0.48.0: a creature this viewer does not know of is not named (documents/cards/unseen.mjs).
+import { shownName } from "../documents/cards/unseen.mjs";
+import { VIEW_HOOK } from "../helpers/awareness.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -144,6 +147,14 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
       Hooks.on(hook, effect => SwCombatPrompt.#onConditionMoved(effect));
     }
+    // AWARENESS (0.48.0; ruling 553): the window names an attacker only while this user knows it
+    // is there, so it is drawn again when what the user's creatures know has moved.
+    Hooks.on(VIEW_HOOK, () => {
+      const prompt = SwCombatPrompt.#instance;
+      if (!prompt?.rendered) return;
+      clearTimeout(SwCombatPrompt.#conditionTimer);
+      SwCombatPrompt.#conditionTimer = setTimeout(() => { if (prompt.rendered) prompt.render(); }, 150);
+    });
   }
 
   static #conditionTimer = null;
@@ -466,7 +477,9 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #defendText(wf, defenderName) {
     return glyphed(game.i18n.format("STARWROUGHT.Prompt.defendText", {
-      attacker: wf.attacker?.name ?? "", maneuver: this.#maneuverText(wf), defender: defenderName ?? ""
+      // AWARENESS (0.48.0; ruling 553): an attacker this viewer does not know of is not named.
+      // The sentence opens with the name ("{attacker} uses ..."), so the mask takes a capital.
+      attacker: shownName(wf.attacker?.tokenUuid ?? "", wf.attacker?.name ?? "", { capital: true }), maneuver: this.#maneuverText(wf), defender: defenderName ?? ""
     }));
   }
 
@@ -483,10 +496,14 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
     return draft;
   }
 
-  /** What this Maneuver may be answered with: the permitted Defenses, basic-only, melee (attack-workflow.mjs, attack-source.mjs). */
-  static #answerOptions(wf) {
-    const profile = AttackWorkflow.profileFor(wf?.maneuver ?? {});
-    return { permitted: profile.defenses, basicOnly: profile.basicOnly, melee: meleeAnswers(wf?.maneuver ?? {}) };
+  /**
+   * What this Maneuver may be answered with BY THIS DEFENDER: the permitted Defenses, basic-only,
+   * melee (attack-workflow.mjs, attack-source.mjs). Since 0.48.0 a defender the attacker is unseen
+   * by (`target.unaware`; ruling 536) answers with a basic Defense alone, and `unaware` says why.
+   */
+  static #answerOptions(wf, target = null) {
+    const profile = AttackWorkflow.profileFor(wf?.maneuver ?? {}, target);
+    return { permitted: profile.defenses, basicOnly: profile.basicOnly, unaware: profile.unaware, melee: meleeAnswers(wf?.maneuver ?? {}) };
   }
 
   /** Split a draft's answer into the commit payload's reaction and posture. */
@@ -552,7 +569,7 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
     if (mine && (wf.revision > mine.revision)) this.#mine.delete(`${wf.id}|${o.targetId}`);
 
     const draft = this.#draft(key);
-    const options = SwCombatPrompt.#answerOptions(wf);
+    const options = SwCombatPrompt.#answerOptions(wf, target);
     const permitted = options.permitted;
     // A Defense no longer permitted (the record changed under a draft) is no choice, and neither
     // is one the defender can no longer use while another can be (0.38.0; ruling 387: a
@@ -663,7 +680,10 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       chooseFirst: chosen ? null : game.i18n.localize("STARWROUGHT.Prompt.chooseDefenseFirst"),
       threatLine,
       // A Reaction Strike (Intercept, the Riposte): the basic Defense alone answers (PHB v4.21).
-      basicOnlyNote: (chosen && options.basicOnly) ? game.i18n.localize("STARWROUGHT.Reaction.basicOnly") : null,
+      basicOnlyNote: (chosen && options.basicOnly && !options.unaware) ? game.i18n.localize("STARWROUGHT.Reaction.basicOnly") : null,
+      // AWARENESS (0.48.0; ruling 536): the defender cannot see the attacker, so a basic Defense
+      // alone answers. Said before a Defense is picked: it is why nothing else will be asked.
+      unawareNote: options.unaware ? game.i18n.format("STARWROUGHT.Attack.unaware", { name }) : null,
       answers: chosen ? answers : [],
       zones,
       zone: draft.zone,
@@ -701,7 +721,7 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
     const targets = wf.targets ?? [];
     // A commitment made here and not yet broadcast counts as ready; the coordinator's flag follows.
     const ready = t => t.committed || this.#committedHere(wf, t.id);
-    const awaited = targets.filter(t => !ready(t)).map(t => t.name).filter(Boolean);
+    const awaited = targets.filter(t => !ready(t)).map(t => shownName(t.tokenUuid ?? "", t.name)).filter(Boolean);
     return {
       key, kind: "locked", isLocked: true,
       workflowId: wf.id, targetId: target.id, revision: wf.revision,
@@ -894,7 +914,7 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       const actor = task ? this.#actorForTask(task) : null;
       if (actor) {
         const wf = this.#workflows().find(w => w.id === task.workflowId);
-        const legal = legalAnswers(actor, value, SwCombatPrompt.#answerOptions(wf));
+        const legal = legalAnswers(actor, value, SwCombatPrompt.#answerOptions(wf, (wf?.targets ?? []).find(t => t.id === task.targetId) ?? null));
         const { reaction, posture } = SwCombatPrompt.#answerParts(draft);
         const stillLegal = reaction ? legal.reactions.includes(reaction)
           : posture ? legal.postures.some(p => p.talentId === posture.talentId)

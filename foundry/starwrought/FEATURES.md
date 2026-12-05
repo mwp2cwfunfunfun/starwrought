@@ -13,11 +13,11 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
 469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
-515 and the 0.47.0 entry 516 to 532). Since
+515, the 0.47.0 entry 516 to 532 and the 0.48.0 entry 533 to 560). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.47.0**.
+too (section 5). System version **0.48.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -1875,9 +1875,14 @@ GM, under Attacks in progress: "Lesser Cover (+1): Legs covered", with the reaso
   freely and a Graze is the defender's to place. Applying holds to the rule on both paths. An
   adversary's attack has no damage card: its result card says which Zones are covered and
   where a Hit lands.
-- **Not read**: walls and terrain, concealment, cover on a Maneuver's own check (Trip, Shove)
-  and on a Strike at no target, and the Talents that name cover. The roll window's hand-typed
-  Situational modifier still works, so cover typed there as well would count twice.
+- **A wall gives cover the system finds** since 0.48.0 (Mike: "Graded by how much is
+  blocked"): nine points of the defender's space are asked from the middle of the attacker's,
+  and one or two hidden behind a sight-blocking wall is Lesser Cover, three to five Cover, six
+  to eight Greater, all nine Total. A window gives none. It is read on a screen that shows the
+  scene, and the same finder says what a creature may Hide behind.
+- **Not read**: terrain, cover on a Maneuver's own check (Trip, Shove) and on a Strike at no
+  target, and the Talents that name cover. The roll window's hand-typed Situational modifier
+  still works, so cover typed there as well would count twice.
 
 **Take Cover** is written in the grammar (Mike's draft; rulings 516 and 524). The Maneuver's
 row puts a Condition on, `[EFFECT APPLY: taking cover; UNTIL: movement or attack]`, and the
@@ -1889,6 +1894,142 @@ when it is used. A push, a GM's repositioning, a cancelled Strike and a Prepared
 not yet Finished do not end it. It ends with the encounter; outside one Take Cover puts
 nothing on, and says so. Until the two cells are built and synced, Take Cover puts on the named
 Effect it always did, which nothing reads.
+
+### Awareness: who perceives whom (0.48.0; rulings 533 to 560)
+
+Through 0.47.0 Hidden and Undetected were one status on a creature, hidden from everyone at
+once, and Seek, Hide, Sneak and Point Out only rolled. Since 0.48.0 (Mike: "Ideally it would be
+on an Actor by Actor basis --- that is, even allies should not automatically be able to see
+hidden allies") every pair of creatures on a scene has a state of its own: **Observed**,
+**Concealed**, **Hidden** or **Undetected**.
+
+**Two things make the state, and only the first is stored.**
+
+- **What the observer knows**: a record on the subject's token, one for each observer, written
+  by the GM's screen alone. With no record the token's own statuses stand: a Hidden, Undetected
+  or Concealed status means that state "to everyone".
+- **What the light and the fog allow**, worked out when asked: dim light makes a creature
+  Concealed and darkness Hidden to an observer without low-light vision or darkvision; a
+  darkness source is magical darkness, Hidden to everyone; a Concealment region on the line
+  between the two makes each Concealed to the other; a Blinded observer finds nothing better
+  than Hidden. The state is the worse of the two.
+
+**What each player sees.** Every screen is drawn from what its user's own creatures know, the
+best view among them.
+
+| State | The token | Else |
+|---|---|---|
+| Observed | drawn | |
+| Concealed | drawn, with a badge among its status icons | |
+| Hidden | not drawn | a marker where the user's creature last knew it to be; its tracker row |
+| Undetected | not drawn | no marker, no tracker row; named "an unseen creature" on the attack flow's cards |
+
+- An ally Hidden to your character leaves your screen too, and cannot be targeted.
+- A creature you cannot see is out of the reach bands, aura rings, Bind chains and targeting
+  arrows, its chat bubbles are not shown, and a target is released when its creature leaves view.
+- The GM sees every token, with a badge on one that some creature does not have Observed.
+- **It is drawn, not secured.** A token a player cannot see is still in the scene's data on
+  that player's client, as a token the GM has hidden is.
+
+**The GM's tools.**
+
+- **The Awareness window**, from a button on the Token HUD whose badge counts the creatures
+  that do not have this one Observed. It lists every other creature with what it knows, what
+  the light and the fog allow, and the state that stands; buttons set a state by hand, an
+  eraser takes a record away, and the window flips between "Who perceives it" and "What it
+  perceives". "Everyone Observed" clears the scene's records.
+- **The token palette's Hidden, Undetected and Concealed** still work, as "to everyone".
+- **A Concealment region behavior** (fog, smoke, brush), in the Regions controls.
+- **The setting "Light decides who is seen"** (section 6).
+
+**The numbers.** They are the Conditions sheet's (section 5): Concealed's and Hidden's `IFT: X`
+lines give +2 and +4 to Evade and Guard against the one creature, and the `X counts as` cell
+makes that creature Wrong-Footed to what it cannot see. They are read when a roll is made, for
+its two creatures, and are never in the number on a sheet. Until the sheet carries those cells
+they give nothing; everything else here works regardless.
+
+**The four Maneuvers.** Each is used from its own row, so it is paid, raised by a Condition's
+`COST`, counted by a `[LIMIT ...]` block and rolled as any row is. The GM's screen then settles
+it against every creature concerned, from that one roll.
+
+- **Seek** rolls Awareness against the Stealth of each creature within 30 feet that the seeker
+  does not have Observed. A Success moves that creature one state toward Observed, a Critical
+  Success two. A creature brought from Undetected to Hidden is found: the seeker's screen
+  marks where it stands. The seeker's players and the GM are told what was found; a Critical
+  Failure is a note to the GM alone. It reads what is known and does not search through the
+  dark.
+- **Hide** rolls Stealth against the Awareness of each creature that can locate the hider and
+  that it has concealment or at least Lesser Cover from (a shield it carries does not count).
+  A Success makes it Hidden to that creature; a Critical Failure leaves it Wrong-Footed to that
+  creature until its next Opportunity (in an encounter). The row is listed while the map
+  says there is concealment or cover from some creature the character knows of, whatever that
+  creature makes of the character, so the row stays where it is after a Hide and the tab
+  never says whether the Hide worked. The GM alone is told the results.
+- **Sneak** is selected: using the row, or the Token HUD's fourth movement button, asks Quick
+  Sneak ❶ or Creep ❷, pays, and rolls Stealth. The next drag in that Opportunity is the Sneak,
+  already paid, by any route within half Speed. When the token has moved the roll is read
+  against each creature the mover was Hidden or Undetected to. Using Sneak again before the
+  drag abandons it with the actions spent. A Condition that forbids a Move forbids a Sneak.
+  Outside an encounter the row is a plain row. On a drag that Move Together also permits, the
+  paid Sneak goes first. A Sneak's die thrown again after its move was judged changes
+  nothing, and the GM is told.
+- **Point Out** has no roll: the creature targeted, or the one in a square clicked on the map,
+  becomes Hidden rather than Undetected, or Concealed rather than Hidden, to each ally that
+  can hear or see the pointer (the row's traits say which senses carry it). A row that also
+  declares a check rolls first, and the pointing is settled unless the roll is known to have
+  failed.
+- **An adversary's Seek, Hide or Sneak throws no die** (Mike: "The players roll"), nor does
+  that of a companion a player runs. One card goes to the players with a Roll button for each
+  of their creatures concerned, read the other way round; the roll shows no Threshold.
+  Creatures no player runs are named to the GM, who sets them by hand. Where such a Sneak
+  ends in the open to a creature, that creature detects it at once and nobody is asked.
+- **A die thrown again** replaces the first: what the first changed is put back.
+- **With no GM connected** none of the four can be settled. The Maneuver says so and spends
+  nothing.
+
+**What changes it without a Maneuver.** In an encounter, for a fighter's own movement, judged
+where the move ends: with no concealment and no cover from a creature the mover is Observed by
+it; a mover that was Hidden or Undetected and did not Sneak is detected (Mike: "Detected, like a
+failed Sneak"), seen with a line of sight to that place, Hidden there within 30 feet with none,
+and unchanged further off. An attack, in or out of an encounter, tells each defender that could
+not see the attacker where it came from, and with no concealment and no cover the attacker is
+Observed (Mike: "Revealed unless covered").
+
+**Attacks.**
+
+- **A defender that cannot see its attacker answers with a basic Defense alone** (Mike). No
+  Reaction and no Posture are offered, the attack card's row says why to the defender's owner
+  and the GM, and the coordinator refuses one.
+- **A player cannot aim at what their creature cannot see**: the target is dropped, the player
+  is told, nothing is spent. The GM's own attack goes on, with a notice. A Prepared Strike or
+  Cast finished with only unseen creatures targeted goes on at nobody (a Strike then asks
+  about a square), and is not lost.
+- **An attack line that asks who is Hidden to whom** (`IF: EFFECT(hidden)` on an `ATK` line)
+  is read for each defender, as the attack resolves against that one.
+- **Strike at a square**: with nothing targeted and something hidden nearby the Strike asks
+  whether to strike at a square, and a click picks it. Right, and the attack is declared
+  against the creature that stands there and names it; wrong, and the Strike is spent on
+  nothing. A guess finds what is Hidden to the attacker, never what is Undetected to it.
+- **No Intercept is offered to a foe that cannot see the mover.**
+
+**As an encounter begins and ends.** Begin the encounter reads a member's roll from the road:
+on Avoid Notice the Stealth roll is read against each enemy's Awareness, and the member starts
+Undetected to each enemy it beats and has concealment or cover from; on Search the Awareness
+roll is a free Seek. When an encounter ends nothing is revealed by itself: the GM gets a card
+that lists who is still Hidden or Undetected, with a Reveal all button.
+
+**Where it is read.** The light, a Concealment region and the walls are read on a screen that
+shows the scene. With the GM on another scene only what is known counts, and the GM's card says
+what was not judged.
+
+**When a screen is drawn again.** When a record, a status or a place changes, and when a
+moving token has arrived. The light's own changes, which Foundry reports on every frame of a
+moving token, are left to settle first, and a screen draws only when what it would show has
+changed.
+
+**Names on cards.** A creature Undetected to the viewer is "an unseen creature" on the cards
+that are about it (the attack card, the result and damage cards, an adversary's request), and
+on no other card: a second creature of the same name, in plain view, keeps its name.
 
 ### Exposed on the token
 
@@ -2816,6 +2957,13 @@ What the sheet's rows do today, for a character and for an adversary alike:
   Prone creature takes Off-Guard's -2 once however many ways it came to be Off-Guard, `[VISIBLE
   off-guard]` holds for it, and a Talent's `IFT: EFFECT(off-guard)` holds against it.
 - **Its value.** A line written `-N` counts the Condition's own value: Frightened 2 is -2.
+- **One creature at a time** (0.48.0; rulings 543 and 558). Concealed, Hidden and Undetected are
+  held for each pair of creatures (section 2, Awareness); the status on a token means "to
+  everyone". On a row whose Takes is X a line may end `IFT: X`, and then counts only against
+  the creature the Condition is about: `[EFFECT DEF: 4 situation, evade; IFT: X]` on Hidden.
+  The sheet's new column **X counts as** says what that creature counts as, against whoever
+  has the Condition to it: `Wrong-Footed` on Hidden and Undetected. Both are read when a roll
+  is made, for its two creatures. The rows as shipped carry neither yet.
 - **Against one creature.** A Feint's Wrong-Footed makes its target Off-Guard when the creature
   that Feinted attacks it, and at no other time; the number on the target's sheet does not move.
   Toggled from the token palette, Wrong-Footed names nobody and does nothing more.
@@ -2959,6 +3107,7 @@ are markers for the table.
 | Range ring contrast | Normal | How boldly the reach and aura rings are drawn. Every ring has a dark halo under its outline so it reads on a pale floor; Strong thickens the lines and deepens the fills. Per client |
 | Show every Constellation | off | On the sheet's Constellations tab, list every shipping Constellation the character has not opened as a dimmed row with a Flare control, so one can be Flared from the sheet. Per client; the tab's toolbar button is the switch, and the setting has no entry in Configure Settings |
 | Target what is inside a template you draw or move | on | When you draw a template in the Regions controls, or move or turn one of yours, the tokens inside it become your targets (0.26.0). Off, the Regions controls' Target what is inside button still does it by hand. Per client |
+| Light decides who is seen | on | On a scene with Token Vision, a creature in dim light is Concealed to every creature without low-light vision or darkvision, one in darkness is Hidden to every creature without darkvision, and one inside a darkness source is Hidden to everyone (0.48.0). Read from the scene's own lights, on a screen that shows the scene. Off, every place reads as bright light. A scene with Token Vision on, no global light and no lights is dark |
 | Show a glance card beside a hovered token | on | Rest the mouse on any token you can see and a card shows what anyone standing near could see: what it holds, the armor on each Zone, the Zones Exposed or Wounded, its conditions; Protection and Vigor for its owner and the GM alone (0.19.0). Per client; the LIMITED sheet shows the same panel whatever this says |
 
 The `trackMap` setting is gone with the Multiple Attack Penalty; a world that still stores a value
@@ -2970,10 +3119,10 @@ opens the tool section 8 describes. Behind it two hidden world settings, `conten
 entry in Configure Settings, and the offer at load compares the first with the index on disk.
 
 **A stale-copy warning.** At load the system compares the server's version with a stamp carried in
-its own code and one in each of its stylesheets (eleven since 0.10.1, one per window: the sheets'
-shared chrome, the character, the Item, the wizard, the tracker and HUD, the auras, the chat cards
-and roll dialogs, the attack flow, the party, Sync content, and the foundation they build on; the
-map is `styles/README.md`). If any disagrees, the browser is running a cached copy of an older
+its own code and one in each of its stylesheets (twelve: one per window since 0.10.1, and the
+Awareness window's since 0.48.0: the sheets' shared chrome, the character, the Item, the wizard,
+the tracker and HUD, the auras, awareness, the chat cards and roll dialogs, the attack flow, the
+party, Sync content, and the foundation they build on; the map is `styles/README.md`). If any disagrees, the browser is running a cached copy of an older
 release (a caching proxy such as Cloudflare in its default configuration will do this after every
 update), and a persistent warning names what is stale, the file included, and says to hard-reload.
 Without it, a stale stylesheet looks exactly like a bug in the new one.
@@ -3509,7 +3658,8 @@ pooled rank; `IF(Rank=Untrained)` the roll's own rank, Handling included), `FOR(
 answering a Blow, Blast, Blight or Beguilement, or a `Melee` / `Ranged` Blow), `FIRST(round)`,
 `ONCE(encounter)`, `DIFFERENT`, `VISIBLE`, and since 0.14.0 `SEEN` (only for a recipient who can
 see you: line of sight between the token centres against sight-blocking walls, the seer not
-Blinded, your token not hidden nor you Hidden or Undetected; ruling 170) and `IF(Trait=<Trait>)`
+Blinded, your token not hidden nor you Hidden or Undetected; ruling 170; since 0.48.0 asked of
+the two creatures, so you are seen by one and not by another) and `IF(Trait=<Trait>)`
 (the attack answered carries that trait, a weapon's, an adversary attack's or a spell Talent's,
 matched on its first word; no closed list, and the build warns on a trait nothing shipping carries,
 ruling 171). The level-1 Human, written in it:
@@ -3644,6 +3794,23 @@ narrow meaning meanwhile.
   2, Cover on an attack). On a Maneuver's row the line is told where it is read, and the line
   that puts the Condition on; a grade by its name, a step of 0, a step downward and a
   component after it are each told what to write.
+- **Who perceives whom, in the grammar** (0.48.0; rulings 539, 543, 544 and 558). No kind is
+  new. Four `RESOLVE` words on a Maneuver's own row, `seek`, `hide`, `sneak` and `point out`:
+  the row stays a plain row to the payment, the count and the roll, and is then settled against
+  every creature concerned. One condition on a Condition's row whose Takes is X, `IFT: X`, the
+  creature the Condition is about. `IF: EFFECT(hidden)` and `IFT: EFFECT(hidden)` (and
+  `concealed`, `undetected`) are asked of the two creatures of the roll, and take no `mine`.
+  `[VISIBLE concealment or cover]` reads the map; the words `hidden`, `undetected` and
+  `concealed` after `VISIBLE`, bare or after `with`, always answer "cannot tell", so the tab
+  never says a Hide worked, and the build warns that such a block never takes its row off
+  the tab. `[SENSES low-light vision]` and `[SENSES darkvision]` are read by the light (a
+  list is parted at a comma, a semicolon, a slash, `&` and `and`). And the Conditions sheet
+  has a column, `X counts as`. `IFT: X` on a Talent, with parentheses, after `IF:` or on an
+  `INIT` line, `mine` beside a state, two of the three states for one side of a line,
+  `EFFECT(observed)`, and `-N` beside `IFT: X` are each refused, and a message offers a line
+  only where that line reads. What a pair gives is modifiers and nothing else: a `CANNOT` or
+  `COST` line on one of the three rows acts only while the Condition is a status on the
+  token, and the Conditions build says so.
 - **Each roll takes an every-roll line once.** It is folded into each Defense's number on the
   sheet, so a Defense roll, a Defense rolled as a check (the Wind roll, a Recovery) and an
   Initiative rolled with Awareness carry it through that number and never again. This settles
@@ -4502,7 +4669,7 @@ before; the sources and the index are.
 - **What the Maneuvers tab leaves to the table** (0.28.0): it lists and it never refuses, so a
   Maneuver used when it does not apply is the table's. A row with no `[VISIBLE ...]` block is
   always listed, and the blocks are Mike's to paste. Not read: Size limits ("no more than one
-  Size larger"), cover and concealment, tools and supplies, mounts and animals, "can hear you",
+  Size larger"), tools and supplies, mounts and animals, "can hear you",
   "willing", whether a Reaction's Trigger has happened, anything about the creature targeted
   rather than who is near, a hand lost to an Arms Wound, and Supine, which the word accepts and
   nothing sets. Of a Zone, Exposed and Critically Hit are read (0.40.1) and nothing else: not its
@@ -4564,11 +4731,19 @@ before; the sources and the index are.
   Reach of the target; whether it is actually threatening is the GM's to say.
 - **The Intercept card fires when the drag lands**, not before the movement, and never blocks it.
   Whether the Quick Strike lands before the last step is the table's call.
-- **Concealment and detection are reference, not automation.** They need a judgement about a
-  line between two tokens, which is the standing risk the working agreement names. Cover is
-  found or set on each attack since 0.47.0 (section 2, Cover on an attack): a creature in the
-  line and a raised tower shield by the system, everything else by the GM's buttons. Walls and
-  terrain are not read for it.
+- **What awareness leaves to the table** (0.48.0; section 2, Awareness). An area attack
+  against creatures the caster cannot see: the GM adds the target. Hearing, scent and touch as
+  senses of their own (Stone Listener, Sensitive Hearing). The Talents that bend it (Killing
+  Stillness, Knife in the Dark, Blindsight, Hunter's Aim) and Look Harmless's results. Hidden
+  objects and traps: Seek keeps the Threshold the GM types. The light a hidden creature
+  carries still shows. Scenes with several Levels. A patch of fog thinner than half a grid
+  space between two distant creatures can be missed. Chat cards other than the attack flow's
+  still name a creature. Targeted Maneuvers (Trip, Grapple, Feint) do not drop a target their
+  user cannot see and do not reveal their user: only Strikes and Casts do. A Prepared
+  Strike's remembered targets are attacked whether or not they have hidden since. With two
+  GMs connected, Reveal all pressed on the second GM's screen does not list what it revealed.
+  Cover (section 2, Cover on an attack) is found from a creature in the line, a raised tower
+  shield and, since 0.48.0, a wall; terrain is the GM's buttons.
 - **Levelling is manual.** Change the level field; everything recomputes. There is no level-up
   wizard yet.
 - **Talent effects are prose the sheet displays**, not rules the system acts on, except where a

@@ -61,7 +61,9 @@ const MANEUVER_WATCH_HOOKS = Object.freeze([
   "createToken", "deleteToken", "controlToken", "canvasReady",
   "createActiveEffect", "updateActiveEffect", "deleteActiveEffect",
   "createWall", "updateWall", "deleteWall",
-  "createSetting", "updateSetting"
+  "createSetting", "updateSetting",
+  // 0.48.0: the light or a Concealment Region moved, so `[VISIBLE concealment or cover]` may have.
+  "starwrought.perceptionChanged"
 ]);
 
 /**
@@ -1275,7 +1277,8 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const look = () => this.#queueManeuverLook();
     for (const hook of MANEUVER_WATCH_HOOKS) hooks.push([hook, Hooks.on(hook, look)]);
     hooks.push(["updateToken", Hooks.on("updateToken", (doc, changes) => {
-      if (TOKEN_WATCH_KEYS.some(key => key in (changes ?? {}))) look();
+      // Or what one creature knows of another (0.48.0): a foe that became Hidden is no longer "in sight".
+      if (TOKEN_WATCH_KEYS.some(key => key in (changes ?? {})) || foundry.utils.hasProperty(changes ?? {}, `flags.${SW.SYSTEM_ID}.awareness`)) look();
     })]);
     // ANOTHER creature's Size (0.42.0, the review): a space's height is its Size's, so a foe made
     // Large stands 10 ft tall and may now be in reach of a character hovering over it. The

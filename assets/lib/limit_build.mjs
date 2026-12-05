@@ -24,6 +24,7 @@
 
 import { limitsWritten, limitWords, limitCell, frequencyAsLimit, sameLimit, COUNTED_NATIVES } from "../../foundry/starwrought/module/rules/limit.mjs";
 import { nativeWordOf, cellRunWordOf, MANEUVER_FAMILY } from "../../foundry/starwrought/module/rules/native.mjs";
+import { resolverOf } from "../../foundry/starwrought/module/documents/maneuvers.mjs";
 
 /** The row modes, as assets/lib/activity_build.mjs names them. */
 const EXPLORATION = "exploration";
@@ -56,9 +57,11 @@ export function readRowLimit({ source = "", mode = null, name = "", rules = [], 
   }
 
   // A row run by its own cell (0.46.0, ruling 508: Gain Control with its own CHECK block) is a
-  // plain row, whose uses are counted as any other's.
+  // plain row, whose uses are counted as any other's. So is a row the system only SETTLES after
+  // it has been used as a plain row (0.48.0: Seek, Hide, Point Out; their resolver says so).
   const row = { name, system: { rules } };
-  const native = cellRunWordOf(row, MANEUVER_FAMILY) ? null : nativeWordOf(row, MANEUVER_FAMILY);
+  const found = cellRunWordOf(row, MANEUVER_FAMILY) ? null : nativeWordOf(row, MANEUVER_FAMILY);
+  const native = (found && (typeof resolverOf(found.word)?.awareness !== "string")) ? found : null;
   if (native && !COUNTED_NATIVES.includes(native.word)) {
     warnings.push(`${source}: a LIMIT block is written on a row the system's own code runs (${native.entry?.name ?? native.word}), and such a row's uses are not counted yet (only Pass's are); nothing reads ${cell}`);
   }

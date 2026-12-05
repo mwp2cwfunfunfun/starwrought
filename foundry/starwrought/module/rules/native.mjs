@@ -73,7 +73,7 @@ function entry(word, name, family, { aliases = [], byName = true, cell = null } 
 }
 
 /**
- * Every word, in the order the document lists them: sixteen Maneuvers, eleven Reactions. A new
+ * Every word, in the order the document lists them: twenty Maneuvers, eleven Reactions. A new
  * word is a row here, its entry in the table of what it runs (documents/maneuvers.mjs for a
  * Maneuver; `REACTIONS` in config/exchange.mjs for a Reaction, which the self-test holds level
  * with this list), its row in AUTOMATION_GRAMMAR.md, and its check.
@@ -97,6 +97,11 @@ export const NATIVE_WORDS = Object.freeze([
   entry("raise-a-shield", "Raise a Shield", MANEUVER_FAMILY),
   entry("lower-the-visor", "Lower the Visor", MANEUVER_FAMILY, { aliases: ["lower-visor"] }),
   entry("raise-the-visor", "Raise the Visor", MANEUVER_FAMILY, { aliases: ["raise-visor"] }),
+  // AWARENESS (0.48.0; ruling 539, Mike: "RESOLVE words"): one roll read against many creatures.
+  entry("seek", "Seek", MANEUVER_FAMILY),
+  entry("hide", "Hide", MANEUVER_FAMILY),
+  entry("point-out", "Point Out", MANEUVER_FAMILY),
+  entry("sneak", "Sneak", MANEUVER_FAMILY),
 
   entry("give-ground", "Give Ground", REACTION_FAMILY),
   entry("set-your-feet", "Set Your Feet", REACTION_FAMILY),

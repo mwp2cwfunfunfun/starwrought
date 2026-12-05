@@ -40,6 +40,11 @@
  *                  ../rules/visible.mjs).
  *   traits         the traits the book gives it, standing in when its row cannot be read; the
  *                  build holds them to the shipped row.
+ *   awareness      (0.48.0) the row is used as a PLAIN row (it has neither `run` nor `elsewhere`),
+ *                  and its roll, or its use, is then settled against every creature concerned by
+ *                  the one writer of awareness: `seek`, `hide`, `point-out` or `sneak`.
+ *   check          with `awareness`: the Constellation the row rolls when its own cell declares no
+ *                  `[CHECK ...]` block. Never read against one target's Defense.
  *
  * This module imports nothing of the system's, so it closes no circle with documents/item.mjs.
  */
@@ -62,6 +67,8 @@
  * @property {boolean} [raised]
  * @property {boolean} [weaponCost]
  * @property {readonly string[]} [traits]
+ * @property {"seek"|"hide"|"point-out"|"sneak"} [awareness]
+ * @property {string} [check]
  */
 
 /** The line a row says when moving the token is what pays for it. */
@@ -212,7 +219,41 @@ export const RESOLVERS = Object.freeze({
    * method today.
    */
   "lower-the-visor": Object.freeze({ run: async actor => visorOf(actor)?.toggleVisor(true) ?? null }),
-  "raise-the-visor": Object.freeze({ run: async actor => visorOf(actor)?.toggleVisor(false) ?? null })
+  "raise-the-visor": Object.freeze({ run: async actor => visorOf(actor)?.toggleVisor(false) ?? null }),
+
+  /**
+   * Seek ❶, Hide ❶ and Point Out ❶ (0.48.0; rulings 533 to 560; Mike: "Ideally it would be on an
+   * Actor by Actor basis"). NOT `run` entries: the row is used as any plain row is, so it is
+   * paid, raised (Heedless raises Seek, which carries Concentrate), counted against its limit and
+   * performed as part of another Maneuver (Lost in the Dark performs Hide) on the ordinary road
+   * (documents/item.mjs). The entry says what the row rolls when its cell declares no check, and
+   * `awareness` names what the one writer does with the roll afterwards
+   * (documents/awareness-settle.mjs): one roll, read against each creature concerned.
+   *
+   *   seek       an Awareness check, read against the Stealth of each creature within 30 feet
+   *              that is not Observed by the seeker; each success moves it one state, a critical
+   *              success two. A Threshold may still be typed, for a hidden object.
+   *   hide       a Stealth check, read against the Awareness of each creature that can locate the
+   *              hider and that it has Concealment or at least Lesser Cover from. Listed while
+   *              the map says it has some.
+   *   point-out  no check: the creature targeted, or the one in a square clicked, becomes Hidden
+   *              rather than Undetected, or Concealed rather than Hidden, to each ally that can
+   *              hear or see the one pointing.
+   *   sneak      a Stealth check, made as the row is used IN AN ENCOUNTER, which SELECTS the Sneak
+   *              for the mover's next drag (ruling 551): the row is paid and rolled, Quick Sneak
+   *              at one action or Creep at two, and the drag, free and within half Speed, is the
+   *              Sneak. The roll is read against the Awareness of each creature the mover was
+   *              Hidden or Undetected to once the move is made (rules/move-kinds.mjs;
+   *              documents/movement.mjs). A second use before the drag abandons it, the actions
+   *              spent. Outside an encounter the row is the plain row it always was.
+   *
+   * An adversary's Seek, Hide and Sneak are rolled by the players, each for their own creature
+   * (ruling 541; documents/cards/awareness-request.mjs).
+   */
+  seek: Object.freeze({ awareness: "seek", check: "awareness" }),
+  hide: Object.freeze({ awareness: "hide", check: "stealth", visible: Object.freeze(["concealment or cover"]) }),
+  "point-out": Object.freeze({ awareness: "point-out" }),
+  sneak: Object.freeze({ awareness: "sneak", check: "stealth" })
 });
 
 /**
