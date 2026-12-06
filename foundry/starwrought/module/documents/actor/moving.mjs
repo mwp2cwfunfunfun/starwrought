@@ -19,7 +19,7 @@
 
 import * as SW from "../../config.mjs";
 import { setting } from "../../helpers/settings.mjs";
-import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, choiceRecord, choiceLive, leapVersion } from "../../rules/move-kinds.mjs";
+import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, NO_SPEED, choiceRecord, choiceLive, leapVersion } from "../../rules/move-kinds.mjs";
 import { encounterContext } from "../../rules/scene.mjs";
 
 const L = key => game.i18n.localize(key);
@@ -158,6 +158,9 @@ export const MovingMixin = Base => class extends Base {
     // With no Speed left the only movement is a Crawl; and a Condition may forbid this kind
     // (`lyingFor`: "Tess is Prone and cannot Rush.").
     const lying = lyingFor(this);
+    // With no Speed and no Crawl nothing is selected, since nothing could be dragged (0.49.1;
+    // ruling 572): "Tess has no Speed and cannot move.", or the Condition that forbids this kind.
+    if (lying.still) return void ui.notifications.warn(forbiddenWords(this.name, lying.cannot[kind] || NO_SPEED, kind));
     if (lying.legless) return void ui.notifications.warn(F("STARWROUGHT.Movement.noSpeed", { name: this.name }));
     if (lying.cannot[kind]) return void ui.notifications.warn(forbiddenWords(this.name, lying.cannot[kind], kind));
 

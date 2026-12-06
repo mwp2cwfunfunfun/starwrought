@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-character: "0.49.0"; }
+:root { --sw-css-version-character: "0.49.1"; }
 
 /* --------------------------------------------------------------------------
    Header: level and Milestones (0.5.1, T11), Hero Points (T9).
@@ -561,6 +561,9 @@
 .starwrought .sw-move strong { font-size: 1rem; color: var(--sw-gold); }
 /* A Speed a Condition has changed (0.49.0: Slowed): marked, with the reason on hover. */
 .starwrought .sw-move-moved strong { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* No Speed and no Crawl (0.49.1): "Cannot move", where the Crawl would be. */
+.starwrought .sw-move-still { border-color: var(--sw-blood); }
+.starwrought .sw-move-still strong { color: var(--sw-blood); font-size: 0.85rem; white-space: nowrap; }
 
 /* The Bind: one line under the vitals, coloured by who holds the line. */
 .starwrought .sw-bind {

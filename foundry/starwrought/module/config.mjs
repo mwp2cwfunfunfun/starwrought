@@ -73,7 +73,7 @@ export {
 
 export {
   DEFAULT_SPEED, STEP_DIVISOR, RUSH_MULTIPLIER, RUSH_COST, LEAP_STEPS, CRAWL_DIVISOR,
-  combineFactors, applyFactors, combineDifficulties, speedAfterLegs
+  combineFactors, applyFactors, combineDifficulties, speedAfterLegs, crawlFeet
 } from "./config/movement.mjs";
 
 export { AURA_AUDIENCES, AURA_COLORS, REACH_COLORS } from "./config/auras.mjs";

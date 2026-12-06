@@ -44,7 +44,7 @@ import { setting } from "./settings.mjs";
 // 0.44.0: a row that is used up says how often it may be used ("Used: once a round").
 import { limitWords } from "../rules/limit.mjs";
 // What the character's Conditions forbid (0.45.0): kinds of movement, and every row a MUST does not name.
-import { forbiddenMoves, onlyManeuvers, rowForbidden } from "../rules/cannot.mjs";
+import { forbiddenMoves, onlyManeuvers, rowForbidden, NO_SPEED } from "../rules/cannot.mjs";
 // What the character has to hide behind (0.48.0): concealment and cover, creature by creature.
 import { hidingFacts } from "../canvas/perception.mjs";
 
@@ -387,6 +387,8 @@ function reasonText(reason) {
     case "limit": return format("STARWROUGHT.Maneuvers.reasonLimit", { limit: limitWords(reason) });
     // 0.45.0: "Grabbed: cannot Move", "Restrained: only Escape".
     case "forbidden": {
+      // 0.49.1: "Speed 0: cannot move", for every movement row of a character with no Speed and no Crawl.
+      if (reason.by === NO_SPEED) return game.i18n.localize("STARWROUGHT.Movement.stillLabel");
       const condition = SW.conditionLabel(reason.by);
       if (reason.kind) return format("STARWROUGHT.Maneuvers.reasonForbidden", { condition, kind: game.i18n.localize(`STARWROUGHT.Actions.${reason.kind}Title`) });
       const only = (reason.only ?? []).filter(Boolean);

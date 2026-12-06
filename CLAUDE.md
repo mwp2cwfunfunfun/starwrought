@@ -959,6 +959,73 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.49.1 (Mike, 2026-12-05; rulings 572 and 574 to 577): Speed 0 means no movement at all.** Mike,
+at the 0.49.0 commit: "Speed 0 means no movement at all"; planned first
+(`dazzling-floating-simon.md`; his decision by question, of a creature the final Legs Wound has put
+down: "Yes, still Crawls"). **No kind, word or hook point is new, and no cell changes.** **A
+CREATURE WITH NO SPEED AND NO CRAWL CANNOT MOVE BY ITS OWN WILL**: Slowed to 0, an adversary typed
+at 0, Legs Wounds short of the last that leave no Speed. A creature the final Legs Wound has put
+down keeps its Crawl (ruling 574), and at Speed 1 or more a Crawl is still never less than a foot.
+**ONE NUMBER**: `crawlFeet(from)` in `module/config/movement.mjs` (in the barrel): half the Speed a
+Crawl is measured from, at least a foot while that Speed is 1 or more, 0 when it is 0; the data
+model's `crawl` is `SW.crawlFeet(beforeFinal)` (`_prepareMovement`), and `movementNumbers`
+(`module/documents/movement.mjs`) forces no foot. **NO READER FORCES A CRAWL OF A FOOT ANY MORE**
+(the self-test walks the modules for it). **ONE TEST**: `standsStill(sys)` in
+`module/rules/move-kinds.mjs` (pure; `moveSpeed`, else `speed`, a finite number not above 0, and a
+Crawl of 0; a Speed that is not a number is a missing one and answers no). **ONE PLACE ANSWERS
+IT: `forbiddenMoves(actor)` in `module/rules/cannot.mjs`** fills each of the six kinds no Condition
+already forbids with the marker **`NO_SPEED`** (`"speed:0"`, exported from `move-kinds.mjs` and
+handed on by `cannot.mjs`; no Condition's id, which is letters and digits alone), so the drag's
+hook, the ruler, the selection, the Sneak, Move Together, the Maneuvers tab and the Overview
+follow with no rule of their own. **A READER THAT PRINTS THE REASON TESTS FOR `NO_SPEED` BEFORE IT
+ASKS `SW.conditionLabel`**: `forbiddenWords` ("Tess has no Speed and cannot move.",
+`Movement.still`), the ruler's `labelFor` and the tab's `reasonText` ("Speed 0: cannot move",
+`Movement.stillLabel`), `cannotOf` in `module/documents/item.mjs` ("at Speed 0",
+`Movement.atSpeedZero`, for Move Together's "is at Speed 0 and cannot Move"). **A new reader of
+`forbiddenMoves` that prints a name does the same.** `lyingFor` answers `still` beside `legless`
+(a still mover is both), and **`still` is asked FIRST wherever both are read**
+(`module/documents/actor/moving.mjs`, the Sneak in `item.mjs`), so the Legs' own words
+(`Movement.noSpeed`: "the only movement is a Crawl") stay for the creature that still Crawls.
+`classifyMove` is unchanged but for its comment: it keeps `per = Math.max(1, crawl)` as a guard on
+its arithmetic, and a still mover is refused through `no("crawl")`. **The ruler** returns null (the
+ruler is core's own) for a still mover where the drop would stand (`#moveAt`'s non-binding read)
+and for a trail with no charge remembered (`#madeAt`). **Screens**: the Overview's "Speed 0 /
+Cannot move" tile in place of the Crawl row (`movement.still`, `.sw-move-still`,
+`Field.speedZero`, `Field.cannotMove`, `Field.cannotMoveHint`); the adversary sheet's Speed in
+effect adds the hint's sentence. **Rulings 575 to 577 are Claude's**: what Speed 0 is (no Speed
+and no Crawl, so a Speed of 1 with one Legs Wound cannot move, and a Speed of 1 with the final
+Wound cannot Crawl); a Condition that already forbids a kind is the one named; nothing new is
+refused where a drag is not read. **Stated and not changed**: outside an encounter a creature at
+Speed 0 is dragged freely, as for every movement rule; rows that move their user as part of
+their own effect (Tumble Through, Climb, Swim, Balance) are still listed, their drag refused;
+the Token HUD's three buttons are not greyed; a trail drawn before the Speed fell is read with
+the numbers the creature has now. **What the review of 0.49.1 added (one reader; no high or medium finding, seven low; all
+mended but two stated), and a later change must keep**: **THE TWO SPEEDS A SHEET'S BOX WRITES
+ARE `nullable: false`** (`details.ancestry.speed` and the adversary's `speed`,
+`module/data/actor.mjs`): a cleared box was stored as null and read as a Speed of 0, which now
+means no movement; it goes back to the initial 6, and a Speed of 0 is typed as 0. The adversary
+sheet's `speedInEffect` is built when the Speed in effect differs from the typed one OR the
+creature stands still ("Cannot move" beside a typed 0). **`#madeAt` (`module/canvas/ruler.mjs`)
+returns null for a trail the mover's present numbers cannot read** (`made && !(numbers.speed >
+0) && ((made.kind !== "crawl") || !(numbers.crawl > 0))`), ABOVE `const lying = ...`, which the
+self-test pins. The ruler's `barred` asks `lying.cannot[movesAs(facts.selection.kind)]`, as the
+hook does (older, 0.48.0: a Prone mover's selected Sneak was shown as a Sneak and dropped as a
+Crawl). `Field.cannotMoveHint` names the final Legs Wound as the other case. The self-test's
+walk for a forced foot is any `Math.max(1, ...)` over a Crawl on one line, which
+`rules/move-kinds.mjs` alone may hold. **Stated by the review and not changed**: Give Ground
+still moves a creature at Speed 0 three feet at its owner's click, as it does a Grabbed or a
+Supine one (a row in the decisions list); a free Step handed out by a result is announced as
+"up to 0 ft". **Live-drive facts**: a real pointer drag needs the
+mover's sheet CLOSED and a `pointerover` and a `pointermove` on the token before the
+`pointerdown` (the manager's state must be 1), all dispatched on `canvas.app.view`; the ruler's
+label is then `#token-ruler-<token id>` (class `token-ruler-labels`). The world's registry
+already holds Slowed's `SPEED` line and the movement rows (his built `content/conditions.json`),
+so no row was given in memory. **The release carries the code and the records**: no cell waits.
+**The repository's built files were not rebuilt**: only the Grammar journal's source (three
+pages) was brought across from a scratch build. **`build-report.xlsx` was rewritten by this
+release's `--check` runs.** His workbooks in progress and the handbook were not converted, built,
+staged or written.
+
 **0.49.0 (Mike, 2026-12-04; rulings 561 to 573): `RESOLVE` on a Condition's row, and Slowed as its
 row says.** Mike, deleting the Conditions sheet's System and Notes columns: "I also want to get rid
 of the SYSTEM column, since we have [RESOLVE] grammar for this now. And I don't need the Notes
@@ -1050,7 +1117,7 @@ SPEED 0 A CREATURE STILL CRAWLS A FOOT FOR EACH ACTION** (`per = Math.max(1, cra
 `classifyMove`, older than this release; found by the live drive against what the plan had told
 Mike, "it cannot move", and left: the records say what happens, and it is his to overrule;
 **HE OVERRULED IT ON 2026-12-05, RULING 572, "Speed 0 means no movement at all", WHICH 0.49.0
-DOES NOT BUILD: it is the next change**). **ON
+DOES NOT BUILD AND 0.49.1 DOES: the paragraph above**). **ON
 SCREEN**: `conditionSystemLine(id)` in `module/helpers/effects.mjs` ("The system's own code:
 <does>.", `Conditions.systemRuns`) ends the tooltip of a Condition the system runs on the Effects
 tab (`conditionInfo`) and on the token's hover card (`module/canvas/glance.mjs`), from the word's
@@ -1110,7 +1177,8 @@ with `Wrong-Footed` on Hidden and Undetected: through Excel itself (COM, with th
 and no Excel running), the file as he saved it kept in `backup/pre-0.49.0/`, and every other cell
 compared and unchanged. That is how his workbook is written, and only when he asks. **Rulings
 572 and 573 (Mike, 2026-12-05, at the commit)**: "Speed 0 means no movement at all" (572; not
-built in 0.49.0, where a creature at Speed 0 still Crawls a foot for each action) and "Slowed
+built in 0.49.0, where a creature at Speed 0 still Crawls a foot for each action; built as
+0.49.1) and "Slowed
 outside an encounter can be removed by hand" (573; it does not fade there, as built). **The
 Conditions sheet went into the 0.49.0 commit at his word ("conditions.xlsx can go in"), with the
 files built from it**: `assets/conditions.json`, the roster's `conditions` block, the web app, `content/conditions.json` and the Rules Reference journal's Conditions and Exposed pages.
@@ -4736,6 +4804,23 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.49.1 leaves to the table or to Mike** (Speed 0 means no movement at all): **nothing waits
+  for him to type.** Rulings 575 to 577 are Claude's readings and his to overrule
+  (`assets/open_decisions.json`, `0.49.1-speed-0-readings`); the one to know is 577: outside an
+  encounter, for the GM's drag outside the creature's Opportunity and for the GM's Unconstrained
+  Movement, a creature at Speed 0 still goes where its token is put, as for every movement rule.
+  Not built: a drag refused outside an encounter; the movement rows that are no kind of movement
+  to the system (Tumble Through, Climb, Swim, Balance) left out at Speed 0; the Token HUD's three
+  buttons greyed; Give Ground refused for a creature that cannot move (it still moves one three
+  feet at its owner's click, at Speed 0 as while Grabbed or Supine: `give-ground-cannot-move` in
+  the decisions list). Not driven live: a table with no GM. The test world was driven
+  on 0.49.1 with a GM tab and a player tab (**Foundry was found closed, was started, and was shut
+  down again afterwards**) and left as found (452 messages, his Combat with testpc8 active at
+  round 4 and the game paused, every token where it was, the Bandit Prone and typed at Speed 6),
+  **its pending "Sync content" offer closed and NOT applied**, and no fixture added. To try
+  0.49.1 there: start a Combat with Tess and the Bandit, toggle Slowed on Tess's token and set
+  its value to 6 on her Effects tab, then drag her, press Rush on her Maneuvers tab, press Show
+  every Maneuver, and read her Overview; set the value to 5 and drag her a foot.
 - **0.49.0 leaves to the table or to Mike** (RESOLVE on a Condition's row, and Slowed): **nothing
   waits for him to type**: his Conditions sheet carries the sixteen blocks and Slowed's line, and
   **it is committed with its built files since 2026-12-05. A world needs Foundry restarted on
@@ -4745,8 +4830,8 @@ content build writes them again.
   Claude's readings and his to overrule (`assets/open_decisions.json`); the two to know are 566
   (Slowed lowers the Speed itself, before the Legs divide it, never below 0) and 570 (no fallback).
   **Both questions were answered on 2026-12-05**: Speed 0 means no movement at all (ruling 572;
-  the plan he approved had said so, the code Crawls a foot for each action, and **0.49.0 does not
-  build it: the next change, a row in `assets/open_decisions.json`**); and Slowed does not fade
+  the plan he approved had said so, the code of 0.49.0 Crawls a foot for each action, and **0.49.1
+  builds it**); and Slowed does not fade
   outside an encounter, where it is taken off by hand (ruling 573; it keeps its value there and
   goes on lowering the Speed, and the party's Travel Speed). His Slowed Effect text
   says "penality". **`Enabled?` is settled (ruling 571, 2026-12-05): every Condition ships, and the
@@ -5654,6 +5739,37 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-05 (Speed 0 means no movement at all, system 0.49.1; rulings 572 and 574 to 577 in
+the 0.49.1 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decision by question:
+a creature the final Legs Wound has put down still Crawls): a creature at Speed 0 dragged a foot
+for each action, because every reader forced a Crawl of at least a foot, now refused every drag
+at its Opportunity ("Tess has no Speed and cannot move."), unable to select a Rush, a Leap, a
+Squeeze or a Sneak, with the ruler, the Maneuvers tab, the Overview, the adversary's sheet and
+Move Together's card saying so; the Crawl's number worked out in four places, now one function
+(`crawlFeet`), which answers 0 when there is no Speed; the answer given in one place
+(`forbiddenMoves`, with the marker `NO_SPEED`), so every reader follows; a creature the final
+Legs Wound has put down Crawling as it did. Mended beside it, found by the review: a cleared
+Speed box read as a Speed of 0 (the two fields are never empty now), an adversary typed at 0
+saying nothing on its sheet, a trail painted as Crawls of a foot once the Speed fell, and,
+older, the ruler setting a selected Sneak aside by the wrong word. Checked by 422 self-test
+checks, `node --check` on every changed module, `build_all.mjs --check` (handbook drift alone),
+the style check (the em-dash in Dwarf Lore B13 and its copies in his own built files), a scratch
+build for the Grammar journal (three pages moved), live in the test world with a GM tab and a
+player tab (the 0.49.1 changelog entry lists what), one independent review of the finished
+change (no high and no medium finding; seven low, all mended but two stated) and a second live
+pass for the mends. Not built, and said so: a drag refused outside an encounter, Give Ground
+refused for a creature that cannot move, the handbook sync (deferred by Mike until the module is
+finalized). The release carries the code and the records: no cell waits, and his workbooks in
+progress, the Conditions sheet and the handbook among them, were not converted, built, staged or
+written. `data/SYNC.json` is untouched. Committed on 2026-12-05 at his word ("Commit it") and
+tagged `v0.49.1`. Left out of the commit: his workbooks in progress (the three new actions
+workbooks, `talents_ancestries`, `talents_callings`, `talents_cultures`, `talents_skills`), the
+deletion of the three old actions workbooks, the handbook and his deletion of the older
+editions, and the built files his own content runs left (the web app, the viewer, `trees.json`,
+`roster.json`, `actions.json`, the pack sources but the Grammar journal, the system's content
+files, the plates, the build reports, `automation-cells-report.md` and
+`build/report-seen.json`). Not pushed until he says.
 
 Cleared 2026-12-04 (`RESOLVE` on a Condition's row, and Slowed as its row says, system 0.49.0;
 rulings 561 to 571 in the 0.49.0 changelog entry; planned in `dazzling-floating-simon.md`, Mike's

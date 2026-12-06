@@ -68,7 +68,8 @@ import { resolveActor as resolveBindPartner } from "./bind.mjs";
 import { longestMelee } from "../data/items/weapon-traits.mjs";
 // What a drag is (0.43.0): the two tables and the selection, pure, shared with the ruler.
 import {
-  CHOICE_FLAG, PROVOKING_KINDS, CREEP, classifyMove, chosenMove, moveCapped, movesAs, selectionFrom, selectionKey
+  CHOICE_FLAG, PROVOKING_KINDS, CREEP, NO_SPEED, classifyMove, chosenMove, moveCapped, movesAs, selectionFrom, selectionKey,
+  standsStill
 } from "../rules/move-kinds.mjs";
 // 0.48.0: who perceives the mover. A foe that cannot see it is offered no Intercept.
 import { isUnseen } from "../combat/awareness-rules.mjs";
@@ -238,8 +239,14 @@ function paidChoice(token) {
  * puts none on). Answered here, so the three readers agree: nothing can be selected, a selection
  * made before is dropped, and the ruler shows the Crawl. `legless` says it was the Speed and not
  * a Condition, for the words. `down`: it can neither Move nor Step, whichever the reason.
+ *
+ * A MOVER WITH NO SPEED AND NO CRAWL CANNOT MOVE AT ALL (0.49.1; ruling 572: "Speed 0 means no
+ * movement at all"). `forbiddenMoves` answers it, naming `NO_SPEED` for every kind a Condition
+ * does not already forbid, so `cannot` carries it to all three readers; `still` says so for the
+ * words. Such a mover is `legless` too, and `still` is asked first wherever both are read. A
+ * creature the final Legs Wound has put down keeps its Crawl (ruling 574) and is `legless` alone.
  * @param {Actor} actor
- * @returns {{cannot: Record<string, string|null>, legless: boolean, down: boolean}}
+ * @returns {{cannot: Record<string, string|null>, legless: boolean, still: boolean, down: boolean}}
  */
 export function lyingFor(actor) {
   let cannot = forbiddenMoves(null);
@@ -250,7 +257,8 @@ export function lyingFor(actor) {
   }
   const speed = Number(actor?.system?.moveSpeed ?? actor?.system?.speed ?? NaN);
   const legless = Number.isFinite(speed) && !(speed > 0);
-  return { cannot, legless, down: legless || cannotWalk(cannot) };
+  const still = standsStill(actor?.system);
+  return { cannot, legless, still, down: legless || cannotWalk(cannot) };
 }
 
 /** A kind of movement by the name its row prints: "Move", "Running Long Jump" is `chosenName`'s. */
@@ -259,13 +267,15 @@ export function kindTitle(kind) {
 }
 
 /**
- * "Tess is Grabbed and cannot Move.": why a drag, or a selection, is refused (0.45.0).
+ * "Tess is Grabbed and cannot Move.": why a drag, or a selection, is refused (0.45.0). For a mover
+ * with no Speed and no Crawl (0.49.1) it is "Tess has no Speed and cannot move.", whatever the kind.
  * @param {string} name   The mover.
- * @param {string} by     The Condition that forbids it (an id).
+ * @param {string} by     The Condition that forbids it (an id), or `NO_SPEED`.
  * @param {string} kind   The kind of movement.
  * @returns {string}
  */
 export function forbiddenWords(name, by, kind) {
+  if (by === NO_SPEED) return format("STARWROUGHT.Movement.still", { name });
   return format("STARWROUGHT.Movement.forbidden", { name, condition: SW.conditionLabel(by), kind: kindTitle(kind) });
 }
 
@@ -363,9 +373,10 @@ export function movementNumbers(actor) {
   const loadStrain = Math.max(0, Number(sys.loadStrain) || 0);
   const step = Number.isFinite(sys.step) ? sys.step : Math.floor(speed / SW.STEP_DIVISOR);
   const rush = Number.isFinite(sys.rush) ? sys.rush : (speed * SW.RUSH_MULTIPLIER) - loadStrain;
-  // A fighter at Speed 0 crawls on the Speed the final Legs Wound took (ruling 138); a build
-  // without the derived number halves the stored Speed.
-  const fallbackCrawl = Math.floor(Math.max(speed, Number(sys.speed) || 0) / SW.CRAWL_DIVISOR);
+  // A fighter the final Legs Wound has put down crawls on the Speed that Wound took (ruling 138);
+  // a build without the derived number halves the stored Speed. NO FOOT IS FORCED (0.49.1; ruling
+  // 572): with no Speed to halve the Crawl is 0, and the mover cannot move at all.
+  const fallbackCrawl = SW.crawlFeet(Math.max(speed, Number(sys.speed) || 0));
   const crawl = Number.isFinite(sys.crawl) ? sys.crawl : fallbackCrawl;
   // Leap ❶ ❷ ❸: half Speed, Speed, one and a half times Speed, each less Load Strain.
   const leap = Object.fromEntries(Object.entries(SW.LEAP_STEPS).map(([cost, factor]) => {
@@ -375,7 +386,7 @@ export function movementNumbers(actor) {
   const { bonus, marks } = speedBonus(actor);
   return {
     speed, move: Math.max(0, speed + ((speed > 0) ? bonus : 0)),
-    step: Math.max(0, step), rush: Math.max(0, rush), crawl: Math.max(1, crawl), leap, loadStrain, moveMarks: marks
+    step: Math.max(0, step), rush: Math.max(0, rush), crawl: Math.max(0, crawl), leap, loadStrain, moveMarks: marks
   };
 }
 

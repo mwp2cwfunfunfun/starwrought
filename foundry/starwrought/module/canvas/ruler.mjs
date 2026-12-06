@@ -30,7 +30,7 @@ import {
   movementNumbers, classifyMove, moveCapped, moveCapApplies, maneuverMoveOf,
   selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle
 } from "../documents/movement.mjs";
-import { chosenMove } from "../rules/move-kinds.mjs";
+import { chosenMove, movesAs, NO_SPEED } from "../rules/move-kinds.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A Move made as part of a Maneuver (0.24.0): the ruler prices the drag as the charge will.
 import { asManeuverMove } from "../rules/maneuver-move.mjs";
@@ -176,7 +176,9 @@ export function registerMoveRuler() {
       // A Move made as part of a Maneuver (0.24.0) is read as the charge will read it: a Move
       // however short, and the user's first Move already paid. It wins over a selection.
       const held = facts.held;
-      const barred = !!facts.selection && (lying.legless || !!lying.cannot[facts.selection.kind]);
+      // By the kind a Condition's row knows the selection as, as the hook asks it (the review of
+      // 0.49.1: a Sneak is a Move to whatever forbids movement, and the ruler asked for "sneak").
+      const barred = !!facts.selection && (lying.legless || !!lying.cannot[movesAs(facts.selection.kind)]);
       const selection = (held || barred) ? null : facts.selection;
       if (selection) {
         return { ...chosenMove(travelled, selection, numbers, { straight, distance }), feet: travelled, held: false };
@@ -188,6 +190,9 @@ export function registerMoveRuler() {
       // drag, Unconstrained Movement, outside an encounter) the drop stands, so the path is read
       // by its length alone, as a round's worth of movement would look.
       if ((read.kind === "none") && !facts.binds) {
+        // A mover with no Speed and no Crawl (0.49.1) has nothing to measure a drag against:
+        // the ruler is core's own, where through 0.49.0 it counted Crawls of a foot.
+        if (lying.still) return null;
         return { ...classifyMove(travelled, numbers, { terrain, legless: lying.legless }), feet: travelled, held: false };
       }
       return { ...read, feet: travelled, held: !!held };
@@ -230,7 +235,15 @@ export function registerMoveRuler() {
       // A move already made is no refusal: it is read as a Crawl when it was charged as one, or,
       // with no charge remembered, when a Crawl is all the mover could make now (a Grabbed
       // creature's old trail is not painted as Crawls it could never have made).
+      // A TRAIL IS READ BY THE NUMBERS THE MOVER HAS NOW, and they may be gone (0.49.1, the
+      // review): a Move made before the Speed fell to nothing was painted as Crawls of a foot.
+      // With no Speed left, a trail that was no Crawl, and any trail of a mover with no Crawl
+      // either, is read by nothing: the ruler there is core's own.
+      if (made && !(numbers.speed > 0) && ((made.kind !== "crawl") || !(numbers.crawl > 0))) return null;
       const lying = made ? null : lyingFor(actor);
+      // With no charge remembered and no Speed and no Crawl now (0.49.1), there is nothing to
+      // read the trail by.
+      if (lying?.still) return null;
       const read = classifyMove(travelled, numbers, { terrain, legless: made ? (made.kind === "crawl") : (lying.down && !lying.cannot.crawl) });
       // A piece of a Move is a Move, however short the piece.
       const move = ((made?.kind === "move") && (read.kind === "step")) ? { kind: "move", actions: 1, moves: 1 } : read;
@@ -315,6 +328,8 @@ function labelFor(move, refusal = null) {
   const g = SW.ACTION_GLYPHS;
   const L = key => game.i18n.localize(key);
   if (move.kind === "none") {
+    // 0.49.1: "Speed 0: cannot move", whatever the kind the drag would have been.
+    if (move.refused === NO_SPEED) return L("STARWROUGHT.Movement.stillLabel");
     return game.i18n.format("STARWROUGHT.Movement.forbiddenLabel", { condition: SW.conditionLabel(move.refused ?? ""), kind: kindTitle(move.wanted) });
   }
   // The Move a Maneuver's click paid for (0.24.0), or the Leap that was paid for when it was

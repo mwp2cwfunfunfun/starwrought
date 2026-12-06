@@ -39,6 +39,7 @@ import { arrangeManeuvers } from "../rules/visible.mjs";
 // Prone, for the Crawl the Overview shows (0.43.0): a Prone mover's drag is a Crawl.
 // What the character cannot do (0.45.0): the kinds of movement its Conditions forbid.
 import { forbiddenMoves, cannotWalk } from "../rules/cannot.mjs";
+import { standsStill } from "../rules/move-kinds.mjs";
 // 0.29.0: the hand-correction of a ranged weapon's shots, and the chooser behind the Strike row.
 import { nextLoaded, ammunitionFor, ammunitionCarried } from "../data/items/weapon-traits.mjs";
 
@@ -505,6 +506,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const strain = sys.loadStrain ?? 0;
     const leap = sys.leap ?? {};
     const cannotMove = forbiddenMoves(actor);
+    // SPEED 0 MEANS NO MOVEMENT AT ALL (0.49.1; ruling 572): with no Speed and no Crawl the
+    // Overview says "Cannot move" where the Crawl would be.
+    const still = standsStill(sys);
     // What the character's Conditions put on the Speed itself (0.49.0: Slowed), said on hover.
     const speedBy = (sys.speedModifiers ?? []).map(m => `${foundry.utils.escapeHTML(String(m.label ?? ""))} ${m.value > 0 ? "+" : ""}${m.value}`).join(", ");
     context.movement = {
@@ -519,14 +523,14 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         glyph: SW.ACTION_GLYPHS[cost],
         feet: leap[cost] ?? Math.max(0, Math.floor(speed * factor) - strain)
       })),
-      // A Crawl is never less than a foot for each action, whatever the Speed: the number the
-      // charge uses (`classifyMove`), so the one shown (0.49.0, the review: Slowed can bring the
-      // Speed to 0, where half of it is nothing).
-      crawl: Math.max(1, sys.crawl ?? Math.floor(speed / SW.CRAWL_DIVISOR)),
+      // The number the charge uses (`SW.crawlFeet`): half the Speed a Crawl is measured from,
+      // never less than a foot while there is one, and nothing when there is none (0.49.1).
+      crawl: sys.crawl ?? SW.crawlFeet(speed),
       // The Crawl is shown while it is what a drag would be (0.43.0): unable to Stand, or (0.45.0)
-      // able neither to Move nor to Step and still allowed to Crawl, which is a Prone character,
-      // or (0.49.0) with no Speed left, which a drag reads as a Crawl too.
-      crawling: !!sys.cannotStand || (!cannotMove.crawl && (!(speed > 0) || cannotWalk(cannotMove)))
+      // able neither to Move nor to Step and still allowed to Crawl, which is a Prone character.
+      // Never for a character with no Speed and no Crawl (0.49.1), who cannot move at all.
+      crawling: !still && (!!sys.cannotStand || (!cannotMove.crawl && (!(speed > 0) || cannotWalk(cannotMove)))),
+      still
     };
 
     context.totalReachHint = sys.reachWeapon

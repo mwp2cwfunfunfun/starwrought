@@ -10,6 +10,7 @@ import * as SW from "../config.mjs";
 import { actionsContext, bindContext, vigorContext, zoneWounds, rulesPageOf, recenterButton } from "../helpers/actor-context.mjs";
 // 0.37.0: what a Condition adds to an ability's cost (Heedless), as the charge itself reads it.
 import { raiseMark, shownRaise } from "../helpers/situation.mjs";
+import { standsStill } from "../rules/move-kinds.mjs";
 import { effectReadAs, effectAppliedTag, conditionInfo } from "../helpers/effects.mjs";
 import { openRulesPage } from "../documents/chat.mjs";
 // AURAS (0.5.1): the ring toggle on an ability row that carries an aura.
@@ -128,11 +129,16 @@ export class SwNpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const typedSpeed = Number(sys.speedBase ?? sys.speed) || 0;
     const slowedTo = Math.max(0, typedSpeed + (Number(sys.speedShift) || 0));
     const movesAt = Number.isFinite(Number(sys.moveSpeed)) ? Number(sys.moveSpeed) : slowedTo;
-    context.speedInEffect = (movesAt !== typedSpeed) ? {
-      text: game.i18n.format("STARWROUGHT.Conditions.inEffect", { n: movesAt }),
+    // 0.49.1 (ruling 572): with no Speed and no Crawl it cannot move at all, and the sheet says so
+    // whether the 0 was typed ("Cannot move" beside the box) or is what its Conditions and its
+    // Legs leave ("0 in effect", with the sentence on hover).
+    const still = standsStill(sys);
+    context.speedInEffect = ((movesAt !== typedSpeed) || still) ? {
+      text: (movesAt !== typedSpeed) ? game.i18n.format("STARWROUGHT.Conditions.inEffect", { n: movesAt }) : game.i18n.localize("STARWROUGHT.Field.cannotMove"),
       hint: [
         sys.speedShift ? game.i18n.format("STARWROUGHT.Conditions.inEffectHint", { typed: typedSpeed, n: slowedTo, by: movedBy(sys.speedModifiers) }) : "",
-        (movesAt !== slowedTo) ? game.i18n.format("STARWROUGHT.Field.speedLegsHint", { n: movesAt, from: slowedTo }) : ""
+        (movesAt !== slowedTo) ? game.i18n.format("STARWROUGHT.Field.speedLegsHint", { n: movesAt, from: slowedTo }) : "",
+        still ? game.i18n.localize("STARWROUGHT.Field.cannotMoveHint") : ""
       ].filter(Boolean).join(" ")
     } : null;
     context.defenses = Object.values(sys.defenses).map(def => ({

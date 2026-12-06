@@ -756,10 +756,15 @@ supine); step if (not prone) AND (not supine) AND <=50% speed; or else move"; ru
   says a movement word. Forced movement still works: a GM's drag outside the
   creature's Opportunity is free as it always was, and at its own Opportunity a GM with Foundry's
   Unconstrained Movement switched on may drag it, free and unread;
+- **Speed 0 means no movement at all** (0.49.1; ruling 572, Mike's words). A mover with no
+  Speed and no Crawl to fall back on (Slowed down to 0, an adversary typed at 0, a Legs Wound
+  short of the last that leaves no Speed) is refused every drag at its Opportunity: "Tess has
+  no Speed and cannot move." Through 0.49.0 it Crawled a foot for each action;
 - a mover that can **neither Move nor Step** but may Crawl (a **Prone** one, or one that counts
-  as Prone, as an Unconscious creature does), and every drag at **Speed 0** (the final Legs
-  Wound), makes a **Crawl ❶** for each half Speed, which never provokes (ruling 496). A mover
-  that cannot Move but may Step still Steps on a short drag;
+  as Prone, as an Unconscious creature does), and a mover **the final Legs Wound has put down**,
+  which keeps a Crawl on the Speed it had (ruling 574), makes a **Crawl ❶** for each half
+  Speed, never less than a foot, which never provokes (ruling 496). A mover that cannot Move
+  but may Step still Steps on a short drag;
 - a drag within half your Speed that crosses no difficult terrain is a **Step ❶**, which never
   provokes;
 - anything else is one **Move ❶** per Speed's worth of feet, rounded up. Two Moves is two
@@ -808,7 +813,9 @@ The selected row is marked on the tab and its HUD button is lit.
   Condition's own row since 0.45.0): a notice says why ("Tess is Prone and cannot Rush."). A
   selection made before the Condition went on is dropped with a notice, and the drag is read
   with nothing selected: a Crawl for a Prone mover, a refusal for a Grabbed one. A creature with
-  no Speed left (the final Legs Wound) can select nothing, whether or not it carries Prone.
+  no Speed left (the final Legs Wound) can select nothing, whether or not it carries Prone, and
+  one with no Speed and no Crawl (0.49.1) can select nothing either, a Sneak included: "Tess
+  has no Speed and cannot move."
 - **One selection at a time.** A second click while the Leap's window is open opens no second
   window, and an answer given after the Opportunity has moved on selects nothing and says so.
 - **A selection is made only where its drag would be read** (ruling 466): at the creature's own
@@ -2125,7 +2132,7 @@ against its capacity with the effect in force, a **Treat** link, and plus and mi
 the GM. A **Strikes panel** shows Melee and Ranged with rank and Proficiency, the weapon dice each
 rank rolls, and the three Strike kinds with their glyphs. The body block has the Ancestry's
 Vigor per level and the Calling's Opening Vigor, Speed with Step, Rush ❷, the three Leaps and (when
-you cannot Stand) Crawl beside it, Natural
+you cannot Stand) Crawl beside it, or "Cannot move" at Speed 0 with no Crawl (0.49.1), Natural
 and Total Reach, Space (with its height since 0.42.0: "3 × 3 ft, 6 ft tall"), Load Strain (its tooltip, for the GM and the player alike, gives the Wind
 Threshold and says whether your Endure Threshold meets it), Initiative and Familiarity. A row of
 table buttons: Recovery check, Refuse Death, a night's rest (showing what it would restore).
@@ -2962,10 +2969,14 @@ What the sheet's rows do today, for a character and for an adversary alike:
   penalty by 1 each round."). On a Condition's row `SPEED` is the creature's Speed itself, in
   feet. It is taken off the Speed before the Legs' Wounds divide it, never below 0, and
   everything worked out from the Speed follows: a Move, a Step (half), a Rush, a Leap, a Crawl,
-  the ruler's colours and its cap, the party's Travel Speed. At Speed 0 the creature has no
-  Speed left: it can only Crawl, a foot for each action, which is the least a Crawl ever is
-  (seen live: Slowed 7 on a Speed of 6), and the Overview's movement row then reads "Crawl
-  1 ft". The Overview's Speed is underlined
+  the ruler's colours and its cap, the party's Travel Speed. **At Speed 0 the creature cannot
+  move at all** (0.49.1; ruling 572, Mike: "Speed 0 means no movement at all"): every drag at
+  its Opportunity is refused, the ruler says "Speed 0: cannot move", the Maneuvers tab leaves
+  Move, Step, Crawl, Rush, Leap, Squeeze and Sneak out, and the Overview reads "Cannot move"
+  where a Crawl would be. Through 0.49.0 it Crawled a foot for each action. An adversary typed
+  at 0 reads "Cannot move" beside its Speed box. A Speed box that is cleared goes back to 6: a
+  Speed of 0 is typed as 0. The Overview's
+  Speed is underlined
   while a Condition moves it, with the line on hover ("Changed by a Condition: Slowed -2"); an
   adversary's sheet keeps the typed Speed in its field and shows "4 in effect" beside it, as
   for its Defenses, and the typed number is never written over. The number shown there is the
@@ -4798,8 +4809,13 @@ before; the sources and the index are.
   next step), and so do Dead's and Unconscious's lost actions and dropped items. Slowed does
   nothing until its row carries the line, and outside an encounter it keeps its value, since
   no rounds pass there: it goes on lowering the Speed, and the party's Travel Speed with it,
-  until it is taken off by hand. A Slowed creature at Speed 0 still Crawls a foot for each action,
-  since a Crawl is never less than that; nothing makes it unable to move. A
+  until it is taken off by hand (ruling 573). A Slowed creature at Speed 0 cannot move at all
+  since 0.49.1 (ruling 572), but only where a drag is read: outside an encounter, for the GM's
+  drag outside the creature's Opportunity and for the GM's Unconstrained Movement the token
+  still goes where it is put, and a row that moves its user as part of its own effect (Tumble
+  Through, Climb, Swim, Balance) is still listed, its drag being what is refused. Give Ground
+  still moves it three feet when its owner presses the button on a Graze's card, as it does a
+  Grabbed or a Supine creature. A
   Talent's `SPEED` line cannot lower the Speed itself, and a Condition's cannot be feet on a
   Move alone. The party's Travel Speed follows a Slowed member only while the Condition
   stands on that character.

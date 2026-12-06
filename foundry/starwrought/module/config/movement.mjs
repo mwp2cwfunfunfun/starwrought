@@ -111,3 +111,21 @@ export function speedAfterLegs(base, { critical = false, wounds = 0, final = fal
   for (let i = 1; i < short; i++) speed = Math.floor(speed / 2);
   return { speed: final ? 0 : speed, beforeFinal: speed };
 }
+
+/**
+ * How far one Crawl carries, in feet (0.49.1; rulings 572 and 574). Half the Speed it is measured
+ * from, rounded down, and NEVER LESS THAN A FOOT WHILE THERE IS A SPEED TO HALVE: a creature at
+ * Speed 1 still drags itself a foot for an action. WITH NO SPEED THERE IS NO CRAWL. Mike,
+ * 2026-12-05: "Speed 0 means no movement at all." Through 0.49.0 every reader forced a foot, so a
+ * creature Slowed to 0 still Crawled a foot for each action.
+ *
+ * What it is measured from is the Speed the creature has, or, after the final Legs Wound, the
+ * Speed it had before that Wound (`speedAfterLegs`, `beforeFinal`; ruling 138), so a creature
+ * that cannot Stand still Crawls (ruling 574, Mike by question: "Yes, still Crawls").
+ * @param {number} from  The Speed a Crawl is measured from.
+ * @returns {number}
+ */
+export function crawlFeet(from) {
+  const speed = Math.max(0, Number(from) || 0);
+  return (speed > 0) ? Math.max(1, Math.floor(speed / CRAWL_DIVISOR)) : 0;
+}

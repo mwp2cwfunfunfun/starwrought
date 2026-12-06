@@ -866,7 +866,8 @@ In play, in an encounter:
   is not used up.
 - **A Move, however short** (ruling 242): a drag made as part of the Maneuver is never a Step and
   never a Rush, so it can provoke an Intercept, and the one-Maneuver cap holds it to one Move. A
-  fighter at Speed 0 still crawls. An `ALTER` of the Maneuver's `movement` to `step` (above) lets a
+  fighter the final Legs Wound has put down still Crawls, and one at Speed 0 with no Crawl is not
+  moved at all (0.49.1). An `ALTER` of the Maneuver's `movement` to `step` (above) lets a
   drag within half Speed be a Step for both.
 - **Where it ends.** When the one permitted ends farther from you than the `FOR` range, its move's
   card says so (Move Together: "It must finish adjacent to you"). Said, not enforced.
@@ -1747,7 +1748,7 @@ The words on a **Maneuver's own row**:
 | `[RESOLVE strike]` | the row's own buttons: a character is asked what to Strike with, and the weapon's own Strike is made. An adversary's row shows its card |
 | `[RESOLVE cast]` | nothing is run from the row: a spell's own Cast buttons cast, and pay. Listed while the character owns a spell |
 | `[RESOLVE move]`, `[RESOLVE step]` | nothing is run from the row: dragging the token moves, and the drag is what is charged. With nothing selected a drag within half Speed over no Difficult terrain is the Step and any other is the Move. Listed while not Prone and not Supine |
-| `[RESOLVE crawl]` | nothing is run from the row: a Prone creature's drag (or one at Speed 0) is the Crawl, ❶ for each half Speed. Listed while Prone |
+| `[RESOLVE crawl]` | nothing is run from the row: a Prone creature's drag (or that of one the final Legs Wound has left no Speed) is the Crawl, ❶ for each half Speed, never less than a foot. Listed while Prone |
 | `[RESOLVE rush]` | SELECTS (0.43.0): the next drag in this Opportunity is the Rush, one straight line up to three Speeds less Load Strain, for ❷. A second click cancels. Listed while not Prone and not Supine |
 | `[RESOLVE leap]` | SELECTS (0.43.0), after asking which version: Quick Jump ❶ (straight, up to half Speed), Standing Long Jump ❷ (up to Speed), Running Long Jump ❸ (a run-up of more than half Speed, then up to one and a half Speeds), each jump less Load Strain and measured in plain feet. The ❸ version is Prepared when it is selected, and the drag at the next Opportunity is the jump. Listed while not Prone and not Supine |
 | `[RESOLVE squeeze]` | SELECTS (0.43.0): the next drag is the Squeeze, up to half Speed, for ❶. Listed while not Prone and not Supine |
@@ -1879,9 +1880,11 @@ read as one of them, and that row's `APPLY` and `REMOVE` lines about the mover t
 result land with it (`apply`, above). On `rush`, `leap` and `squeeze` the click selects and
 nothing else in the cell is read by it: a `CHECK` block there is rolled by nothing.
 
-**How a drag is read** (rulings 453 to 455). With nothing selected: refused while Supine; a Crawl
-while Prone, or counting as Prone, or at Speed 0; a Step within half Speed over no Difficult
-terrain; else a Move. A Rush, a Leap and a Squeeze happen only when selected first, from the row
+**How a drag is read** (rulings 453 to 455). With nothing selected: refused while Supine, and
+at Speed 0 with no Crawl to fall back on (0.49.1; ruling 572, Mike: "Speed 0 means no movement at
+all"); a Crawl while Prone, or counting as Prone, or put down by the final Legs Wound, which
+leaves a Crawl on the Speed the creature had (ruling 574); a Step within half Speed over no
+Difficult terrain; else a Move. A Rush, a Leap and a Squeeze happen only when selected first, from the row
 or from the Token HUD's three buttons, for the next drag in that Opportunity. A selected drag
 that breaks its limits (bent, too long, too short for the run-up) is refused while "Cap moves" is
 on, and the selection stays; with it off the drag is charged as selected and its card says what it
@@ -3914,6 +3917,12 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   a Talent's `SPEED` line is feet on a Move, as it was. **Slowed is its row** (563, 570): the
   actions the system took each round are gone, with no fallback. **The System column is
   retired** (568): a sheet that still has one builds, with one warning.
+- **0.49.1** (2026-12-05): Speed 0 means no movement at all (rulings 572 and 574). No word of
+  the grammar changed. Mike, at the 0.49.0 commit: "Speed 0 means no movement at all", and by
+  question, of a creature the final Legs Wound has put down: "Yes, still Crawls". So a
+  Condition's `SPEED` line that brings a Speed to 0 (Slowed 6 on a Speed of 6) now stops every
+  kind of movement the creature makes by its own will, where through 0.49.0 it left a Crawl of
+  a foot for each action.
 
 ## 11. The Conditions workbook
 
@@ -3975,8 +3984,11 @@ the five modifier tags (`CHECK`, `SKILL`, `ATK`, `DEF`, `INIT`), `SPEED` (0.49.0
   SPEED: -N condition]` lowers the Speed of whoever has the Condition by its value, in feet, and
   everything worked out from the Speed follows: a Move, a Step, a Rush, a Leap, a Crawl, the
   ruler, the party's Travel Speed. It is taken off before the Legs' Wounds divide the Speed, and
-  the Speed never falls below 0; at 0 the creature has no Speed left and can only Crawl, a foot
-  for each action (a Crawl is never less, whatever the Speed).
+  the Speed never falls below 0. **At 0 the creature cannot move at all** (0.49.1; ruling 572,
+  Mike: "Speed 0 means no movement at all"): no Move, Step, Crawl, Rush, Leap, Squeeze or Sneak
+  until the Speed is above 0 again, and a drag at its Opportunity is refused ("Tess has no Speed
+  and cannot move."). Through 0.49.0 it still Crawled a foot for each action. At Speed 1 or more
+  a Crawl is never less than a foot.
   A whole number reads on any row (`[EFFECT SPEED: 2 condition]` for a Condition that quickens),
   `-N` on a row whose Takes is N, and `UNTIL: each round -1` beside it. The line takes no `IF`,
   `IFT`, `FOR` or `LIMIT`: a Speed is worked out with no roll in hand. An adversary's typed Speed

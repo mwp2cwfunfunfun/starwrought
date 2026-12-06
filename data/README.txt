@@ -217,8 +217,10 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  On a Condition's row SPEED is the creature's Speed itself, in feet: a Move, a
                  Step, a Rush, a Leap, a Crawl, the ruler and the party's Travel Speed all follow.
                  It is taken off before the Legs' Wounds divide the Speed, and the Speed never
-                 falls below 0 (at 0 the creature can only Crawl, a foot for each action: a Crawl
-                 is never less, whatever the Speed). A whole number reads on
+                 falls below 0. AT 0 THE CREATURE CANNOT MOVE AT ALL (0.49.1; Mike: "Speed 0
+                 means no movement at all"): a drag at its Opportunity is refused, and it selects
+                 no Rush, Leap, Squeeze or Sneak. At Speed 1 or more a Crawl is never less than a
+                 foot. A whole number reads on
                  any row, -N on a row whose Takes is N, with UNTIL: each round -1 beside it and
                  nothing else: no IF, IFT, FOR or LIMIT. An adversary's typed Speed is never
                  changed; its sheet shows the number in effect beside it. SLOWED DOES ONLY WHAT ITS

@@ -39,11 +39,14 @@ import "./kinds/index.mjs";
 import { rulesOfKind, isConditionCarrier } from "./engine.mjs";
 import { conditionSetOf, heldIds } from "./condition-set.mjs";
 import { effectsOn } from "./effect-list.mjs";
-import { lyingOf } from "./move-kinds.mjs";
+import { lyingOf, standsStill, NO_SPEED } from "./move-kinds.mjs";
 import { MOVE_WORDS } from "./kinds/cannot.mjs";
 // 0.48.0: a selected Maneuver that is another kind of movement to whatever forbids it (a Sneak is a Move).
 import { movesAs } from "./move-kinds.mjs";
 import { DEFENSES, CONDITIONS, conditionHasRow, conditionsSayMovement } from "../config.mjs";
+
+// What `forbiddenMoves` names in a Condition's place for a mover with no Speed and no Crawl (0.49.1).
+export { NO_SPEED };
 
 /** The two Conditions the code itself took Evade away for, through 0.37.0, in the order it named them. */
 export const EVADE_BY_HAND = Object.freeze(["restrained", "grabbed"]);
@@ -273,14 +276,35 @@ export function mustAllows(must, { word = "", slug = "" } = {}) {
  * (`MOVES_BY_HAND`), read off what the creature HAS, closed over what a Condition counts as, with
  * Supine also as the named Effect a world may still carry (./move-kinds.mjs, `lyingOf`).
  *
- * A mover with no Speed left is NOT answered here: that is the token's, and the drag's reader adds
- * it (documents/movement.mjs, `lyingFor`).
+ * SPEED 0 MEANS NO MOVEMENT AT ALL (0.49.1; ruling 572, Mike, 2026-12-05). A creature with no
+ * Speed and no Crawl (./move-kinds.mjs, `standsStill`) cannot make any of the six kinds, and each
+ * kind no Condition already forbids names `NO_SPEED` in a Condition's place. It is answered HERE,
+ * and not by each reader, so the drag, the ruler, the selection, the Maneuvers tab, the Overview
+ * and Move Together cannot disagree. A CREATURE THE FINAL LEGS WOUND HAS PUT DOWN IS NOT ONE
+ * (ruling 574): it has a Crawl, and the drag's reader still says so itself
+ * (documents/movement.mjs, `lyingFor`, `legless`).
  *
  * A calculation: nothing is spent, nothing is written, and every client answers the same.
  * @param {object|null} actor
- * @returns {Record<string, string|null>}  For each of `MOVE_WORDS`: a Condition's id, or null.
+ * @returns {Record<string, string|null>}  For each of `MOVE_WORDS`: a Condition's id, `NO_SPEED`,
+ *          or null.
  */
 export function forbiddenMoves(actor) {
+  const out = byConditions(actor);
+  let still = false;
+  try {
+    still = standsStill(actor?.system);
+  } catch {
+    still = false;
+  }
+  if (still) {
+    for (const kind of MOVE_WORDS) if (!out[kind]) out[kind] = NO_SPEED;
+  }
+  return out;
+}
+
+/** What the creature's Conditions forbid: `forbiddenMoves` before the Speed is asked. */
+function byConditions(actor) {
   const out = noneForbidden();
   if (!actor) return out;
   if (!conditionsSayMovement()) {

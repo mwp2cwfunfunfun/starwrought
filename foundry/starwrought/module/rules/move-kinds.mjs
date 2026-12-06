@@ -19,7 +19,9 @@
  *  (a Condition's `CANNOT` and `MUST` lines: ./cannot.mjs, `forbiddenMoves`) where through
  *  0.44.0 it asked for Prone and Supine by name:
  *    can neither Move nor Step, or Speed 0    a Crawl, one action for each half Speed;
- *                                             refused when it cannot Crawl either
+ *                                             refused when it cannot Crawl either, which
+ *                                             since 0.49.1 is every mover with no Speed
+ *                                             and no Crawl (`standsStill`, `NO_SPEED`)
  *    within half Speed, no Difficult terrain  a Step, one action, unless it cannot Step
  *    anything else                            a Move, one action for each Speed;
  *                                             refused when it cannot Move
@@ -70,7 +72,7 @@
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS: assets/test_rules.mjs drives it from Node.
  */
 
-import { RUSH_COST } from "../config/movement.mjs";
+import { RUSH_COST, crawlFeet } from "../config/movement.mjs";
 
 /** The flag on the mover that holds the selection. */
 export const CHOICE_FLAG = "movementChoice";
@@ -120,6 +122,47 @@ export const MOVEMENT_ROWS = Object.freeze(["crawl", "step", "move", "rush", "le
 const EPS = 1e-6;
 
 /* -------------------------------------------- */
+/*  No Speed, and no Crawl                      */
+/* -------------------------------------------- */
+
+/**
+ * What stands in a Condition's place as the reason a kind of movement is forbidden, for a mover
+ * that has no Speed and no Crawl (0.49.1). No Condition's id: an id is letters and digits alone
+ * (../config/conditions.mjs), so no row of the Conditions sheet can ever make this one.
+ */
+export const NO_SPEED = "speed:0";
+
+/**
+ * SPEED 0 MEANS NO MOVEMENT AT ALL (0.49.1; ruling 572, Mike, 2026-12-05). Has this mover no
+ * movement left: no Speed, and no Crawl to fall back on?
+ *
+ *   Slowed to Speed 0, or typed at 0                        yes
+ *   Legs Wounds short of the last that leave Speed 0        yes
+ *   the final Legs Wound, on a creature that had a Speed    NO: it Crawls on the Speed it had
+ *                                                           (ruling 574: "Yes, still Crawls")
+ *   any Speed of 1 or more                                  no
+ *
+ * Read off the numbers the data model derives (data/actor.mjs, `_prepareMovement`): `moveSpeed`,
+ * what the Legs leave, and `crawl`, which is `crawlFeet` of the Speed a Crawl is measured from. A
+ * Speed that is not a number at all is a missing one, never a 0, so it answers no; a build with no
+ * derived Crawl halves the stored Speed, as the charge does (documents/movement.mjs,
+ * `movementNumbers`).
+ *
+ * Asked by `forbiddenMoves` (./cannot.mjs), which then forbids all six kinds with `NO_SPEED`, so
+ * every reader of what a mover cannot do follows.
+ * @param {{moveSpeed?: number, speed?: number, crawl?: number}|null} sys  The actor's system data.
+ * @returns {boolean}
+ */
+export function standsStill(sys) {
+  if (!sys || (typeof sys !== "object")) return false;
+  const speed = Number(sys.moveSpeed ?? sys.speed ?? NaN);
+  if (!Number.isFinite(speed) || (speed > 0)) return false;
+  const crawl = Number(sys.crawl ?? NaN);
+  const feet = Number.isFinite(crawl) ? crawl : crawlFeet(Math.max(speed, Number(sys.speed) || 0));
+  return !(feet > 0);
+}
+
+/* -------------------------------------------- */
 /*  Lying down                                  */
 /* -------------------------------------------- */
 
@@ -152,7 +195,10 @@ export function lyingOf(list) {
  *  - A mover that can NEITHER MOVE NOR STEP, or that has no Speed left (`legless`: the final
  *    Legs Wound), Crawls if it may (ruling 496): "while prone, Move up to half your Speed", one
  *    action for that many feet of the path's cost. Asked before the Step, so a short drag is
- *    still a Crawl. A mover that cannot Crawl either is refused.
+ *    still a Crawl. A mover that cannot Crawl either is refused. A MOVER WITH NO SPEED AND NO
+ *    CRAWL CANNOT CRAWL (0.49.1; ruling 572): `cannot` then names `NO_SPEED` for every kind,
+ *    put there by the reader, so it is refused here like any other. The foot a Crawl never
+ *    goes below is only a guard on the arithmetic now.
  *  - A mover that cannot Step makes a Move of a short drag; one that cannot Move may still
  *    Step, and its longer drag is refused.
  * A refused drag is `kind: "none"`, with `refused` the Condition and `wanted` the kind it would

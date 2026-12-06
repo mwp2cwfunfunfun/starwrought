@@ -25,7 +25,7 @@ import { planOf, manyPlan } from "../rules/check.mjs";
 // AWARENESS (0.48.0): Seek, Hide and Point Out are settled by the one writer of who perceives whom.
 import { hasAwarenessWriter } from "./awareness.mjs";
 // A Sneak is selected by its row's own use (0.48.0, ruling 551): the selection's record, pure.
-import { CHOICE_FLAG, CREEP, SNEAK_VERSIONS, choiceRecord, sneakVersion } from "../rules/move-kinds.mjs";
+import { CHOICE_FLAG, CREEP, SNEAK_VERSIONS, NO_SPEED, choiceRecord, sneakVersion } from "../rules/move-kinds.mjs";
 import { encounterContext } from "../rules/scene.mjs";
 import { usableDefenses } from "../rules/check-request.mjs";
 import { actorFromUuid } from "../helpers/cards.mjs";
@@ -604,6 +604,8 @@ export class SwItem extends Item {
       return { abandoned: true };
     }
     const lying = lyingFor(holder);
+    // No Speed and no Crawl is no movement at all (0.49.1; ruling 572), a Sneak included.
+    if (lying.still) return { refuse: forbiddenWords(holder.name, lying.cannot.move || NO_SPEED, "sneak") };
     if (lying.legless) return { refuse: game.i18n.format("STARWROUGHT.Movement.noSpeed", { name: holder.name }) };
     if (lying.cannot.move) return { refuse: forbiddenWords(holder.name, lying.cannot.move, "sneak") };
     return {};
@@ -907,8 +909,10 @@ export class SwItem extends Item {
     // forbids, each with the Condition's name, as plain data. A kind's hook may say it (Move
     // Together warns of an ally who cannot Move); a kind's file cannot ask for itself, since the
     // reader imports the registry.
+    // A mover with no Speed and no Crawl (0.49.1) is "at Speed 0" where a Condition's name
+    // would stand: "Wren is at Speed 0 and cannot Move."
     const cannotOf = who => Object.fromEntries(Object.entries(forbiddenMoves(who))
-      .filter(([, by]) => by).map(([kind, by]) => [kind, SW.conditionLabel(by)]));
+      .filter(([, by]) => by).map(([kind, by]) => [kind, (by === NO_SPEED) ? game.i18n.localize("STARWROUGHT.Movement.atSpeedZero") : SW.conditionLabel(by)]));
     const targetToken = SwCheck.currentTarget();
     const target = targetToken ? {
       actor: targetToken.actor, uuid: targetToken.actor?.uuid ?? null, tokenUuid: targetToken.document.uuid,

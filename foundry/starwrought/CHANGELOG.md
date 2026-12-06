@@ -7,6 +7,237 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.49.1 (2026-12-05): Speed 0 means no movement at all
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike, at the 0.49.0 commit: **"Speed 0 means no movement at all."** The plan he had approved
+for 0.49.0 said so, and the code did not do it: a Crawl was never less than a foot, so a
+creature Slowed down to Speed 0 was still dragged a foot for each action.
+
+Planned first (`dazzling-floating-simon.md`), his decision by question, of a creature the final
+Legs Wound has put down: **"Yes, still Crawls"**.
+
+**No kind, no word and no hook point is new, and no cell changes.** His workbooks in progress
+were not converted, built, staged or written. Of the repository's built files only the Grammar
+journal's source moved (three of its twelve pages), brought across from a scratch build.
+
+**Restart Foundry after updating**, for the new version.
+
+### What changes at the table
+
+A creature **cannot move by its own will** when it has no Speed left and no Crawl to fall back
+on.
+
+| The creature | Through 0.49.0 | Now |
+|---|---|---|
+| Slowed down to Speed 0 | Crawled 1 ft an action | Cannot move |
+| An adversary typed at Speed 0 | Crawled 1 ft an action | Cannot move |
+| Legs Wounds short of the last that leave Speed 0 (a Speed of 1, halved) | Crawled 1 ft an action | Cannot move |
+| The final Legs Wound, on a creature that had a Speed | Crawls at half that Speed | The same |
+| Speed 1 or more, and Prone | Crawls, at least 1 ft | The same |
+
+"Cannot move" is every kind: Move, Step, Crawl, Rush, Leap, Squeeze and Sneak.
+
+- **A drag at the creature's Opportunity is refused**, before anything is paid and before the
+  GM is asked for leave: "Tess has no Speed and cannot move." No card is posted and no action
+  is spent.
+- **The ruler says so while you drag**: "Speed 0: cannot move", in the refusal's red.
+- **Rush, Leap, Squeeze and Sneak cannot be selected**, from the row or from the Token HUD, with
+  the same words. A Sneak pays nothing and rolls nothing.
+- **The Maneuvers tab leaves Move, Step, Crawl, Rush, Leap, Squeeze and Sneak out.** Under Show
+  every Maneuver each is dimmed, with "Speed 0: cannot move".
+- **The Overview reads "Speed 0: Cannot move"** where a Crawl would be. Through 0.49.0 it read
+  "Crawl 1 ft".
+- **An adversary's sheet** says it on hover of the "0 in effect" beside its Speed.
+- **Move Together** says on its card that the ally "is at Speed 0 and cannot Move", and the
+  ally's drag is refused.
+- **A creature the final Legs Wound has put down still Crawls** (ruling 574), as it did: a foot
+  for each action on a Speed of 6 (half of the 3 its first Wound left, rounded down). Asked to
+  select a Rush it is still told "has no Speed left: the only movement is a Crawl."
+
+**What stays possible**, as for Supine and Grabbed: being pushed or carried by another
+creature's Maneuver, the GM's drag outside the creature's Opportunity, and the GM's
+Unconstrained Movement. **Outside an encounter no drag is read at all**, so nothing is refused
+there; that is how every movement rule of the system works.
+
+### Worth knowing
+
+- **A Condition that already forbids a kind is the one named.** A Grabbed creature at Speed 0
+  is told "is Grabbed and cannot Move"; a Prone one, whose row leaves it a Crawl, is refused
+  that Crawl for want of a Speed.
+- **A row that moves its user as part of its own effect is still listed** (Tumble Through,
+  Climb, Swim, Balance): the row is no kind of movement to the system, and its drag is what is
+  refused.
+- **A Speed of 1 with one Legs Wound cannot move**: the Wound halves it to nothing. A Speed of
+  1 with the final Legs Wound cannot Crawl either, since the Speed it had before that Wound
+  was already nothing.
+- **A selection made before the Speed fell is dropped with the refusal.** A Prepared Leap stays
+  Prepared, its actions being paid; a Sneak already paid for is dropped, and its actions stay
+  spent. That is the rule a Condition's `CANNOT` already follows (0.45.0).
+- **Where the drop would stand, the ruler counts nothing.** For a drag that is not read (the
+  GM's off-turn drag, Unconstrained Movement, outside an encounter) the ruler of a creature at
+  Speed 0 is Foundry's own; through 0.49.0 it counted Crawls of a foot.
+- **At Speed 1 or more nothing changed**: a Crawl is still never less than a foot.
+
+### The rulings
+
+- **572** (Mike, 2026-12-05) "Speed 0 means no movement at all." Built here.
+- **574** (Mike, 2026-12-05, by question) "Yes, still Crawls": a creature the final Legs Wound
+  has put down keeps its Crawl, at half the Speed it had before that Wound. Only a Speed that
+  is really 0 stops all movement.
+- **575** What "Speed 0" is: no Speed left and no Crawl to fall back on. So Legs Wounds short
+  of the last that leave no Speed stop a creature too, and so does the final Legs Wound on a
+  creature whose Speed before it was already nothing.
+- **576** A Condition that already forbids a kind of movement is the reason given for that
+  kind; "Speed 0" is given for the kinds no Condition forbids.
+- **577** Nothing new is refused where a drag is not read: forced movement, the GM's off-turn
+  drag, the GM's Unconstrained Movement and every drag outside an encounter go where they are
+  put (rulings 467 and 489 said so for a Condition).
+
+575 to 577 are Claude's readings, and Mike's to overrule.
+
+### How it is built
+
+- **One number.** `crawlFeet(from)` in `module/config/movement.mjs`: half the Speed a Crawl is
+  measured from, rounded down, at least a foot while that Speed is 1 or more, and 0 when it is
+  0. The data model's Crawl is that number (`_prepareMovement`, `module/data/actor.mjs`), and
+  `movementNumbers` (`module/documents/movement.mjs`) no longer forces a foot.
+- **One test.** `standsStill(sys)` in `module/rules/move-kinds.mjs`: the Speed the Legs leave
+  is a number not above 0, and the Crawl is 0. A Speed that is not a number at all is a
+  missing one and answers no.
+- **One place answers it.** `forbiddenMoves(actor)` in `module/rules/cannot.mjs`, which every
+  reader of "what can this mover not do" already asks, fills each of the six kinds no
+  Condition forbids with the marker `NO_SPEED` ("speed:0", which no Condition's id can be).
+  So the drag's hook, the ruler, the selection, the Sneak, Move Together, the Maneuvers tab
+  and the Overview follow with no rule of their own.
+- **The words.** Each reader that prints the reason tests for the marker before it asks for a
+  Condition's name: `forbiddenWords` ("has no Speed and cannot move."), the ruler's label and
+  the tab's reason ("Speed 0: cannot move"), Move Together's warning ("is at Speed 0 and
+  cannot Move"). `lyingFor` answers `still` beside `legless`, and `still` is asked first.
+- **The pure reading is unchanged.** `classifyMove` keeps a guard on its arithmetic and no
+  more; a mover that stands still is refused there like any mover that cannot Crawl.
+- **The documents** that said a creature at Speed 0 Crawls say what happens now: the grammar
+  document (four places, and a line in its history), `data/README.txt`, the rules README and
+  `FEATURES.md`.
+
+### What the review added
+
+One second reader went over the finished change: **no high and no medium finding, seven low.**
+It found no way for a creature with a Speed to be read as unable to move, and no drag,
+selection or Sneak that lets a creature at Speed 0 through. Mended:
+
+- **A cleared Speed box is no Speed of 0.** Clearing the box on a character's Overview or on
+  an adversary's sheet stored nothing, and nothing was read as a Speed of 0: a Crawl of a foot
+  through 0.49.0, and no movement at all with this release. The two fields are never empty
+  now: a cleared box goes back to 6, and a Speed of 0 is typed as 0.
+- **An adversary typed at 0 says so on its sheet**: "Cannot move" beside the box, with the
+  sentence on hover. The first cut said it only where a Condition or the Legs had brought the
+  Speed down.
+- **A trail made before the Speed fell** was painted by the ruler as Crawls of a foot ("❶×6
+  Crawl" for a Move of six feet, once the mover was Slowed to 0 in the same Opportunity). The
+  ruler there is Foundry's own now.
+- **The ruler set a selected Sneak aside by the wrong word** (older, 0.48.0): it asked what
+  forbids a "sneak" where the drag's hook asks what forbids a Move, so for a Prone mover the
+  ruler showed the Sneak and the drop became a Crawl. It asks as the hook does.
+- **The hint's sentence** read as if of every creature at Speed 0; it now names the creature
+  the final Legs Wound has put down as the other case.
+- **The self-test**: a check that a `MUST` is said before the Speed (its title promised one);
+  the walk for a forced foot widened to any `Math.max(1, ...)` over a Crawl; the marker held
+  against the id a row named "Speed 0" would get; and the model's own lines held, where the
+  checks had copied its arithmetic.
+
+Stated and not changed:
+
+- **Give Ground still moves a creature 3 ft** when its owner presses the button on a Graze's
+  card, at Speed 0 as for a Grabbed or a Supine creature. The Bind's rules already count
+  giving ground as no movement of the fighter's own. His to decide (a row in the decisions
+  list).
+- **A free Step handed out by a Defense's result** is announced as "may Step up to 0 ft" for a
+  creature at Speed 0. Its drag is refused.
+
+### What it leaves to the table or to Mike
+
+- **Nothing waits for him to type.** Slowed's line is in his sheet and in the commit of
+  0.49.0; a world needs Foundry restarted on this version, and Sync content if it has not
+  taken 0.49.0's Conditions yet.
+- **Outside an encounter a creature at Speed 0 can still be dragged**, by anyone who may move
+  its token. Refusing it there would be new for every movement rule at once.
+- **Rows that move their user as part of their own effect** (Tumble Through, Climb, Swim,
+  Balance) are listed at Speed 0, and only their drag is refused.
+- **Give Ground still moves a creature that cannot move** three feet, when its owner presses
+  the button on a Graze's card: at Speed 0, and as it always has while Grabbed or Supine. His
+  to decide whether it should (a row in the decisions list).
+- **The Token HUD's Rush, Leap and Squeeze buttons are not greyed** for a creature that cannot
+  move: a click says why, as for a Condition (0.45.0).
+- **A trail drawn before the Speed fell** is read by the ruler with the numbers the creature
+  has now, as it always was.
+- Not built: words for lost actions and dropped items (Stunned, Dead, Unconscious), still the
+  next step with him.
+
+### Checked
+
+- **The self-test**: 422 checks pass. Six are new, under "Speed 0 means no movement at
+  all (0.49.1)": the Crawl's number, and what the data model derives from it for each case of
+  the table above; `standsStill` for each of them, for a Speed that is no number, and for a
+  build with no derived Crawl; `forbiddenMoves` with the sheet's rows registered and with none
+  (the marker for every kind no Condition forbids, a Condition named where one does, the
+  final Legs Wound forbidding nothing); the drag refused however short or long, the final Legs
+  Wound's Crawl as it was, Speed 1 moving, and Move Together moving nobody who stands still;
+  the Maneuvers tab's seven rows; and each reader held to its source, with a walk of the
+  modules for any that still forces a Crawl of a foot. Three older checks that pin source
+  lines were brought level.
+- **The gates**: `node --check` on each changed module; `build_all.mjs --check` (handbook drift
+  alone: the stamps, the barrel and the grammar document's gate pass); the style check (the
+  em-dash in Dwarf Lore B13 and its copies in his own built files, and nothing else).
+- **A scratch build** of the working tree for the Grammar journal: three of its twelve pages
+  moved (the kinds, the grammar's own history, the Conditions workbook), and nothing else of
+  the journal but its content hash.
+- **Live, in the test world, with a GM tab and a player tab** (Foundry was found closed, was
+  started, and was shut down again afterwards). The world's own built Conditions carry Slowed's
+  line and the movement rows, so nothing was given to the registry by hand.
+  - The Bandit typed at Speed 0, Prone as found: the GM's drag at its Opportunity refused,
+    "Bandit has no Speed and cannot move.", no card, no action spent. Not Prone: the same, for
+    a foot and for six; Rush, Leap and Squeeze refused with the same words; the GM's
+    Unconstrained Movement landed, free; the GM's drag outside its Opportunity landed, free.
+  - The Bandit typed at 6 and Slowed 6: the same refusal, and its sheet reads "0 in effect"
+    with the sentence on hover.
+  - Tess Slowed to 0, from her player's tab at her own Opportunity: the drag refused with no
+    card; Rush, Leap, Squeeze and Sneak refused (the Sneak paid and rolled nothing); a real
+    pointer drag showed the ruler's label "3 ft Speed 0: cannot move" and the drop was
+    refused; the Maneuvers tab listed none of Move, Step, Crawl, Rush, Leap, Squeeze or Sneak,
+    and under Show every Maneuver each read "Speed 0: cannot move"; the Overview read "Speed 0
+    Cannot move".
+  - Tess Slowed 5 (Speed 1): a drag of a foot was a Move, one action, with its card.
+  - Tess at Speed 1 with one Legs Wound (no Speed, and the Wound not the last): refused. With
+    the Wound gone she moved.
+  - Tess Slowed to 0 and dragged by her player outside her Opportunity: refused before the GM
+    was asked, with no request card.
+  - Wren with the final Legs Wound, at her Opportunity: a drag of a foot was a Crawl, one
+    action, with its card; the Overview read "Crawl 1 ft"; selecting a Rush answered "Wren has
+    no Speed left: the only movement is a Crawl."
+  - Move Together used by Tess on Wren, Slowed to 0: the card said "Wren is at Speed 0 and
+    cannot Move.", and Wren's drag was refused.
+  - With the test Combat gone (so outside an encounter for these tokens), the player's drag
+    of Wren at Speed 0 landed, with no card.
+  - A Running Long Jump, Prepared and ready, met at Speed 0: the drag refused, and the Leap
+    still Prepared. With the Speed back the same drag was the jump, already paid.
+  The world was left as found: 452 messages, his Combat with testpc8 active at round 4 and the
+  game paused, every token where it was, the Bandit Prone and typed at Speed 6, its pending
+  "Sync content" offer closed and not applied, and no fixture added.
+- **A second live pass for the mends**, as the GM: a Speed stored as nothing came back as 6,
+  from 6 and from 4; the Bandit typed at 0 read "Cannot move" beside its box, with the
+  sentence; Tess Moved six feet, was Slowed to 0, and her trail read "6 ft" where the first
+  cut counted Crawls of a foot, and "6 ft ❶" again with her Speed back. The trail was read
+  through the ruler's own refresh: the pane gave no animation frames for a pointer drag by
+  then.
+- Not driven live: a table with no GM, and the ruler's word for a selected Sneak (held by its
+  source line).
+
+---
+
 ## 0.49.0 (2026-12-04): RESOLVE on a Condition's row, and Slowed as its row says
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

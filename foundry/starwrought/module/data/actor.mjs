@@ -453,7 +453,9 @@ export class SwActorData extends foundry.abstract.TypeDataModel {
     this.rush = Math.max(0, (speed * SW.RUSH_MULTIPLIER) - loadStrain);
     this.leap = Object.fromEntries(Object.entries(SW.LEAP_STEPS)
       .map(([cost, factor]) => [cost, Math.max(0, Math.floor(speed * factor) - loadStrain)]));
-    this.crawl = Math.floor(beforeFinal / SW.CRAWL_DIVISOR);
+    // Half the Speed the Legs had, at least a foot while there is one, and nothing when there
+    // is none (0.49.1, ruling 572: "Speed 0 means no movement at all").
+    this.crawl = SW.crawlFeet(beforeFinal);
     // Speed ÷ 2 for the hour, rounded down (PHB v4.10, Math Conventions): an odd Speed never
     // prints a half mile.
     this.travel = {
@@ -602,8 +604,12 @@ export class SwCharacterData extends SwActorData {
           name: new fields.StringField({ initial: "" }),
           /** Vigor per level from your Ancestry. */
           vigor: new fields.NumberField({ required: true, integer: true, min: 0, initial: 0 }),
-          /** Feet per Move. A Human's is 6. */
-          speed: new fields.NumberField({ required: true, integer: true, min: 0, initial: SW.DEFAULT_SPEED }),
+          /**
+           * Feet per Move. A Human's is 6. NEVER NULL (0.49.1, the review): a cleared box was
+           * stored as null and read as a Speed of 0, which since this release means the creature
+           * cannot move at all. A Speed of 0 is typed as 0.
+           */
+          speed: new fields.NumberField({ required: true, nullable: false, integer: true, min: 0, initial: SW.DEFAULT_SPEED }),
           senses: new fields.StringField({ initial: "" })
         }),
         bloodline: new fields.SchemaField({
@@ -907,8 +913,8 @@ export class SwNpcData extends SwActorData {
        */
       checks: new fields.ObjectField({ initial: {} }),
 
-      /** Feet per Move. */
-      speed: new fields.NumberField({ required: true, integer: true, min: 0, initial: SW.DEFAULT_SPEED }),
+      /** Feet per Move. Never null (0.49.1, the review): a cleared box is no Speed of 0, which is typed. */
+      speed: new fields.NumberField({ required: true, nullable: false, integer: true, min: 0, initial: SW.DEFAULT_SPEED }),
 
       /** Some creatures have more or fewer than six actions a round (PHB v4.10). */
       actionsPerRound: new fields.NumberField({

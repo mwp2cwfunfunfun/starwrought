@@ -226,6 +226,13 @@
         <strong>{{movement.crawl}} ft</strong>
       </div>
       {{/if}}
+      {{!-- 0.49.1 (ruling 572): Speed 0 means no movement at all. --}}
+      {{#if movement.still}}
+      <div class="sw-move sw-move-still" data-tooltip="STARWROUGHT.Field.cannotMoveHint">
+        <span class="sw-move-label">{{localize "STARWROUGHT.Field.speedZero"}}</span>
+        <strong>{{localize "STARWROUGHT.Field.cannotMove"}}</strong>
+      </div>
+      {{/if}}
     </div>
 
     {{!-- AURAS (0.5.1): the body's own ranges, each with its ring toggle. A Visible ring is pinned on

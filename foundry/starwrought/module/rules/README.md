@@ -292,6 +292,18 @@ and lists it.
   cannot })` (`maneuver-move.mjs`) never forces a short drag into a Move the mover cannot make.
   The drag hook classifies BEFORE the off-turn request, so a forbidden drag is refused before a
   card goes to the GM.
+- **Speed 0 means no movement at all** (0.49.1; rulings 572 and 574). `forbiddenMoves` also
+  forbids all six kinds for a mover with no Speed and no Crawl (`standsStill(sys)`,
+  `move-kinds.mjs`), naming `NO_SPEED` ("speed:0", no Condition's id) for each kind no Condition
+  already forbids, so every reader above follows with no rule of its own. A creature the final
+  Legs Wound has put down is not one: it has a Crawl (`SW.crawlFeet`, `config/movement.mjs`:
+  half the Speed a Crawl is measured from, at least a foot while there is one, nothing when
+  there is none), and `lyingFor` still answers `legless` for it. `lyingFor` answers `still`
+  for the words. A reader that prints the reason tests for `NO_SPEED` before it asks
+  `SW.conditionLabel` (`forbiddenWords`, the ruler's label, the tab's `reasonText`, Move
+  Together's `cannotOf`). No reader forces a Crawl of a foot out of no Speed any more;
+  `classifyMove` keeps its `per` at 1 or more as a guard on its arithmetic alone, and no reader
+  of a mover that stands still reaches it (the ruler returns null for such a mover's trail).
 - **The tab's sixth reason** is `forbidden`, said first (`visible.mjs`, `STATUS_REASONS`,
   `maneuverStatus`), handed in as `row.forbidden` by `helpers/situation.mjs`.
 - **A forbidden use is SAID, never refused, and said ONCE, where the act is committed** (ruling

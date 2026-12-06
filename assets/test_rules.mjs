@@ -42,7 +42,9 @@ import { BIND_CONDITIONS, BIND_STATE, isBindLine, hasBindLine, bindTable, bindLi
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, MOVE_USED_KEPT, moveRecord, recordLive, moveRoleFor, asManeuverMove, usedNonces, withUsed } from "../foundry/starwrought/module/rules/maneuver-move.mjs";
 // 0.43.0: what a drag is, with nothing selected and with a Rush, a Leap or a Squeeze selected.
 import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, PROVOKING_KINDS, MOVEMENT_ROWS, SNEAK_VERSIONS, CREEP, MOVES_AS, movesAs, sneakVersion, lyingOf, classifyMove, moveCapped, chosenLimits, leapVersion, chosenMove, choiceRecord, choiceLive, selectionKey, selectionFrom } from "../foundry/starwrought/module/rules/move-kinds.mjs";
-import { RUSH_COST } from "../foundry/starwrought/module/config.mjs";
+// 0.49.1: Speed 0 means no movement at all.
+import { NO_SPEED, standsStill } from "../foundry/starwrought/module/rules/move-kinds.mjs";
+import { RUSH_COST, crawlFeet, CRAWL_DIVISOR } from "../foundry/starwrought/module/config.mjs";
 import { splitOperands, rankMeets, whoMatches, compare, needsMoment, hasTrait, traitKey, againstHolds, markedHolds, readTargetName, readUntil, untilWords, readBonusType, effectHolds, readsOtherEffects, effectConditions, emptyOps } from "../foundry/starwrought/module/rules/operators.mjs";
 // 0.22.0: what a Maneuver gives. The table, the pending result and the window are pure data, and
 // the mark that removes a used result is read off a plain actor.
@@ -122,6 +124,7 @@ import { unusableDefenses, reasonOf, EVADE_BY_HAND } from "../foundry/starwrough
 // Maneuvers a `MUST` leaves it, and the guard that keeps the code's own Prone and Supine rules
 // until a sheet says a movement word.
 import { forbiddenMoves, onlyManeuvers, mustAllows, rowForbidden, blockedByMust, cannotWalk, MOVES_BY_HAND, MUST_BLOCKS } from "../foundry/starwrought/module/rules/cannot.mjs";
+import { NO_SPEED as NO_SPEED_OF_THE_READER } from "../foundry/starwrought/module/rules/cannot.mjs";
 import { MOVE_WORDS, ALL_MOVEMENT, moveNames } from "../foundry/starwrought/module/rules/kinds/cannot.mjs";
 import { onlyNames } from "../foundry/starwrought/module/rules/kinds/must.mjs";
 import { conditionsSayMovement } from "../foundry/starwrought/module/config.mjs";
@@ -7747,7 +7750,7 @@ check("movement: a drag with nothing selected is a Crawl, a Step or a Move, and 
   const prone = { cannot: PRONE_CANNOT };
   same([read(1, prone), read(3, prone), read(4, prone), read(9, prone)], [["crawl", 1, 1], ["crawl", 1, 1], ["crawl", 2, 2], ["crawl", 3, 3]],
     "Prone, every drag is a Crawl, one action for each half Speed");
-  same([classifyMove(4, { ...MOVE_NUMBERS, speed: 0, move: 0 }).kind, classifyMove(4, MOVE_NUMBERS, { legless: true }).kind], ["crawl", "crawl"], "and so is a drag at Speed 0, as it was");
+  same([classifyMove(4, { ...MOVE_NUMBERS, speed: 0, move: 0 }).kind, classifyMove(4, MOVE_NUMBERS, { legless: true }).kind], ["crawl", "crawl"], "and so is a drag at Speed 0 that has a Crawl to fall back on (the final Legs Wound), as it was");
   const refused = classifyMove(2, MOVE_NUMBERS, { cannot: SUPINE_CANNOT });
   same([refused.kind, refused.actions, refused.moves, refused.refused, refused.wanted], ["none", 0, 0, "supine", "move"], "Supine, nothing is read and nothing charged");
   same(classifyMove(2, MOVE_NUMBERS, { cannot: { ...PRONE_CANNOT, crawl: "supine" } }).refused, "supine", "a creature that is both cannot Crawl either, and Supine is the reason");
@@ -7928,15 +7931,15 @@ check("movement: what Node cannot drive is held to its source, and every string 
   const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const kinds = text("module/rules/move-kinds.mjs");
   same((kinds.match(/^\s*import\s/gm) ?? []).length, 1, "move-kinds.mjs imports one thing");
-  must(/^import \{ RUSH_COST \} from "\.\.\/config\/movement\.mjs";$/m.test(kinds), "a constant");
+  must(/^import \{ RUSH_COST, crawlFeet \} from "\.\.\/config\/movement\.mjs";$/m.test(kinds), "a constant and the Crawl's number (0.49.1), from the one pure file");
   must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(code(kinds)), "and touches no Foundry global");
   const movement = code(text("module/documents/movement.mjs"));
   must(/const selection = \(held \|\| asking\) \? null : selectionOf\(token\);/.test(movement), "a Move made as part of a Maneuver wins over a selection, and a drag that is about to ask reads none");
   must(/if \(maneuverMoveOf\(token\) \|\| !dragIsRead\(token\)\) return null;/.test(movement), "a selection is read only where its drag would be");
   // Since 0.45.0 what the mover cannot do is read off its Conditions' rows, in one place.
   must(/cannot = forbiddenMoves\(actor\);/.test(movement) && !/lyingOf|effectsOn/.test(movement), "what the mover cannot do is read by the one reader, and Prone and Supine are asked for by name nowhere here");
-  must(/const legless = Number\.isFinite\(speed\) && !\(speed > 0\);\s*return \{ cannot, legless, down: legless \|\| cannotWalk\(cannot\) \};/.test(movement),
-    "and a mover with no Speed left can only Crawl, so it selects nothing (the review of 0.43.0)");
+  must(/const legless = Number\.isFinite\(speed\) && !\(speed > 0\);\s*const still = standsStill\(actor\?\.system\);\s*return \{ cannot, legless, still, down: legless \|\| cannotWalk\(cannot\) \};/.test(movement),
+    "and a mover with no Speed left can only Crawl, so it selects nothing (the review of 0.43.0); with no Crawl either it is `still` (0.49.1)");
   must(/if \(move\?\.kind === "none"\) \{\s*if \(movement\.constrainOptions\?\.ignoreCost === true\) return;\s*ui\.notifications\.warn\(forbiddenWords\(actor\.name, move\.refused, move\.wanted\)\);/.test(movement), "a drag the mover's Condition forbids is refused, unless a GM's Unconstrained Movement is on, which is then free and unread");
   must((movement.indexOf('if (move?.kind === "none")') > 0) && (movement.indexOf('if (move?.kind === "none")') < movement.indexOf("if (asking) {")), "and before the GM is asked for leave the mover could not use");
   must(movement.indexOf("const classified = classifyMove(feet.cost, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });") < movement.indexOf("if (asking) {"), "so the drag is read before the request is sent");
@@ -7967,11 +7970,11 @@ check("movement: what Node cannot drive is held to its source, and every string 
   must(/rememberMove\(movement\.id, move\);/.test(movement) && /export function movementReadAs\(id\) \{\s*return id \? \(madeAs\.get\(id\) \?\? null\) : null;\s*\}/.test(movement), "the charge remembers what each movement was read as");
   must(/if \(\(read\.kind === "none"\) && !facts\.binds\) \{/.test(ruler) && /binds: forbids && refusalBinds\(doc\)/.test(ruler) && /export function refusalBinds\(token\) \{[\s\S]*?game\.settings\.get\("core", "unconstrainedMovement"\)[\s\S]*?return !!\(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| combatantOutOfTurn\(token\)\);\s*\}/.test(movement),
     "the refusal's label is shown exactly where the drop is refused: not for a GM's Unconstrained Movement, and also for a player's drag that would only have asked");
-  must(/const barred = !!facts\.selection && \(lying\.legless \|\| !!lying\.cannot\[facts\.selection\.kind\]\);\s*const selection = \(held \|\| barred\) \? null : facts\.selection;/.test(ruler)
+  must(/const barred = !!facts\.selection && \(lying\.legless \|\| !!lying\.cannot\[movesAs\(facts\.selection\.kind\)\]\);\s*const selection = \(held \|\| barred\) \? null : facts\.selection;/.test(ruler)
     && /const classified = classifyMove\(travelled, numbers, \{ terrain, cannot: lying\.cannot, legless: lying\.legless \}\);\s*const read = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\) : classified;/.test(ruler),
     "the ruler sets a selection aside and reads the drag exactly as the hook does");
   must(/if \(move\.kind === "none"\) return "forbidden";/.test(ruler) && /STARWROUGHT\.Movement\.forbiddenLabel", \{ condition: SW\.conditionLabel\(move\.refused \?\? ""\), kind: kindTitle\(move\.wanted\) \}/.test(ruler), "and its label names the Condition and the kind");
-  must(/const lying = made \? null : lyingFor\(actor\);\s*const read = classifyMove\(travelled, numbers, \{ terrain, legless: made \? \(made\.kind === "crawl"\) : \(lying\.down && !lying\.cannot\.crawl\) \}\);/.test(ruler), "a move already made is read as what it was charged as, is never a refusal, and is a Crawl with no charge remembered only when a Crawl is all the mover could make now");
+  must(/const lying = made \? null : lyingFor\(actor\);\s*if \(lying\?\.still\) return null;\s*const read = classifyMove\(travelled, numbers, \{ terrain, legless: made \? \(made\.kind === "crawl"\) : \(lying\.down && !lying\.cannot\.crawl\) \}\);/.test(ruler), "a move already made is read as what it was charged as, is never a refusal, and is a Crawl with no charge remembered only when a Crawl is all the mover could make now");
   must(/queueMicrotask\(\(\) => \{ this\.#facts = null; \}\);/.test(ruler), "what a drag is read with is read once for every square of a refresh, and never kept past the tick");
   const sweep = code(text("module/rules/effects-state.mjs"));
   must(/!choiceLive\(flags\[CHOICE_FLAG\], encounter\)/.test(sweep), "a selection is taken off its holder when its Opportunity ends, beside the Move Together record");
@@ -11808,6 +11811,184 @@ check("grammar journal: the document leaves no bold marker showing on any page",
   }
   same(left, [], "a `**` outside code is a bold phrase the converter did not read, or one the document left open");
   must(strong > 500, `and the bold is there (${strong} phrases)`);
+});
+
+/* -------------------------------------------- */
+/*  Speed 0 means no movement at all (0.49.1)   */
+/* -------------------------------------------- */
+/* Mike, 2026-12-05: "Speed 0 means no movement at all." (ruling 572), and, by question, of a
+   creature the final Legs Wound has put down: "Yes, still Crawls" (ruling 574). Through 0.49.0
+   every reader forced a Crawl of a foot, so a creature Slowed to Speed 0 was still dragged a
+   foot for each action. */
+
+console.log("\nSpeed 0 means no movement at all (0.49.1)");
+
+/** The movement numbers the data model derives, as `_prepareMovement` does (data/actor.mjs). */
+function derivedMovement(own, legs = {}) {
+  const { speed, beforeFinal } = speedAfterLegs(own, legs);
+  return { speed: own, moveSpeed: speed, crawl: crawlFeet(beforeFinal), cannotStand: !!legs.final };
+}
+/** The six kinds, each forbidden by the marker. */
+const STILL = Object.freeze(Object.fromEntries(KINDS_OF_MOVEMENT.map(kind => [kind, NO_SPEED])));
+/** A creature of the Condition checks with the movement numbers of a Speed and its Legs. */
+function stillMover(own, { legs = {}, ...rest } = {}) {
+  const actor = creature(rest);
+  Object.assign(actor.system, derivedMovement(own, legs));
+  return actor;
+}
+
+check("speed 0: a Crawl is half the Speed it is measured from, at least a foot while there is one, and nothing when there is none (ruling 572)", () => {
+  same([6, 5, 3, 2, 1, 0].map(crawlFeet), [3, 2, 1, 1, 1, 0], "half, rounded down; a foot at Speed 1; nothing at Speed 0");
+  same([crawlFeet(-4), crawlFeet(null), crawlFeet(undefined), crawlFeet("x"), crawlFeet(NaN), crawlFeet("6")], [0, 0, 0, 0, 0, 3], "what is no Speed is no Crawl");
+  same(CRAWL_DIVISOR, 2, "the divisor is the book's");
+  // What the data model derives for the cases the plan names.
+  same(derivedMovement(6), { speed: 6, moveSpeed: 6, crawl: 3, cannotStand: false }, "a sound Human");
+  same(derivedMovement(0), { speed: 0, moveSpeed: 0, crawl: 0, cannotStand: false }, "Slowed to nothing, or typed at 0");
+  same(derivedMovement(1, { wounds: 1 }), { speed: 1, moveSpeed: 0, crawl: 0, cannotStand: false }, "a Legs Wound short of the last that leaves no Speed");
+  same(derivedMovement(6, { wounds: 2, final: true }), { speed: 6, moveSpeed: 0, crawl: 1, cannotStand: true }, "the final Legs Wound: no Speed, and a Crawl on the Speed it had (ruling 574)");
+  same(derivedMovement(12, { wounds: 1, final: true }).crawl, 6, "a capacity of one: half the whole Speed");
+  same(derivedMovement(1), { speed: 1, moveSpeed: 1, crawl: 1, cannotStand: false }, "Speed 1: a Crawl of a foot");
+  const model = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/data/actor.mjs", import.meta.url)), "utf8");
+  must(/this\.crawl = SW\.crawlFeet\(beforeFinal\);/.test(model) && !/this\.crawl = Math\.floor\(beforeFinal/.test(model), "the data model's Crawl is that number");
+});
+
+check("speed 0: a mover with no Speed and no Crawl stands still; one the final Legs Wound has put down does not (rulings 572 and 574)", () => {
+  same([standsStill(derivedMovement(0)), standsStill(derivedMovement(1, { wounds: 1 })), standsStill(derivedMovement(1, { wounds: 2, final: true }))], [true, true, true],
+    "Slowed or typed to 0; a Wound that leaves 0; and a Speed of 1 with the final Wound, which had no Speed left to Crawl on");
+  same([standsStill(derivedMovement(6, { wounds: 2, final: true })), standsStill(derivedMovement(12, { wounds: 1, final: true })), standsStill(derivedMovement(6)), standsStill(derivedMovement(1)), standsStill(derivedMovement(6, { critical: true, wounds: 1 }))],
+    [false, false, false, false, false], "the final Legs Wound keeps its Crawl, and any Speed of 1 or more moves");
+  same([standsStill(null), standsStill(undefined), standsStill({}), standsStill("x"), standsStill({ moveSpeed: NaN, crawl: 0 }), standsStill({ moveSpeed: "none" })], [false, false, false, false, false, false],
+    "a Speed that is not a number at all is a missing one, never a 0");
+  same([standsStill({ speed: 0 }), standsStill({ moveSpeed: 0 }), standsStill({ moveSpeed: 0, speed: 6 }), standsStill({ moveSpeed: 0, speed: 6, crawl: 0 }), standsStill({ moveSpeed: null, speed: 0 })], [true, true, false, true, true],
+    "a build with no derived Crawl halves the stored Speed, as the charge does; a derived Crawl of 0 is the word");
+  same(NO_SPEED, "speed:0", "the marker");
+  same(NO_SPEED_OF_THE_READER, NO_SPEED, "which the reader hands on under the same name");
+  must(!/^[a-z0-9]+$/i.test(NO_SPEED), "and which no row of the Conditions sheet can make: an id is letters and digits alone");
+  same([newConditionId("Speed:0"), newConditionId("speed 0"), newConditionId(NO_SPEED)], ["speed0", "speed0", "speed0"], "a row named for it would be `speed0`, never the marker");
+  seeded(answer => {
+    must(answer.created.includes("speed0") && !Object.hasOwn(CONDITION_REGISTRY, NO_SPEED), "and registering such a row makes that Condition, and none under the marker");
+    same(conditionIdOf(NO_SPEED), null, "and even then the marker is no Condition's word");
+  }, [...seedRows(), { name: "Speed 0", takes: "", effect: "A test row.", rules: [] }]);
+  same(conditionIdOf(NO_SPEED), null, "with no such row it is no Condition's word");
+});
+
+check("speed 0: `forbiddenMoves` forbids every kind for a mover that stands still, and names a Condition where one already does (ruling 572)", () => {
+  seeded(() => {
+    same(forbiddenMoves(stillMover(0)), STILL, "Slowed to nothing: all six, by the marker");
+    same(forbiddenMoves(stillMover(1, { legs: { wounds: 1 } })), STILL, "a Legs Wound that leaves no Speed");
+    same(forbiddenMoves(stillMover(6, { legs: { wounds: 2, final: true } })), NO_MOVE, "the final Legs Wound forbids nothing here: the creature Crawls (ruling 574)");
+    same(forbiddenMoves(stillMover(6, { legs: { wounds: 2, final: true }, statuses: ["prone"] })), butCrawl("prone"), "and Prone with it, as such a creature is, still leaves the Crawl");
+    same(forbiddenMoves(stillMover(6)), NO_MOVE, "a sound creature");
+    same(forbiddenMoves(stillMover(1)), NO_MOVE, "Speed 1");
+    same(forbiddenMoves(stillMover(0, { statuses: ["grabbed"] })), allBy("grabbed"), "a Condition that already forbids a kind is the one named");
+    same(forbiddenMoves(stillMover(0, { statuses: ["prone"] })), { ...butCrawl("prone"), crawl: NO_SPEED }, "Prone leaves a Crawl, and no Speed takes that too");
+    same(forbiddenMoves(stillMover(0, { statuses: ["pinned"] })), { ...allBy("pinned"), crawl: NO_SPEED }, "a MUST that names Crawl leaves it, and no Speed takes it");
+    same(cannotWalk(forbiddenMoves(stillMover(0))), true, "so it can neither Move nor Step");
+  }, forbidRows([{ name: "Pinned", rules: forbidCell("Pinned", "[EFFECT MUST: escape, crawl]") }]));
+  // With no sheet registered the code's own Prone and Supine rules stand, and Speed 0 is added to them.
+  same([conditionsSayMovement(), forbiddenMoves(stillMover(0)), forbiddenMoves(stillMover(0, { statuses: ["prone"] })), forbiddenMoves(stillMover(6, { statuses: ["prone"] }))],
+    [false, STILL, { ...PRONE_CANNOT, crawl: NO_SPEED }, PRONE_CANNOT], "by the Condition's name too");
+  // It never throws, and a creature of no known shape forbids nothing.
+  same([forbiddenMoves({}), forbiddenMoves({ system: null }), forbiddenMoves({ system: { moveSpeed: 0, crawl: 0 } })], [NO_MOVE, NO_MOVE, STILL], "a bare object, a null system, and the two numbers alone");
+});
+
+check("speed 0: the drag is refused, never a Crawl of a foot, and the final Legs Wound's Crawl is as it was (rulings 572 and 574)", () => {
+  // The numbers the charge reads (documents/movement.mjs, `movementNumbers`): no foot is forced.
+  const numbers = sys => ({ speed: sys.moveSpeed, move: sys.moveSpeed, step: Math.floor(sys.moveSpeed / 2), crawl: sys.crawl, rush: sys.moveSpeed * 3 });
+  const drag = (feet, actor, extra = {}) => {
+    const cannot = forbiddenMoves(actor);
+    const speed = Number(actor.system.moveSpeed);
+    return classifyMove(feet, numbers(actor.system), { cannot, legless: Number.isFinite(speed) && !(speed > 0), ...extra });
+  };
+  seeded(() => {
+    const slowed = drag(1, stillMover(0));
+    same([slowed.kind, slowed.actions, slowed.moves, slowed.refused, slowed.wanted], ["none", 0, 0, NO_SPEED, "crawl"], "Slowed to 0: a drag of one foot is refused, and nothing is charged");
+    same([drag(0.6, stillMover(0)).kind, drag(30, stillMover(0)).kind, drag(2, stillMover(0), { terrain: true }).kind], ["none", "none", "none"], "however short or long");
+    same(drag(2, stillMover(1, { legs: { wounds: 1 } })).refused, NO_SPEED, "a Legs Wound that leaves no Speed");
+    same(drag(2, stillMover(0, { statuses: ["grabbed"] })).refused, "grabbed", "a Condition that forbids the Crawl is the reason given");
+    same(drag(2, stillMover(0, { statuses: ["prone"] })).refused, NO_SPEED, "Prone at Speed 0: the Crawl its row leaves is gone with the Speed");
+    const down = stillMover(6, { legs: { wounds: 2, final: true }, statuses: ["prone"] });
+    same([drag(1, down).kind, drag(1, down).actions, drag(3, down).actions], ["crawl", 1, 3], "the final Legs Wound: a Crawl, a foot for each action (half of the 3 it had, rounded down)");
+    const large = stillMover(12, { legs: { wounds: 1, final: true } });
+    same([drag(6, large).kind, drag(6, large).actions, drag(7, large).actions], ["crawl", 1, 2], "and six feet for each when the Speed it had was 12");
+    same([drag(1, stillMover(1)).kind, drag(1, stillMover(1, { statuses: ["prone"] })).kind, drag(3, stillMover(1, { statuses: ["prone"] })).actions], ["move", "crawl", 3], "Speed 1: a Move, and Prone a Crawl of a foot for each action");
+    // A Move made as part of a Maneuver is refused too, and is never forced into a Move.
+    const held = { role: "ally", record: { step: false } };
+    const asAlly = asManeuverMove(drag(2, stillMover(0)), held, { cannot: forbiddenMoves(stillMover(0)) });
+    same([asAlly.kind, asAlly.refused, asAlly.charge, asAlly.forced], ["none", NO_SPEED, 0, false], "Move Together moves nobody who stands still");
+  }, forbidRows());
+  // The pure reading keeps a guard on its arithmetic, and nothing more: with no `cannot` handed in
+  // a Crawl of 0 feet is counted by the foot. No reader of a mover that stands still reaches it:
+  // the hook hands `cannot` in, and the ruler returns null for such a mover (held below).
+  same(classifyMove(4, { speed: 0, move: 0, step: 0, crawl: 0 }).actions, 4, "the guard: never a division by nothing");
+  // What `derivedMovement` above copies is held to the model it copies (the review of 0.49.1).
+  const model = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/data/actor.mjs", import.meta.url)), "utf8");
+  must(/this\.moveSpeed = speed;/.test(model) && /const \{ speed, beforeFinal \} = SW\.speedAfterLegs\(own, \{/.test(model) && /this\.moveSpeed = this\.speed;[\s\S]{0,160}?this\.crawl = 0;/.test(model),
+    "the model's `moveSpeed` is what the Legs leave, and a character's base data holds a Speed with a Crawl of 0 only until the derived pass");
+  must((model.match(/speed: new fields\.NumberField\(\{ required: true, nullable: false, integer: true, min: 0, initial: SW\.DEFAULT_SPEED \}\)/g) ?? []).length === 2,
+    "and the two Speeds a sheet's box writes are never null: a cleared box is no Speed of 0 (the review of 0.49.1)");
+  const charge = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/documents/movement.mjs", import.meta.url)), "utf8");
+  must(/crawl: Math\.max\(0, crawl\), leap, loadStrain, moveMarks: marks/.test(charge) && !/crawl: Math\.max\(1, crawl\)/.test(charge), "the charge's numbers force no foot");
+  must(/const fallbackCrawl = SW\.crawlFeet\(Math\.max\(speed, Number\(sys\.speed\) \|\| 0\)\);/.test(charge), "and a build with no derived Crawl asks the same function");
+});
+
+check("speed 0: the Maneuvers tab leaves every movement row out, the Sneak with them, and a MUST is still said first (ruling 572)", () => {
+  seeded(() => {
+    const cannot = forbiddenMoves(stillMover(0));
+    same(["move", "step", "crawl", "rush", "leap", "squeeze", "sneak"].map(word => rowForbidden({ slug: word, native: word }, { cannot })),
+      ["move", "step", "crawl", "rush", "leap", "squeeze", "move"].map(kind => ({ by: NO_SPEED, kind })), "all six, and the Sneak as the Move it is");
+    same([rowForbidden({ slug: "strike", native: "strike" }, { cannot }), rowForbidden({ slug: "stand", native: null }, { cannot }), rowForbidden({ slug: "pass", native: "pass" }, { cannot })], [null, null, null],
+      "nothing else is forbidden: it Strikes, Stands and Passes");
+    const row = { visible: [], mode: "encounter", reaction: false, costs: [1], reactionCost: null };
+    same(maneuverStatus({ ...row, forbidden: rowForbidden({ slug: "crawl", native: "crawl" }, { cannot }) }, situation()), { applicable: false, reasons: [{ code: "forbidden", by: NO_SPEED, kind: "crawl" }] },
+      "the row is left out, with the reason the tab prints as \"Speed 0: cannot move\"");
+    // A MUST is still asked first: a Restrained character at Speed 0 reads "only Escape".
+    const bound = stillMover(0, { statuses: ["restrained"] });
+    same(rowForbidden({ slug: "move", native: "move" }, { cannot: forbiddenMoves(bound), must: onlyManeuvers(bound) }), { by: "restrained", only: ["Escape"] }, "a MUST is said before the Speed");
+    same(rowForbidden({ slug: "escape", native: null }, { cannot: forbiddenMoves(bound), must: onlyManeuvers(bound) }), null, "and the Maneuver it allows stays listed");
+    const final = forbiddenMoves(stillMover(6, { legs: { wounds: 2, final: true }, statuses: ["prone"] }));
+    same([rowForbidden({ slug: "crawl", native: "crawl" }, { cannot: final }), rowForbidden({ slug: "move", native: "move" }, { cannot: final })], [null, { by: "prone", kind: "move" }], "the final Legs Wound: Crawl stays listed");
+  }, forbidRows());
+});
+
+check("speed 0: every reader says it in its own words, and is held to its source (ruling 572)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const reader = code(text("module/rules/cannot.mjs"));
+  must(/export function forbiddenMoves\(actor\) \{\s*const out = byConditions\(actor\);[\s\S]{0,200}?still = standsStill\(actor\?\.system\);[\s\S]{0,160}?for \(const kind of MOVE_WORDS\) if \(!out\[kind\]\) out\[kind\] = NO_SPEED;/.test(reader),
+    "ONE PLACE answers it: `forbiddenMoves`, after the Conditions, for the kinds none of them forbids");
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/if \(by === NO_SPEED\) return format\("STARWROUGHT\.Movement\.still", \{ name \}\);/.test(movement), "the refusal: \"Tess has no Speed and cannot move.\"");
+  const ruler = code(text("module/canvas/ruler.mjs"));
+  must(/if \(move\.refused === NO_SPEED\) return L\("STARWROUGHT\.Movement\.stillLabel"\);/.test(ruler), "the ruler's label");
+  must(/if \(\(read\.kind === "none"\) && !facts\.binds\) \{\s*if \(lying\.still\) return null;/.test(ruler), "and where the drop would stand (a GM's free drag, outside an encounter) the ruler counts no Crawls of a foot: it is core's own");
+  const moving = code(text("module/documents/actor/moving.mjs"));
+  must(/if \(lying\.still\) return void ui\.notifications\.warn\(forbiddenWords\(this\.name, lying\.cannot\[kind\] \|\| NO_SPEED, kind\)\);\s*if \(lying\.legless\) return void/.test(moving), "Rush, Leap and Squeeze are not selected, asked before the Legs' own words");
+  const item = code(text("module/documents/item.mjs"));
+  must(/if \(lying\.still\) return \{ refuse: forbiddenWords\(holder\.name, lying\.cannot\.move \|\| NO_SPEED, "sneak"\) \};\s*if \(lying\.legless\) return \{ refuse:/.test(item), "nor is a Sneak");
+  must(/\(by === NO_SPEED\) \? game\.i18n\.localize\("STARWROUGHT\.Movement\.atSpeedZero"\) : SW\.conditionLabel\(by\)/.test(item), "Move Together's warning reads \"is at Speed 0 and cannot Move\"");
+  const tab = code(text("module/helpers/situation.mjs"));
+  must(/case "forbidden": \{\s*if \(reason\.by === NO_SPEED\) return game\.i18n\.localize\("STARWROUGHT\.Movement\.stillLabel"\);/.test(tab), "the tab's reason");
+  const sheet = code(text("module/apps/actor-sheet.mjs"));
+  must(/const still = standsStill\(sys\);/.test(sheet) && /crawling: !still && \(/.test(sheet) && /crawl: sys\.crawl \?\? SW\.crawlFeet\(speed\),/.test(sheet) && !/crawl: Math\.max\(1,/.test(sheet), "the Overview shows no Crawl for it, and forces no foot");
+  must(/\{\{#if movement\.still\}\}[\s\S]{0,260}?STARWROUGHT\.Field\.cannotMove"/.test(text("templates/actor/overview.hbs")), "but \"Cannot move\"");
+  const npcSheet = code(text("module/apps/npc-sheet.mjs"));
+  must(/const still = standsStill\(sys\);\s*context\.speedInEffect = \(\(movesAt !== typedSpeed\) \|\| still\) \? \{/.test(npcSheet) && /still \? game\.i18n\.localize\("STARWROUGHT\.Field\.cannotMoveHint"\) : ""/.test(npcSheet)
+    && /\(movesAt !== typedSpeed\) \? game\.i18n\.format\("STARWROUGHT\.Conditions\.inEffect", \{ n: movesAt \}\) : game\.i18n\.localize\("STARWROUGHT\.Field\.cannotMove"\)/.test(npcSheet),
+    "and an adversary's sheet says so beside its Speed, whether the 0 was typed or is what its Conditions leave (the review)");
+  must(/if \(made && !\(numbers\.speed > 0\) && \(\(made\.kind !== "crawl"\) \|\| !\(numbers\.crawl > 0\)\)\) return null;/.test(ruler), "a trail made before the Speed fell is not painted as Crawls of a foot (the review)");
+  // No reader forces a foot any more, and the marker is never printed as a Condition's name.
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  // Any `Math.max(1, ...)` over a Crawl, on one line, in any module (the review widened it).
+  const forcing = walk(new URL("module/", root)).filter(url => /\.mjs$/.test(url.pathname) && /Math\.max\(1,[^\n]*\bcrawl\b/i.test(code(readFileSync(fileURLToPath(url), "utf8")))).map(url => url.pathname.split("/").slice(-2).join("/")).sort();
+  same(forcing, ["rules/move-kinds.mjs"], "a Crawl is held to a foot in one module alone, `classifyMove`'s guard on its arithmetic");
+  must(/return \(speed > 0\) \? Math\.max\(1, Math\.floor\(speed \/ CRAWL_DIVISOR\)\) : 0;/.test(text("module/config/movement.mjs")), "and `crawlFeet`, the one number, holds it to a foot only while there is a Speed");
+  const lang = JSON.parse(text("lang/en.json"));
+  same([lang["STARWROUGHT.Movement.still"], lang["STARWROUGHT.Movement.stillLabel"], lang["STARWROUGHT.Movement.atSpeedZero"], lang["STARWROUGHT.Field.speedZero"], lang["STARWROUGHT.Field.cannotMove"]],
+    ["{name} has no Speed and cannot move.", "Speed 0: cannot move", "at Speed 0", "Speed 0", "Cannot move"], "the words");
+  must((typeof lang["STARWROUGHT.Field.cannotMoveHint"] === "string") && /Speed 0 means no movement at all/.test(lang["STARWROUGHT.Field.cannotMoveHint"]), "and the hint is Mike's sentence");
+  must(/the only movement is a Crawl/.test(lang["STARWROUGHT.Movement.noSpeed"]), "the Legs' own words stand for the creature that still Crawls");
 });
 
 /* -------------------------------------------- */

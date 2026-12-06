@@ -2,11 +2,30 @@
   {
     "id": "speed-0-no-movement",
     "since": "2026-12-05",
+    "status": "decided",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/module/rules/cannot.mjs (forbiddenMoves), module/rules/move-kinds.mjs (standsStill), module/config/movement.mjs (crawlFeet); foundry/starwrought/CHANGELOG.md (0.49.1), rulings 572 and 574",
+    "question": "Mike ruled on 2026-12-05 (572): Speed 0 means no movement at all. As 0.49.0 is built, a creature whose Speed is 0 still Crawls a foot for each action (a Crawl has never been less than that), so a Slowed creature at Speed 0 can still be dragged a foot at a time.",
+    "recommendation": "Build it as the next change, planned first: a drag at Speed 0 is refused and says why, the ruler and the Overview say the same, and a creature the final Legs Wound has left Crawling still Crawls at half the Speed it had.",
+    "decidedBy": "Mike, 2026-12-05 ('Speed 0 means no movement at all', ruling 572; and by question, of a creature the final Legs Wound has put down, 'Yes, still Crawls', ruling 574): built as 0.49.1. A creature with no Speed and no Crawl is refused every drag at its Opportunity ('Tess has no Speed and cannot move.'), selects no Rush, Leap, Squeeze or Sneak, and its Maneuvers tab and Overview say so. Rulings 575 to 577 are Claude's readings: what Speed 0 is (no Speed and no Crawl, so a Legs Wound that leaves no Speed counts), a Condition that already forbids a kind is the one named, and nothing new is refused where a drag is not read (outside an encounter, the GM's off-turn drag, Unconstrained Movement)."
+  },
+  {
+    "id": "0.49.1-speed-0-readings",
+    "since": "2026-12-05",
     "status": "open",
     "category": "Rules decision",
-    "where": "foundry/starwrought/module/rules/move-kinds.mjs (classifyMove), the ruler, the Overview's movement row; foundry/starwrought/CHANGELOG.md (0.49.0), ruling 572",
-    "question": "Mike ruled on 2026-12-05 (572): Speed 0 means no movement at all. As 0.49.0 is built, a creature whose Speed is 0 still Crawls a foot for each action (a Crawl has never been less than that), so a Slowed creature at Speed 0 can still be dragged a foot at a time.",
-    "recommendation": "Build it as the next change, planned first: a drag at Speed 0 is refused and says why, the ruler and the Overview say the same, and a creature the final Legs Wound has left Crawling still Crawls at half the Speed it had."
+    "where": "foundry/starwrought/CHANGELOG.md (0.49.1), rulings 575 to 577",
+    "question": "Three readings Claude made while building 'Speed 0 means no movement at all' (0.49.1). 575: Speed 0 is no Speed left and no Crawl to fall back on, so a creature with a Speed of 1 and one Legs Wound cannot move, and one with a Speed of 1 and the final Legs Wound cannot Crawl. 576: a Condition that already forbids a kind of movement is the reason given for it (a Grabbed creature at Speed 0 reads 'is Grabbed and cannot Move'). 577: outside an encounter, for the GM's drag outside the creature's Opportunity and for the GM's Unconstrained Movement, a creature at Speed 0 still goes where its token is put.",
+    "recommendation": "Keep all three. 577 is how every movement rule already works: refusing a drag outside an encounter would be new for Grabbed, Supine and Prone as well, and is its own plan if he wants it."
+  },
+  {
+    "id": "give-ground-cannot-move",
+    "since": "2026-12-05",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/module/documents/actor/position.mjs (giveGround); the Give ground button on a Graze's card",
+    "question": "Give Ground moves the defender three feet away from the attacker when its owner presses the button on a Graze's card. It does so for a creature that cannot move: at Speed 0 (0.49.1), and, as it always has, while Grabbed or Supine. The Bind's rules already count giving ground as no movement of the fighter's own, so it was left.",
+    "recommendation": "Refuse it for a creature that cannot Step (Speed 0, Grabbed, Supine), with the same words a drag is refused with. It is a few lines, and it changes what Grabbed and Supine do today, so it waits for his word."
   },
   {
     "id": "grammar-journal-bold-around-code",
