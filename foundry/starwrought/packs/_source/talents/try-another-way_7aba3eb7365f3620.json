@@ -1,0 +1,65 @@
+{
+  "_id": "7aba3eb7365f3620",
+  "name": "Try Another Way",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Versatile Human"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "You gain the Try Another Way Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Try Another Way ❶↺</strong></p><p><strong>Trigger</strong> You fail or critically fail a non-Attack Skill or Lore check made during your own Opportunity, after determining the degree but before applying its consequences</p><p><strong>Requirements</strong> The check was not caused by a Reaction and has not already been rerolled</p><p>Reroll the check and use the new result. Explain how you adjust your approach, using the same governing Skill or Lore, Attribute, requirements, and modifiers. This costs ❶ from your remaining actions. It changes neither the task nor its Threshold and does not waive missing equipment or Training. This reroll cannot be rerolled again. Resolve the final result normally; consequences already applied cannot be undone.</p></div>",
+    "description": "<p><i>An unsuccessful attempt gives you another piece of the problem. You change your approach while the opportunity is still in front of you.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Try Another Way]",
+    "rules": [
+      {
+        "name": "Try Another Way",
+        "slug": "try-another-way",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Try Another Way]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "28c864953d3f7882"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!7aba3eb7365f3620"
+}

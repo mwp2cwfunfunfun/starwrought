@@ -109,7 +109,7 @@ export class SwWeaponData extends SwItemData {
   }
 
   /**
-   * The damage formula for one kind of blow (PHB v4.21, Strike damage). A Deliberate or Committed
+   * The damage formula for one kind of blow (PHB v4.21, Strike damage). A Focused or Committed
    * Hit is the rank's dice plus Might (unless Mechanical), bonuses and precision; there is no
    * specialization damage since v4.21. A Quick Hit is one die plus precision. A Graze is one die
    * and nothing else.

@@ -15,22 +15,52 @@
       "Attack"
     ],
     "prerequisites": "",
-    "requirements": "You have a free hand or are already Grabbing or Restraining the target, the target must be within reach and no more than one Size larger than you.",
+    "requirements": "You have a free hand or are already Grabbing or Restraining the target, the target must be within your natural reach and no more than one Size larger than you.",
     "trigger": "",
     "frequency": "",
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>With a firm grip and a shift of your weight, you put an opponent where you want them.</i></p>",
     "effect": "<p>Attempt an <i>Athletics</i> check against your target’s <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Reposition.<br>   Critical Success</b> Move the target up to 6 feet, staying within your reach, not into or through obstacles.<br>   <b>Success</b> Move the target up to 3 feet, staying within your reach, not into or through obstacles.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure </b>The target can move you up to 3 feet as though it Repositioned you.<br>❷ <b>Haul.<br>   Critical Success </b>Move up to your Speed, bringing the target with you.<br>   <b>Success</b> Move up to half your Speed, bringing the target with you.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> The target can Move you, as if it got a Critical Success on you.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE creature in reach]\n[CHECK Athletics vs Evade or Guard]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "evade",
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Athletics vs Evade or Guard]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
-      "defense": "evade"
+      "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +69,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b1a9705e75012642"
+      "contentHash": "161ec874f0a530c4"
     }
   },
   "effects": [],

@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the <b>Reliable Anchor</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Reliable Anchor ❶</strong></p><p><strong>Trigger</strong> A willing creature no more than one Size Larger that you falls within your reach.</p><p><strong>Requirements</strong> You have a free hand and are not in danger of falling, yourself.</p><p>Attempt an <i>Athletics</i> check against Threshold 15, with the following effects:<br>   <b>Critical Success </b>You catch a part of the creature and help it swing into an adjacent unoccupied space.<br>   <b>Success</b> You catch a part of the creature, and you and the creature are Off-Guard until your or it spends an action to swing it into an adjacent unoccupied space.<br>  <b> Failure </b>or <b>Critical Failure</b> You do not catch the creature.</p></div>",
+    "effect": "You gain the <b>Reliable Anchor</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Reliable Anchor ❶↺</strong></p><p><strong>Trigger</strong> A willing creature no more than one Size Larger that you falls within your reach.</p><p><strong>Requirements</strong> You have a free hand and are not in danger of falling, yourself.</p><p>Attempt an <i>Athletics</i> check against Threshold 15, with the following effects:<br>   <b>Critical Success </b>You catch a part of the creature and help it swing into an adjacent unoccupied space.<br>   <b>Success</b> You catch a part of the creature, and you and the creature are Off-Guard until your or it spends an action to swing it into an adjacent unoccupied space.<br>  <b> Failure </b>or <b>Critical Failure</b> You do not catch the creature.</p></div>",
     "description": "<p><i>When a companion loses their hold, yours is the hand they find.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "69e0234b7afedaa7"
+      "contentHash": "672bac5bf3553d42"
     }
   },
   "effects": [],

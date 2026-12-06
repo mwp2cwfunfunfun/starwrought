@@ -42,7 +42,7 @@ Maneuvers holding a reserve until your next Opportunity. The system spends what 
 Reactions, Raise a Shield, Recenter, drawing and stowing, movement in Steps, Moves and Rushes) and
 announces an overspend rather than refusing it.
 
-**The Exchange.** Three Strikes on every weapon: Quick ❶, Deliberate ❷ and Committed ❸ (Prepared).
+**The Exchange.** Three Strikes on every weapon: Quick ❶, Focused ❷ and Committed ❸ (Prepared).
 The defender's stance answers, read at the moment of the roll: Evade or Guard, or a Reaction built
 on one of them (Void, Parry, Counter) that costs an action when the blow lands. The card then
 settles Position: Expose a Zone, form a Bind or take Control, give ground or Step, riposte or
@@ -54,8 +54,8 @@ Constellation, says why on the card, and leaves the approval to the GM.
 of operations: Immunity, total, Weakness, Resistance, the critical doubling, a Deadly die,
 Protection, Temporary Vigor, Vigor. Protection can never take a blow below 1; Resistance can. The
 material step is automatic, so mail turns piercing poorly without anyone remembering it. A Quick
-Strike and a Graze roll one die; an Exposed Zone's Protection is 0 only against a Deliberate or
-Committed Strike.
+Strike and a Graze roll one die; an Exposed Zone's Protection counts as 0 against any
+damage.
 
 **Vigor, Spent, Wounds and Dying.** At 0 Vigor you are Spent, not down: every Hit then Wounds the
 Zone it strikes. Wounds are counted per Zone against a capacity set by Size, with the book's first

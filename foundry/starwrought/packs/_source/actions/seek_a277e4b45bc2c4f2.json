@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Other Basic Maneuvers",
+    "category": "General Maneuvers",
     "basic": true,
     "traits": [
       "Concentrate"
@@ -21,25 +21,34 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You search for a flicker of movement, a muffled footfall, or some other sign of a hidden presence.</i></p>",
     "effect": "<p>Attempt an Awareness check vs. Stealth of anything Hiding, or against a Threshold the GM sets. Covers everything within 30 feet, with the following effects:<br>   <b>Critical Success</b> As Success, but the creature moves two states.<br>   <b>Success</b> The creature moves one state toward Observed: Undetected becomes Hidden, Hidden becomes Concealed, Concealed becomes Observed.<br>   <b>Failure</b> You learn nothing.<br> <b>  Critical Failure</b> You believe something is there when it isn’t.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE seek]",
+    "rules": [
+      {
+        "what": "seek",
+        "name": "Seek",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE seek]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "awareness",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "0aa9b5722ed296d9",
+  "folder": "d6a8c475c2bf5323",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "bd888df326cb7544"
+      "contentHash": "22932024ef692d97"
     }
   },
   "effects": [],

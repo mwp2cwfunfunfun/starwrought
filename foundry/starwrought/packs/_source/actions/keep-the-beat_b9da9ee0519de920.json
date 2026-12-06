@@ -1,0 +1,129 @@
+{
+  "_id": "b9da9ee0519de920",
+  "name": "Keep the Beat",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Performance Actions",
+    "basic": true,
+    "traits": [
+      "Auditory"
+    ],
+    "prerequisites": "",
+    "requirements": "One willing ally within 15 feet can hear you.",
+    "trigger": "",
+    "frequency": "Once per round (per target)",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A drummed cadence, a work song, a counted breath: you give a tiring companion a rhythm to lean on.</i></p>",
+    "effect": "<p>Attempt a <i>Performance</i> check against a Threshold set by the GM (typically 15), with the following effects:<br>   <b>Critical Success</b> The ally gains a +2 Situation bonus to their next <i>Endure</i> check within 1 round.<br>   <b>Success</b> The ally gains a +1 Situation bonus to their next <i>Endure</i> check within 1 round.<br>   <b>Failure or Critical Failure</b> No effect.<br><b>Note:</b> The Wind check at the end of the round is an Endure check.</p>",
+    "automation": "[VISIBLE ally within 15]\n[CHECK Performance vs 15]\n[EFFECT GIVE: 2 situation, Endure; UNTIL: 1 round; IF: RESULT(critical success)]\n[EFFECT GIVE: 1 situation, Endure; UNTIL: 1 round; IF: RESULT(success)]\n[LIMIT 1 round per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "performance",
+            "name": "Performance"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Performance vs 15]"
+      },
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Endure",
+          "slug": "endure",
+          "type": "constellation"
+        },
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "round",
+          "n": 1
+        },
+        "kind": "give",
+        "line": 3,
+        "text": "[EFFECT GIVE: 2 situation, Endure; UNTIL: 1 round; IF: RESULT(critical success)]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Endure",
+          "slug": "endure",
+          "type": "constellation"
+        },
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": {
+          "who": "round",
+          "n": 1
+        },
+        "kind": "give",
+        "line": 4,
+        "text": "[EFFECT GIVE: 1 situation, Endure; UNTIL: 1 round; IF: RESULT(success)]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": true,
+        "kind": "limit",
+        "line": 5,
+        "text": "[LIMIT 1 round per target]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "performance",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "0eb1b3aa700cbad0",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4757eb6b36527c3a"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b9da9ee0519de920"
+}

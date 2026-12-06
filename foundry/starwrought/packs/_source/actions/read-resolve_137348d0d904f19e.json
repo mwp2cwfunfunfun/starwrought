@@ -1,0 +1,83 @@
+{
+  "_id": "137348d0d904f19e",
+  "name": "Read Resolve",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Insight Actions",
+    "basic": true,
+    "traits": [
+      "Concentrate"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature within 30 feet that you can see.",
+    "trigger": "",
+    "frequency": "Once per encounter (per target)",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You look past the weapon to the one holding it, and judge how much fight is left there.</i></p>",
+    "effect": "<p>Attempt an <i>Insight</i> check vs. the target's <i>Guile</i>, with the following effects:<br>   <b>Critical Success</b> As Success, but the bonus is +2.<br>   <b>Success</b> The GM tells you truthfully what the target wants most from this fight, and whether, as things stand, it means to fight on, flee, or yield. You gain a +1 Situation bonus to your next <i>Diplomacy</i>, <i>Guile</i>, or <i>Intimidation</i> check against the target before the encounter ends.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You misjudge it: the GM gives you a wrong answer.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Insight]\n[LIMIT 1 encounter per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "insight",
+            "name": "Insight"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Insight]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter per target]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "insight",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "dd2a6fd928aa3c94",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "35ace10d84ff2d0d"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!137348d0d904f19e"
+}

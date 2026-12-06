@@ -23,9 +23,31 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>Roll a Relevant check; the GM applies it to the Thresholds to potentially recall or discover relevant information about your surroundings. When an encounter begins, you may use the same roll’s results for Initiative, if the encounter is related to what you are Investigating.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Roll a Relevant check; the GM applies it to the Thresholds to potentially recall or discover relevant information about your surroundings. When an encounter begins, you can choose your Relevant skill for Initiative, subject to your GM's discretion.</p>",
+    "automation": "[TRAVEL SPEED half]\n[CHECK relevant]\n[INIT OPTION relevant]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "rolls": "relevant",
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK relevant]"
+      },
+      {
+        "relevant": true,
+        "constellation": null,
+        "name": "",
+        "kind": "initiative",
+        "line": 3,
+        "text": "[INIT OPTION relevant]"
+      }
+    ],
     "exploration": {
       "travel": "half",
       "check": "choice",
@@ -37,7 +59,7 @@
       "constellation": "",
       "defense": ""
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -46,7 +68,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "c49bb3f2896c7f39"
+      "contentHash": "5481c53bc0d00609"
     }
   },
   "effects": [],

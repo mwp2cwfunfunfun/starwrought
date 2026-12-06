@@ -38,7 +38,7 @@ export function registerOpportunityCards() {
  * Ask the GM. One card per actor at a time: a pending request this round, whose message still
  * exists, is only pointed at again.
  * @param {Actor} actor
- * @param {string} what   The Maneuver, as the spend would label it ("Deliberate Strike ❷: Battleaxe").
+ * @param {string} what   The Maneuver, as the spend would label it ("Focused Strike ❷: Battleaxe").
  */
 export async function requestOpportunity(actor, what = "") {
   const round = game.combat?.round ?? 0;

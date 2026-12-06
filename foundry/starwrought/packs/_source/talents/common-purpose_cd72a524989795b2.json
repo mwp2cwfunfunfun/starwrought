@@ -1,0 +1,65 @@
+{
+  "_id": "cd72a524989795b2",
+  "name": "Common Purpose",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Cooperative Instinct"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Common Purpose Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Common Purpose ❷</strong></p><p><strong>Requirements</strong> Two willing allies within 15 feet can hear and understand your instructions</p><p>Choose one Constellation for both allies to use and describe how the same instructions help each. Make one ordinary Aid check and compare it separately against the GM's Aid Threshold for each recipient. Apply the appropriate Aid result separately to each ally. Each result is consumed and expires separately. You make only one check and can earn at most one Flare from it. Other Talents that modify your Aid apply to these results normally.</p></div>",
+    "description": "<p><i>You find the useful instruction that more than one companion needs to hear. A few well-chosen words turn separate efforts toward the same purpose.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Common Purpose]",
+    "rules": [
+      {
+        "name": "Common Purpose",
+        "slug": "common-purpose",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Common Purpose]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "d5be31e2eedb843b"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cd72a524989795b2"
+}

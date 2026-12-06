@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Other Basic Maneuvers",
+    "category": "General Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -17,22 +17,33 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "An object you are holding",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You open your grip, letting an item fall or a creature slip from your grasp.</i></p>",
     "effect": "<p>Drop or let go of something you are holding.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE holding]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "holding"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE holding]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "0aa9b5722ed296d9",
+  "folder": "d6a8c475c2bf5323",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "14790c0d01c75043"
+      "contentHash": "8d3a5694f5c9ac50"
     }
   },
   "effects": [],

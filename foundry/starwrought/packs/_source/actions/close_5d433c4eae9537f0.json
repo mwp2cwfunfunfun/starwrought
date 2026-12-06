@@ -17,13 +17,33 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "One foe you are in a Bind with.",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You keep your foe’s weapon pressed aside and step into the space it guarded.</i></p>",
     "effect": "<p>Step toward that foe. The Bind does not end due to this movement, and the Controlled weapon cannot Intercept you.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE bind, controlling]\n[RESOLVE close]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "bind",
+            "state": "controlling"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE bind, controlling]"
+      },
+      {
+        "what": "close",
+        "name": "Close",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 2,
+        "text": "[RESOLVE close]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "1b7f05dd01d0fd43",
   "sort": 0,
@@ -32,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "17c97e63b464d411"
+      "contentHash": "bce34989701355d3"
     }
   },
   "effects": [],

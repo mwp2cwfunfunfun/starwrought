@@ -23,16 +23,51 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>A few bars of a familiar song, or a line delivered well, steadies a companion’s nerve.</i></p>",
     "effect": "<p>Attempt a <i>Performance</i> check against a Threshold set by the GM (typically 15), with the following effects:<br>   <b>Critical Success </b>The ally gains a +2 Situation bonus to their next Defense against a Fear effect until the end of the next round.<br>   <b>Success</b> The ally gains a +1 Situation bonus to their next Defense against a Fear effect until the end of the next round.<br>   <b>Failure</b> or <b>Critical Failure</b> No effect.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE ally within 15]\n[CHECK Performance vs 15]\n[LIMIT 1 round per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "performance",
+            "name": "Performance"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Performance vs 15]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round per target]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "performance",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "0eb1b3aa700cbad0",
   "sort": 0,
@@ -41,7 +76,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "975c83b0ecbc1ee3"
+      "contentHash": "886d40c263f2f5f6"
     }
   },
   "effects": [],

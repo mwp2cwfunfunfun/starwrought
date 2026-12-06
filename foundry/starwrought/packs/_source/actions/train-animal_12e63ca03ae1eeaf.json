@@ -21,11 +21,11 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>Patient days of reward and routine teach an animal one thing it will remember.</i></p>",
     "effect": "<p>Teach one simple cue, such as stay, come, carry, or heel. Three workdays is the minimum for a simple cue in a domestic or already accustomed animal; the GM sets a longer period for unfamiliar or demanding behavior. This Endeavor does not domesticate a hostile wild animal or grant Attacks or extra actions.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "b938ff7019fcd374",
   "sort": 0,
@@ -34,7 +34,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "ef02c25bca356a75"
+      "contentHash": "fbb996a7c2ddb617"
     }
   },
   "effects": [],

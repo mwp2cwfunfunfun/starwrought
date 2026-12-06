@@ -1,0 +1,65 @@
+{
+  "_id": "405a21b68de03fc9",
+  "name": "Timely Aid",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Cooperative Instinct"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Timely Aid Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Timely Aid ❶↺</strong></p><p><strong>Trigger</strong> An ally within 15 feet is about to roll a check or have a Threshold compared, before the roll</p><p><strong>Requirements</strong> The ally is willing, can hear and understand you, and you can provide concrete help with that specific check; the triggering check or comparison is not caused by a Reaction</p><p>Aid the ally for the Constellation governing the triggering check. Resolve your Aid check first, then apply its result to the triggering check or comparison. The triggering roll has not yet happened, so this is not a reroll or a bonus applied after seeing the result. If Carry the Plan gives the Aid another use, retain that remaining use normally.</p></div>",
+    "description": "<p><i>You recognize the moment when a small intervention can make all the difference. Your warning or encouragement reaches a companion just as they need it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Timely Aid]",
+    "rules": [
+      {
+        "name": "Timely Aid",
+        "slug": "timely-aid",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Timely Aid]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8ad4ad137907107c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!405a21b68de03fc9"
+}

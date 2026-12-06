@@ -1,0 +1,70 @@
+{
+  "_id": "8f19f852a0994100",
+  "name": "Repair",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Exploration",
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "Tools, and a broken or damaged mundane object you can work on. Armor without the Repairable trait needs a workshop.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "1 hour",
+    "description": "<p><i>You lay the pieces out on a clean cloth, find what gave way, and put it back better than it left.</i></p>",
+    "effect": "<p>After spending 1 hour working on the object, attempt a <i>Crafting</i> check against a Threshold set by the GM, with the following results:<br>   <b>Critical Success</b> The object is restored to full working order, and the work took half the time.<br>   <b>Success</b> The object is restored to full working order.<br>   <b>Failure</b> No progress. You can try again.<br>   <b>Critical Failure</b> You make it worse. The object cannot be repaired again without a workshop.<br><b>Note:</b> This is the proper repair that ends a Field Patch, and it mends a broken Thievery Toolkit.</p>",
+    "automation": "[CHECK Crafting]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "crafting",
+            "name": "Crafting"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Crafting]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "crafting",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "crafting",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "0afdb9eebe79f9fe"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8f19f852a0994100"
+}

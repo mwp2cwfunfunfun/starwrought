@@ -1,0 +1,73 @@
+{
+  "_id": "abc6213a2827ae3c",
+  "name": "Lean On",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Emotion",
+      "Exploration",
+      "Fear",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature that can hear and understand you, and that you could plausibly harm or ruin.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "1 minute",
+    "description": "<p><i>You explain, without raising your voice, what refusing will cost.</i></p>",
+    "effect": "<p>After spending 1 minute making the threat plain, attempt an <i>Intimidation</i> check; the GM applies it to the creature's <i>Guard</i>, with the following results:<br>   <b>Critical Success</b> The creature does what you demand, and is too afraid to act against you over it for at least a week.<br>   <b>Success</b> The creature does what you demand, once. It resents it, and will act against you when it safely can.<br>   <b>Failure</b> The creature refuses.<br>   <b>Critical Failure</b> The creature refuses, and warns others or strikes first (GM's choice).<br><b>Special</b> Whatever the result, you take a -2 Situation penalty to <i>Diplomacy</i> checks against the creature until you make amends.</p>",
+    "automation": "[CHECK Intimidation]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "intimidation",
+            "name": "Intimidation"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Intimidation]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "intimidation",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "intimidation",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "f44555904dae7373"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!abc6213a2827ae3c"
+}

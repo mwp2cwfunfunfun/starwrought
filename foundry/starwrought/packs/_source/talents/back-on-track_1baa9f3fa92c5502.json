@@ -1,0 +1,65 @@
+{
+  "_id": "1baa9f3fa92c5502",
+  "name": "Back on Track",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Timely Aid"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Back on Track Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Back on Track ❶↺</strong></p><p><strong>Trigger</strong> An ally within 15 feet fails or critically fails a check that consumed a beneficial Aid result from you, after determining the degree but before applying its consequences</p><p><strong>Requirements</strong> The ally can hear and understand you, agrees to the reroll, and has not already rerolled this check; the check was not caused by a Reaction</p><p>The ally rerolls the check and must use the new result. Retain the original Aid bonus on that reroll without consuming another use. This reroll cannot be rerolled again. Resolve the final result and its consequences normally. This does not reverse consequences that were already applied.</p></div>",
+    "description": "<p><i>You catch the moment when a companion’s attempt begins to go wrong. A quick correction gives them another chance to turn it around.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Back on Track]",
+    "rules": [
+      {
+        "name": "Back on Track",
+        "slug": "back-on-track",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Back on Track]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e42d1883bfab6af4"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1baa9f3fa92c5502"
+}

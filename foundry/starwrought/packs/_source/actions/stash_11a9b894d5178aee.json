@@ -1,0 +1,63 @@
+{
+  "_id": "11a9b894d5178aee",
+  "name": "Stash",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "3",
+    "costMode": "or",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Stealth Actions",
+    "basic": true,
+    "traits": [
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "Somewhere within your reach to put the thing: a crevice, a heap of straw, a shadowed corner, the folds of a cloak.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You put it where a searching eye slides past: under, behind, among.</i></p>",
+    "effect": "<p>Hide something within your reach, then attempt a <i>Stealth</i> check and record the result. When a creature searches the area, compare your recorded result against its <i>Awareness</i>: on a Failure or Critical Failure, it finds what you hid. What you can hide depends on how many actions you took:<br><b>❶ Tuck Away.</b> An object you can hold in one hand.<br><b>❸ Conceal.</b> An object, or a creature that is helpless or willing, of your Size or smaller, and you have something to cover it with.</p>",
+    "automation": "[CHECK Stealth]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "stealth",
+            "name": "Stealth"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Stealth]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "stealth",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "eeea8a54824148e2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a48e4d7d09abc1e2"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!11a9b894d5178aee"
+}

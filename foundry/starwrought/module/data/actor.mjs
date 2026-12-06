@@ -268,17 +268,18 @@ export class SwActorData extends foundry.abstract.TypeDataModel {
   /**
    * Protection on one Zone, worked down the handbook's list (PHB v4.21, Protection: the piece worn
    * there, any bonus to the Zone, less what the attacker ignores; an Exposed Zone's counts as 0
-   * against a Deliberate or Committed Strike). The material step of v4.10 to v4.15 (a piece's
+   * against any damage, 0.50.0). The material step of v4.10 to v4.15 (a piece's
    * material turning one damage type poorly) went with its table (ruling 149), so the damage type
    * is accepted and not read.
    * @param {string} zone                 A key of SW.ZONES.
    * @param {object} [options]
    * @param {string|null} [options.type]    The incoming damage type. Not read since 0.11.0.
    * @param {number} [options.ignore]       Protection the attacker ignores (Armor-Piercing).
-   * @param {string|null} [options.strike]  The kind of Strike (a key of SW.STRIKE_KINDS). An Exposed
-   *   Zone's Protection is 0 only against a Deliberate or Committed Strike; a Quick Strike meets it
-   *   in full. Omitted, the default Strike is assumed; null means the damage is not a Strike at all
-   *   (a Blast, a fall), and Exposure does nothing for it.
+   * @param {string|null} [options.strike]  The kind of Strike (a key of SW.STRIKE_KINDS), or null
+   *   for damage that is not a Strike at all (a Blast, a fall). NOT READ SINCE 0.50.0: an Exposed
+   *   Zone's Protection counts as 0 against ANY damage (the book as edited: "Any damage ignores its
+   *   Protection"). Through 0.49.2 only a Deliberate or Committed Strike ignored it, and a Quick
+   *   Strike and damage that was no Strike met it in full. Accepted so no caller has to change.
    * @param {boolean} [options.exposed]     Read the Zone as Exposed whatever it shows (0.27.0): the
    *   Zone a Control held open for the Strike that ended the Bind ("A Strike against the other Bind
    *   participant resolves before the Bind ends"), which the damage card remembers.
@@ -288,10 +289,10 @@ export class SwActorData extends foundry.abstract.TypeDataModel {
     void type;
     const steps = [];
     const z = this.zones?.[zone];
-    const kind = strike === null ? null : (SW.STRIKE_KINDS[strike] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE]);
+    void strike;
 
-    // 1. If the Zone is Exposed and the Strike is Deliberate or Committed, its Protection is 0.
-    if ((z?.exposed || exposed) && kind?.ignoresExposedProtection) {
+    // 1. If the Zone is Exposed, its Protection counts as 0, whatever the damage (0.50.0).
+    if (z?.exposed || exposed) {
       steps.push({ label: game.i18n.localize("STARWROUGHT.Protection.exposed"), value: 0 });
       return { value: 0, steps };
     }
@@ -993,7 +994,7 @@ export class SwNpcData extends SwActorData {
       // in zoneProtection, so the two are the same here.
       z.armor = z.protection;
       z.label = SW.ZONES[zone].label;
-      // What a Deliberate or Committed Strike meets; a Quick Strike meets `protection` in full.
+      // What any damage meets (0.50.0): 0 on an Exposed Zone.
       z.effective = z.exposed ? 0 : z.protection;
     }
     this._prepareWounds();
@@ -1054,7 +1055,9 @@ export class SwNpcData extends SwActorData {
     // Movement. The stored `speed` is the creature's own, as typed; `moveSpeed` is what its
     // Conditions (0.49.0: Slowed) and its Legs allow, and the stored number is never written.
     this._prepareMovement(this.speed, 0);
-    this.conscious = !statuses.has("unconscious") && !this.isDying;
+    // Conscious is "not Unconscious and not Dead" (0.50.0): Dying no longer knocks a creature out
+    // (the book as edited; only the Head's final Wound does). Through 0.49.2 it also asked Dying.
+    this.conscious = !statuses.has("unconscious") && !statuses.has("dead");
     // Every ring the map can draw (0.5.1): reach from the attacks above, and the auras of any
     // Talent or Maneuver the adversary owns.
     this.ranges = rangesOf(this.parent);

@@ -9,10 +9,10 @@
     "attribute": "presence",
     "parentSlug": "",
     "group": false,
-    "meta": "Magic • Presence (Manipulation of souls, spiritual bindings, oaths, curses, and unseen presences. Spiritcraft has its own defensive practices and rites.)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Magic • Presence",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Magic • Presence (Manipulation of souls, spiritual bindings, oaths, curses, and unseen presences. Spiritcraft has its own defensive practices and rites.)</p>",
+    "description": "<p>Magic • Presence</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5646d28ac4d2e517"
+      "contentHash": "17aa323d137c8d4d"
     }
   },
   "effects": [],

@@ -1,0 +1,65 @@
+{
+  "_id": "1010a5bee05f3cd2",
+  "name": "Rally the Company",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Heartening Words"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Rally the Company Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Rally the Company ❷</strong></p><p><strong>Requirements</strong> Up to five other willing, conscious allies within Rallying Word range can hear and understand you</p><p>Deliver Rallying Word to each chosen ally as one Maneuver. Choose the available option or options separately for each recipient. All per-recipient limits remain, including Bolster's once-per-encounter limit and Steady's once-per-round limit. This neither resets their allowances nor stacks Temporary Vigor. Lead by Example can apply once for this Maneuver, not once per recipient.</p></div>",
+    "description": "<p><i>You lift your voice for everyone who is still holding on. Each companion hears the encouragement they need and finds renewed purpose in the people around them.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Rally the Company]",
+    "rules": [
+      {
+        "name": "Rally the Company",
+        "slug": "rally-the-company",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Rally the Company]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b3a4840886a72827"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1010a5bee05f3cd2"
+}

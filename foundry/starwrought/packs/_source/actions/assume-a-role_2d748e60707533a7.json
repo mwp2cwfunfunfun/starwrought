@@ -1,0 +1,84 @@
+{
+  "_id": "2d748e60707533a7",
+  "name": "Assume a Role",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Exploration",
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "Clothing, tools, or paint suited to the role.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "10 minutes",
+    "description": "<p><i>You are a carter, a clerk, a pilgrim. You have the walk, the hands, and one good reason to be here.</i></p>",
+    "effect": "<p>After spending 10 minutes preparing, attempt a <i>Guile</i> check; the GM applies it to the <i>Awareness</i> of anyone who has reason to look at you closely. When an encounter begins, you can choose <i>Guile</i> for Initiative.<br><b>Special</b> You take a -2 Situation penalty against a creature that knows the trade or the people you are imitating well, and a -4 Situation penalty to pass as one particular person among those who know that person.</p>",
+    "automation": "[TRAVEL SPEED full]\n[CHECK Guile]\n[INIT OPTION Guile]",
+    "rules": [
+      {
+        "speed": "full",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED full]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "guile",
+            "name": "Guile"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Guile]"
+      },
+      {
+        "relevant": false,
+        "constellation": "guile",
+        "name": "Guile",
+        "kind": "initiative",
+        "line": 3,
+        "text": "[INIT OPTION Guile]"
+      }
+    ],
+    "exploration": {
+      "travel": "full",
+      "check": "guile",
+      "initiative": "guile",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "guile",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "214cda0b12442bf3"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!2d748e60707533a7"
+}

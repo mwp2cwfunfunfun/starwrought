@@ -1,0 +1,74 @@
+{
+  "_id": "993fef0f4e9fdd3b",
+  "name": "Cooperative Instinct",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Humanity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When you <b><span style=\"color:#111827\">Aid</span></b><span style=\"color:#111827\">, you may use Presence + Origin proficiency in place of the Attribute and proficiency normally used for that Aid check. Explain the practical assistance or instructions you provide and meet Aid's other requirements.</span>",
+    "description": "<p><i>You do not need to be the expert to be useful. You notice where an extra hand, a clear instruction, or a moment of encouragement can help someone else succeed.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT USE: Presence, Origin, aid]",
+    "rules": [
+      {
+        "attribute": "presence",
+        "proficiency": {
+          "constellation": "origin",
+          "name": "Origin"
+        },
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "when": null,
+        "limit": null,
+        "kind": "substitute",
+        "line": 1,
+        "text": "[EFFECT USE: Presence, Origin, aid]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "854164eff7795c7f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!993fef0f4e9fdd3b"
+}

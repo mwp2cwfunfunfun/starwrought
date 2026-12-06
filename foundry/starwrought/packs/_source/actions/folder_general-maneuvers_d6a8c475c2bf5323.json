@@ -1,0 +1,16 @@
+{
+  "_id": "d6a8c475c2bf5323",
+  "name": "General Maneuvers",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 3,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "b6e1db2bdb666277"
+    }
+  },
+  "_key": "!folders!d6a8c475c2bf5323"
+}

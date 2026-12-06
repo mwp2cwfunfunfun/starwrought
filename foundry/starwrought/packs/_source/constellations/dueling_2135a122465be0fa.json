@@ -9,10 +9,10 @@
     "attribute": "agility",
     "parentSlug": "melee",
     "group": true,
-    "meta": "Combat Style • Agility (one one-handed weapon, other hand free)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Combat Style • Agility",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Combat Style • Agility (one one-handed weapon, other hand free)</p>",
+    "description": "<p>Combat Style • Agility</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "07f2f7d9c65520d8"
+      "contentHash": "320ac44da6df00f2"
     }
   },
   "effects": [],

@@ -33,8 +33,29 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT CHECK: 2 situation, escape]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Escape",
+          "slug": "escape",
+          "type": "action"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT CHECK: 2 situation, escape]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +66,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "585edf08a3af78de"
+      "contentHash": "724e3929e918696a"
     }
   },
   "effects": [],

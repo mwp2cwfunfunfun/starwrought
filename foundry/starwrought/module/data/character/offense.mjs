@@ -113,7 +113,8 @@ export function prepareOffense(data) {
   data.speed = data.moveSpeed;
 
   const statuses = data.parent.statuses ?? new Set();
-  data.conscious = !statuses.has("unconscious") && !data.isDying;
+  // Not Unconscious and not Dead (0.50.0): a Dying character that is conscious still fights.
+  data.conscious = !statuses.has("unconscious") && !statuses.has("dead");
   data.reactions = prepareReactions(data, held);
 }
 

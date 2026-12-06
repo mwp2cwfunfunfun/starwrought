@@ -7,7 +7,7 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Athletics Actions",
     "basic": false,
@@ -23,14 +23,79 @@
     "duration": "",
     "description": "<p><i>When a companion loses their hold, yours is the hand they find.</i></p>",
     "effect": "<p>Attempt an <i>Athletics</i> check against Threshold 15, with the following effects:<br>   <b>Critical Success </b>You catch a part of the creature and help it swing into an adjacent unoccupied space.<br>   <b>Success</b> You catch a part of the creature, and you and the creature are Off-Guard until your or it spends an action to swing it into an adjacent unoccupied space.<br>  <b> Failure </b>or <b>Critical Failure</b> You do not catch the creature.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE free hand]\n[CHECK Athletics vs 15]\n[EFFECT APPLY: off-guard; IF: RESULT(success)]\n[EFFECT APPLY: off-guard, target; IF: RESULT(success)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Athletics vs 15]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: off-guard; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: off-guard, target; IF: RESULT(success)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +104,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "53b21b7398594ec8"
+      "contentHash": "4101cfcfdee4a4d3"
     }
   },
   "effects": [],

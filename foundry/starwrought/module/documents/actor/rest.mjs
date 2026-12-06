@@ -26,10 +26,16 @@ export const RestMixin = Base => class extends Base {
     const vigor = sys.vigor ?? { value: 0, temp: 0 };
     const max = Number.isNumeric(vigor.max) ? vigor.max : vigor.value;
     const healed = Math.max(0, max - vigor.value);
+    // A REST THAT RESTORES VIGOR ENDS DYING (0.50.0): "Any effect that restores even 1 Vigor to a
+    // Dying character ends their Dying at once. They are conscious, with that Vigor." Through
+    // 0.49.2 a Dying creature was always unconscious and nobody pressed this for one; a Torso's
+    // final Wound now leaves it on its feet, and without this the rest left it Dying at full Vigor.
+    const dying = ((sys.dying ?? 0) > 0) && (healed > 0);
     // A night's rest gives no Hero Point (Mike, 0.5.1 T12); the GM awards those. The rest card
     // says what the night did, so the audit stays quiet about the Temporary Vigor it cleared.
     const updates = { "system.vigor.value": max, "system.vigor.temp": 0 };
     await this.update(updates, { swAnnounced: true });
+    if (dying) await this.endDying({ conscious: true, vigor: max });
     if (max > 0) await this.setCondition("spent", false);
     const fatigued = Number(this.conditionValue("fatigued")) || 0;
     if (fatigued) await this.setCondition("fatigued", false);
@@ -37,6 +43,7 @@ export const RestMixin = Base => class extends Base {
     // `[LIMIT ...]` goes, the ones counted by the day among them (./limits.mjs). Unsaid.
     await this.clearUses?.();
     const lines = [game.i18n.format("STARWROUGHT.Rest.text", { name: this.name, hp: healed, wounds: this.woundCount })];
+    if (dying) lines.push(game.i18n.localize("STARWROUGHT.Rest.endsDying"));
     if (fatigued) lines.push(game.i18n.format("STARWROUGHT.Rest.fatigued", { name: this.name, value: fatigued }));
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
@@ -72,12 +79,16 @@ export const RestMixin = Base => class extends Base {
       : Math.max(0, (sys.level ?? 1) * Math.max(0, sys.attributes?.presence?.mod ?? 0));
     const healed = Math.max(0, Math.min(restores, max - vigor.value));
     const fatigued = Number(this.conditionValue("fatigued")) || 0;
+    // Vigor back ends Dying, as any healing does (0.50.0; `restForTheNight`, above).
+    const dying = ((sys.dying ?? 0) > 0) && (healed > 0);
     if (healed) await this.update({ "system.vigor.value": vigor.value + healed }, { swAnnounced: true });
+    if (dying) await this.endDying({ conscious: true, vigor: vigor.value + healed });
     if (healed && ((vigor.value + healed) > 0)) await this.setCondition("spent", false);
     const now = SW.fatiguedAfterRest(fatigued, 1);
     // A numeric Condition written at 0 goes off (setCondition); above 0 its value is lowered.
     if (fatigued) await this.setCondition("fatigued", now);
     const lines = [game.i18n.format("STARWROUGHT.Rest.shortText", { name: this.name, hp: healed })];
+    if (dying) lines.push(game.i18n.localize("STARWROUGHT.Rest.endsDying"));
     if (fatigued) {
       lines.push(game.i18n.format(now > 0 ? "STARWROUGHT.Rest.shortFatiguedDrops" : "STARWROUGHT.Rest.shortFatiguedEnds", { name: this.name, value: fatigued, now }));
     }

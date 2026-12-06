@@ -1,0 +1,62 @@
+{
+  "_id": "5afd99325e51d92c",
+  "name": "Pay It Forward",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Pay It Forward",
+    "requirements": "You are acting at your own Opportunity and have just finished a check that consumed a beneficial Aid result from another creature",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A companion’s help reminds you to look for someone else who needs yours. One shared success becomes the beginning of another.</i></p>",
+    "effect": "<p>Immediately after that check resolves, Aid one other willing ally as a ⓿ Maneuver. Make the normal Aid check and meet its normal requirements. You cannot target yourself. This does not use another Opportunity and is not a Reaction. A carried, unconsumed Aid result does not activate this Talent.</p>",
+    "automation": "[EFFECT SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter]",
+    "rules": [
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "used": {
+          "name": "Aid",
+          "slug": "aid"
+        },
+        "limit": {
+          "per": "encounter"
+        },
+        "when": null,
+        "kind": "subordinate",
+        "line": 1,
+        "text": "[EFFECT SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "35e4250ab364476e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!5afd99325e51d92c"
+}

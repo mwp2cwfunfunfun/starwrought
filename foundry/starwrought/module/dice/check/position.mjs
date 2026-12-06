@@ -17,7 +17,7 @@ import { bindOffer } from "../../combat/bind-rules.mjs";
  * read. Everything here is an offer to the side the rule favours, never an automatic write,
  * because "a plausible Zone" and "if they Guarded with a rigid weapon" are the table's to confirm.
  *
- *  - Miss: a Deliberate or Committed Strike Exposes the attacker in a Zone of the defender's
+ *  - Miss: a Focused or Committed Strike Exposes the attacker in a Zone of the defender's
  *    choice (PHB v4.21: a Quick Strike's Miss costs nothing). A Guard with a rigid implement
  *    takes Control (a Quick Strike can only be bound). An Evade may Step.
  *  - Graze: Weighted (Committed) Exposes the attacker. A Guard with a rigid implement forms a
@@ -28,7 +28,7 @@ import { bindOffer } from "../../combat/bind-rules.mjs";
  *    attacker after a Slip the Line.
  *  - The Bind is offered only when the attack can be bound: a melee weapon or natural attack
  *    that is neither Flexible nor Unparryable. Otherwise the card says why not.
- *  - Hit or Critical Hit: a Committed Strike may Expose a plausible Zone on any Hit; a Deliberate
+ *  - Hit or Critical Hit: a Committed Strike may Expose a plausible Zone on any Hit; a Focused
  *    Strike may on a Critical Hit.
  *  - Parry that Stops a Strike: the riposte Quick Strike beside the Bind's buttons when the
  *    defender owns Riposte (PHB v4.21: a Talent of its own; "instead of Controlling").
@@ -80,7 +80,7 @@ export function position(cfg, result) {
   };
 
   if (pos.stopped) {
-    // A Miss Exposes the attacker for every Strike the kinds table says it does (a Deliberate or
+    // A Miss Exposes the attacker for every Strike the kinds table says it does (a Focused or
     // Committed one in PHB v4.21, Table 9; a Quick Strike's Miss costs nothing); a Weighted Strike
     // is Exposed by any Stop. The table is the one place to say otherwise.
     pos.exposeAttacker = ((outcome === "miss") && kind.exposeOnMiss) || kind.weighted;
@@ -95,7 +95,7 @@ export function position(cfg, result) {
     // over Control, for any Guard with a rigid implement; a Quick Strike that is Stopped forms at
     // most a neutral Bind; and a Parry follows its Talent, so where the Bind it leaves is neutral
     // the card adds Gain Control at no further cost, with Riposte beside it when owned. Through
-    // 0.26.1 a Parry that Stopped a Deliberate or Committed Strike took Control outright (ruling
+    // 0.26.1 a Parry that Stopped a Focused or Committed Strike took Control outright (ruling
     // 131) and Riposte was offered only beside that Control.
     const offer = bindOffer({
       outcome, defense, rigid: !!rigid, bindable,

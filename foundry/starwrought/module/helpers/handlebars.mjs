@@ -39,7 +39,7 @@ export function registerHandlebarsHelpers() {
       return SW.ACTION_GLYPHS[Number(n)] ?? "";
     },
 
-    /** The glyph a Strike kind costs: Quick ❶, Deliberate ❷, Committed ❸. */
+    /** The glyph a Strike kind costs: Quick ❶, Focused ❷, Committed ❸. */
     swStrikeGlyph(kind) {
       const cost = SW.STRIKE_KINDS[kind]?.cost;
       return cost === undefined ? "" : (SW.ACTION_GLYPHS[cost] ?? "");

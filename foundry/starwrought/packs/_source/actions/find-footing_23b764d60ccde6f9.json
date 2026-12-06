@@ -21,16 +21,29 @@
     "range": "",
     "target": "One adjacent, contiguous field of Nonmagical Difficult Terrain",
     "duration": "For the remainder of the encounter",
-    "description": "",
-    "effect": "<p>Attempt a <i>Survival</i> check against your target's Threshold, with the following effects:<br>   <b>Critical Success </b>You can Move and Step through your target as if it were not Difficult Terrain.<b><br></b>   <b>Success </b>You can Move through your target as if it were not Difficult Terrain, though you still cannot Step through it.<br>   <b>Failure</b> or <b>Critical Failure </b>No effect.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You read the ground ahead and pick out the line that will bear your weight.</i></p>",
+    "effect": "<p>Attempt a <i>Survival</i> check against your target's Threshold, with the following effects:<br>   <b>Critical Success </b>You can Move and Step through your target as if it were not Difficult Terrain.<b>Success You can Move through your target as if it were not Difficult Terrain, though you still cannot Step through it.<br>   Failure or Critical Failure No effect.</b></p>",
+    "automation": "[CHECK Survival]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "survival",
+            "name": "Survival"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Survival]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "survival",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "a0011baa55770005",
   "sort": 0,
@@ -39,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "4518c050a549c2da"
+      "contentHash": "4e2a87db98e0c508"
     }
   },
   "effects": [],

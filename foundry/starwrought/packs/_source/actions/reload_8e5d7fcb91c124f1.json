@@ -19,13 +19,33 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "A held ranged weapon",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You fit fresh ammunition to your weapon and ready it for another shot.</i></p>",
     "effect": "<p>You reload the weapon.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE weapon unloaded]\n[RESOLVE reload]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "weapon",
+            "state": "unloaded"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE weapon unloaded]"
+      },
+      {
+        "what": "reload",
+        "name": "Reload",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 2,
+        "text": "[RESOLVE reload]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "1b7f05dd01d0fd43",
   "sort": 0,
@@ -34,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "279f4e6a99aa4ca4"
+      "contentHash": "2956f8aaf38dafc7"
     }
   },
   "effects": [],

@@ -7,7 +7,7 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Stealth Actions",
     "basic": false,
@@ -21,11 +21,38 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>The instant after a failed blow gives you room to disappear.</i></p>",
     "effect": "<p>Perform the <b>Hide</b> maneuver.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE concealment or cover]\n[EFFECT SUBORDINATE: Hide]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "concealment"
+          },
+          {
+            "test": "cover"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE concealment or cover]"
+      },
+      {
+        "to": {
+          "name": "Hide",
+          "slug": "hide",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Hide]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "eeea8a54824148e2",
   "sort": 0,
@@ -34,7 +61,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "92ec48406fa3f675"
+      "contentHash": "d066978f69afc12f"
     }
   },
   "effects": [],

@@ -1,0 +1,70 @@
+{
+  "_id": "481ef2082ee7c20b",
+  "name": "Lay a Snare",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Exploration",
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "Cord, wire, or a net, something to anchor it to, and an adjacent space that no creature occupies.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "10 minutes",
+    "description": "<p><i>A loop of cord, a bent sapling, and patience: the ground itself will hold whatever steps here.</i></p>",
+    "effect": "<p>After spending 10 minutes setting a snare in one adjacent space, attempt a <i>Survival</i> check and record the result. Compare the recorded result against the <i>Awareness</i> of each creature that comes within 10 feet of the snare: on a Failure or Critical Failure, that creature notices the snare and can avoid it. The first creature of Medium Size or smaller that enters the space without noticing the snare is Grabbed by it. The creature Escapes against a Threshold equal to your recorded result, and any creature within reach can free it by cutting the cord with an Interact.<br><b>Special</b> You can keep no more snares set at one time than your Wits (minimum 1).</p>",
+    "automation": "[CHECK Survival]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "survival",
+            "name": "Survival"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Survival]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "survival",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "survival",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a088c1c3537fd39e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!481ef2082ee7c20b"
+}

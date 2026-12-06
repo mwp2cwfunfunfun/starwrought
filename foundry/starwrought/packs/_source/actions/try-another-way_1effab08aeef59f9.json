@@ -1,0 +1,86 @@
+{
+  "_id": "1effab08aeef59f9",
+  "name": "Try Another Way",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Try Another Way",
+    "requirements": "The check was not caused by a Reaction and has not already been rerolled",
+    "trigger": "You fail or critically fail a non-Attack Skill or Lore check made during your own Opportunity, after determining the degree but before applying its consequences",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>An unsuccessful attempt gives you another piece of the problem. You change your approach while the opportunity is still in front of you.</i></p>",
+    "effect": "<p>Reroll the check and use the new result. Explain how you adjust your approach, using the same governing Skill or Lore, Attribute, requirements, and modifiers. This costs ❶ from your remaining actions. It changes neither the task nor its Threshold and does not waive missing equipment or Training. This reroll cannot be rerolled again. Resolve the final result normally; consequences already applied cannot be undone.</p>",
+    "automation": "[EFFECT REROLL: checks; IF: RESULT(failure)]\n[EFFECT REROLL: checks; IF: RESULT(critical failure)]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "to": {
+          "name": "Checks",
+          "slug": "checks",
+          "type": "scope"
+        },
+        "when": [
+          {
+            "outcome": "fail",
+            "name": "Failure"
+          }
+        ],
+        "kind": "reroll",
+        "line": 1,
+        "text": "[EFFECT REROLL: checks; IF: RESULT(failure)]"
+      },
+      {
+        "to": {
+          "name": "Checks",
+          "slug": "checks",
+          "type": "scope"
+        },
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "kind": "reroll",
+        "line": 2,
+        "text": "[EFFECT REROLL: checks; IF: RESULT(critical failure)]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a7ba0aad985a5525"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1effab08aeef59f9"
+}

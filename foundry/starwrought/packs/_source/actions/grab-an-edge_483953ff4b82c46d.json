@@ -7,7 +7,7 @@
     "cost": "0",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Acrobatics Actions",
     "basic": true,
@@ -21,11 +21,55 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>As the ground leaves you, a hand finds something that will hold.</i></p>",
     "effect": "<p>Attempt your best of <i>Athletics</i> or <i>Acrobatics</i> against a Threshold of 15, with the following effects:<br>   <b>Critical Success </b>You grab the edge and pull yourself up in the same motion. You do not fall.<br>   <b>Success</b> You grab the edge and hang there until you use an action to pull yourself up to an unoccupied space. You are Off-Guard while you are hanging and cannot Evade.<br>   <b>Failure</b> You slow yourself down via one or more failed edge grabs, but the damage caused by falling distance is reduced by 10 feet.<br>   <b>Critical Failure</b> You fall the full distance.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[CHECK Athletics or Acrobatics vs 15]\n[EFFECT APPLY: off-guard; IF: RESULT(success)]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          },
+          {
+            "slug": "acrobatics",
+            "name": "Acrobatics"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Athletics or Acrobatics vs 15]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: off-guard; IF: RESULT(success)]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "131b3e0aa90866d8",
   "sort": 0,
@@ -34,7 +78,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7b2ebbd96fd3b2f8"
+      "contentHash": "0fab22a227d05328"
     }
   },
   "effects": [],

@@ -1,0 +1,56 @@
+{
+  "_id": "6133bc144a61adc1",
+  "name": "Fast Learner",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Versatile Human"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "The Train Downtime Endeavor takes you one day instead of seven. It still requires the normal teacher, rival, or manual and grants one Flare for the particular training pursued. Its limit of once between one Milestone and the next remains. This does not grant a Talent Point, bypass a prerequisite, shorten Retrain, or permit retraining Origin.",
+    "description": "<p><i>You make the most of concentrated practice. You ask useful questions, recognize the important lesson, and turn instruction into progress with little wasted time.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "ce227c33933f7810"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!6133bc144a61adc1"
+}

@@ -1,0 +1,77 @@
+{
+  "_id": "42b0e473fc8c5148",
+  "name": "One for All",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "One for All",
+    "requirements": "You are in Encounter Mode; up to five willing allies within 30 feet can hear and understand you",
+    "trigger": "",
+    "frequency": "Once per day",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>For a decisive moment, every companion knows where to stand and what they can contribute. You bring their separate strengths together in an effort no one could have managed alone.</i></p>",
+    "effect": "<p>Coordinate one decisive effort. Each chosen ally may immediately Step up to half its Speed as part of this Maneuver without spending an action, following the normal Step requirements. Then give each a critical success Aid result using your Origin proficiency, naming one Constellation for each recipient. No Aid check is rolled; this does not generate a Flare. At Legendary Origin, the ordinary critical success Aid bonus is +4 Situation. Your Aid duration and use-count Talents apply normally, and the one-pending-result rule still applies. This grants no Attack or additional Opportunity.</p>",
+    "automation": "[VISIBLE encounter]\n[VISIBLE ally within 30]\n[LIMIT 1 day]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "encounter"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE encounter]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE ally within 30]"
+      },
+      {
+        "n": 1,
+        "per": "day",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 day]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9b51a67a4e910cca"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!42b0e473fc8c5148"
+}

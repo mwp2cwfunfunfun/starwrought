@@ -21,16 +21,83 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attempt an <i>Athletics</i> check against your target’s Evade or Guard, with the following effects, depending on how many actions you took:<br>❷ <b>Quick Disarm.</b><br>  <b> Critical Success</b> The item drops from their grip and lands in one of their squares.<br>   <b>Success</b> Their grip is loosened: they suffer a -2 Situation penalty to attacks with it, and future Disarm attempts against them gain a +2 Situation bonus, until they spend an Interact to resettle their grip.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You overcommit and are Off-Guard until your next Opportunity.<br>❸ <b>Wrench</b>.<br> <b>  Critical Success</b> The item flies from their grip and lands 1d10 feet away, in a direction of your choosing.<br>   <b>Success</b> The item drops from their grip and lands in one of their squares.<br>   <b>Failure</b> You overcommit and are Wrong-Footed to your target until your next Opportunity.<br>   <b>Critical Failure</b> You overcommit and are Off-Guard until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You strike at the grip, not the body, to part an opponent from what they hold.</i></p>",
+    "effect": "<p>Attempt an <i>Athletics</i> check against your target’s Evade or Guard, with the following effects, depending on how many actions you took:<br>❷ <b>Quick Disarm.<br>   Critical Success</b> The item drops from their grip and lands in one of their squares.<b><br>   Success </b>Their grip is loosened: they suffer a -2 Situation penalty to attacks with it, and future Disarm attempts against them gain a +2 Situation bonus, until they spend an Interact to resettle their grip.<b><br>   Failure </b>No effect.<b><br>   Critical Failure Y</b>ou overcommit and are Off-Guard until your next Opportunity.<b><br>❸ Wrench.<br>   Critical Success </b>The item flies from their grip and lands 1d10 feet away, in a direction of your choosing.<b><br>   Success </b>The item drops from their grip and lands in one of their squares.<b><br>   Failure </b>You overcommit and are Wrong-Footed to your target until your next Opportunity.<b><br>   Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.</p>",
+    "automation": "[VISIBLE free hand or weapon disarm]\n[VISIBLE creature in reach]\n[CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          },
+          {
+            "test": "weapon",
+            "trait": "disarm"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand or weapon disarm]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "evade",
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Athletics vs Evade or Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
-      "defense": "evade"
+      "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +106,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "66b8c78eba5f4792"
+      "contentHash": "ee300af323d7ea18"
     }
   },
   "effects": [],

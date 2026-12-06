@@ -24,16 +24,53 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>Your performance draws every eye, and the watchers forget to look anywhere else.</i></p>",
     "effect": "<p>Attempt a <i>Performance</i> check once vs. against each target’s <i>Awareness</i>, with the following effects:<br>   <b>Critical Success</b> It takes a -1 Situation penalty to <i>Awareness</i> checks until the end of your next Opportunity, unless you Sustain it.<br>   <b>Success</b> It takes a -1 Situation penalty to <i>Awareness </i>checks until the end of your next Opportunity, unless you Sustain it.<br>   <b>Failure </b>or <b>Critical Failure</b> No effect.</p><p>If a target is Attacked, the penalty immediately ends.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE creature within 30]\n[CHECK Performance vs Awareness]\n[LIMIT 1 encounter per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "performance",
+            "name": "Performance"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "awareness"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Performance vs Awareness]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter per target]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "performance",
       "defense": "awareness"
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "0eb1b3aa700cbad0",
   "sort": 0,
@@ -42,7 +79,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "d5cd4d576ac89bf7"
+      "contentHash": "280e9f139beac6da"
     }
   },
   "effects": [],

@@ -1,0 +1,71 @@
+{
+  "_id": "6582ea5a9a45428f",
+  "name": "Sure Assistance",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Humanity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "A critical failure on your Aid check grants no penalty to your ally.",
+    "description": "<p><i>You know when to step in and when to get out of the way. Even when your help accomplishes little, you take care not to make your companion’s task harder.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]",
+    "rules": [
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "property": "critical-failure",
+        "nothing": true,
+        "until": null,
+        "when": null,
+        "kind": "alter",
+        "line": 1,
+        "text": "[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "381511d6f2d9877a"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!6582ea5a9a45428f"
+}

@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "wits",
-    "effect": "You gain a +1 Condition bonus to your Untrained checks.",
-    "description": "<p><i>You have tried your hand at enough things to find a familiar thread in almost any task.</i></p>",
+    "effect": "Gain a +1 Condition bonus to non-Attack Skill and Lore checks whose proficiency bonus is +0 because you are Untrained. This does not apply to Attacks, Defenses, Initiative, Recovery, or a check receiving a substituted proficiency bonus from Working Knowledge, Impossible Improvisation, or another effect. It grants no permission to attempt a use that requires Training or a Talent. The bonus remains +1 at every rank.",
+    "description": "<p><i>You have picked up enough practical experience to find a starting point in unfamiliar work. Even when you lack formal training, a familiar detail often suggests what to try first.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -33,13 +33,13 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "[EFFECT CHECK: 1 situation; IF: RANK(roll = untrained)]",
+    "automation": "[EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)]",
     "rules": [
       {
         "value": 1,
-        "type": "situation",
+        "type": "condition",
         "to": {
-          "name": "Checks",
+          "name": "Skill checks",
           "slug": "checks",
           "type": "scope"
         },
@@ -59,7 +59,7 @@
         "marked": false,
         "kind": "bonus",
         "line": 1,
-        "text": "[EFFECT CHECK: 1 situation; IF: RANK(roll = untrained)]"
+        "text": "[EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)]"
       }
     ],
     "traits": [],
@@ -72,7 +72,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "17017b9fbe35bf2c"
+      "contentHash": "75f82743c7fcbbb8"
     }
   },
   "effects": [],

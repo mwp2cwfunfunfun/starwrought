@@ -159,7 +159,7 @@ export const ActionsMixin = Base => class extends Base {
    */
   async #announceSpend({ label, spent }) {
     const glyph = SW.ACTION_GLYPHS[spent] ?? `${spent}`;
-    // Labels such as "Deliberate ❷: Battleaxe" or "Parry ❶↺" already carry their glyph.
+    // Labels such as "Focused ❷: Battleaxe" or "Parry ❶↺" already carry their glyph.
     const title = label.includes(glyph)
       ? foundry.utils.escapeHTML(label)
       : `<span class="sw-spend-glyph">${glyph}</span> ${foundry.utils.escapeHTML(label)}`;
@@ -468,7 +468,9 @@ export const ActionsMixin = Base => class extends Base {
   /**
    * Abandon a Prepared Maneuver: the actions already spent are lost, the reserved actions return.
    * @param {object} [options]
-   * @param {"choice"|"wound"|"replaced"} [options.reason]
+   * @param {"choice"|"wound"|"replaced"|"down"} [options.reason]  `down` (0.50.0): the creature
+   *        died or Refused Death while Preparing. A Dying creature may be conscious since 0.50.0,
+   *        so it may be Preparing when either happens, and nobody would be left to finish it.
    */
   async abandonPrepared({ reason = "choice" } = {}) {
     const actions = this.system.actions;
@@ -482,6 +484,7 @@ export const ActionsMixin = Base => class extends Base {
     await this.setCondition("preparing", false);
     const key = reason === "wound" ? "STARWROUGHT.Wound.abandonsPrepared"
       : reason === "replaced" ? "STARWROUGHT.Prepared.abandonedReplaced"
+      : reason === "down" ? "STARWROUGHT.Prepared.abandonedDown"
       : "STARWROUGHT.Prepared.abandoned";
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),

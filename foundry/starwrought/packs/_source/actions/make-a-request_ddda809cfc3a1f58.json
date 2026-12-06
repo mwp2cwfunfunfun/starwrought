@@ -1,0 +1,80 @@
+{
+  "_id": "ddda809cfc3a1f58",
+  "name": "Make a Request",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Diplomacy Actions",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature within 30 feet can hear and understand you, and is not Heedless.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You ask plainly, give a reason, and leave them room to say yes.</i></p>",
+    "effect": "<p>Ask the target for something it is able to give or do. Attempt a <i>Diplomacy</i> check vs. the target's <i>Guard</i>, with the following effects:<br>   <b>Critical Success</b> The target agrees, and does it willingly and well.<br>   <b>Success</b> The target agrees, though it may name a fair condition.<br>   <b>Failure</b> The target refuses. You can ask it for something smaller.<br>   <b>Critical Failure</b> The target refuses, and takes it badly. You cannot Make a Request of it again today.<br><b>Special</b> You take a -2 Situation penalty if the request costs the target something real, and a -4 Situation penalty if it puts the target in danger or goes against its duty. A request the target would never grant fails without a check.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Diplomacy vs Guard]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "diplomacy",
+            "name": "Diplomacy"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Diplomacy vs Guard]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "diplomacy",
+      "defense": "guard"
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "4e20ce19d02f6ff4",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4b745fad0b2d63eb"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!ddda809cfc3a1f58"
+}

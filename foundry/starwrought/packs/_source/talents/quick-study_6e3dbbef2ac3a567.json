@@ -11,12 +11,12 @@
     "bloodlineRoot": false,
     "capstone": false,
     "requires": [
-      "Humanity"
+      "Versatile Human"
     ],
     "prerequisites": "",
-    "attribute": "",
-    "effect": "You gain a Skill Talent Point.",
-    "description": "<p><i>You have a knack for turning a little instruction into a useful new skill.</i></p>",
+    "attribute": "wits",
+    "effect": "Gain 1 Skill Talent Point, spent immediately under the normal rules. It can open a Skill or purchase a legal Talent in a Skill already open to you. The Skill purchase contributes to that Skill; only Quick Study itself contributes to Origin. This replaces the shared Human version of Quick Study and moves its learning identity into this Bloodline.",
+    "description": "<p><i>A little instruction gives you something useful to build on. You make the lesson your own through questions, observation, and a willingness to try.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -55,7 +55,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "2da61b0b73b48d94"
+      "contentHash": "5ba125b1f126416f"
     }
   },
   "effects": [],

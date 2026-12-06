@@ -33,8 +33,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE sidestep]",
+    "rules": [
+      {
+        "what": "sidestep",
+        "name": "Sidestep",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE sidestep]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "4f929aee3a6f7311"
+      "contentHash": "6041bb790a281e3d"
     }
   },
   "effects": [],

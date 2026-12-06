@@ -1,0 +1,56 @@
+{
+  "_id": "58fe1b1082522cef",
+  "name": "Lead by Example",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Torchbearer Human"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Frequency: Once per round<br><br>After your Rallying Word provides at least one of its benefits to another ally, you may also reduce your own Frightened value by 1, to a minimum of 0. This is part of Rallying Word, not an extra Maneuver or Reaction. Rallying several allies with one Maneuver still gives you only one such reduction.",
+    "description": "<p><i>Giving courage to someone else reminds you why you chose to stand. Each word that steadies a companion helps you master your own fear.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "994bf0bc96277191"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!58fe1b1082522cef"
+}

@@ -1,0 +1,80 @@
+{
+  "_id": "212cb15d5a5532fc",
+  "name": "Sell the Lie",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Guile Actions",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature within 30 feet can hear and understand you.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You say it the way a true thing is said, and give them a reason to want it to be true.</i></p>",
+    "effect": "<p>Tell the target one falsehood. Attempt a <i>Guile</i> check vs. the target's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success</b> The target believes you, and does not question this lie again unless it is shown proof.<br>   <b>Success</b> The target believes you for now.<br>   <b>Failure</b> The target does not believe you.<br>   <b>Critical Failure</b> The target knows you lied to it on purpose. You take a -2 Situation penalty to <i>Guile</i> and <i>Diplomacy</i> checks against it until the end of the day.<br><b>Special</b> You take a -2 Situation penalty for a lie that is hard to credit, and a -4 Situation penalty for one that goes against what the target can see for itself.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Guile vs Awareness]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "guile",
+            "name": "Guile"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "awareness"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Guile vs Awareness]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "guile",
+      "defense": "awareness"
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "30023a5bfcb7bf9c",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4801fa3d9e92af37"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!212cb15d5a5532fc"
+}

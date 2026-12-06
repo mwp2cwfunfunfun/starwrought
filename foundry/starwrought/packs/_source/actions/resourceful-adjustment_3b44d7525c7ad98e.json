@@ -1,0 +1,52 @@
+{
+  "_id": "3b44d7525c7ad98e",
+  "name": "Resourceful Adjustment",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Resourceful Adjustment",
+    "requirements": "It is your Opportunity",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>An unexpected problem brings an old lesson into focus. You set aside the approach you prepared and reach for one better suited to the moment.</i></p>",
+    "effect": "<p>Replace your Working Knowledge selection or one Borrowed Technique selection with a different legal choice. No instruction, manual, or ten-minute preparation is required for this replacement. If replacing Borrowed Technique, you must own that Talent and still meet its permanent Root and other prerequisites. The replacement keeps the normal duration and limitations, and does not reset any frequency allowance. This is a ⓿ Maneuver, not a Reaction, and does not also perform the newly available maneuver.</p>",
+    "automation": "[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 1,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "dbcc0c7db5513b04"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3b44d7525c7ad98e"
+}

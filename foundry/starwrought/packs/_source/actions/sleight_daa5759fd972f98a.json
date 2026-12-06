@@ -1,0 +1,73 @@
+{
+  "_id": "daa5759fd972f98a",
+  "name": "Sleight",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Thievery Actions",
+    "basic": true,
+    "traits": [
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "You have a free hand, and the object is small enough to hide in a closed hand.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>The coin was in this hand. It is not in this hand. Nobody saw it go.</i></p>",
+    "effect": "<p>Do one of the following with a small object, unseen: pick it up from a surface within your reach, hide it on your person, pass it to a willing creature within your reach, or leave it on a surface or in an open container within your reach. Attempt one <i>Thievery</i> check, compared separately against the <i>Awareness</i> of each creature that is watching you, with the following effects:<br>   <b>Critical Success or Success</b> That creature does not notice what you did.<br>   <b>Failure</b> That creature notices what you did.<br>   <b>Critical Failure</b> As Failure, and that creature knows you meant to hide it.<br><b>Note:</b> An object hidden on your person escapes a casual look. When a creature searches you, compare the result of your <i>Thievery</i> check against its <i>Awareness</i>: on a Failure or Critical Failure, it finds the object.</p>",
+    "automation": "[VISIBLE free hand]\n[CHECK Thievery]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "thievery",
+            "name": "Thievery"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Thievery]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "thievery",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "42a978d195464b4a",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "87ee8e98e44f3e2f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!daa5759fd972f98a"
+}

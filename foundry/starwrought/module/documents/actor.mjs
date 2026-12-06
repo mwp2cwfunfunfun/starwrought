@@ -6,7 +6,7 @@
  * arithmetic lives in the data model; this class is the verbs.
  *
  * PHB v4.10 vocabulary, as the code uses it: six actions a round, spent across Opportunities;
- * a Strike is Quick ❶, Deliberate ❷ or Committed ❸ (Prepared); a Reaction is paid from the same
+ * a Strike is Quick ❶, Focused ❷ or Committed ❸ (Prepared); a Reaction is paid from the same
  * six; Vigor is what stands between a blow and the body, Spent is 0 Vigor, Wounds are per Zone,
  * and Dying begins when the Torso or the Head carries its final Wound.
  *

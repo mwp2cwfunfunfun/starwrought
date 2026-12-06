@@ -7,7 +7,7 @@
     "kind": "bloodline",
     "constellation": "human",
     "attribute": "presence",
-    "specialAbility": "<p>You belong to the Versatile Human bloodline.<br><br>You gain 1 Opening Talent Point.</p>",
+    "specialAbility": "<p>Eligibility: Versatile Human Bloodline chosen at character creation.<br><br>You belong to the Versatile Human Bloodline and gain 1 Opening Talent Point, spent immediately under the normal rules. It buys a legal Root in a Constellation you have not opened; it does not permit choosing a second Bloodline. The Root bought with that point contributes to its own Constellation, not a second time to Origin. This Bloodline Root contributes once to your shared Origin rank.</p>",
     "description": "<p>A bloodline of the Human ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
@@ -19,7 +19,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5d3819c6296b1aea"
+      "contentHash": "44a707551bdc380f"
     }
   },
   "effects": [],

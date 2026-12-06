@@ -16,7 +16,7 @@ import { answerTo } from "./gain-control.mjs";
 
 /**
  * Expose a Zone on an actor from a card: the attacker after a Miss or a Weighted Graze (the
- * defender's choice of Zone), or the defender after a Committed Hit or a Deliberate Critical Hit
+ * defender's choice of Zone), or the defender after a Committed Hit or a Focused Critical Hit
  * (the attacker's choice of a plausible Zone). The Zone comes from the widget's own select.
  *
  * The choice is one side's and the body is the other's, so the clicker usually cannot write the

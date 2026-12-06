@@ -19,13 +19,13 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "1 Talent you currently possess.",
     "duration": "1 month",
-    "description": "",
+    "description": "<p><i>You set aside a familiar technique and spend a month making a new one feel like second nature.</i></p>",
     "effect": "<p>Move 1 already spent Talent Point to another Talent you qualify for. You cannot retrain away from a Talent in your Origin Constellation, a Root Talent, a Talent that another Talent you own requires, or a Talent that would reduce your Proficiency Rank in a Constellation.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/endeavors.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "b938ff7019fcd374",
   "sort": 0,
@@ -34,7 +34,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "03d3e5d9348983dd"
+      "contentHash": "3b4895d056c2ceae"
     }
   },
   "effects": [],

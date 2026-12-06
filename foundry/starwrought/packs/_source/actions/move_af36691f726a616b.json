@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Movement Maneuvers",
+    "category": "Moving & Positioning Maneuvers",
     "basic": true,
     "traits": [
       "Motion"
@@ -21,20 +21,64 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You cross the ground at a steady pace, closing with a foe or moving to an ally’s side.</i></p>",
     "effect": "<p>Move up to your Speed.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not grabbed]\n[VISIBLE not prone]\n[VISIBLE not supine]\n[RESOLVE move]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not grabbed]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "any": [
+          {
+            "test": "supine",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not supine]"
+      },
+      {
+        "what": "move",
+        "name": "Move",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE move]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "7a1baa02eae18ebc",
+  "folder": "9ce5a7e878b4cd15",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "175e70960e8bad85"
+      "contentHash": "0f37ea1f9f94bab8"
     }
   },
   "effects": [],

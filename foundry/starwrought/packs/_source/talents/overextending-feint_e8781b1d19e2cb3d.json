@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "Before rolling Feint, you may choose these results in place of its normal success results:<br>  <b> Critical Success</b> -2 Situation to all its Attacks against you until then. <br>   <b>Success</b> -2 Situation to the target’s next Attack against you before the end of the next round.<br>   <b>Failure </b>or<b> Critical</b> <b>Failure</b> are unchanged.<br><br>These results do not also make it Wrong-Footed.",
+    "effect": "Before rolling Feint, you may choose these results in place of its normal success results:<br>  <b> Critical Success</b> -2 Situation to all its Attacks against you until then. <br>   <b>Success</b> -2 Situation to the target’s next Attack against you before the end of the next round.<br>   <b>Failure </b>or<b> CriticalFailure are unchanged.<br><br>These results do not also make it Wrong-Footed.</b>",
     "description": "<p><i>You draw a committed answer to an opening that was never there.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -45,7 +45,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6190375cf48d356a"
+      "contentHash": "016bac6f486e13c7"
     }
   },
   "effects": [],

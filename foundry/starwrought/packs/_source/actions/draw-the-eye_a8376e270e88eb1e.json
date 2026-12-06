@@ -1,0 +1,84 @@
+{
+  "_id": "a8376e270e88eb1e",
+  "name": "Draw the Eye",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Guile Actions",
+    "basic": true,
+    "traits": [
+      "Auditory or Visual",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "At least one creature within 30 feet can see or hear you.",
+    "trigger": "",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A thrown pebble, a pointed finger, a shout about the roof: for one breath, everyone is looking somewhere else.</i></p>",
+    "effect": "<p>Attempt one <i>Guile</i> check, compared separately against the <i>Awareness</i> of each creature within 30 feet that can see or hear you, with the following effects:<br>   <b>Critical Success or Success</b> Until your next Opportunity, you count as having Concealment from that creature for the purposes of Hide and Sneak.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> That creature is ready for it. You cannot Draw the Eye of that creature again this encounter.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Guile]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "guile",
+            "name": "Guile"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Guile]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "guile",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "30023a5bfcb7bf9c",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "6997769eeb5e4acb"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!a8376e270e88eb1e"
+}

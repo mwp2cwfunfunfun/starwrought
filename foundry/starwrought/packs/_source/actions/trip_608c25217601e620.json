@@ -21,16 +21,123 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You hook a leg or sweep a foot and let the ground do the rest.</i></p>",
     "effect": "<p>Attempt an <i>Athletics</i> check vs. <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Trip.<br>   Critical Success</b> or <b>Success</b> The target is knocked Prone.<br>   <b>Failure</b> No effect.<br> <b>  Critical Failure</b> You overcommit and are Off-Guard until your next Opportunity.<br>❷ <b>Leg Sweep.<br>   Critical Success</b> The target is knocked Prone, and takes damage equal to your Might.<br>   <b>Success</b> The target is knocked Prone.<br>   <b>Failure</b> You are Wrong-Footed against the target until your next Opportunity.<br>  <b> Critical Failure</b> You overcommit and are Off-Guard until your next Opportunity.<br><b>Special</b> If the target’s Legs are Exposed, increase the degree of success by one.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE free hand or weapon trip]\n[VISIBLE creature in reach]\n[CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: prone, target; IF: RESULT(critical success)]\n[EFFECT APPLY: prone, target; IF: RESULT(success)]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          },
+          {
+            "test": "weapon",
+            "trait": "trip"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand or weapon trip]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "evade",
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Athletics vs Evade or Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: prone, target; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: prone, target; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
-      "defense": "evade"
+      "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +146,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5defd462110f4a51"
+      "contentHash": "207005d93f78ffdc"
     }
   },
   "effects": [],

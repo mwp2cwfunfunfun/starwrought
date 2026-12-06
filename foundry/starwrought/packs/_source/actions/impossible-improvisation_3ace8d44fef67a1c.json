@@ -1,0 +1,52 @@
+{
+  "_id": "3ace8d44fef67a1c",
+  "name": "Impossible Improvisation",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Impossible Improvisation",
+    "requirements": "It is your Opportunity",
+    "trigger": "",
+    "frequency": "Once per day",
+    "range": "",
+    "target": "",
+    "duration": "Until the end of this encounter or one minute, whichever occurs first; outside Encounter Mode, one minute",
+    "description": "<p><i>An unfamiliar challenge draws together lessons you never expected to use at once. For one remarkable attempt, you find the method you need and make it work.</i></p>",
+    "effect": "<p>Choose one named, non-Attack maneuver granted by a non-Root Trained, Expert, or Master Skill or Lore Talent, dealing no damage. You may perform that maneuver once before this effect expires. For this one use, ignore the granting Talent's Skill or Lore Root, rank, and Skill or Lore Talent prerequisites; meet every other prerequisite and requirement. Pay the maneuver's ordinary action cost and obey its timing, traits, frequency, equipment, and resource costs. If it calls for a Skill or Lore check, substitute your Origin proficiency bonus for that field's proficiency, using its normal Attribute and no second proficiency. A Talent that grants Training, Talents, or Talent Points is ineligible. This does not create equipment, make an unavailable target present, grant an Attack or spell, or reset a maneuver's recorded uses. You gain one extraordinary practical solution rather than permanent mastery of the field.</p>",
+    "automation": "[LIMIT 1 day]",
+    "rules": [
+      {
+        "n": 1,
+        "per": "day",
+        "target": false,
+        "kind": "limit",
+        "line": 1,
+        "text": "[LIMIT 1 day]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "cf99aa2560aae9ed"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3ace8d44fef67a1c"
+}

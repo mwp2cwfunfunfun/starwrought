@@ -1,0 +1,65 @@
+{
+  "_id": "9a2d93debeb6dd9a",
+  "name": "Brief the Party",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "You expect to meet something that falls within your Lore's subject, and your companions can hear and understand you.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "10 minutes",
+    "description": "<p><i>You tell your companions the three things about this that will matter, and leave out the rest.</i></p>",
+    "effect": "<p>After spending 10 minutes explaining what to expect, attempt a check with this Lore against a Threshold set by the GM (typically 15), with the following results:<br>   <b>Critical Success</b> Each ally who listened gains a +2 Situation bonus to the first check they make within the next hour that your briefing directly covers.<br>   <b>Success</b> Each ally who listened gains a +1 Situation bonus to the first check they make within the next hour that your briefing directly covers.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You get an important detail wrong. The first ally to rely on the briefing takes a -1 Situation penalty to that check.<br>An ally can benefit from only one briefing at a time.</p>",
+    "automation": "[CHECK relevant]",
+    "rules": [
+      {
+        "rolls": "relevant",
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK relevant]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "choice",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "530637757d2b1129"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!9a2d93debeb6dd9a"
+}

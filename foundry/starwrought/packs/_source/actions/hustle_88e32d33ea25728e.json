@@ -22,9 +22,36 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>Attempt an <i>Endure</i> check. You can Hustle for a number of hours equal to 1/5 your check, rounded down, or else you become Fatigued. When an encounter begins, you can choose to use the results of the <i>Endure</i> check for Intiative, or your can roll <i>Awareness</i>.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Attempt an <i>Endure</i> check. You can Hustle for a number of hours equal to 1/5 your check, rounded down, or else you become Fatigued. When an encounter begins, you can choose <i>Endure</i> for Initiative.</p>",
+    "automation": "[TRAVEL SPEED double]\n[CHECK Endure]\n[INIT OPTION Endure]",
+    "rules": [
+      {
+        "speed": "double",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED double]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "endure",
+            "name": "Endure"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Endure]"
+      },
+      {
+        "relevant": false,
+        "constellation": "endure",
+        "name": "Endure",
+        "kind": "initiative",
+        "line": 3,
+        "text": "[INIT OPTION Endure]"
+      }
+    ],
     "exploration": {
       "travel": "double",
       "check": "endure",
@@ -36,7 +63,7 @@
       "constellation": "endure",
       "defense": ""
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -45,7 +72,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5b93dd232bfdb9be"
+      "contentHash": "060f0aa9454e5b14"
     }
   },
   "effects": [],

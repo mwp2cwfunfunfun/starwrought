@@ -1,0 +1,56 @@
+{
+  "_id": "75b7a69758b4be1a",
+  "name": "Far Reaching Voice",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Torchbearer Human"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Increase the range of your Rallying Word, Steady the Line, Rally the Company, and Unbroken Courage from 15 feet to 30 feet. Their communication requirements remain. This is one shared range upgrade, not a bonus that must be remembered separately for each recipient. It does not increase the range of shared Human Ancestry Talents or We Stand Together.",
+    "description": "<p><i>Your call carries clearly through confusion and across a broken line. Companions farther from your side can still take heart from your presence.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "0b9c49ec104be9e9"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!75b7a69758b4be1a"
+}

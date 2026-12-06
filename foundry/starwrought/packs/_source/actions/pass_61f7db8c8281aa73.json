@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Defensive & Recovery Maneuvers",
+    "category": "Defense & Recovery Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -19,20 +19,37 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You hold back, watching the exchange for a chance to react.</i></p>",
     "effect": "<p>Do nothing at this Opportunity. You may still use Reactions.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[LIMIT 1 round]\n[RESOLVE pass]",
+    "rules": [
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 1,
+        "text": "[LIMIT 1 round]"
+      },
+      {
+        "what": "pass",
+        "name": "Pass",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 2,
+        "text": "[RESOLVE pass]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "17f1e005b4428dbf",
+  "folder": "6d7f83bfe22b58ba",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "86d4807be4e85e3a"
+      "contentHash": "f46f50a8ff62038e"
     }
   },
   "effects": [],

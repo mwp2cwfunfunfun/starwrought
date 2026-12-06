@@ -31,8 +31,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE intercept]",
+    "rules": [
+      {
+        "what": "intercept",
+        "name": "Intercept",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE intercept]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -43,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "47a6f91c5611ed4f"
+      "contentHash": "4907f97af7aead50"
     }
   },
   "effects": [],

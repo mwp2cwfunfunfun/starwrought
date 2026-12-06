@@ -39,7 +39,7 @@ export const AttackMixin = Base => class extends Base {
    * plus the Strike Attribute, against the Defense the defender answers with.
    *
    * The count of actions is the commitment: Quick ❶ (one die, cannot crit unless Agile, Torso),
-   * Deliberate ❷ (full damage, may land on an Exposed Zone), Committed ❸ (Prepared: one action
+   * Focused ❷ (full damage, may land on an Exposed Zone), Committed ❸ (Prepared: one action
    * now, two reserved, resolves at the next Opportunity). There is no Multiple Attack Penalty.
    * @param {string} weaponId
    * @param {object} [options]
@@ -457,7 +457,7 @@ export const AttackMixin = Base => class extends Base {
         const kind = SW.STRIKE_KINDS[cfg.strike];
         cfg.subtitle = subtitleFor(cfg.strike);
         // The dialog opened for a Committed Strike, which Prepares, and the player chose a Quick
-        // or Deliberate one instead: with the flow on and a target, that Strike declares.
+        // or Focused one instead: with the flow on and a target, that Strike declares.
         if (declaring && targets.length && !paid && !(kind.prepared && this.inEncounter)) {
           await declareStrike(cfg.strike);
           return false;
@@ -555,7 +555,7 @@ export const AttackMixin = Base => class extends Base {
 
   /**
    * An adversary's Maneuver (0.5.0 brief, Entry points): declare one of its attack rows, Quick ❶,
-   * Deliberate ❷ or Committed ❸, against the GM's current targets. Adversaries do not roll in
+   * Focused ❷ or Committed ❸, against the GM's current targets. Adversaries do not roll in
    * STARWROUGHT, so there is no roll-at-once form of this and the `attackFlow` setting does not
    * apply: player-controlled targets get the defend prompt and then roll Defense against the
    * attack's Threshold; an adversary target falls to the adversary-against-adversary rule. The
@@ -708,8 +708,9 @@ export const AttackMixin = Base => class extends Base {
 
   /**
    * Support for a melee attack on a target: the other conscious allies whose Total Reach includes
-   * it, capped at SW.SUPPORT_MAX. Allies are tokens of the same disposition; a Dying, unconscious
-   * or dead body grants nothing, and neither does anyone who could not actually reach.
+   * it, capped at SW.SUPPORT_MAX. Allies are tokens of the same disposition; an unconscious or
+   * dead body grants nothing (a Dying ally that is conscious still threatens, 0.50.0), and neither
+   * does anyone who could not actually reach.
    * @param {Token} targetToken
    * @param {TokenDocument} [attackerToken]
    * @returns {{count: number, names: string[]}}
@@ -726,9 +727,8 @@ export const AttackMixin = Base => class extends Base {
       if (token.document.disposition !== attackerToken.disposition) continue;
       if (token.document.hidden) continue;
       const statuses = actor.statuses ?? new Set();
-      if ((actor.system.dying ?? 0) > 0) continue;
       if (actor.system.conscious === false) continue;
-      if (["unconscious", "dying", "dead"].some(s => statuses.has(s))) continue;
+      if (["unconscious", "dead"].some(s => statuses.has(s))) continue;
       const reach = actor.system.totalReach ?? actor.system.reach ?? 0;
       if (gapBetween(token.document, targetToken.document) > reach) continue;
       names.push(token.name);

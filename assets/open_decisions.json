@@ -1,12 +1,52 @@
 [
   {
+    "id": "0.50.0-not-shipping",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Decision",
+    "where": "data/talents_ancestries.xlsx (Dwarf, Elf, Gnome, Halfling tabs), data/talents_callings.xlsx (Ambusher); foundry/starwrought/packs/_source",
+    "question": "Since 0.50.0 the compendia hold your sheets as they stand (your answer: release as the sheets say). Five Constellations stopped shipping because their rows are not enabled: the Dwarf, Elf, Gnome and Halfling Ancestries with their Bloodlines, and the Ambusher Calling (49 Talents). Close Ranks and Driven left the Human with your redesign. A character that already owns any of these keeps its copy. The Maneuvers Quench the Ember, Glimmer and Fortunate ship with no Talent that grants them.",
+    "recommendation": "Set Enabled? to Yes on the rows you want back, then ask for a content release. Nothing is deleted from the sheets.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.50.0-handbook-readings",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Decision",
+    "where": "Starwrought_Players_Handbook_v4.25.docx as saved on 2026-11-20; v4.25-sync-report.md, the second sync (rulings 581 to 586)",
+    "question": "The second sync of v4.25 made six readings that are Claude's. The two to know: (1) Key Terms now says any Critical Hit Wounds an Exposed Zone, while Chapter 4 still says so only 'with a Focused or Committed Strike' in three places; the system builds Chapter 4, so a Critical Hit from an Agile weapon's Quick Strike Wounds nothing. (2) A Dying creature that is conscious is a full fighter: it takes its Opportunities, gives Support and cover, can be Intercepted and rolls its Wind check, and it stays Spent at 0 Vigor when a Recovery check ends its Dying. Only the Head's final Wound makes it unconscious. (3) Damage on a creature that is already Dying raises its Dying value and lands no further Wound, as the system has always read it; the book does not say. So a Torso-Dying fighter who is hit in the Head does not become unconscious by a Head Wound.",
+    "recommendation": "Say which to overrule. If Chapter 4 is right, the Key Terms line wants the words 'with a Focused or Committed Strike'. If a Wound should still land on a Dying creature, say so and it is a small change.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.50.0-test-world-fixtures",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Decision",
+    "where": "the test world on this PC (starwrought-test): world Items flagged testFixture, and fixture Talents on Tess and Wren",
+    "question": "The test world still holds Claude's fixtures from 0.22.0 to 0.46.0 (world Maneuvers such as Aid, Move Together, Pay It Forward, Strike, Rush, Escape, Gain Control, Trip, Demoralize, Take Cover, Recenter, the eight Activities and Catch Breath, and fixture Talents on Tess). The shipped rows now carry their own cells, so the fixtures only shadow them there. Since 0.50.0 the GM is also asked at load to refresh 21 older copies on 9 characters, which Claude answered No.",
+    "recommendation": "Say the word and Claude deletes the fixtures; then answer Yes to the Sync content question in that world.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.50.0-red-fill",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Fix",
+    "where": "data/talents_ancestries.xlsx: Dwarf I5 (Hold Your Ground), Elf I9 (Unclouded Mind), Elf I10 (Greenblood Elf), Halfling I3 (Small Opening), Halfling I10 (Riverkin Halfling)",
+    "question": "Five Automation cells keep the red-cell tool's red fill though they read now. No cell of any workbook is unread (0 of 412).",
+    "recommendation": "With the workbook closed, run python assets/highlight_automation.py once: it clears the five (formatting and comments only), or ask Claude to.",
+    "decidedBy": ""
+  },
+  {
     "id": "foundry-14.371-update",
     "since": "2026-12-05",
     "status": "open",
     "category": "Decision",
     "where": "Foundry VTT 14.367 (installed, D:/FoundryVTT) to 14.371; foundryvtt.com/releases/14.368 to 14.371; module/helpers/content-sync.mjs, module/documents/combat.mjs, the templates' data-tooltip attributes",
-    "question": "Mike asked what the Foundry update from 14.367 to 14.371 could break. Read against the code, nothing in the four releases breaks the system by reading. 14.371 forbids creating a document under an id that already exists (keepId): the system's four such creates all make sure the id is free first (Sync content deletes a journal before it creates it again). Not known until it is run: whether 14.371's new limit on socket message sizes lets Sync content write the Grammar journal (about 480 KB in one write); how 14.371 draws a tooltip (since 0.49.2 the 28 tooltips that carry HTML are written under data-tooltip-html, which is safe on both versions; about 320 plain ones and one HTML one, the Combat window's row of cover buttons, stay on data-tooltip); whether a player can still use one of the five pack macros dragged to the hotbar (a macro's author is no longer its owner, and a Player's script macro now waits for the GM's approval before others may run it). 14.371 is a full reinstall, not an in-app update.",
-    "recommendation": "Back up D:/FoundryVTT/Data, reinstall, then try five things: Sync content; remove the fighter whose Opportunity is running; hover a Talent's name on the Constellations tab, and the row of cover buttons in the Combat window under Attacks in progress; hide a token from a player who owns two; drag a pack macro to a player's hotbar. Never uninstall or update the starwrought system from Foundry's Setup screen: its folder there is a junction into this repository. The HTML tooltips were moved to data-tooltip-html in 0.49.2 (Mike: 'Yes, plan it'). The row of cover buttons kept data-tooltip because 14.367 returns to a parent's tooltip only where the parent carries that attribute: if 14.371 returns to a parent with data-tooltip-html too, move it and take it off the self-test's exception. Worth a look when spell areas are built: CONFIG.Region.templateModeConfig (14.370).",
+    "question": "Foundry is on 14.371 on this PC and on the server since 2026-12-06 (the server also needed Node 24.23.0). Driven on 14.371 with system 0.50.0: the world loads, the compendia read, rolls, damage, Wounds, Recovery and the sheets work, and tooltips are drawn exactly as on 14.367 (the plain attribute is still drawn as HTML; data-tooltip-html draws the same). The one exception of 0.49.2 is still needed: on 14.371 the pointer leaving a child brings back a parent's tooltip only when the parent carries the plain data-tooltip. Not tried yet on 14.371: Sync content writing the Grammar journal (about 480 KB in one write, against the new limit on socket message sizes); removing the fighter whose Opportunity is running; hiding a token from a player who owns two; a pack macro dragged to a player's hotbar; several players joining through the Cloudflare tunnel at once (proxyHops is 1 by default).",
+    "recommendation": "Try the five things above when the group next plays, and say what you see. Never uninstall or update the starwrought system from Foundry's Setup screen on this PC: its folder there is a junction into this repository. On the server the system updates from Setup as usual.",
     "decidedBy": ""
   },
   {
@@ -60,16 +100,6 @@
     "decidedBy": ""
   },
   {
-    "id": "speed-0-no-movement",
-    "since": "2026-12-05",
-    "status": "decided",
-    "category": "Rules decision",
-    "where": "foundry/starwrought/module/rules/cannot.mjs (forbiddenMoves), module/rules/move-kinds.mjs (standsStill), module/config/movement.mjs (crawlFeet); foundry/starwrought/CHANGELOG.md (0.49.1), rulings 572 and 574",
-    "question": "Mike ruled on 2026-12-05 (572): Speed 0 means no movement at all. As 0.49.0 is built, a creature whose Speed is 0 still Crawls a foot for each action (a Crawl has never been less than that), so a Slowed creature at Speed 0 can still be dragged a foot at a time.",
-    "recommendation": "Build it as the next change, planned first: a drag at Speed 0 is refused and says why, the ruler and the Overview say the same, and a creature the final Legs Wound has left Crawling still Crawls at half the Speed it had.",
-    "decidedBy": "Mike, 2026-12-05 ('Speed 0 means no movement at all', ruling 572; and by question, of a creature the final Legs Wound has put down, 'Yes, still Crawls', ruling 574): built as 0.49.1. A creature with no Speed and no Crawl is refused every drag at its Opportunity ('Tess has no Speed and cannot move.'), selects no Rush, Leap, Squeeze or Sneak, and its Maneuvers tab and Overview say so. Rulings 575 to 577 are Claude's readings: what Speed 0 is (no Speed and no Crawl, so a Legs Wound that leaves no Speed counts), a Condition that already forbids a kind is the one named, and nothing new is refused where a drag is not read (outside an encounter, the GM's off-turn drag, Unconstrained Movement)."
-  },
-  {
     "id": "0.49.1-speed-0-readings",
     "since": "2026-12-05",
     "status": "open",
@@ -86,16 +116,6 @@
     "where": "foundry/starwrought/module/documents/actor/position.mjs (giveGround); the Give ground button on a Graze's card",
     "question": "Give Ground moves the defender three feet away from the attacker when its owner presses the button on a Graze's card. It does so for a creature that cannot move: at Speed 0 (0.49.1), and, as it always has, while Grabbed or Supine. The Bind's rules already count giving ground as no movement of the fighter's own, so it was left.",
     "recommendation": "Refuse it for a creature that cannot Step (Speed 0, Grabbed, Supine), with the same words a drag is refused with. It is a few lines, and it changes what Grabbed and Supine do today, so it waits for his word."
-  },
-  {
-    "id": "grammar-journal-bold-around-code",
-    "since": "2026-12-05",
-    "status": "decided",
-    "category": "Decision",
-    "where": "assets/lib/markdown.mjs, inline(); the STARWROUGHT Automation Grammar journal in the Rules pack",
-    "question": "In the Grammar journal a bold phrase that holds a piece of code is printed with its asterisks showing: 87 phrases on eight of the twelve pages, since the journal was first built (0.17.0). The converter takes code spans out first and looks for bold only in the text between them. The grammar document itself reads correctly wherever Markdown is rendered.",
-    "recommendation": "Mend the converter so that bold may hold a code span, with a check in the self-test. It is a small code change: say the word and Claude plans it.",
-    "decidedBy": "Mike, 2026-12-05 ('Yes, plan it', and the plan approved): mended. inline() in assets/lib/markdown.mjs sets each code span aside behind a placeholder, styles the whole text once and puts the spans back, so bold and italic read across code; italics need something that is no space right inside each asterisk. The 87 phrases are bold in the rebuilt journal, nothing else in its twelve pages changed, and the self-test has two checks of the converter."
   },
   {
     "id": "skills-pass-wrong-footed-on-yourself",
@@ -148,16 +168,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.49.0-condition-cells",
-    "since": "2026-12-04",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx, the Automation column; foundry/starwrought/CHANGELOG.md (0.49.0), What to type; AUTOMATION_GRAMMAR.md section 5, The Conditions",
-    "question": "Since 0.49.0 the row of a Condition the system runs may say so with a block that names it, and Slowed does what its row says. The sheet as saved at 22:31 on 2026-12-04 already carries all sixteen blocks and Slowed's cell, [EFFECT SPEED: -N condition; UNTIL: each round -1]; built in a scratch copy it reads. IT IS NOT BUILT YET. The code no longer takes actions for Slowed, and the built content still holds Slowed's older cell as an unread line: UNTIL THE SHEET IS BUILT AND SYNCED, SLOWED DOES NOTHING AT ALL. As saved on 2026-12-05 the two note lines are gone and no line of the sheet is unread: built strictly in a scratch copy it gives 29 Conditions, 29 rules on 15 rows.",
-    "recommendation": "Restart Foundry on 0.49.0, run sync_conditions.cmd, then Sync content. The blocks are optional: a row without one is run exactly as before.",
-    "decidedBy": "Mike, 2026-12-05 ('commit. conditions.xlsx can go in'): the sheet as it stands is in the 0.49.0 commit with the files built from it (29 Conditions, 29 rules on 15 rows, built in a scratch checkout of the committed tree). A world needs Foundry restarted on 0.49.0 and Sync content; until it is synced Slowed does nothing there."
-  },
-  {
     "id": "0.49.0-claudes-readings",
     "since": "2026-12-04",
     "status": "open",
@@ -176,26 +186,6 @@
     "question": "Not built by 0.49.0: a word for lost actions and dropped items (Stunned's 'lose the next N actions', Dead's and Unconscious's ACTIONS and DROP lines), so Stunned still does nothing; REMOVE and APPLY on a Condition's row (the sheet as saved at 22:31 on 2026-12-04 no longer carries any); a Condition renamed by its block; a build that asks for a missing block; a Talent's SPEED line lowering the Speed itself; a Condition's SPEED line that is feet on a Move alone. Outside an encounter no rounds pass, so Slowed keeps its value there (ruling 399) and goes on lowering the Speed, and the party's Travel Speed with it, until it is taken off by hand. That stands: Mike, 2026-12-05, ruling 573, 'Slowed outside an encounter can be removed by hand'. Stated by the reviews and not changed: [RESOLVE dying] N/A typed on one line is told the older message about a feature line (put N/A on a line of its own, or leave it out); an adversary with a Legs Wound and no Condition now shows its moving Speed beside the field too.",
     "recommendation": "Next, with you: the ACTIONS word, for Stunned (and with it whether Stunned drops before or after it takes its actions). Until then keep Stunned's cell N/A.",
     "decidedBy": ""
-  },
-  {
-    "id": "conditions-enabled-column",
-    "since": "2026-12-04",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx as saved: an Enabled? column, and no Listed? column",
-    "question": "The Conditions sheet as saved has an Enabled? column, which nothing reads, and no Listed? column, so every row is printed in the reference tables (the journal, the web app, the compendium), Dead, Concealed, Hidden and Undetected among them. Through 0.48.0 those four were kept out by Listed? = No.",
-    "recommendation": "Nothing to do. A Listed? column is still read, if a row should ever be kept out of the reference tables.",
-    "decidedBy": "Mike, 2026-12-05 (ruling 571): 'let's assume all conditions are enabled then, and i will delete that column.' Every Condition ships: most rows are Conditions the system's own code uses, so none can be left out of Foundry the way a Talent can. The column is gone from the sheet as saved on 2026-12-05."
-  },
-  {
-    "id": "0.48.0-awareness-cells",
-    "since": "2026-12-04",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_skill.xlsx (Hide, Sneak, Lost in the Dark); data/conditions.xlsx (the X counts as column: done); foundry/starwrought/CHANGELOG.md (0.48.0), What to type; AUTOMATION_GRAMMAR.md section 5, Awareness",
-    "question": "Since 0.48.0 who perceives whom is held creature by creature. The display, Seek, Hide, Sneak, Point Out, the light, the fog, the walls and the attack rules work at once, from the shipped rows. The NUMBERS wait for the Conditions sheet: Concealed's +2, Hidden's +4 and Wrong-Footed to what you cannot see. Done in data/actions_basic.xlsx as saved at 21:12 on 2026-12-04: Seek [RESOLVE seek], and Point Out [RESOLVE point out] with Traits 'Auditory or Visual'. Done in data/conditions.xlsx on 2026-12-05: the X counts as column, with Wrong-Footed on Hidden and Undetected (added by Claude at Mike's word, through Excel itself; the file as he saved it is in backup/pre-0.49.0/), beside Concealed's and Hidden's IFT: X lines. Built strictly in a scratch copy the sheet reads whole. Done in data/actions_skill.xlsx on 2026-12-05 (the skills pass): Hide [RESOLVE hide], Sneak [RESOLVE sneak], and Lost in the Dark [VISIBLE concealment or cover] and [EFFECT SUBORDINATE: Hide] with Cost ❶↺.",
-    "recommendation": "Nothing is left to type. Run sync_conditions.cmd, sync_content.cmd and Sync content. Restart Foundry after updating to 0.48.0: it adds a Region behavior and a stylesheet.",
-    "decidedBy": "Mike, 2026-12-05: every cell and the column are in his sheets. The three skill rows were written by Claude at his word in the skills pass (the file as he saved it is in backup/pre-0.49.0/). The builds and the sync are his to run."
   },
   {
     "id": "0.48.0-claudes-readings",
@@ -238,16 +228,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.47.0-cover-cells",
-    "since": "2026-12-04",
-    "status": "open",
-    "category": "Data",
-    "where": "data/conditions.xlsx (a new Taking Cover row); data/actions_basic.xlsx (Take Cover, Defense & Recovery Maneuvers tab); foundry/starwrought/CHANGELOG.md (0.47.0), What to type; AUTOMATION_GRAMMAR.md section 5, Cover",
-    "question": "Since 0.47.0 Take Cover is written in the grammar, in two cells. As saved at 14:37 on 2026-12-04 Take Cover's cell in data/actions_basic.xlsx is the release's, character for character. The Taking Cover row is in data/conditions.xlsx as saved on 2026-12-05 (Automation [EFFECT COVER: +1], with its Description and Effect): in a scratch build the row makes the Condition and both lines of Take Cover's cell read. NEITHER SHEET IS BUILT YET. Cover on an attack itself (found by the system, set by the GM) works with no cell.",
-    "recommendation": "Nothing to type. Run sync_conditions.cmd, sync_content.cmd and Sync content in Foundry. Taking Cover has no icon of its own yet and wears the generic one: icons/svg/shield.svg would do.",
-    "decidedBy": ""
-  },
-  {
     "id": "0.47.0-claudes-readings",
     "since": "2026-12-04",
     "status": "open",
@@ -276,16 +256,6 @@
     "question": "Not built by 0.47.0, and still not: cover from terrain found by the system (a wall's is found since 0.48.0); cover remembered between attacks; Take Cover's Requirements; cover on a Maneuver's own check (Trip, Shove) and on a Strike at no target; a damage card for an adversary's attack; COVER on a Talent's or a Maneuver's row, and a step downward; the Talents that name cover (Clear the Line, Steady Release, Hunter's Aim, Covered Reload, Woven Wall, Living Camouflage); 'Total cover works both ways' as a check on the one behind it. Not driven live: a Blast (no spell ships enabled), a table with no GM, an Intercept during the glide.",
     "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are the cover Talents.",
     "decidedBy": ""
-  },
-  {
-    "id": "0.46.0-gain-control-cell",
-    "since": "2026-12-04",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx (Gain Control); foundry/starwrought/CHANGELOG.md (0.46.0), What to type; AUTOMATION_GRAMMAR.md section 5, Setting the Bind",
-    "question": "Since 0.46.0 Gain Control can run from its own cell: APPLY takes bound, controlling and controlled on a Maneuver's row and sets the whole Bind. His content run of 10:15 on 2026-12-04 built the finished cell: Gain Control's row in the built files carries all seven lines, each reading, with no [RESOLVE gain control] block. A world still runs the system's own code for the row until its content is synced.",
-    "recommendation": "Nothing to type or build. Run Sync content in Foundry: the row is then run by its own cell.",
-    "decidedBy": "Mike, 2026-12-04: the cell is typed (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04) and built by his content runs of that day; its lines read in the built row. Sync content in Foundry is the routine last step."
   },
   {
     "id": "0.46.0-claudes-readings",
@@ -326,16 +296,6 @@
     "question": "Not built by 0.46.0, each refused or left to the table: REMOVE of bound, controlling or controlled, and a row that ends a Bind (Disarm); a row that forms a Bind where there is none; a Bind line with no result (one that lands when the Maneuver is merely used); Close in the grammar, which keeps [RESOLVE close]; several parts in order (SUBORDINATE); the Talents that bend Gain Control (Feeling, Winding); retiring the system's own Gain Control code.",
     "recommendation": "One word at a time, from the row that wants it. The likeliest next is a row that ends a Bind, for Disarm.",
     "decidedBy": ""
-  },
-  {
-    "id": "0.45.0-condition-cells",
-    "since": "2026-12-03",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx (Grabbed, Prone, Supine, Restrained); the actions workbook (Move, Step, Rush, Leap, Escape); foundry/starwrought/CHANGELOG.md (0.45.0), What to type",
-    "question": "Since 0.45.0 a Condition's row says what it forbids. His Conditions sheet as saved on 2026-12-03 carries the four cells and they read: Grabbed [EFFECT CANNOT: evade] and [EFFECT CANNOT: movement], Restrained [EFFECT MUST: escape], Prone [EFFECT CANNOT: move, step, rush, leap, squeeze], Supine [EFFECT CANNOT: movement]. Escape's cell is in his actions workbook as saved, and reads. Neither is built yet, so in play nothing has changed. On Move, Step, Rush and Leap the [VISIBLE not grabbed], [VISIBLE not prone] and [VISIBLE not supine] blocks can go, since the Conditions say it now.",
-    "recommendation": "Run sync_conditions.cmd (it now builds the sheet as saved, listing the 15 lines it cannot read yet and going on), then sync_content.cmd for Escape, then Sync content in Foundry. Take the three VISIBLE blocks off the movement rows when those rows are next open. Until a built sheet carries one of these words the system's own Prone and Supine rules stand.",
-    "decidedBy": "Mike, 2026-12-04: the four Conditions cells and Escape's cell are typed and were built by his content run of 21:12 (Grabbed, Restrained, Prone and Supine carry their CANNOT and MUST rules in the built file). Sync content in Foundry is the routine last step. The [VISIBLE not grabbed], [VISIBLE not prone] and [VISIBLE not supine] blocks are still on Move, Step, Rush and Leap, which is harmless."
   },
   {
     "id": "0.45.0-claudes-readings",
@@ -388,26 +348,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.44.0-limit-cells",
-    "since": "2026-12-03",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_skill.xlsx (ten rows); foundry/starwrought/CHANGELOG.md (0.44.0), What to type; AUTOMATION_GRAMMAR.md section 5",
-    "question": "Since 0.44.0 a Maneuver's row says how often it may be used with a block, [LIMIT 1 round]. Pass has its block (data/actions_basic.xlsx as saved on 2026-12-04), and Move Together is limited by the LIMIT on its PERMIT line. Ten rows of data/actions_skill.xlsx carry a limit in their Frequency cell and no block yet. Tumbling Retreat, Kip Up, Command the Field, No Quarter: [LIMIT 1 round]. Battle Cry, Well-Read: [LIMIT 1 encounter]. Talk Them Down, Captivate: [LIMIT 1 encounter per target]. Anticipate, Bolster: [LIMIT 1 round per target]. Until a row has its block its Frequency is printed and counted by nothing.",
-    "recommendation": "Type the cells when the rows are next open. Each was built in a scratch copy and reads.",
-    "decidedBy": "Mike, 2026-12-05: the ten blocks are in data/actions_skill.xlsx, written by Claude at his word in the skills pass. They count once the sheet is built and synced."
-  },
-  {
-    "id": "0.44.0-pass-cell",
-    "since": "2026-12-03",
-    "status": "decided",
-    "category": "Rules decision",
-    "where": "data/actions_basic.xlsx, the Pass row (Frequency: Once per round); foundry/starwrought/CHANGELOG.md (0.44.0), Worth knowing",
-    "question": "Pass says Once per round. But holding your actions means Passing at every Opportunity until the round ends, so a second Pass in a round is ordinary play. With [LIMIT 1 round] on Pass each of those Passes goes on and posts a Past its limit card, and the Pass row leaves the Maneuvers tab after the first (the sheet's and the tracker's Pass buttons stay). The round still ends on a full circuit of Passes.",
-    "recommendation": "Leave the block off Pass, and reword its Frequency cell if Once per round is not what is meant. If the limit is meant, type [LIMIT 1 round] beside [RESOLVE pass] and expect the cards.",
-    "decidedBy": "Mike, 2026-12-04: he typed [LIMIT 1 round] beside [RESOLVE pass] on Pass (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04), so the limit is meant: each further Pass in a round goes on with a Past its limit card."
-  },
-  {
     "id": "0.44.0-claudes-readings",
     "since": "2026-12-03",
     "status": "open",
@@ -455,26 +395,6 @@
     "where": "Foundry v14's own Combat#setupTurns (scripts/foundry.mjs); module/documents/combat.mjs; found by the live drive of 0.44.0",
     "question": "Older than 0.44.0 and Foundry's own. When the fighter whose Opportunity is running is removed from the tracker and was last in the order, every client moves the round on in memory only (this.round++ in setupTurns) and the server keeps the old round. The system then starts the new round as usual (fresh actions, the round's sweeps). The next write to the Combat brings the server level, but a round-ending write that comes first is swallowed: a lone fighter's Pass right after such a removal ends nothing once, and uses or durations stamped in that gap carry a round number one too high.",
     "recommendation": "Leave it unless it bites at the table: it needs the GM to remove the current fighter when it is last in the order. The mend would be for the GM's client to write the round it shows after a fighter is removed, which wants a short plan of its own since it touches the turn events. FOUND 2026-12-05, reading Foundry 14.367's source for the 14.371 review: the cause is Combatant._preDeleteOperation, a static method that reads this.turn (the class's, so undefined), finds no surviving fighter and leaves the turn index where it was. Foundry 14.370 fixes it (its issue 14912). After the update to 14.371, remove the fighter whose Opportunity is running, last in the order, and see that the round no longer jumps; then delete this row.",
-    "decidedBy": ""
-  },
-  {
-    "id": "0.43.0-rush-cell",
-    "since": "2026-12-03",
-    "status": "open",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, the Rush row; foundry/starwrought/CHANGELOG.md (0.43.0), What to type",
-    "question": "Since 0.43.0 a drag is the use of the row it is read as, so the Rush row's own line puts the Off-Guard on. The line is [EFFECT APPLY: off-guard; UNTIL: giver opportunity], beside [RESOLVE rush]. Until it is in the sheet a Rush's card keeps its reminder sentence and puts nothing on.",
-    "recommendation": "Paste the line into the Rush row's Automation cell.",
-    "decidedBy": ""
-  },
-  {
-    "id": "0.43.0-squeeze-cell",
-    "since": "2026-12-03",
-    "status": "open",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, the Squeeze row; foundry/starwrought/CHANGELOG.md (0.43.0), Worth knowing",
-    "question": "Squeeze's cell reads [VISIBLE prone or supine], which lists Squeeze only while Prone or Supine. Since 0.43.0 a Prone or Supine creature cannot select Squeeze, so with that cell it is on the Maneuvers tab only under Show every Maneuver. The Token HUD's button selects it either way.",
-    "recommendation": "If the cell is turned round by mistake, write [VISIBLE not prone] and [VISIBLE not supine], as on Move. If Squeeze is meant for a creature lying down, say so and ruling 461 changes for Squeeze.",
     "decidedBy": ""
   },
   {
@@ -528,16 +448,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.41.0-look-harmless-roll",
-    "since": "2026-12-03",
-    "status": "decided",
-    "category": "Decision",
-    "where": "data/actions_basic.xlsx, the Look Harmless row; foundry/starwrought/CHANGELOG.md (0.41.0), What to type",
-    "question": "The old Activities sheet had Guile in Look Harmless's Check column as well as its Initiative column, so the road tab had a Roll Guile button for it. The cell planned for 0.41.0, [TRAVEL SPEED half] [INIT OPTION Guile], follows your new Effect (the Guile roll is the Initiative roll) and so takes that button away.",
-    "recommendation": "Leave the cell as planned if the Guile roll is only ever the Initiative roll. Add [CHECK Guile] to keep the button on the road, and with it the kept road roll.",
-    "decidedBy": "Mike, 2026-12-04: he typed [TRAVEL SPEED half] and [INIT OPTION Guile] with no [CHECK Guile] (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04): the Guile roll is the Initiative roll, and the road tab has no Roll button for Look Harmless."
-  },
-  {
     "id": "0.41.0-claudes-readings",
     "since": "2026-12-03",
     "status": "open",
@@ -546,16 +456,6 @@
     "question": "Eight readings 0.41.0 makes that Mike did not rule on. 433: the word is a block, [INIT OPTION <Constellation>], and EFFECT INIT: stays a bonus. 434: every Activity's Initiative Constellation is an offer, the ones already in the compendium included (Avoid Notice now offers Stealth where it always rolled it). 435: on a tie the Activity's Constellation is taken. 436: an Activity's CHECK names one Constellation or relevant, with no vs. 437: the block wins over the column, and a column is still read where there is no block. 438: an Activity's INIT line goes to the party members present when the encounter begins, and one Activity counts once on a roll. 439: a Scout row with no line still gives +1, by its name. 440: the GM's keep-the-road-roll box is left as it is, offered when the road roll used a Constellation on offer and ticked by default.",
     "recommendation": "Say if any should be otherwise. The two most visible: 434 (a member on Avoid Notice may now roll Awareness) and 440 (the keep box no longer has a sentence of any Activity behind it: say if it should be unticked by default, or gone).",
     "decidedBy": ""
-  },
-  {
-    "id": "0.40.1-recenter-cell",
-    "since": "2026-12-02",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, the Recenter row; foundry/starwrought/CHANGELOG.md (0.40.1), What to type",
-    "question": "The cell you wrote on Recenter, [VISIBLE bind or exposed], reads since 0.40.1, and the second word you named reads too. Recenter ends three things: a Bind, Exposed Zones and Critical Hit effects.",
-    "recommendation": "Write [VISIBLE bind or exposed or critically hit] and, on a line of its own, [RESOLVE recenter] in the Recenter row's Automation cell.",
-    "decidedBy": "Mike, 2026-12-04: typed as recommended, [VISIBLE bind or exposed or critically hit] and [RESOLVE recenter] (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04)."
   },
   {
     "id": "0.40.1-claudes-readings",
@@ -588,26 +488,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.40.0-visible-find-replace",
-    "since": "2026-12-02",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_origin.xlsx (2 blocks on 1 row); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
-    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). data/actions_basic.xlsx is done as saved at 21:12 on 2026-12-04: no block in the old keyword is left, and Gain Control, Reload, Raise a Shield and Recenter read. data/actions_skill.xlsx is done too (2026-12-05, the skills pass: its 21 rows read). One workbook still holds the old keyword, and each such cell shows red: data/actions_origin.xlsx (2 blocks on 1 row: Rescue Haul, on the Culture Actions tab; Move Together's was mended on 2026-12-05, the Human pass, which touched the Human alone).",
-    "recommendation": "On Rescue Haul's row, write [VISIBLE free hand] and [VISIBLE creature adjacent] (Find [REQUIRES and Replace All with [VISIBLE does it).",
-    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Rescue Haul's two blocks are VISIBLE blocks now; no workbook holds the old keyword."
-  },
-  {
-    "id": "0.40.0-resolve-cells",
-    "since": "2026-12-02",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_basic.xlsx, fourteen rows; foundry/starwrought/CHANGELOG.md (0.40.0), What to type; AUTOMATION_GRAMMAR.md section 5",
-    "question": "A row the system's own code runs says so with a [RESOLVE <word>] block since 0.40.0 (ruling 407). Fourteen Maneuver rows are run that way and none carries the block yet: Strike, Cast, Close, Gain Control, Reload, Raise a Shield, Recenter, Pass, Move, Step, Rush, Crawl, Squeeze, Leap. Each is still run by its name meanwhile, so nothing breaks. The eleven Reaction Talents' cells are already written, in data/talents_defenses.xlsx and data/talents_martial.xlsx.",
-    "recommendation": "Add the block to each of the fourteen rows as the changelog prints it ([RESOLVE strike] on Strike, [RESOLVE pass] in place of Pass's N/A, and so on), after the row's VISIBLE blocks.",
-    "decidedBy": "Mike, 2026-12-04: thirteen of the fourteen rows carry their block (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04; Leap's is in data/actions_skill.xlsx, Athletics Actions). Gain Control carries none on purpose: since 0.46.0 it is run by its own cell. Seek and Point Out carry the two 0.48.0 words as well."
-  },
-  {
     "id": "0.40.0-name-fallback",
     "since": "2026-12-02",
     "status": "open",
@@ -628,26 +508,6 @@
     "decidedBy": ""
   },
   {
-    "id": "handbook-v4.25-changed-again",
-    "since": "2026-12-02",
-    "status": "decided",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx against the recorded copy (data/SYNC.json)",
-    "question": "The saved v4.25 differs from the recorded one in about 97 lines outside the contents page: Deliberate Strike is Focused Strike throughout, the Recovery results no longer say 'with 1 Vigor' or that Dying means unconscious, an Exposed Zone's Protection counts as 0 'against all attacks', and the Conditions table is replaced by a placeholder. No release syncs it, so build_all.mjs --check reports handbook drift, and that is expected.",
-    "recommendation": "Nothing to do now. Mike, 2026-12-02: one big handbook sync after the module is finalized. Until then the drift line in --check is expected, and no sync is proposed.",
-    "decidedBy": "Mike, 2026-12-02: 'we will do a big handbook sync after the module is finalized'"
-  },
-  {
-    "id": "conditions-sheet-new-words",
-    "since": "2026-12-02",
-    "status": "decided",
-    "category": "Automation cell",
-    "where": "data/conditions.xlsx as saved; foundry/starwrought/CHANGELOG.md (0.45.0), Still unread after this release",
-    "question": "Since 0.45.0 the Conditions build goes on past a line it cannot read, so the sheet builds as saved and Frightened's drop goes live at the next sync_conditions.cmd. CANNOT for movement and MUST are built. Fifteen lines on nine rows still use words that are not: DEF with IFT: X (Concealed, Hidden), APPLY: wrong-footed [actor] (Hidden, Undetected), ACTIONS: lose all and DROP: held (Dead, Unconscious), ACTIONS: lose N (Stunned), SPEED -N with a drop (Slowed: a word since 0.49.0, and the cell as saved still needs the colon after SPEED), REMOVE on a Condition's row (Prone, Supine), and APPLY: supine; IF: not prone (Unconscious). Each is skipped, listed after the build, and shown red under its Condition in Foundry. The Enabled? column is still read by nothing.",
-    "recommendation": "The words come one at a time, with you. Say which first. The lines that wait do nothing meanwhile and need no N/A.",
-    "decidedBy": "Mike, 2026-12-04: the sheet as saved at 22:31 no longer carries those lines. IFT: X reads since 0.48.0 and SPEED on a Condition's row since 0.49.0 (ruling 563); the ACTIONS, DROP, REMOVE and APPLY lines are gone from it. Two note lines remain unread (Grabbed line 3, Grabbing line 1). The word still wanted is lost actions, for Stunned: see 0.49.0-not-built. Enabled? is conditions-enabled-column."
-  },
-  {
     "id": "activities-own-words",
     "since": "2026-12-03",
     "status": "open",
@@ -656,16 +516,6 @@
     "question": "Since 0.41.0 an Activity's cell says its Travel Speed, its check, what it offers for Initiative and what it gives the party ([TRAVEL SPEED half], [CHECK Endure], [INIT OPTION Endure], [EFFECT INIT: 1 situation; FOR: allies]). What is left without a word: RESOLVE is not read on an Activity or an Endeavor, so three things still run by the row's name (Defend's raised shield, Look Harmless's warnings, the line that announces the Scout's Step), and Train and Retrain have no word at all. Hustle's hours and Fatigued, and Look Harmless's results against each enemy's Awareness, are by hand.",
     "recommendation": "Plan RESOLVE for the Activities and Endeavors as its own step, one word at a time. Until then keep the eight Activities' names as they are.",
     "decidedBy": ""
-  },
-  {
-    "id": "0.39.0-frightened-cell",
-    "since": "2026-11-19",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/conditions.xlsx, the Frightened row's Automation and Effect cells; printed in foundry/starwrought/CHANGELOG.md (0.39.0)",
-    "question": "Since 0.39.0 a Condition's row can say its value drops as rounds pass. Frightened's row does not say it yet, so Frightened still does not drop by itself.",
-    "recommendation": "Type [EFFECT CHECK: -N condition; UNTIL: each round -1] in the Frightened row's Automation cell, and reword its Effect: \"You suffer a -N condition penalty to all checks. Reduce N by 1 for each round that passes.\" Then double-click sync_conditions.cmd and run Sync content in the open world. The row's Notes cell can lose \"It does not yet drop by 1 at the end of each round: lower it by hand.\"",
-    "decidedBy": "Mike, 2026-12-04: Frightened's cell is [EFFECT CHECK: -N condition; UNTIL: each round -1] and its Effect is reworded (data/conditions.xlsx as saved at 14:49); his content run of 21:12 built it. Sync content in Foundry is the routine last step."
   },
   {
     "id": "0.39.0-claudes-readings",
@@ -688,16 +538,6 @@
     "decidedBy": ""
   },
   {
-    "id": "0.39.0-slowed",
-    "since": "2026-11-19",
-    "status": "decided",
-    "category": "Rules decision",
-    "where": "data/conditions.xlsx, the Slowed and Stunned rows",
-    "question": "Slowed says \"Reduce N by 1 at the end of each round\" and has no Automation line to carry an UNTIL (its lost actions are in the system's code), so it cannot say its drop. You said you will reword \"end of the round\" as \"for # round(s)\". By its present words Slowed 1 put on in the middle of a round would be gone before it ever took an action.",
-    "recommendation": "Next word: give Slowed a line for its lost actions, something like [EFFECT ACTIONS: -N; UNTIL: each round -1], so the row is the word for both. Decide with it whether Slowed drops before or after it takes its actions. Tell Claude when the row's text is settled and it will be planned.",
-    "decidedBy": "Mike, 2026-12-04, ruling 563 (0.49.0): 'Slowed should do what is in the spreadsheet: Your Speed has a -N condition penalty, reducing it by N feet. Reduce the penalty by 1 each round.' Slowed lowers Speed and takes no action; its line is [EFFECT SPEED: -N condition; UNTIL: each round -1]. Stunned is still open: see 0.49.0-not-built."
-  },
-  {
     "id": "0.38.0-claudes-readings",
     "since": "2026-11-19",
     "status": "open",
@@ -715,16 +555,6 @@
     "where": "foundry/starwrought/CHANGELOG.md, 0.37.0, rulings 380 to 384",
     "question": "Readings 0.37.0 makes that Mike did not rule on. 380: IF: COST(n) on a Maneuver's row reads the version of the Maneuver used, never a price a Condition raised (a Heedless creature paying 2 for a 1-action version gets the 1-action results). 381: one Condition counts once (its largest matching COST line) and two Conditions add. 382: the raise goes wherever the cost goes, so nothing outside an encounter, and Recenter pays it with the tracking setting off, as it pays its own action. 383: adversaries pay it. 384: a Maneuver whose trait is written 'Auditory or Visual' is neither trait for a cost.",
     "recommendation": "Leave them. The one to know is the reach of the word: it raises Maneuvers paid from their own row, and Recenter. Strikes, Casts, movement, Reactions and the other Maneuvers the system runs itself cost what they always cost; say if one of them should be raised too.",
-    "decidedBy": ""
-  },
-  {
-    "id": "0.36.0-check-cells",
-    "since": "2026-11-19",
-    "status": "open",
-    "category": "Data",
-    "where": "data/talents_cultures.xlsx, Serrovane (Contract Literate); printed in foundry/starwrought/CHANGELOG.md (0.36.0)",
-    "question": "Since 0.36.0 a bare CHECK reaches every roll and Threshold, and SKILL is the word for checks that are no attack and no Defense. Frightened is done: its row is the one line [EFFECT CHECK: -N condition; UNTIL: each round -1]. Contract Literate's cell still says CHECK, and the content runs since have parsed it again: in the built files (the content run of 21:12 on 2026-12-04 among them) its claimed +2 is now a bonus to EVERY roll, so once that content is synced the claim is offered on attack and Defense rolls and can be spent by a foe's attack. Jack of All Trades is done (2026-12-05, the Human pass): [EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)], a Condition bonus as its Effect says.",
-    "recommendation": "Contract Literate: write [EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)] and run the content build again before the next Sync content.",
     "decidedBy": ""
   },
   {
@@ -848,16 +678,6 @@
     "decidedBy": ""
   },
   {
-    "id": "handbook-conditions-table-still-printed",
-    "since": "2026-11-18",
-    "status": "open",
-    "category": "Handbook",
-    "where": "Starwrought_Players_Handbook_v4.25.docx, the Conditions table; data/conditions.xlsx",
-    "question": "data/conditions.xlsx is now the only source for a Condition, by Mike's answer. The handbook still prints its Conditions table, and nothing checks the two against each other, so they will drift as the sheet is edited.",
-    "recommendation": "Replace the table in the handbook with the placeholder the equipment tables got ('This section will be populated from the Spreadsheets in the StarWrought data folder') when convenient. No redline is proposed for a Condition from now on.",
-    "decidedBy": ""
-  },
-  {
     "id": "0.30.0-claudes-readings",
     "since": "2026-11-15",
     "status": "open",
@@ -978,16 +798,6 @@
     "decidedBy": ""
   },
   {
-    "id": "granted-rows-typed-maneuver",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_origin.xlsx, Culture Actions, 2 rows",
-    "question": "Quick Tongue and Oathbound are typed 'Maneuver' though a Talent grants each. Move Together was retyped 'Talent Maneuver' on 2026-12-05 (the Human pass, which also added Steady the Line and 17 more Human rows so typed), and the twelve such rows of data/actions_skill.xlsx the same day (the skills pass). Quench the Ember and Glimmer are on no sheet now.",
-    "recommendation": "Retype them 'Talent Maneuver'. The build reads them as granted meanwhile (ruling 207), so nothing ships wrong; the retype just silences the build line.",
-    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Quick Tongue and Oathbound are typed Talent Maneuver; Quench the Ember and Glimmer are back on Ancestry Actions, so typed."
-  },
-  {
     "id": "rescue-haul-ungranted",
     "since": "2026-11-08",
     "status": "open",
@@ -1008,32 +818,12 @@
     "decidedBy": ""
   },
   {
-    "id": "drop-prone-blank",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_maneuvers.xlsx Basic Actions / Drop Prone",
-    "question": "Drop Prone's Enabled? cell is blank, so it ships nowhere while the book lists it (Drop Prone ⓿) and Stand and Kip Up refer to it.",
-    "recommendation": "Set Enabled? = Yes unless the omission is deliberate.",
-    "decidedBy": "Mike, 2026-12-04: the row is now two, Go Prone and Go Supine, both enabled and each with its cell (data/actions_basic.xlsx as saved at 21:12 on 2026-12-04, Moving & Positioning Maneuvers)."
-  },
-  {
-    "id": "red-cells-want-kinds",
-    "since": "2026-11-08",
-    "status": "decided",
-    "category": "Automation cell",
-    "where": "talents_ancestries.xlsx (Dwarf, Elf, Gnome, Halfling), actions_maneuvers.xlsx Ancestry Actions",
-    "question": "Eight Automation lines want something the grammar has no kind for: a forced-movement cap (Hold Your Ground), a degree-of-success downgrade (Unclouded Mind), a Size condition (Small Opening), a Swim Speed (Riverkin), ending Persistent damage (Quench the Ember), a terrain kind 'roots' (Greenblood), a check target 'repair' (Small Ingenuity), a bare REROLL with a CLAIM (Halfling Fortune). In release mode parse_rules stops on the first of them.",
-    "recommendation": "Pick the next kind to author with Claude, one at a time (ruling 119), from the Talent that wants it most; rewrite the others as prose (or blank the cell) until their kind exists, so the release pipeline passes. Greenblood's 'roots' is a terrainKinds row in assets/roster.json, no code.",
-    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. No line on the Dwarf, Elf, Gnome or Halfling tab is unread: each is N/A or rewritten in words that read. The words those rows still want are listed in ancestry-fields-report.md."
-  },
-  {
     "id": "caster-callings-disabled",
     "since": "2026-11-05",
     "status": "open",
     "category": "Data",
     "where": "data/talents_callings.xlsx, Enabled? on Spellshaper, Blood Mage, Necromancer, Summoner, Spellblade",
-    "question": "The five caster Callings are disabled (blank Enabled?), so they and their Talents are not in the Foundry packs. Deliberate?",
+    "question": "Of the ten Callings only the Weaponmaster ships. Berserker, Hunter, Bravo, Ambusher and the five caster Callings are not enabled in data/talents_callings.xlsx, so they and their Talents are not in the Foundry packs. The Ambusher left with 0.50.0. Deliberate?",
     "recommendation": "Set Enabled? = Yes when they are ready to playtest; they return under the same document ids.",
     "decidedBy": ""
   },
@@ -1066,26 +856,6 @@
     "question": "The setting has only ever switched off the spending for movement, and since 0.23.0 for a Maneuver used from the sheet (ruling 236). Strikes, Casts, Reactions, Raise a Shield, Recenter and drawing or stowing a weapon are paid whether it is on or off, although its hint said otherwise until 0.23.0. Should Off stop those as well?",
     "recommendation": "Leave it as it is. A Strike or a Cast is declared through the attack flow, which refunds on Cancel and reads the pool, so an unpaid Strike would be a second path to keep right; a table that wants no counting can ignore the pips, which nothing enforces.",
     "decidedBy": ""
-  },
-  {
-    "id": "grapple-free-with-a-check",
-    "since": "2026-11-14",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_skill.xlsx Athletics Actions, Grapple",
-    "question": "Grapple prints a cost of nought with an Athletics check against Evade, so since 0.23.0 it is the one Maneuver that rolls an attack-like check and pays nothing. Shove, Trip and Reposition beside it cost one or two.",
-    "recommendation": "Read as a slip: give Grapple the cost the book prints for it, and the row pays it the next time the content builds.",
-    "decidedBy": "Mike, 2026-12-05 (the skills pass, 'Mend clear ones'): Grapple's Cost is 1 to 2 (Quick Grab ❶ and Tackle ❷, as its Effect prints) and its trait Attack, written by Claude at his word. It pays once the sheet is built and synced."
-  },
-  {
-    "id": "trigger-rows-without-the-reaction-trait",
-    "since": "2026-11-14",
-    "status": "decided",
-    "category": "Data",
-    "where": "data/actions_origin.xlsx Cost cell: Quick Tongue",
-    "question": "Quick Tongue has a Trigger and no Reaction glyph in its Cost, so the system reads it as a plain Maneuver (it pays from its card button). The six such rows of data/actions_skill.xlsx carry the glyph since 2026-12-05 (the skills pass): Grab an Edge and No Quarter ⓿↺; Sure Seat, Reliable Anchor, Battle Cry and Lost in the Dark ❶↺. Steady the Line is on no sheet now. The same is true of any row whose empty Cost cell reads as one action.",
-    "recommendation": "Write Quick Tongue's cost with its Reaction glyph. A Reaction is paid the moment it is used and never waits for the GM.",
-    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Quick Tongue's Cost cell holds its Reaction glyph; nothing a player pays changed."
   },
   {
     "id": "cost-with-a-reaction-half",

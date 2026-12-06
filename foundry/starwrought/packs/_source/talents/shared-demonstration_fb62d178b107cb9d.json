@@ -1,0 +1,65 @@
+{
+  "_id": "fb62d178b107cb9d",
+  "name": "Shared Demonstration",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Cooperative Instinct"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Shared Demonstration Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Shared Demonstration ❷</strong></p><p><strong>Requirements</strong> You can perform a non-Attack Skill or Lore Maneuver that normally costs exactly ❶ and calls for a check; one willing ally can perceive the demonstration</p><p>Declare the chosen Maneuver and an Aid for that ally in the same Skill or Lore. Perform the Maneuver, then make the ordinary Aid check as part of this Maneuver. You pay ❷ total and use one Opportunity. The two checks resolve separately, with their normal Attributes, proficiencies, requirements, and consequences; Cooperative Instinct may substitute for the Aid check only. A failed demonstration can still help by showing your ally what to avoid, provided you remain able to act and communicate. This grants no Attack and does not reduce either component's action cost. It has the traits of the chosen Maneuver and of the assistance provided.</p></div>",
+    "description": "<p><i>You teach through action, showing a companion what works and what to watch for. Even a difficult attempt can leave someone else better prepared for their own.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Shared Demonstration]",
+    "rules": [
+      {
+        "name": "Shared Demonstration",
+        "slug": "shared-demonstration",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Shared Demonstration]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "726eaf32750f1885"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!fb62d178b107cb9d"
+}

@@ -9,10 +9,10 @@
     "attribute": "might",
     "parentSlug": "melee",
     "group": true,
-    "meta": "Combat Style • Might (two hands, full commitment)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Combat Style • Might",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Combat Style • Might (two hands, full commitment)</p>",
+    "description": "<p>Combat Style • Might</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "fb391cb1ff3d8406"
+      "contentHash": "992b081ad41f37d3"
     }
   },
   "effects": [],

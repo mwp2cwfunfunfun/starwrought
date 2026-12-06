@@ -23,9 +23,31 @@
     "duration": "",
     "description": "<p><i>Long familiarity with your subject brings useful facts to mind in a heartbeat.</i></p>",
     "effect": "<p>Recall Knowledge on your Lore’s subject.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[EFFECT SUBORDINATE: Recall Knowledge]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "to": {
+          "name": "Recall Knowledge",
+          "slug": "recall-knowledge",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 1,
+        "text": "[EFFECT SUBORDINATE: Recall Knowledge]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 2,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "c8a50442f521d5c2",
   "sort": 0,
@@ -34,7 +56,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "00b556fa3b2a7a11"
+      "contentHash": "d6619ffcce5ccb50"
     }
   },
   "effects": [],

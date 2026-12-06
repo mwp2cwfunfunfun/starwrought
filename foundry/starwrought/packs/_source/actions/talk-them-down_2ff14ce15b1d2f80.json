@@ -25,14 +25,51 @@
     "duration": "",
     "description": "<p><i>A measured appeal gives an opponent a reason to hesitate.</i></p>",
     "effect": "<p>Attempt a <i>Diplomacy</i> check vs. <i>Guard </i>one creature within 30 feet that understands you, with the following effects:<br><b>Critical Success </b>It takes a -2 Situation penalty to its next Attack against you before the end of the next round.<b><br>Success </b>It takes a -2 Situation penalty to its next Attack against you until your next Opportunity.<br><b>Failure</b> No effect.<br><b>Critical Failure</b> It gains a +1 Situation bonus to its next Attack against you until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE creature within 30]\n[CHECK Diplomacy vs Guard]\n[LIMIT 1 encounter per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "diplomacy",
+            "name": "Diplomacy"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Diplomacy vs Guard]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter per target]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "diplomacy",
       "defense": "guard"
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "4e20ce19d02f6ff4",
   "sort": 0,
@@ -41,7 +78,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "41cb4662f3025ba6"
+      "contentHash": "d80f19b1643c7568"
     }
   },
   "effects": [],

@@ -31,8 +31,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE set your feet]",
+    "rules": [
+      {
+        "what": "set-your-feet",
+        "name": "Set Your Feet",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE set your feet]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -43,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "552046be56870920"
+      "contentHash": "e6c046dd10cffe92"
     }
   },
   "effects": [],

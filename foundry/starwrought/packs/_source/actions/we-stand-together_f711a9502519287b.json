@@ -1,0 +1,81 @@
+{
+  "_id": "f711a9502519287b",
+  "name": "We Stand Together",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Emotion",
+      "Mental"
+    ],
+    "prerequisites": "We Stand Together",
+    "requirements": "You are in Encounter Mode; up to five other willing, conscious allies within 30 feet can hear and understand you",
+    "trigger": "",
+    "frequency": "Once per day",
+    "range": "",
+    "target": "",
+    "duration": "Temporary Vigor lasts until encounter end",
+    "description": "<p><i>When your companions are close to breaking, you remind them that they still have one another. Your conviction brings them back to their feet and turns a faltering company toward one more stand.</i></p>",
+    "effect": "<p>You and the chosen allies end Frightened and each gain Temporary Vigor equal to four times your Origin proficiency bonus: 48 at Legendary. This is a separate Temporary Vigor grant; it does not use or reset Bolster's allowance. Keep the larger pool rather than adding pools. Each recipient who is Prone may immediately Stand as part of this Maneuver without spending an action, if ordinarily able to Stand. This does not restore real Vigor, clear Spent, end Dying, heal Wounds, or let a creature Stand when its injuries prohibit it. You receive the effect only if you meet its sensory and mental requirements as well.</p>",
+    "automation": "[VISIBLE encounter]\n[EFFECT REMOVE: frightened]\n[LIMIT 1 day]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "encounter"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE encounter]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened"
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: frightened]"
+      },
+      {
+        "n": 1,
+        "per": "day",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 day]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "cebbc31dbf3e91af"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!f711a9502519287b"
+}

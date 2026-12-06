@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the <b>Battle Cry</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Battle Cry ❶</strong></p><p><strong>Trigger</strong> Initiative has been rolled, but nobody taken their Opportunity yet.</p><p>Use the <b>Demoralize</b> ❷ <b>Break Them</b> Maneuver.</p></div>",
+    "effect": "You gain the <b>Battle Cry</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Battle Cry ❶↺</strong></p><p><strong>Trigger</strong> Initiative has been rolled, but nobody taken their Opportunity yet.</p><p>Use the <b>Demoralize</b> ❷ <b>Break Them</b> Maneuver.</p></div>",
     "description": "<p><i>You begin the exchange with a warning that reaches the whole enemy line.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "1fa0a2cf1845f5e3"
+      "contentHash": "a05e31f8fe362891"
     }
   },
   "effects": [],

@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the <b>No Quarter</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>No Quarter ⓿</strong></p><p><strong>Trigger</strong> You reduce an enemy to 0 Vigor.</p><p>Use the <b>Demoralize</b> ❶ <b>Quick Demoralize</b> Maneuver on an enemy that saw you reduce the triggering enemy to 0 Vigor.</p></div>",
+    "effect": "You gain the <b>No Quarter</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>No Quarter ⓿↺</strong></p><p><strong>Trigger</strong> You reduce an enemy to 0 Vigor.</p><p>Use the <b>Demoralize</b> ❶ <b>Quick Demoralize</b> Maneuver on an enemy that saw you reduce the triggering enemy to 0 Vigor.</p></div>",
     "description": "<p><i>An enemy falling gives your next warning a terrible clarity.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "4b191d6e8da4e945"
+      "contentHash": "20bd3bb21f8f6368"
     }
   },
   "effects": [],

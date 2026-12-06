@@ -21,16 +21,83 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attempt an <i>Athletics</i> check vs. <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Push.</b><br>   <b>Critical Success </b>The target is pushed up to your Speed. You may Move as part of this action, if it is in the same direction.<br>   <b>Success</b> The target is pushed up to half your Speed.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.<br>❷ <b>Heave.<br>   Critical Success </b>The target is pushed up to double your Speed. You may Move as part of this action, if it is in the same direction.<br>   <b>Success</b> The target is pushed up to your Speed.<br>   <b>Failure</b> You are Wrong-Footed against the target until your next Opportunity.<br>   <b>Critical Failure</b> You overcommit and are Off-Guard until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You put your shoulder into an opponent and drive them back.</i></p>",
+    "effect": "<p>Attempt an <i>Athletics</i> check vs. <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Push.<br>   Critical Success </b>The target is pushed up to your Speed. You may Move as part of this action, if it is in the same direction.<b><br>   Success </b>The target is pushed up to half your Speed.<b><br>   Failure </b>No effect.<b><br>   Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.<b><br>❷ Heave.<br>   Critical Success </b>The target is pushed up to double your Speed. You may Move as part of this action, if it is in the same direction.<b><br>   Success </b>The target is pushed up to your Speed.<b><br>   Failure </b>You are Wrong-Footed against the target until your next Opportunity.<b><br>   Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.</p>",
+    "automation": "[VISIBLE free hand or weapon shove]\n[VISIBLE creature in reach]\n[CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          },
+          {
+            "test": "weapon",
+            "trait": "shove"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand or weapon shove]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "evade",
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Athletics vs Evade or Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
-      "defense": "evade"
+      "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +106,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "db25f83e69b910a2"
+      "contentHash": "dc34698bc5b12803"
     }
   },
   "effects": [],

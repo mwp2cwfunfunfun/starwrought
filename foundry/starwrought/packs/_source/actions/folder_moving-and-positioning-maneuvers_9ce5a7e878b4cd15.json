@@ -1,0 +1,16 @@
+{
+  "_id": "9ce5a7e878b4cd15",
+  "name": "Moving & Positioning Maneuvers",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 2,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "6f27f6988bc5a3df"
+    }
+  },
+  "_key": "!folders!9ce5a7e878b4cd15"
+}

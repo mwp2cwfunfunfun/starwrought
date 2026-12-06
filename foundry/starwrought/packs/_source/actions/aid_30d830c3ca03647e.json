@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Other Basic Maneuvers",
+    "category": "General Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -19,25 +19,145 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>You use an action to help an ally. You must explain to the GM exactly how you're trying to help and what Constellation you would like to aid your ally with. The GM can add any relevant traits to your action depending on the situation. Attempt a Relevant check vs. a Threshold set by the GM (typically 15), with the following effects:<br>   <b>Critical Success</b> Until your next Opportunity, the first time your ally attempts a check with the Constellation you specified, they gain a +2 Situation bonus to the check. If you're a master with the check you attempted, the bonus is +3, and if you're legendary, it's +4.<br>   <b>Success</b> Until your next Opportunity, the first time your ally attempts a check with the Constellation you specified, they gain a +1 Situation bonus to the check.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> If your ally attempts a check with the Constellation you specified, you grant them a -1 Situation penalty to the check.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You lend a steady hand, offer a timely word, or create a distraction to help an ally with the task before them.</i></p>",
+    "effect": "<p>You use an action to help an ally. You must explain to the GM exactly how you're trying to help and what Constellation you would like to aid your ally with. The GM can add any relevant traits to your action depending on the situation. Attempt a Relevant check vs. a Threshold set by the GM (typically 15), with the following effects:<br>   <b>Critical Success</b> Until your next Opportunity, the first time your ally attempts a check with the Constellation you specified, they gain a +2 Situation bonus to the check. If you're a master with the check you attempted, the bonus is +3, and if you're legendary, it's +4.<br>   <b>Success</b> Until your next Opportunity, the first time your ally attempts a check with the Constellation you specified, they gain a +1 Situation bonus to the check.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> Until your next Opportunity, the first time your ally attempts a check with the Constellation you specified, you grant them a -1 Situation penalty to the check.</p>",
+    "automation": "[CHECK relevant vs 15]\n[EFFECT GIVE: 2 situation, chosen; IF: RESULT(critical success); IF: RANK(roll <= expert)]\n[EFFECT GIVE: 3 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = master)]\n[EFFECT GIVE: 4 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = legendary)]\n[EFFECT GIVE: 1 situation, chosen; IF: RESULT(success)]\n[EFFECT GIVE: -1 situation, chosen; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "rolls": "relevant",
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK relevant vs 15]"
+      },
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "chosen",
+          "slug": "",
+          "type": "chosen"
+        },
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          },
+          {
+            "roll": true,
+            "op": "<=",
+            "rank": "expert"
+          }
+        ],
+        "until": null,
+        "kind": "give",
+        "line": 2,
+        "text": "[EFFECT GIVE: 2 situation, chosen; IF: RESULT(critical success); IF: RANK(roll <= expert)]"
+      },
+      {
+        "value": 3,
+        "type": "situation",
+        "to": {
+          "name": "chosen",
+          "slug": "",
+          "type": "chosen"
+        },
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          },
+          {
+            "roll": true,
+            "op": "=",
+            "rank": "master"
+          }
+        ],
+        "until": null,
+        "kind": "give",
+        "line": 3,
+        "text": "[EFFECT GIVE: 3 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = master)]"
+      },
+      {
+        "value": 4,
+        "type": "situation",
+        "to": {
+          "name": "chosen",
+          "slug": "",
+          "type": "chosen"
+        },
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          },
+          {
+            "roll": true,
+            "op": "=",
+            "rank": "legendary"
+          }
+        ],
+        "until": null,
+        "kind": "give",
+        "line": 4,
+        "text": "[EFFECT GIVE: 4 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = legendary)]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "chosen",
+          "slug": "",
+          "type": "chosen"
+        },
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "kind": "give",
+        "line": 5,
+        "text": "[EFFECT GIVE: 1 situation, chosen; IF: RESULT(success)]"
+      },
+      {
+        "value": -1,
+        "type": "situation",
+        "to": {
+          "name": "chosen",
+          "slug": "",
+          "type": "chosen"
+        },
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": null,
+        "kind": "give",
+        "line": 6,
+        "text": "[EFFECT GIVE: -1 situation, chosen; IF: RESULT(critical failure)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "0aa9b5722ed296d9",
+  "folder": "d6a8c475c2bf5323",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "d5782714e15b5638"
+      "contentHash": "b3f0875b59071ce0"
     }
   },
   "effects": [],

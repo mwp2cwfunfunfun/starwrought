@@ -1,0 +1,81 @@
+{
+  "_id": "d56b7bb3506c85d3",
+  "name": "Timely Aid",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Reaction",
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "Timely Aid",
+    "requirements": "The ally is willing, can hear and understand you, and you can provide concrete help with that specific check; the triggering check or comparison is not caused by a Reaction",
+    "trigger": "An ally within 15 feet is about to roll a check or have a Threshold compared, before the roll",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You recognize the moment when a small intervention can make all the difference. Your warning or encouragement reaches a companion just as they need it.</i></p>",
+    "effect": "<p>Aid the ally for the Constellation governing the triggering check. Resolve your Aid check first, then apply its result to the triggering check or comparison. The triggering roll has not yet happened, so this is not a reroll or a bonus applied after seeing the result. If Carry the Plan gives the Aid another use, retain that remaining use normally.</p>",
+    "automation": "[VISIBLE ally within 15]\n[EFFECT SUBORDINATE: Aid]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Aid]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b480199a7f6e65dc"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!d56b7bb3506c85d3"
+}

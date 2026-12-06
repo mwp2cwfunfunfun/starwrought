@@ -111,7 +111,7 @@ export class SwCheck {
     if (actor.type === SW.PARTY_TYPE) throw new Error("STARWROUGHT | A party rolls nothing; roll as the member.");
 
     // An attack is one of the three Strikes; a Defense roll answers one. When nobody says which,
-    // the blow is read as Deliberate: full damage, and the middle of the table. A spell's Cast
+    // the blow is read as Focused: full damage, and the middle of the table. A spell's Cast
     // (PHB v4.21; `source: "spell"`) is no Strike and keeps `strike` null: the card prints its
     // Cast instead, and the Position and Bind offers stay away from it.
     if (["attack", "defense"].includes(cfg.kind) && (cfg.source !== "spell") && !SW.STRIKE_KINDS[cfg.strike]) cfg.strike = SW.DEFAULT_STRIKE;

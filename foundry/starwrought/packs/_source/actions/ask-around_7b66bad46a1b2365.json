@@ -1,0 +1,70 @@
+{
+  "_id": "7b66bad46a1b2365",
+  "name": "Ask Around",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "You are in a settlement, or among a community, whose language you share.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "1 hour",
+    "description": "<p><i>You know which door to knock on, which taproom hears everything, and which clerk likes to talk.</i></p>",
+    "effect": "<p>After spending 1 hour among the people of the place, attempt a <i>Society</i> check against a Threshold set by the GM, with the following results:<br>   <b>Critical Success</b> You learn two useful facts about the person, place, or matter you asked after, or one fact and the name of someone who knows more.<br>   <b>Success</b> You learn one useful fact, or where to find the person, service, or goods you are looking for.<br>   <b>Failure</b> You learn nothing useful.<br>   <b>Critical Failure</b> You learn something false, or word of your questions reaches the people you were asking about (GM's choice).</p>",
+    "automation": "[CHECK Society]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "society",
+            "name": "Society"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Society]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "society",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "society",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3cf2939a3f544b4f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!7b66bad46a1b2365"
+}

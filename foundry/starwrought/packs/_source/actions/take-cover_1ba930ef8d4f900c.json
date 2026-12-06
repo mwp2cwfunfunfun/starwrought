@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Defensive & Recovery Maneuvers",
+    "category": "Defense & Recovery Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -19,20 +19,55 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You tuck behind a solid barrier or a tower shield, giving your foes less of you to aim at.</i></p>",
     "effect": "<p>Press yourself into your cover. Your Cover improves by one grade. Adjust the Zones Covered to match. This lasts until you Move, Step or Attack.<br><b>Special</b> A raised tower shield gives you Cover with nothing to get behind, so Taking Cover behind one gives you Greater cover.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not taking cover]\n[EFFECT APPLY: taking cover; UNTIL: movement or attack]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "takingcover",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not taking cover]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Taking Cover",
+          "slug": "takingcover",
+          "condition": "takingcover"
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "event",
+          "n": 0,
+          "events": [
+            "movement",
+            "attack"
+          ]
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: taking cover; UNTIL: movement or attack]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "17f1e005b4428dbf",
+  "folder": "6d7f83bfe22b58ba",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "e877bcfcb79f4371"
+      "contentHash": "b7cb0366e318f268"
     }
   },
   "effects": [],

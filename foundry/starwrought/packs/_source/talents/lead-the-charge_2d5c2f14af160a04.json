@@ -1,0 +1,65 @@
+{
+  "_id": "2d5c2f14af160a04",
+  "name": "Lead the Charge",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Torchbearer Human"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Lead the Charge Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Lead the Charge ❷</strong></p><p><strong>Requirements</strong> You can Move; after moving, at least one eligible ally must be in Rallying Word range</p><p>Move up to your Speed, then use Rallying Word on one eligible ally as part of this Maneuver. Resolve movement and any Reactions it provokes before the rally. Both components retain their requirements and effects. This costs ❷ total and uses one Opportunity. If movement leaves you unable to rally, the actions are still spent. This does not include an Attack.</p></div>",
+    "description": "<p><i>You put your own courage into motion and call a companion forward with you. The way you advance gives your words their weight.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Lead the Charge]",
+    "rules": [
+      {
+        "name": "Lead the Charge",
+        "slug": "lead-the-charge",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Lead the Charge]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3aeefa308a75a248"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!2d5c2f14af160a04"
+}

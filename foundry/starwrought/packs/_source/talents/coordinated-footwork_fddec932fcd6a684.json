@@ -1,0 +1,72 @@
+{
+  "_id": "fddec932fcd6a684",
+  "name": "Coordinated Footwork",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Move Together"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When declaring Move Together, you may choose Step instead of Move for both participants. Each Steps up to half its own Speed, each still spends ❶, and all of Move Together's route, timing, adjacency, and interruption requirements apply. Both movements follow the ordinary Step rules, including its terrain restrictions and freedom from movement Reactions. The cost remains ❶ for you and ❶ for the ally.",
+    "description": "<p><i>You and a companion make room for one another with small, deliberate steps. Each adjustment keeps the pair of you connected without surrendering your footing.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT ALTER: Move Together.movement; VALUE: step]",
+    "rules": [
+      {
+        "to": {
+          "name": "Move Together",
+          "slug": "move-together",
+          "type": "action"
+        },
+        "property": "movement",
+        "nothing": false,
+        "until": null,
+        "movement": "step",
+        "when": null,
+        "kind": "alter",
+        "line": 1,
+        "text": "[EFFECT ALTER: Move Together.movement; VALUE: step]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "2a53dc054f60b210"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!fddec932fcd6a684"
+}

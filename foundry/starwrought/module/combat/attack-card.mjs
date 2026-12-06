@@ -344,7 +344,7 @@ export function attackCardContext(state, { forUser = null } = {}) {
   const L = key => game.i18n.localize(key);
   const F = (key, data) => game.i18n.format(key, data);
 
-  // The Maneuver named by what it is (attack-source.mjs, 0.12.0): "Deliberate Strike ❷ (Longsword)",
+  // The Maneuver named by what it is (attack-source.mjs, 0.12.0): "Focused Strike ❷ (Longsword)",
   // "Intercept ❶↺: Quick Strike (Spear)", "Focused Cast ❸ (Flame Seed), Blast".
   const named = describe(state.maneuver ?? {});
   const glyph = named.glyph;

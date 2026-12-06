@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Movement Maneuvers",
+    "category": "Moving & Positioning Maneuvers",
     "basic": true,
     "traits": [
       "Motion"
@@ -21,20 +21,40 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You hug the ground and pull yourself forward.</i></p>",
     "effect": "<p>While prone, Move up to half your Speed.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE prone]\n[RESOLVE crawl]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE prone]"
+      },
+      {
+        "what": "crawl",
+        "name": "Crawl",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 2,
+        "text": "[RESOLVE crawl]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "7a1baa02eae18ebc",
+  "folder": "9ce5a7e878b4cd15",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "477aced40dae7678"
+      "contentHash": "6982a90af829cd87"
     }
   },
   "effects": [],

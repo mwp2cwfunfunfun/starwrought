@@ -10,7 +10,7 @@
     "parentSlug": "elementalism",
     "group": true,
     "meta": "Magic • Wits",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "flareTrigger": "",
     "identity": false,
     "description": "<p>Magic • Wits</p>",
     "traits": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "e09e27cab83d25a4"
+      "contentHash": "5cd8874c3261bd51"
     }
   },
   "effects": [],

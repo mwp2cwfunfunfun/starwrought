@@ -22,16 +22,23 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>When an encounter begins, roll <i>Awareness </i>for Initiative.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>When an encounter begins, roll <i>Awareness</i> for Initiative.</p>",
+    "automation": "[TRAVEL SPEED full]",
+    "rules": [
+      {
+        "speed": "full",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED full]"
+      }
+    ],
     "exploration": {
       "travel": "full",
       "check": "",
       "initiative": "",
       "effect": ""
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -40,7 +47,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "bd4f168c28c23795"
+      "contentHash": "5af48d2ec348b833"
     }
   },
   "effects": [],

@@ -5,7 +5,7 @@
  * for themselves.
  *
  * Three sources, one shape:
- *  - a **weapon** Item of a character (a Strike, Quick ❶, Deliberate ❷ or Committed ❸; or a
+ *  - a **weapon** Item of a character (a Strike, Quick ❶, Focused ❷ or Committed ❸; or a
  *    Reaction's Quick Strike, Intercept ❶↺ or the Riposte);
  *  - an **attack row** of an adversary (`system.attacks`, or an action Item with `attack.enabled`);
  *  - a **spell** Talent (PHB v4.21, Spellwork: a Cast, Quick ❷, Focused ❸ or Committed ❹, a Threat
@@ -288,7 +288,7 @@ export function controlledPenaltyFor(attacker, attackName, rowCount = 0) {
 }
 
 /**
- * How the Maneuver is named on the card and in the prompt: "Deliberate Strike ❷ (Longsword)",
+ * How the Maneuver is named on the card and in the prompt: "Focused Strike ❷ (Longsword)",
  * "Intercept ❶↺: Quick Strike (Spear)", "Focused Cast ❸ (Flame Seed), a Blast".
  * @param {object} maneuver
  * @returns {{kindLabel: string, glyph: string, name: string, threatLabel: string, text: string}}

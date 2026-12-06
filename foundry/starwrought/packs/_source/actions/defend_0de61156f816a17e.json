@@ -22,16 +22,23 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>Your shield begins Raised. When an encounter begins, when an encounter begins, roll <i>Awareness</i> for Initiative.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Your shield begins Raised. When an encounter begins, when an encounter begins, roll Awareness for Initiative.</p>",
+    "automation": "[TRAVEL SPEED half]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      }
+    ],
     "exploration": {
       "travel": "half",
       "check": "",
       "initiative": "",
       "effect": "defend"
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -40,7 +47,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7842f44836807aa6"
+      "contentHash": "56aefb94b32f5200"
     }
   },
   "effects": [],

@@ -16,7 +16,7 @@
    ========================================================================== */
 
 /* The stale-copy stamp: see the note in starwrought.css. */
-:root { --sw-css-version-character: "0.49.2"; }
+:root { --sw-css-version-character: "0.50.0"; }
 
 /* --------------------------------------------------------------------------
    Header: level and Milestones (0.5.1, T11), Hero Points (T9).
@@ -468,7 +468,7 @@
    Equipment tab: the Strike pills, carry states, the Strikes grid, movement, the Bind.
    -------------------------------------------------------------------------- */
 
-/* Three Strikes on a weapon row: Quick ❶, Deliberate ❷, Committed ❸. The numeral is the cost;
+/* Three Strikes on a weapon row: Quick ❶, Focused ❷, Committed ❸. The numeral is the cost;
    the word appears when there is room for it. */
 .starwrought .sw-strike-buttons { display: inline-flex; gap: 0.2rem; }
 

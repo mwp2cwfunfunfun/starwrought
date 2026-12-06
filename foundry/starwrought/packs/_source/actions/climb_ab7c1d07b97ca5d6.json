@@ -22,16 +22,29 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You haul yourself up a wall, a rope, or a rock face one hold at a time.</i></p>",
     "effect": "<p>Attempt an <i>Athletics</i> check against a Threshold set by the GM, with the following results:<br>   <b>Critical Success </b>Move up to your Speed along the surface<br>   <b>Success</b> Move up to half your Speed along the surface<br>   <b>Failure</b> You do not make progress.<br>   <b>Critical Failure</b> You lose your grip and fall.<br>While Climbing, you are Off-Guard.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Athletics]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Athletics]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -40,7 +53,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "e7ecc6acea139d49"
+      "contentHash": "bf596117f0a0ea8f"
     }
   },
   "effects": [],

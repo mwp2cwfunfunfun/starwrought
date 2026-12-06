@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Defensive & Recovery Maneuvers",
+    "category": "Defense & Recovery Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -19,20 +19,51 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You lift your shield between yourself and danger, ready to turn incoming blows aside.</i></p>",
     "effect": "<p>Gain your shield's Gear bonus to <i>Guard</i> until your next Opportunity. You must be wielding it.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE shield]\n[VISIBLE not shield raised]\n[RESOLVE raise a shield]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "shield"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE shield]"
+      },
+      {
+        "any": [
+          {
+            "test": "shield",
+            "raised": true,
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not shield raised]"
+      },
+      {
+        "what": "raise-a-shield",
+        "name": "Raise a Shield",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 3,
+        "text": "[RESOLVE raise a shield]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "17f1e005b4428dbf",
+  "folder": "6d7f83bfe22b58ba",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6fc881a4f2ffdde9"
+      "contentHash": "41d398b9850b624a"
     }
   },
   "effects": [],

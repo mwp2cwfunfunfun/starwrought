@@ -1,0 +1,76 @@
+{
+  "_id": "364bda0768103f3c",
+  "name": "Pick the Route",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Concentrate",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "You are traveling overland with your companions, and you lead.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You find the game trail, the dry ridge, the ford: the way through that the land does not advertise.</i></p>",
+    "effect": "<p>Attempt a <i>Survival</i> check against a Threshold set by the GM for the land, with the following results, once for each day of travel:<br>   <b>Critical Success</b> For the whole day, your party's Travel Speed treats the terrain as one step easier: Greater Difficult Terrain as Difficult Terrain, and Difficult Terrain as ordinary ground.<br>   <b>Success</b> As Critical Success, but for the next 4 hours of travel only.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You lead the party astray. The day's travel covers half the distance it should have.</p>",
+    "automation": "[TRAVEL SPEED full]\n[CHECK Survival]",
+    "rules": [
+      {
+        "speed": "full",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED full]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "survival",
+            "name": "Survival"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Survival]"
+      }
+    ],
+    "exploration": {
+      "travel": "full",
+      "check": "survival",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "survival",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "171b31910fbab424"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!364bda0768103f3c"
+}

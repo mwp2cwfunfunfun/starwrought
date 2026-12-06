@@ -1565,7 +1565,7 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   /**
-   * Strike: Quick ❶, Deliberate ❷ or Committed ❸, from the buttons on a weapon row. The kind is
+   * Strike: Quick ❶, Focused ❷ or Committed ❸, from the buttons on a weapon row. The kind is
    * a default the roll dialog can still change; shift-click skips the dialog.
    */
   static async #onStrike(event, target) {

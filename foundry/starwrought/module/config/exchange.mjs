@@ -25,33 +25,40 @@ export const THREATS = Object.freeze({
  * The three Strikes (PHB v4.10, The Exchange). The count of actions is a statement about how much
  * of yourself is behind the blow.
  *  - Quick ❶: one weapon die plus precision, nothing else; cannot Critically Hit unless the weapon
- *    is Agile (a natural 20 is a Hit); lands on the Torso; full Protection even on an Exposed Zone;
- *    Stopped, it forms at most a neutral Bind and is never Controlled; a Miss Exposes you whatever
- *    the Strike (The Result).
- *  - Deliberate ❷: all dice, specialization and Might; may be placed on an Exposed Zone; a Critical
+ *    is Agile (a natural 20 is a Hit); lands on the Torso; never Wounds an Exposed Zone; Stopped,
+ *    it forms at most a neutral Bind and is never Controlled; its Miss costs nothing (v4.21).
+ *  - Focused ❷, key `deliberate` (the book called it Deliberate until the v4.25 saved on
+ *    2026-11-20; stored cards, flags and macros carry the key, so the key stays and only the
+ *    label moved, 0.50.0): all dice and Might; may be placed on an Exposed Zone; a Critical
  *    Hit lets the attacker Expose a plausible Zone; a Miss Exposes the attacker (defender's choice
  *    of Zone); a Parry that Stops it takes Control.
  *  - Committed ❸: Prepared (one action now, two reserved, resolves at the next Opportunity); all
  *    dice; on any Hit may Expose a plausible Zone; Weighted: Stopped at all (Graze or Miss) Exposes
  *    the attacker; a Parry that Stops it takes Control.
+ *
+ * AN EXPOSED ZONE'S PROTECTION COUNTS AS 0 AGAINST ANY DAMAGE (0.50.0; the book as edited: "Any
+ * damage ignores its Protection"): `zoneProtection` reads the Zone alone and no Strike's flag.
+ * `woundsExposed` is what is left of the flag that decided both through 0.49.2: whether a
+ * Critical Hit with this Strike Wounds an Exposed Zone (Focused and Committed; never Quick, as
+ * Chapter 4 still says in three places).
  */
 export const STRIKE_KINDS = Object.freeze({
-  // PHB v4.21 (Reading the Result, Table 9): a Quick Strike's Miss costs "Nothing"; a Deliberate
+  // PHB v4.21 (Reading the Result, Table 9): a Quick Strike's Miss costs "Nothing"; a Focused
   // or Committed Miss Exposes the attacker. Through v4.15 the Result rules said any Miss Exposes
   // and the system followed them (ruling 51); v4.21 says it one way.
   quick: {
     label: "STARWROUGHT.Strike.quick", cost: 1, full: false, canCrit: false, agileCanCrit: true,
-    placeOnExposed: false, ignoresExposedProtection: false, exposeOnMiss: false, weighted: false,
+    placeOnExposed: false, woundsExposed: false, exposeOnMiss: false, weighted: false,
     prepared: false, controllable: false
   },
   deliberate: {
     label: "STARWROUGHT.Strike.deliberate", cost: 2, full: true, canCrit: true, agileCanCrit: true,
-    placeOnExposed: true, ignoresExposedProtection: true, exposeOnMiss: true, weighted: false,
+    placeOnExposed: true, woundsExposed: true, exposeOnMiss: true, weighted: false,
     prepared: false, controllable: true
   },
   committed: {
     label: "STARWROUGHT.Strike.committed", cost: 3, full: true, canCrit: true, agileCanCrit: true,
-    placeOnExposed: true, ignoresExposedProtection: true, exposeOnMiss: true, weighted: true,
+    placeOnExposed: true, woundsExposed: true, exposeOnMiss: true, weighted: true,
     prepared: true, controllable: true
   }
 });

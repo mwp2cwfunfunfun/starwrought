@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "wits",
-    "effect": "You belong to the Versatile Human bloodline.<br><br>You gain 1 Opening Talent Point.",
-    "description": "<p><i>Your interests lead in many directions, and you rarely let an opportunity to learn something new pass unexplored.</i></p>",
+    "effect": "Eligibility: Versatile Human Bloodline chosen at character creation.<br><br>You belong to the Versatile Human Bloodline and gain 1 Opening Talent Point, spent immediately under the normal rules. It buys a legal Root in a Constellation you have not opened; it does not permit choosing a second Bloodline. The Root bought with that point contributes to its own Constellation, not a second time to Origin. This Bloodline Root contributes once to your shared Origin rank.",
+    "description": "<p><i>Your curiosity rarely stays within the boundaries of one pursuit. You take an interest in unfamiliar disciplines and find room in your life to begin learning them.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -55,7 +55,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "c77773fb30138a66"
+      "contentHash": "bccefca11ae7e59d"
     }
   },
   "effects": [],

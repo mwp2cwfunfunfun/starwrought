@@ -177,6 +177,8 @@ import { bodiesBetween } from "../foundry/starwrought/module/canvas/gap.mjs";
 import { coverStepOf } from "../foundry/starwrought/module/rules/cover.mjs";
 import { COVER_STEP_MAX } from "../foundry/starwrought/module/rules/kinds/cover.mjs";
 import { COVER as COVER_TABLE } from "../foundry/starwrought/module/config.mjs";
+// 0.50.0 (the handbook as edited): the Strike table, for the label and the flag that is left.
+import * as SW from "../foundry/starwrought/module/config.mjs";
 // 0.48.0: awareness. The pure rules (who perceives whom), which import the degree table alone.
 import {
   AWARENESS_STATES, AWARENESS_CONDITIONS, LIGHT_LEVELS, SENSE_KEYS, AWARENESS_OPS, isState, stateOf, rankOf, worse, better, stepToward, canLocate, isUnseen,
@@ -3679,7 +3681,11 @@ check("permit: a requirement the machine can read is a warning, and the Maneuver
   same(warned(useContext({ actions: 0 })), [["Wren has no action left to Move with."], "", true], "no action left");
   same(warned(useContext({ statuses: ["unconscious"] })), [["Wren is not conscious."], "", true], "unconscious");
   same(warned(useContext({ inEncounter: false })), [["Wren is not in the encounter, so its Move is not counted."], "", true], "not a fighter in the encounter");
-  same(warned(useContext({ gap: 4, actions: 0, statuses: ["dying"] }))[0].length, 3, "every warning that holds is said");
+  same(warned(useContext({ gap: 4, actions: 0, statuses: ["dead"] }))[0].length, 3, "every warning that holds is said");
+  // A Dying ally that is conscious can Move (0.50.0: Dying no longer knocks a creature out), so
+  // Dying alone is no warning; with Unconscious beside it (the Head's final Wound) it is.
+  same(warned(useContext({ statuses: ["dying"] }))[0], [], "Dying alone: the ally is conscious, and nothing is said");
+  same(warned(useContext({ statuses: ["dying", "unconscious"] }))[0], ["Wren is not conscious."], "Dying and unconscious: said");
   // A Condition that forbids the Move (0.45.0; the review): the drag will be refused, so it is
   // said where the Maneuver is paid for. The caller hands the facts in as plain data.
   const forbids = (ally, own, context = useContext()) => {
@@ -12084,6 +12090,98 @@ check("tooltips that carry HTML say so: `data-tooltip-html`, never the plain att
     && /const next = maskText\(value, found\[read\], mask\);/.test(unseenSource)
     && /html\.querySelectorAll\(attributes\.map\(\(\[attr\]\) => `\[\$\{attr\}\]`\)\.join\(", "\)\)/.test(unseenSource),
     "the mask asks with Foundry's own escape and reads each attribute its own way");
+});
+
+/* -------------------------------------------- */
+/*  The handbook as edited (0.50.0): Focused Strike, an Exposed Zone, Dying */
+/* -------------------------------------------- */
+
+check("the handbook as edited (0.50.0): Focused Strike is a label, an Exposed Zone's Protection is 0 against any damage, and Dying does not knock a creature out", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const read = rel => readFileSync(fileURLToPath(new URL(rel, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const modules = walk(new URL("module/", root)).filter(url => url.pathname.endsWith(".mjs"))
+    .map(url => ({ path: decodeURIComponent(url.pathname).split("/foundry/starwrought/module/")[1], text: code(readFileSync(fileURLToPath(url), "utf8")) }));
+  const lang = JSON.parse(read("lang/en.json"));
+
+  // B1. THE TWO-ACTION STRIKE IS "FOCUSED" TO A READER, AND `deliberate` TO THE CODE. Stored cards,
+  // flags and macros carry the key, so only the label moved.
+  same(Object.keys(SW.STRIKE_KINDS), ["quick", "deliberate", "committed"], "the three keys are what they were");
+  same([SW.DEFAULT_STRIKE, SW.STRIKE_KINDS.deliberate.label], ["deliberate", "STARWROUGHT.Strike.deliberate"], "the default Strike and its label key are unchanged");
+  same(lang["STARWROUGHT.Strike.deliberate"], "Focused", "the label a person reads");
+  must(lang["STARWROUGHT.Strike.deliberateHint"].startsWith("Focused Strike"), "and its hint");
+  same(Object.entries(lang).filter(([, v]) => /Deliberate(?!ly)/.test(String(v))).map(([k]) => k), [], "no string still calls the Strike Deliberate");
+  must(lang["STARWROUGHT.Cast.focused"] === "Focused Cast", "the three-action Cast keeps its own name under its own key");
+
+  // B2. AN EXPOSED ZONE'S PROTECTION COUNTS AS 0 AGAINST ANY DAMAGE. `zoneProtection` reads the Zone
+  // and no Strike's flag; what is left of the old flag says whether a Critical Hit Wounds the Zone.
+  same(Object.values(SW.STRIKE_KINDS).map(k => k.woundsExposed), [false, true, true], "a Critical Hit Wounds an Exposed Zone with a Focused or Committed Strike, never a Quick one");
+  must(Object.values(SW.STRIKE_KINDS).every(k => !("ignoresExposedProtection" in k)), "the flag that also decided Protection is gone");
+  must(modules.every(m => !/ignoresExposedProtection/.test(m.text)), "and no module reads it");
+  const actorModel = modules.find(m => m.path === "data/actor.mjs").text;
+  const protection = actorModel.slice(actorModel.indexOf("zoneProtection(zone,"), actorModel.indexOf("return { value: Math.max(0, total), steps };"));
+  must(/if \(z\?\.exposed \|\| exposed\) \{\s*steps\.push\(\{ label: game\.i18n\.localize\("STARWROUGHT\.Protection\.exposed"\), value: 0 \}\);\s*return \{ value: 0, steps \};/.test(protection),
+    "an Exposed Zone answers 0 before anything else is read");
+  must(!/STRIKE_KINDS|kind\b/.test(protection), "and the kind of Strike is not asked");
+  const damage = modules.find(m => m.path === "dice/damage.mjs").text;
+  must(/if \(critical && !graze && kind\?\.woundsExposed && exposed\) \{/.test(damage), "the Exposed Wound asks the Strike's own flag");
+  must(!("STARWROUGHT.Protection.quickOnExposed" in lang), "the string that said a Quick Strike meets full Protection is gone");
+  must(!/in full/.test(lang["STARWROUGHT.Strike.quickHint"]) && !/in full/.test(lang["STARWROUGHT.Damage.zoneQuick"]), "and the Quick Strike's own strings no longer say so");
+  must(/any damage ignores its Protection/.test(lang["STARWROUGHT.Condition.exposedHint"]), "the Exposed hint says what the book says");
+
+  // B3. DYING DOES NOT KNOCK A CREATURE OUT. The Head's final Wound does; the Torso's leaves the
+  // creature conscious and acting. A Recovery check that ends Dying wakes, and touches no Vigor.
+  const wounds = modules.find(m => m.path === "documents/actor/wounds.mjs").text;
+  must(/if \(dyingFrom\) await this\.beginDying\(\{ critical, unconscious: dyingHead \}\);/.test(wounds), "Dying begins unconscious only when the Head's final Wound began it");
+  must(/if \(z === "head"\) dyingHead = true;/.test(wounds), "which the Wound loop notes, for a full Zone struck again too");
+  const begin = wounds.slice(wounds.indexOf("async beginDying("), wounds.indexOf("async increaseDying("));
+  must(/if \(unconscious\) \{\s*await this\.setCondition\("unconscious", true\);/.test(begin) && (begin.match(/setCondition\("unconscious"/g).length === 1),
+    "beginDying puts Unconscious on only when told to");
+  const end = wounds.slice(wounds.indexOf("async endDying("), wounds.indexOf("async #die("));
+  must(/if \(conscious\) updates\["system\.vigor\.value"\]/.test(end) && /if \(wake \|\| conscious\) await this\.setCondition\("unconscious", false\);/.test(end)
+    && /if \(conscious\) await this\.setCondition\("spent", false\);/.test(end), "endDying: waking touches neither Vigor nor Spent; healing still does");
+  const recovery = wounds.slice(wounds.indexOf("async rollRecovery("), wounds.indexOf("async refuseDeath("));
+  same((recovery.match(/await this\.endDying\(\{ wake: true \}\);/g) ?? []).length, 2, "both Recovery results that end Dying wake the creature");
+  must(!/vigor: 1/.test(recovery) && !/conscious: false/.test(recovery), "neither gives 1 Vigor, and neither leaves it unconscious");
+  must(/await this\.setCondition\("unconscious", true\);/.test(wounds.slice(wounds.indexOf("async refuseDeath("))), "Refusing Death still leaves the creature unconscious, by its own line");
+  for (const path of ["data/actor.mjs", "data/character/offense.mjs"]) {
+    must(/conscious = !statuses\.has\("unconscious"\) && !statuses\.has\("dead"\);/.test(modules.find(m => m.path === path).text), `${path}: conscious is "not Unconscious and not Dead"`);
+  }
+  // Nothing treats Dying as out of the fight: the automatic Pass, the Wind check, Support, the
+  // automation's count of who is near, cover, perception, the Intercept offer, Move Together.
+  same(modules.filter(m => /has\("dying"\)|"dying", "dead"\]\.some|system\??\.dying \?\? 0\) > 0\) (continue|return false)/.test(m.text)).map(m => m.path), [],
+    "no module skips a creature because it is Dying");
+  must(/return !\(statuses\?\.has\("unconscious"\) \|\| statuses\?\.has\("dead"\)\);/.test(modules.find(m => m.path === "documents/combat.mjs").text), "the automatic Pass is for the unconscious and the dead");
+  must(!/unconscious|1 Vigor/i.test(lang["STARWROUGHT.Combat.recoveryOutcomes"].replace("if you were unconscious", "")), "the Recovery card says the new results");
+  must(!/helpless/.test(lang["STARWROUGHT.Condition.dyingHint"]), "and the Dying hint no longer says helpless");
+  const roster = JSON.parse(readFileSync(fileURLToPath(new URL("../assets/roster.json", import.meta.url)), "utf8"));
+  const told = JSON.stringify(roster.recovery ?? "");
+  must(told.includes("If you were unconscious, you are now conscious.") && !told.includes("with 1 Vigor") && !told.includes("still unconscious"),
+    "the roster's Recovery results, which the web app, the docx and the journal print, are the book's");
+
+  // WHAT A CONSCIOUS DYING CREATURE CAN NOW REACH (the review of 0.50.0). A rest that restores
+  // Vigor is healing, and healing ends Dying; death and Refusing Death leave nothing Prepared.
+  const rest = modules.find(m => m.path === "documents/actor/rest.mjs").text;
+  same((rest.match(/const dying = \(\(sys\.dying \?\? 0\) > 0\) && \(healed > 0\);/g) ?? []).length, 2, "both rests ask whether a Dying creature got Vigor back");
+  must(/if \(dying\) await this\.endDying\(\{ conscious: true, vigor: max \}\);/.test(rest) && /if \(dying\) await this\.endDying\(\{ conscious: true, vigor: vigor\.value \+ healed \}\);/.test(rest),
+    "and each ends the Dying as healing does");
+  must(typeof lang["STARWROUGHT.Rest.endsDying"] === "string", "which the rest card says");
+  const die = wounds.slice(wounds.indexOf("async #die("), wounds.indexOf("async rollRecovery("));
+  must(/if \(this\.system\.actions\?\.preparing\) await this\.abandonPrepared\(\{ reason: "down" \}\);/.test(die), "the dead abandon what they were Preparing");
+  must(/setCondition\("unconscious", true\);[\s\S]*abandonPrepared\(\{ reason: "down" \}\);/.test(wounds.slice(wounds.indexOf("async refuseDeath("))), "and so does a creature that Refuses Death");
+  must(/reason === "down" \? "STARWROUGHT\.Prepared\.abandonedDown"/.test(modules.find(m => m.path === "documents/actor/actions.mjs").text)
+    && (typeof lang["STARWROUGHT.Prepared.abandonedDown"] === "string"), "with words of its own");
+
+  // SYNC CONTENT IS OFFERED WHEN CHARACTERS HOLD OLDER COPIES, even when every pack is level (the
+  // live drive of 0.50.0). A release installs the compendia already compiled, so on a server no
+  // pack ever has work, and through 0.49.2 the build was recorded in silence and the characters'
+  // own Talents and Maneuvers were never refreshed.
+  const entry = code(read("starwrought.mjs"));
+  const offer = entry.slice(entry.indexOf("async function offerContentSync"));
+  must(/const staleCopies = plan\.copies\?\.count \?\? 0;/.test(offer) && /if \(!packWork && !staleCopies\) \{/.test(offer),
+    "the build is recorded in silence only when no pack and no owned copy has work");
+  must(/STARWROUGHT\.Content\.offerCopies/.test(offer) && (typeof lang["STARWROUGHT.Content.offerCopies"] === "string"), "and the question for copies alone has its own words");
 });
 
 /* -------------------------------------------- */

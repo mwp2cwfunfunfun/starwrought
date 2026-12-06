@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the<b> Sure Seat</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Sure Seat ❶</strong></p><p><strong>Trigger</strong> Your mount falls Prone, and an adjacent space can fit your token.</p><p>You dismount into an adjacent empty space.</p></div>",
+    "effect": "You gain the<b> Sure Seat</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Sure Seat ❶↺</strong></p><p><strong>Trigger</strong> Your mount falls Prone, and an adjacent space can fit your token.</p><p>You dismount into an adjacent empty space.</p></div>",
     "description": "<p><i>You know when to leave a falling saddle and how to land clear.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7c834882072d2a91"
+      "contentHash": "4cc0841d00144b4f"
     }
   },
   "effects": [],

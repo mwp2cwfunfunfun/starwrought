@@ -10,7 +10,7 @@
     "parentSlug": "vitalism",
     "group": true,
     "meta": "Magic • Might",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "flareTrigger": "",
     "identity": false,
     "description": "<p>Magic • Might</p>",
     "traits": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "bc6aaf82dcd3c8dd"
+      "contentHash": "83a6091883cc9a82"
     }
   },
   "effects": [],

@@ -13,7 +13,7 @@
     "requires": [],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 8 Vigor per level. Your Speed is 6 feet. Your Size is Medium. You gain the Human trait.<br><br><b>Bonus to Aid.</b> You gain a +1 Condition bonus on checks to Aid.",
+    "effect": "You become Trained in Origin through this Ancestry Root. You gain the Human trait, 8 Ancestry Vigor per level, Speed 6 feet, and Medium Size. Use Origin proficiency for checks expressly assigned to Origin; each acquired Talent from your chosen Ancestry, Bloodline, and Culture contributes to that shared rank. You gain a <b>+1 Condition bonus to checks to Aid</b>. This improves your check, not the bonus received by your ally.",
     "description": "<p><i>Humans are restless, adaptable, and ambitious, making much of their brief lives and finding strength in one another.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -31,7 +31,7 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "[TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8]\n[EFFECT CHECK: 1 condition, aid]",
+    "automation": "[TRAIT Human]\n[SIZE Medium]\n[SPEED 6]\n[VIGOR 8]\n[REACH 2]\n[EFFECT CHECK: 1 condition, aid]",
     "rules": [
       {
         "name": "Human",
@@ -42,22 +42,29 @@
       {
         "size": "medium",
         "kind": "size",
-        "line": 1,
+        "line": 2,
         "text": "[SIZE Medium]"
       },
       {
         "feet": 6,
         "mode": "set",
         "kind": "speed",
-        "line": 1,
+        "line": 3,
         "text": "[SPEED 6]"
       },
       {
         "value": 8,
         "scope": "level",
         "kind": "vigor",
-        "line": 1,
+        "line": 4,
         "text": "[VIGOR 8]"
+      },
+      {
+        "feet": 2,
+        "mode": "set",
+        "kind": "reach",
+        "line": 5,
+        "text": "[REACH 2]"
       },
       {
         "value": 1,
@@ -76,7 +83,7 @@
         "claim": null,
         "marked": false,
         "kind": "bonus",
-        "line": 2,
+        "line": 6,
         "text": "[EFFECT CHECK: 1 condition, aid]"
       }
     ],
@@ -90,7 +97,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "dbf4f528a43319ad"
+      "contentHash": "e90ba110be4c4b0f"
     }
   },
   "effects": [],

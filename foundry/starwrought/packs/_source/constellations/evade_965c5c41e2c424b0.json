@@ -9,10 +9,10 @@
     "attribute": "agility",
     "parentSlug": "",
     "group": false,
-    "meta": "Defense constellation • Agility (don't be there • Void Reaction and Give Ground Posture)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Defense constellation • Agility",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Defense constellation • Agility (don't be there • Void Reaction and Give Ground Posture)</p>",
+    "description": "<p>Defense constellation • Agility</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b475034e4f19a477"
+      "contentHash": "5bcce42e4f5d336b"
     }
   },
   "effects": [],

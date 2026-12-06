@@ -1,0 +1,65 @@
+{
+  "_id": "7c46f15c0ee09444",
+  "name": "Unbroken Courage",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Steady the Line"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Unbroken Courage Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Unbroken Courage ❶</strong></p><p><strong>Requirements</strong> One other willing, conscious ally within 15 feet can hear and understand you</p><p>End the recipient's Frightened condition. Until this effect expires, that ally cannot gain Frightened. This does not make it immune to an entire Attack with a fear component, prevent other conditions, or end the source of fear. The cleared Frightened does not return when this protection expires; an ongoing source may apply it again afterward. This is its own Maneuver, not an additional Rallying Word option.</p></div>",
+    "description": "<p><i>You give a frightened companion a reason to look beyond the danger before them. For a precious moment, their purpose holds firmer than their fear.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Unbroken Courage]",
+    "rules": [
+      {
+        "name": "Unbroken Courage",
+        "slug": "unbroken-courage",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Unbroken Courage]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8edfb34a1c9c00f5"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!7c46f15c0ee09444"
+}

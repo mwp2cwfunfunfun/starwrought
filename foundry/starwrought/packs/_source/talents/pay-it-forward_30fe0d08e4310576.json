@@ -1,0 +1,65 @@
+{
+  "_id": "30fe0d08e4310576",
+  "name": "Pay It Forward",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Humanity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Pay It Forward Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Pay It Forward ⓿</strong></p><p><strong>Requirements</strong> You are acting at your own Opportunity and have just finished a check that consumed a beneficial Aid result from another creature</p><p>Immediately after that check resolves, Aid one other willing ally as a ⓿ Maneuver. Make the normal Aid check and meet its normal requirements. You cannot target yourself. This does not use another Opportunity and is not a Reaction. A carried, unconsumed Aid result does not activate this Talent.</p></div>",
+    "description": "<p><i>A companion’s help reminds you to look for someone else who needs yours. One shared success becomes the beginning of another.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Pay It Forward]",
+    "rules": [
+      {
+        "name": "Pay It Forward",
+        "slug": "pay-it-forward",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Pay It Forward]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3b3b9de3ed11b9ab"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!30fe0d08e4310576"
+}

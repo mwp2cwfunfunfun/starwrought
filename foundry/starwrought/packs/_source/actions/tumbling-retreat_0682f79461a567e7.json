@@ -11,7 +11,9 @@
     "reactionCost": "",
     "category": "Acrobatics Actions",
     "basic": false,
-    "traits": [],
+    "traits": [
+      "Motion"
+    ],
     "prerequisites": "Tumbling Retreat",
     "requirements": "",
     "trigger": "",
@@ -19,11 +21,20 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You turn a retreat into a controlled roll that keeps a pursuer at a distance.</i></p>",
     "effect": "<p>Step your full Speed. You must end up further than you started from at least one foe.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[LIMIT 1 round]",
+    "rules": [
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 1,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "131b3e0aa90866d8",
   "sort": 0,
@@ -32,7 +43,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "8c5c0f97b591e53e"
+      "contentHash": "12e17e399bc70033"
     }
   },
   "effects": [],

@@ -19,13 +19,13 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "1 Constellation.",
     "duration": "7 days",
-    "description": "",
-    "effect": "<p>You work with a teacher, a rival, or a manual. You gain a Flare for the particular training pursued, subject to GM approval as described in Chapter 7. You may benefit from Train only once between one Milestone and the next.</p>",
+    "description": "<p><i>You follow a teacher’s example, test yourself against a rival, or work through a manual until you see what you’ve been missing.</i></p>",
+    "effect": "<p>You work with a teacher, a rival, or a manual. You gain a Flare for the particular Constellation pursued, subject to GM approval as described in <u>Chapter 7</u>. You may benefit from Train only once between one Milestone and the next.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/endeavors.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "b938ff7019fcd374",
   "sort": 0,
@@ -34,7 +34,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "dd6af62cf496a609"
+      "contentHash": "ec7606f5ee86ec42"
     }
   },
   "effects": [],

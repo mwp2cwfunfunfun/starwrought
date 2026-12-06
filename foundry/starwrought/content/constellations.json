@@ -17,7 +17,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/ambusher.png",
-    "enabled": true
+    "enabled": false
   },
   {
     "slug": "animal-handling",
@@ -43,7 +43,7 @@
     "slug": "armored-fighting",
     "name": "Armored Fighting",
     "category": "combatStyle",
-    "attribute": "presence",
+    "attribute": "might",
     "parent": "melee",
     "group": true,
     "img": "systems/starwrought/assets/constellations/armored-fighting.png",
@@ -187,7 +187,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/dwarf.png",
-    "enabled": true
+    "enabled": false
   },
   {
     "slug": "elementalism",
@@ -207,7 +207,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/elf.png",
-    "enabled": true
+    "enabled": false
   },
   {
     "slug": "emotions",
@@ -277,7 +277,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/gnome.png",
-    "enabled": true
+    "enabled": false
   },
   {
     "slug": "great-weapon-fighting",
@@ -317,7 +317,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/halfling.png",
-    "enabled": true
+    "enabled": false
   },
   {
     "slug": "human",

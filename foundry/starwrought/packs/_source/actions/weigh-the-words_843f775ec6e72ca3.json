@@ -1,0 +1,83 @@
+{
+  "_id": "843f775ec6e72ca3",
+  "name": "Weigh the Words",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Insight Actions",
+    "basic": true,
+    "traits": [
+      "Concentrate"
+    ],
+    "prerequisites": "",
+    "requirements": "A creature within 30 feet has said something to you, in a language you understand, since your last Opportunity (outside an encounter, within the last minute).",
+    "trigger": "",
+    "frequency": "Once per round (per target)",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You listen to how a thing is said, and to what the speaker is careful not to say.</i></p>",
+    "effect": "<p>Choose one thing the creature said. Attempt an <i>Insight</i> check vs. the speaker's <i>Guile</i>, with the following effects:<br>   <b>Critical Success</b> You know whether the speaker believes what it said, and what it was most careful to leave out.<br>   <b>Success</b> You know whether the speaker believes what it said.<br>   <b>Failure</b> You cannot tell.<br>   <b>Critical Failure</b> You are sure of the wrong answer.<br><b>Note:</b> This tells you what the speaker believes, not what is true.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Insight]\n[LIMIT 1 round per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "insight",
+            "name": "Insight"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Insight]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round per target]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "insight",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "dd2a6fd928aa3c94",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "16558a40ba10934e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!843f775ec6e72ca3"
+}

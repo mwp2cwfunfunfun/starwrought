@@ -7,7 +7,7 @@
     "cost": "0",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Intimidation Actions",
     "basic": false,
@@ -28,9 +28,31 @@
     "duration": "",
     "description": "<p><i>An enemy falling gives your next warning a terrible clarity.</i></p>",
     "effect": "<p>Use the <b>Demoralize</b> ❶ <b>Quick Demoralize</b> Maneuver on an enemy that saw you reduce the triggering enemy to 0 Vigor.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[EFFECT SUBORDINATE: Demoralize]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "to": {
+          "name": "Demoralize",
+          "slug": "demoralize",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 1,
+        "text": "[EFFECT SUBORDINATE: Demoralize]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 2,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "1b65d9b83c082292",
   "sort": 0,
@@ -39,7 +61,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "68198a75ab9d41d8"
+      "contentHash": "d09483fe3cb6684a"
     }
   },
   "effects": [],

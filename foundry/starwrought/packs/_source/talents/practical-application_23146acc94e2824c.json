@@ -33,8 +33,31 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT SKILL: 2 situation; IF: CLAIM(your Lore's field directly applies to this check, and the GM agrees)]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Skill checks",
+          "slug": "checks",
+          "type": "scope"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": {
+          "text": "your Lore's field directly applies to this check, and the GM agrees"
+        },
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT SKILL: 2 situation; IF: CLAIM(your Lore's field directly applies to this check, and the GM agrees)]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +68,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "3e0d3c8e451db0c7"
+      "contentHash": "97c157f49409c7fd"
     }
   },
   "effects": [],

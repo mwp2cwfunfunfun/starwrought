@@ -1,0 +1,68 @@
+{
+  "_id": "accf1a4959c00530",
+  "name": "Back on Track",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Reaction",
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "Back on Track",
+    "requirements": "The ally can hear and understand you, agrees to the reroll, and has not already rerolled this check; the check was not caused by a Reaction",
+    "trigger": "An ally within 15 feet fails or critically fails a check that consumed a beneficial Aid result from you, after determining the degree but before applying its consequences",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You catch the moment when a companion’s attempt begins to go wrong. A quick correction gives them another chance to turn it around.</i></p>",
+    "effect": "<p>The ally rerolls the check and must use the new result. Retain the original Aid bonus on that reroll without consuming another use. This reroll cannot be rerolled again. Resolve the final result and its consequences normally. This does not reverse consequences that were already applied.</p>",
+    "automation": "[VISIBLE ally within 15]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 2,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "bc27ad94cfa4c19f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!accf1a4959c00530"
+}

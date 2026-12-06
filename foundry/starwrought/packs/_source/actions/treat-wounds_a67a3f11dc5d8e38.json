@@ -21,10 +21,23 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>An hour of careful work closes what the fight left open.</i></p>",
     "effect": "<p>After spending 1 hour on this Activity, attempt a <i>Medicine </i>check vs. 10 + the patient’s total Wounds, with the following effects:<br>   <b>Critical Success </b>Two Wounds are healed.<b><br>   Success </b>One Wound is healed.<br>   <b>Failure </b>or<b> Critical Failure</b> No effect.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Medicine]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "medicine",
+            "name": "Medicine"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Medicine]"
+      }
+    ],
     "exploration": {
       "travel": "",
       "check": "medicine",
@@ -36,7 +49,7 @@
       "constellation": "medicine",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -45,7 +58,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "862955095072b340"
+      "contentHash": "974f63ef20f210c7"
     }
   },
   "effects": [],

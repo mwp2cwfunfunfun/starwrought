@@ -24,7 +24,7 @@ export const WEAPON_GROUPS = Object.freeze([
 ]);
 
 /**
- * Weapon damage dice by rank (PHB v4.21, Weapon Damage Dice): a Deliberate or Committed Strike
+ * Weapon damage dice by rank (PHB v4.21, Weapon Damage Dice): a Focused or Committed Strike
  * rolls one weapon die at Trained, two at Expert, three at Master and four at Legendary, the rank
  * being Melee's or Ranged's as the Strike rolled it (Handling still applies); a Quick Strike and a
  * Graze roll one whatever the rank. Untrained rolls one. The book adds: "do not add them a second

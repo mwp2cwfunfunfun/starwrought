@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the <b>Lost in the Dark</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Lost in the Dark ❶</strong></p><p><strong>Trigger</strong> An Attack against you has Missed, and you can Hide.</p><p>Perform the <b>Hide</b> maneuver.</p></div>",
+    "effect": "You gain the <b>Lost in the Dark</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Lost in the Dark ❶↺</strong></p><p><strong>Trigger</strong> An Attack against you has Missed, and you can Hide.</p><p>Perform the <b>Hide</b> maneuver.</p></div>",
     "description": "<p><i>The instant after a failed blow gives you room to disappear.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6b9b907d461cf051"
+      "contentHash": "dbc91e379e256e16"
     }
   },
   "effects": [],

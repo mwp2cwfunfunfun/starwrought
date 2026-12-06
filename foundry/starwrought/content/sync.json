@@ -1,12 +1,12 @@
 {
   "phb": "4.25",
-  "syncedOn": "2026-11-16",
+  "syncedOn": "2026-12-06",
   "constellations": 65,
-  "talents": 306,
+  "talents": 335,
   "equipment": 62,
   "enabled": {
-    "constellations": 48,
-    "talents": 183,
+    "constellations": 43,
+    "talents": 162,
     "equipment": 62
   }
 }

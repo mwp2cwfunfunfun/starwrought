@@ -21,11 +21,24 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You smother the flames, bind the wound, or wash away the poison before it can do more harm.</i></p>",
     "effect": "<p>Make a plausible case to the GM to explain how your actions will help your patient. At the GM's discretion, the patient's next <i>Endure </i>check against the Persistent Damage will receive up to a +1 Situation bonus for each action you spent treating it.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE creature adjacent]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 0
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature adjacent]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "08de73ef78d5df16",
   "sort": 0,
@@ -34,7 +47,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "01507ddde50a0fab"
+      "contentHash": "dcb0bfb58ef9153f"
     }
   },
   "effects": [],

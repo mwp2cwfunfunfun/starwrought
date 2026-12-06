@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You belong to the Torchbearer Human bloodline.<br><br>You gain the <b>Rally Aura: </b>The first time each round an ally within 15 feet who can see you defends against an Attack with the Fear trait, they gain a +1 Situation bonus to that check.",
-    "description": "<p><i>Others take heart from your presence, drawing courage from you and the example you set.</i></p>",
+    "effect": "Eligibility: Torchbearer Human Bloodline chosen at character creation.<br><br>You belong to the Torchbearer Human Bloodline and gain the Rallying Word Maneuver. This Root contributes to your existing Origin rank and does not open a separate proficiency track.",
+    "description": "<p><i>Others draw courage from the way you face hardship. Your voice gives a wavering companion something solid to hold on to, and your conviction helps them find their own.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -33,48 +33,15 @@
       "value": ""
     },
     "freeTalent": "",
-    "aura": {
-      "range": 15,
-      "affects": "allies"
-    },
-    "automation": "[AURA 15 allies; DEF: 1 situation; IF: SEEN; IFT: TRAIT(Fear); LIMIT: round]",
+    "automation": "[MANEUVER Rallying Word]",
     "rules": [
       {
-        "range": 15,
-        "affects": "allies",
-        "kind": "aura",
+        "name": "Rallying Word",
+        "slug": "rallying-word",
+        "enabled": true,
+        "kind": "maneuver",
         "line": 1,
-        "text": "[AURA 15 allies; DEF: 1 situation; IF: SEEN; IFT: TRAIT(Fear); LIMIT: round]"
-      },
-      {
-        "value": 1,
-        "type": "situation",
-        "to": {
-          "name": "Defenses",
-          "slug": "defenses",
-          "type": "scope"
-        },
-        "when": [
-          {
-            "trait": "fear",
-            "name": "Fear"
-          }
-        ],
-        "for": {
-          "who": "allies",
-          "range": 15
-        },
-        "while": null,
-        "against": null,
-        "seen": true,
-        "limit": {
-          "per": "round"
-        },
-        "claim": null,
-        "marked": false,
-        "kind": "bonus",
-        "line": 1,
-        "text": "[AURA 15 allies; DEF: 1 situation; IF: SEEN; IFT: TRAIT(Fear); LIMIT: round]"
+        "text": "[MANEUVER Rallying Word]"
       }
     ],
     "traits": [],
@@ -87,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5cd9d2b369f53040"
+      "contentHash": "496ea2ad690a5f0e"
     }
   },
   "effects": [],

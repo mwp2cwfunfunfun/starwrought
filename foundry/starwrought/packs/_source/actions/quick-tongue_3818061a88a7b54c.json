@@ -7,7 +7,7 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Culture Actions",
     "basic": false,
@@ -22,7 +22,7 @@
     "target": "",
     "duration": "",
     "description": "<p><i>You catch a conversation as it slips, turning an ill-chosen word into a chance to begin again.</i></p>",
-    "effect": "<p>Reroll the triggering Diplomacy check, using the second result.</p>",
+    "effect": "<p>Reroll the triggering <i>Diplomacy</i> check, using the second result.</p>",
     "automation": "[EFFECT REROLL: diplomacy; IF: RESULT(critical failure)]",
     "rules": [
       {
@@ -42,7 +42,7 @@
         "text": "[EFFECT REROLL: diplomacy; IF: RESULT(critical failure)]"
       }
     ],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_origin.xlsx"
   },
   "folder": "fae6e978a5c0d3c5",
   "sort": 0,
@@ -51,7 +51,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "773304068c60a358"
+      "contentHash": "15553ecb5dbcfd8f"
     }
   },
   "effects": [],

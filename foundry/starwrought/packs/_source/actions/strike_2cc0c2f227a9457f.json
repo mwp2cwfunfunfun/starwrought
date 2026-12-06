@@ -19,13 +19,79 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "One or more foes within your Reach or Range.",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attack with a weapon, an unarmed blow, or another type of gear. Attempt the appropriate check against the appropriate Defense:<br>❶ Quick Strike. A one-action Strike to the Torso, with the following effects:<br><b>   Critical Hit</b> One weapon die plus Precision Damage (if any).<br>   <b>Hit</b> One weapon die plus Precision Damage (if any). Protection applies even if the struck Zone is Exposed.<br>   <b>Graze</b> No damage.<br>   <b>Miss</b> No damage.<br>❷ Deliberate Strike. A two-action Strike, with the following effects:<br>   <b>Critical Hit</b> Double damage to a Zone of your choosing. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Hit</b> Normal damage to the Torso.<br>   <b>Graze</b> One weapon die plus Precision Damage (if any).<br>   <b>Miss</b> You are Exposed in a Zone of your target’s choice.<br>❸ Committed Strike. A three-action Strike, with the following effects:<br>  <b> Critical Hit</b> Double damage to a Zone of your choosing. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Hit</b> Normal damage to the Torso. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Graze</b> One weapon die plus Precision Damage (if any). You are Exposed in a Zone of your target’s choice.<br>   <b>Miss</b> You are Exposed in a Zone of your target’s choice.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "description": "<p><i>You test your foe with a quick attack, aim for an opening, or put everything behind a single strike.</i></p>",
+    "effect": "<p>Attack with a weapon, an unarmed blow, or another type of gear. Attempt the appropriate check against the appropriate Defense:<br>❶ <b>Quick Strike. </b>A one-action Strike to the Torso, with the following effects:<br><b>   Critical Hit</b> One weapon die plus Precision Damage (if any).<br>   <b>Hit</b> One weapon die plus Precision Damage (if any). Protection applies even if the struck Zone is Exposed.<br>   <b>Graze</b> No damage.<br>   <b>Miss</b> No damage.<br>❷ <b>Focused Strike.</b> A two-action Strike, with the following effects:<br>   <b>Critical Hit</b> Double damage to a Zone of your choosing. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Hit</b> Normal damage to the Torso.<br>   <b>Graze</b> One weapon die plus Precision Damage (if any).<br>   <b>Miss</b> You are Exposed in a Zone of your target’s choice.<br>❸<b> Committed Strike. </b>A three-action Strike, with the following effects:<br>  <b> Critical Hit</b> Double damage to a Zone of your choosing. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Hit</b> Normal damage to the Torso. After rolling damage, you may Expose the Zone you struck if it was not already Exposed.<br>   <b>Graze</b> One weapon die plus Precision Damage (if any). You are Exposed in a Zone of your target’s choice.<br>   <b>Miss</b> You are Exposed in a Zone of your target’s choice.</p>",
+    "automation": "[VISIBLE foe in reach or ranged weapon loaded or weapon thrown]\n[VISIBLE foe in sight]\n[VISIBLE not restrained]\n[VISIBLE not unconscious]\n[RESOLVE strike]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "reach"
+          },
+          {
+            "test": "weapon",
+            "reach": "ranged",
+            "state": "loaded"
+          },
+          {
+            "test": "weapon",
+            "trait": "thrown"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in reach or ranged weapon loaded or weapon thrown]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE foe in sight]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "restrained",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not restrained]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "unconscious",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 4,
+        "text": "[VISIBLE not unconscious]"
+      },
+      {
+        "what": "strike",
+        "name": "Strike",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 5,
+        "text": "[RESOLVE strike]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "1b7f05dd01d0fd43",
   "sort": 0,
@@ -34,7 +100,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "d8f9fd25e9a92599"
+      "contentHash": "1b0e4f44715782cf"
     }
   },
   "effects": [],

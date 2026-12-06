@@ -1,0 +1,65 @@
+{
+  "_id": "56a80fc9d4dc7f36",
+  "name": "We Stand Together",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "L",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Rally the Company"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the We Stand Together Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>We Stand Together ❷</strong></p><p><strong>Requirements</strong> You are in Encounter Mode; up to five other willing, conscious allies within 30 feet can hear and understand you</p><p>You and the chosen allies end Frightened and each gain Temporary Vigor equal to four times your Origin proficiency bonus: 48 at Legendary. This is a separate Temporary Vigor grant; it does not use or reset Bolster's allowance. Keep the larger pool rather than adding pools. Each recipient who is Prone may immediately Stand as part of this Maneuver without spending an action, if ordinarily able to Stand. This does not restore real Vigor, clear Spent, end Dying, heal Wounds, or let a creature Stand when its injuries prohibit it. You receive the effect only if you meet its sensory and mental requirements as well.</p></div>",
+    "description": "<p><i>When your companions are close to breaking, you remind them that they still have one another. Your conviction brings them back to their feet and turns a faltering company toward one more stand.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER We Stand Together]",
+    "rules": [
+      {
+        "name": "We Stand Together",
+        "slug": "we-stand-together",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER We Stand Together]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9651cb79afc64072"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!56a80fc9d4dc7f36"
+}

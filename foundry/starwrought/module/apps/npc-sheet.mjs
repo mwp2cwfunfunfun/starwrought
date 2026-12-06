@@ -290,7 +290,7 @@ export class SwNpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /**
    * An attack row's Strike buttons (0.5.0 brief, Entry points): declare this adversary's Maneuver,
-   * Quick ❶, Deliberate ❷ or Committed ❸, against the GM's current targets. The Strike kind is the
+   * Quick ❶, Focused ❷ or Committed ❸, against the GM's current targets. The Strike kind is the
    * button pressed; the defenders commit and reveal, and the players roll Defense.
    */
   static async #onAttackWith(event, target) {

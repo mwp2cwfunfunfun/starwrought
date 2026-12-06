@@ -1,0 +1,74 @@
+{
+  "_id": "b6516b9d99d64d5b",
+  "name": "Patient Assistance",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Humanity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "If Successful, the Situation bonus provided by your <b><span style=\"color:#111827\">Aid</span></b><span style=\"color:#111827\"> lasts until the end of the recipient’s second upcoming Opportunity, or until the encounter ends, whichever happens first.</span>",
+    "description": "<p><i>You give help that stays useful after your attention moves elsewhere. Your companions can find their own moment to act on what you have shown them.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT ALTER: Aid.beneficial-duration; VALUE: recipient opportunity 2]",
+    "rules": [
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "property": "beneficial-duration",
+        "nothing": false,
+        "until": {
+          "who": "recipient",
+          "n": 2
+        },
+        "when": null,
+        "kind": "alter",
+        "line": 1,
+        "text": "[EFFECT ALTER: Aid.beneficial-duration; VALUE: recipient opportunity 2]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "71ce497a46c2df93"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b6516b9d99d64d5b"
+}

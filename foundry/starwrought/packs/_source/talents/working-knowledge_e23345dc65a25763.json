@@ -1,0 +1,56 @@
+{
+  "_id": "e23345dc65a25763",
+  "name": "Working Knowledge",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Versatile Human"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "Traits: Concentrate<br><br>Requirements: Ten minutes of instruction from a willing creature Trained in the chosen Skill or Lore, or ten minutes studying a relevant instructional manual<br><br>Duration: Until you replace the selection or finish a full night's rest<br><br>Prepare one Skill or Lore in which you are Untrained. For its non-Attack checks, use a +3 proficiency bonus instead of +0 and the normal Attribute for that field. You may attempt its ordinary non-Attack uses that require Training but do not require a purchased Talent. This is a specific permission and proficiency substitution: you do not become Trained, acquire its Root, or obtain its Talents. It never applies to Attacks, Defenses, Initiative, or Recovery. If you permanently acquire that Skill's or Lore's Root, this prepared selection ends and its slot becomes empty. You can replace the selection by completing the preparation again.",
+    "description": "<p><i>Before facing an unfamiliar task, you seek a useful lesson and put it into practice. A companion’s instruction or a well-used manual can give you enough understanding to lend a capable hand.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "da95b9f67bf4075e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!e23345dc65a25763"
+}

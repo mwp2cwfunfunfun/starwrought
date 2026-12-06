@@ -7,7 +7,7 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Animal Handling Actions",
     "basic": false,
@@ -25,7 +25,7 @@
     "effect": "<p>You dismount into an adjacent empty space.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "faccc82d8db9ff3f",
   "sort": 0,
@@ -34,7 +34,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "54231ee9fc62dae3"
+      "contentHash": "691997a98e9be3b2"
     }
   },
   "effects": [],

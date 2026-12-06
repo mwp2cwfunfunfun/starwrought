@@ -170,7 +170,7 @@ export function movementBindPlan({ bind, kind = "move", towardPartner = false, s
  *  - A QUICK STRIKE that is Stopped forms at most a neutral Bind (ruling 272; `controllable` is the
  *    Strike kind's own flag).
  *  - PARRY follows its Talent (ruling 271, replacing 131): "If the Strike is a Graze or a Miss, you
- *    may immediately attempt to Gain Control of the attacking weapon." A Miss of a Deliberate or
+ *    may immediately attempt to Gain Control of the attacking weapon." A Miss of a Focused or
  *    Committed Strike hands over Control to any Guard; where the Bind a Parry leaves is neutral, the
  *    card adds Gain Control at no further cost (the Subordinate Maneuver rule).
  *  - RIPOSTE ("After you successfully Parry, instead of Controlling the attacking weapon, you may

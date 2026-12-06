@@ -9,7 +9,7 @@
  * only inside its functions, so the build may still import the folder's index without it.
  *
  * Who counts: the tokens `supportFor` counts as allies do (documents/actor/attack.mjs): never a
- * party token, a hidden token, or a Dying, unconscious or dead body. Relation is by disposition
+ * party token, a hidden token, or an unconscious or dead body. Relation is by disposition
  * against the owner's token: the same disposition is an ally, the opposite an enemy, anything else
  * neutral. Ranges are edge to edge in feet, and body to body since 0.42.0 where two tokens stand at
  * different elevations (canvas/geometry.mjs, `gapBetween`); 0 ft is adjacency.
@@ -39,9 +39,9 @@ function eligible(token) {
   if (!actor || token.document.hidden) return false;
   if (actor.type === SW.PARTY_TYPE) return false;
   const statuses = actor.statuses ?? new Set();
-  if ((actor.system?.dying ?? 0) > 0) return false;
+  // The unconscious and the dead are not counted. A Dying creature that is conscious is (0.50.0).
   if (actor.system?.conscious === false) return false;
-  return !["unconscious", "dying", "dead"].some(s => statuses.has(s));
+  return !["unconscious", "dead"].some(s => statuses.has(s));
 }
 
 /** ally | enemy | neutral | self, by disposition against the first token's. */

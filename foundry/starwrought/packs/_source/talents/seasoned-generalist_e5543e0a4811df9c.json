@@ -1,0 +1,56 @@
+{
+  "_id": "e5543e0a4811df9c",
+  "name": "Seasoned Generalist",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Working Knowledge"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "Working Knowledge provides +6 proficiency instead of +3 to the prepared field's eligible checks. The selection still occupies one slot, grants only the stated permission to use ordinary non-Attack actions, and does not confer Expert rank, Expert Talent access, or an acquired Root. The bonus does not grow again at Legendary. A fully invested Master or Legendary specialist retains the higher ordinary proficiency and access to their own techniques.",
+    "description": "<p><i>Your many beginnings have taught you how to become useful quickly. A short period of preparation lets you work with confidence in a field outside your usual expertise.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "bd60f2655a7741e0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!e5543e0a4811df9c"
+}

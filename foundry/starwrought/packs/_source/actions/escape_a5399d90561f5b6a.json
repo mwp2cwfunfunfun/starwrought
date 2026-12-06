@@ -9,32 +9,167 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Acrobatics Actions",
+    "category": "Defense & Recovery Maneuvers",
     "basic": true,
-    "traits": [
-      "Attack"
-    ],
+    "traits": [],
     "prerequisites": "",
     "requirements": "You are Grabbed or Restrained.",
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "A foe that has you Grabbed",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attempt your best of <i>Athletics</i> or <i>Acrobatics</i> against the grabber's Endure, or a Threshold set by the GM, with the following results, depending on how many actions you took:<br>❶ <b>Quick Escape.</b><br>   <b>Critical Success</b> or <b>Success</b> You are no longer Grabbed or Restrained.<br>   <b>Failure</b> The Grabbed or Restrained condition persists.<br>   <b>Critical</b> <b>Failure</b> The condition persists and their hold improves. If you were Grabbed, you are now Restrained.</p><p>❷ <b>Deliberate Escape.</b><br>  <b> Critical Success</b> You are no longer Grabbed or Restrained, and may Step.<br>   <b>Success</b> You are no longer Grabbed or Restrained.<br>   <b>Failure</b> or<b> Critical Failure</b> The Grabbed or Restrained condition persists.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "description": "<p><i>You strain against a grip or twist in your bonds, searching for just enough room to break free.</i></p>",
+    "effect": "<p>Attempt your best of Athletics or Acrobatics against the grabber's Endure, or a Threshold set by the GM, with the following results, depending on how many actions you took:<br>❶ Quick Escape.<br>   <b>Critical Success</b> or <b>Success</b> You are no longer Grabbed or Restrained.<br>   <b>Failure</b> The Grabbed or Restrained condition persists.<br>  <b> Critical Failure</b> The condition persists and their hold improves. If you were Grabbed, you are now Restrained.</p><p>❷ Focused Escape.<br>   <b>Critical Success</b> You are no longer Grabbed or Restrained, and may Step.<br>   <b>Success</b> You are no longer Grabbed or Restrained.<br>   <b>Failure</b> or <b>Critical Failure </b>The Grabbed or Restrained condition persists.</p>",
+    "automation": "[VISIBLE grabbed]\n[CHECK Athletics or Acrobatics vs Endure]\n[EFFECT REMOVE: grabbed; IF: RESULT(critical success)]\n[EFFECT REMOVE: restrained; IF: RESULT(critical success)]\n[EFFECT REMOVE: grabbed; IF: RESULT(success)]\n[EFFECT REMOVE: restrained; IF: RESULT(success)]\n[EFFECT APPLY: restrained; IF: RESULT(critical failure); IF: COST(1)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE grabbed]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          },
+          {
+            "slug": "acrobatics",
+            "name": "Acrobatics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "endure"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Athletics or Acrobatics vs Endure]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Grabbed",
+          "slug": "grabbed",
+          "condition": "grabbed"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT REMOVE: grabbed; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Restrained",
+          "slug": "restrained",
+          "condition": "restrained"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT REMOVE: restrained; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Grabbed",
+          "slug": "grabbed",
+          "condition": "grabbed"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT REMOVE: grabbed; IF: RESULT(success)]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Restrained",
+          "slug": "restrained",
+          "condition": "restrained"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT REMOVE: restrained; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Restrained",
+          "slug": "restrained",
+          "condition": "restrained"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": null,
+        "cost": 1,
+        "kind": "apply",
+        "line": 7,
+        "text": "[EFFECT APPLY: restrained; IF: RESULT(critical failure); IF: COST(1)]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "",
+      "defense": "endure"
+    },
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "131b3e0aa90866d8",
+  "folder": "6d7f83bfe22b58ba",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "c461b81c1ed2a554"
+      "contentHash": "0722673be22194c1"
     }
   },
   "effects": [],

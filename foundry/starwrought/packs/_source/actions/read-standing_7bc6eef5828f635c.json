@@ -1,0 +1,85 @@
+{
+  "_id": "7bc6eef5828f635c",
+  "name": "Read Standing",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Society Actions",
+    "basic": true,
+    "traits": [
+      "Concentrate"
+    ],
+    "prerequisites": "",
+    "requirements": "You can see a group of two or more creatures that share a purpose.",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>Who speaks first, who waits, and who is watched: a glance tells you how these people are ordered.</i></p>",
+    "effect": "<p>Attempt a <i>Society</i> check against a Threshold set by the GM (typically 15), with the following effects:<br>   <b>Critical Success</b> As Success, and you learn who or what the leader answers to, and one custom, law, or obligation the group will hesitate to break.<br>   <b>Success</b> You learn which creature the others take their orders from, and which stands second.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You mistake the order: the GM names the wrong creature.</p>",
+    "automation": "[VISIBLE creature in sight]\n[CHECK Society vs 15]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature in sight]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "society",
+            "name": "Society"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Society vs 15]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "society",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "aaba93994b44da01",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8316d9092449c8ab"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!7bc6eef5828f635c"
+}

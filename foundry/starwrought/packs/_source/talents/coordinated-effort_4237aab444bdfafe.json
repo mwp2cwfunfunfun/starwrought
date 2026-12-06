@@ -33,8 +33,23 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]",
+    "rules": [
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "property": "critical-failure",
+        "nothing": true,
+        "until": null,
+        "when": null,
+        "kind": "alter",
+        "line": 1,
+        "text": "[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +60,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "1e919ca4cd27b999"
+      "contentHash": "acfafced1669f57a"
     }
   },
   "effects": [],

@@ -1,0 +1,65 @@
+{
+  "_id": "e2c590d2f7013fb6",
+  "name": "Resourceful Adjustment",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Working Knowledge"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "You gain the Resourceful Adjustment Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Resourceful Adjustment ⓿</strong></p><p><strong>Requirements</strong> It is your Opportunity</p><p>Replace your Working Knowledge selection or one Borrowed Technique selection with a different legal choice. No instruction, manual, or ten-minute preparation is required for this replacement. If replacing Borrowed Technique, you must own that Talent and still meet its permanent Root and other prerequisites. The replacement keeps the normal duration and limitations, and does not reset any frequency allowance. This is a ⓿ Maneuver, not a Reaction, and does not also perform the newly available maneuver.</p></div>",
+    "description": "<p><i>An unexpected problem brings an old lesson into focus. You set aside the approach you prepared and reach for one better suited to the moment.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Resourceful Adjustment]",
+    "rules": [
+      {
+        "name": "Resourceful Adjustment",
+        "slug": "resourceful-adjustment",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Resourceful Adjustment]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "dea1ead9cd34f6f1"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!e2c590d2f7013fb6"
+}

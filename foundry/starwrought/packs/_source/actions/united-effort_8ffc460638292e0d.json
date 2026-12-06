@@ -1,0 +1,72 @@
+{
+  "_id": "8ffc460638292e0d",
+  "name": "United Effort",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "United Effort",
+    "requirements": "Up to three willing allies within 15 feet can hear and understand your instructions",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You see how different talents can serve the same plan. You give each companion a clear part to play, bringing strength, knowledge, and ingenuity together at the right moment.</i></p>",
+    "effect": "<p>Aid each chosen ally as one Maneuver. You may specify a different Constellation for each recipient, describing how your coordinated instructions help each role. Make one Aid check using Cooperative Instinct and compare it separately against each recipient's Aid Threshold. Apply each result separately. This can coordinate, for example, a warrior's attack, an explorer's climb, and a scholar's recall. You make one check and can earn at most one Flare from it. Normal Aid modifiers, consumption, and duration Talents apply separately to each result.</p>",
+    "automation": "[VISIBLE ally within 15]\n[EFFECT SUBORDINATE: Aid]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Aid]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "396eaaa11c6bfe20"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8ffc460638292e0d"
+}

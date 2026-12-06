@@ -1,0 +1,83 @@
+{
+  "_id": "543f1306ade6341c",
+  "name": "Cover Their Opening",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Cover Their Opening",
+    "requirements": "You perceive the ally and are wielding a melee weapon or shield; the ally is conscious and within your Total Reach",
+    "trigger": "A non-Reaction Attack finishes resolving and leaves an adjacent willing ally with a Zone newly Exposed by that Attack",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>When a blow leaves a companion vulnerable, you move your guard to cover the gap. The danger has reached them once; you work to keep it from finding the same opening again.</i></p>",
+    "effect": "<p>Make an Aid check using Cooperative Instinct against the GM's Aid Threshold, typically 15. On a success or critical success, clear Exposed from one Zone newly Exposed by the triggering Attack. On failure or critical failure, nothing happens. This check grants no normal Aid modifier. It cannot clear Exposure from a Posture or Control, remove Exposure that existed before the Attack, or change the Attack's already resolved damage, Wounds, or other results. You close the opening after the blow lands.</p>",
+    "automation": "[VISIBLE melee weapon or shield]\n[VISIBLE ally adjacent with exposed]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "weapon",
+            "reach": "melee"
+          },
+          {
+            "test": "shield"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE melee weapon or shield]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 0,
+            "with": {
+              "mirror": "exposed"
+            }
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE ally adjacent with exposed]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9976c03e959d0d8f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!543f1306ade6341c"
+}

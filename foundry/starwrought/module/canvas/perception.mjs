@@ -278,7 +278,7 @@ export function wallCoverBetween(observerThing, subjectThing) {
 
 /**
  * Does this token give cover by standing in a line between two others (rulings 527 and 553)?
- * Never one hidden from the players, a party's marker or the fallen (Unconscious, Dying, Dead).
+ * Never one hidden from the players, a party's marker or the fallen (Unconscious, Dead).
  * And never a creature that either of the two cannot locate: cover from a creature nobody has
  * found would tell on it, where the attack card says why the defender has cover. What each of the
  * two KNOWS is asked (a record, or the status on the token), never the light: a creature standing
@@ -287,9 +287,10 @@ export function wallCoverBetween(observerThing, subjectThing) {
 export function givesCover(doc, observer = null, subject = null) {
   const actor = doc?.actor;
   if (!actor || doc.hidden || (actor.type === SW.PARTY_TYPE)) return false;
-  if (((actor.system?.dying ?? 0) > 0) || (actor.system?.conscious === false)) return false;
+  // The unconscious and the dead give no cover; a Dying creature on its feet does (0.50.0).
+  if (actor.system?.conscious === false) return false;
   const statuses = actor.statuses ?? new Set();
-  if (["unconscious", "dying", "dead"].some(s => statuses.has(s))) return false;
+  if (["unconscious", "dead"].some(s => statuses.has(s))) return false;
   for (const party of [observer, subject]) {
     if (party && isUnseen(knownBetween(doc, party))) return false;
   }
@@ -356,9 +357,9 @@ export function coverGradeBetween(observerThing, subjectThing, options = {}) {
 function perceives(doc) {
   const actor = doc?.actor;
   if (!actor?.system || (actor.type === SW.PARTY_TYPE)) return false;
-  if (((actor.system.dying ?? 0) > 0) || (actor.system.conscious === false)) return false;
+  if (actor.system.conscious === false) return false;
   const statuses = actor.statuses ?? new Set();
-  return !["unconscious", "dying", "dead"].some(s => statuses.has(s));
+  return !["unconscious", "dead"].some(s => statuses.has(s));
 }
 
 /**

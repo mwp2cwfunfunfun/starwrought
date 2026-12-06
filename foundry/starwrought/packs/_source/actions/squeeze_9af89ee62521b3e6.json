@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Movement Maneuvers",
+    "category": "Moving & Positioning Maneuvers",
     "basic": true,
     "traits": [
       "Motion"
@@ -21,20 +21,64 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You inch through a narrow gap with barely room to turn and nowhere to dodge.</i></p>",
     "effect": "<p>Move up to half your Speed. While any part of you is in that space:<br>•\tYou are Off-Guard.<br>•\tYou cannot Evade.<br>•\tYou can attack only with weapons that have the Close trait.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not grabbed]\n[VISIBLE not prone]\n[VISIBLE not supine]\n[RESOLVE squeeze]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not grabbed]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "any": [
+          {
+            "test": "supine",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not supine]"
+      },
+      {
+        "what": "squeeze",
+        "name": "Squeeze",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE squeeze]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "7a1baa02eae18ebc",
+  "folder": "9ce5a7e878b4cd15",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "584627fa7d216c36"
+      "contentHash": "cf8e857c4abfaecd"
     }
   },
   "effects": [],

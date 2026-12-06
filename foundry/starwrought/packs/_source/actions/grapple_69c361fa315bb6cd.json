@@ -4,15 +4,15 @@
   "type": "action",
   "img": "icons/svg/target.svg",
   "system": {
-    "cost": "0",
-    "costMax": "",
+    "cost": "1",
+    "costMax": "2",
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
     "category": "Athletics Actions",
     "basic": true,
     "traits": [
-      "Reaction"
+      "Attack"
     ],
     "prerequisites": "",
     "requirements": "You have a free hand or a weapon with the Grapple Trait, and the target must be within reach and no more than one Size larger than you.",
@@ -21,16 +21,169 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attempt an <i>Athletics</i> check against your target’s <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Grab.</b><br>   <b>Critical Success </b>The target is Restrained until the start of your next Opportunity.<br>   <b>Success</b> The target is Grabbed until the your next Opportunity.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.<br>❷<b> Tackle.</b><br>  <b> Critical Success</b> The target is knocked Prone or Supine (your choice, subject to GM judgment call), and Restrained until your next Opportunity.<br>   <b>Success</b> The target is knocked Prone or Supine (your choice, subject to GM judgment call), and Grabbed until your next Opportunity. You fall Prone adjacent to them.<br>   <b>Failure</b> No effect.<br> <b>  Critical Failure </b>You overcommit and fall Prone.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You close the distance and take hold, turning the fight into a contest of leverage.</i></p>",
+    "effect": "<p>Attempt an <i>Athletics</i> check against your target’s <i>Evade</i> or <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Grab.<br>   Critical Success </b>The target is Restrained until the start of your next Opportunity.<b><br>   Success </b>The target is Grabbed until the your next Opportunity.<b><br>   Failure </b>No effect.<b><br>   Critical Failure </b>You overcommit and are Off-Guard until your next Opportunity.<b><br>❷ Tackle.<br>   Critical Success </b>The target is knocked Prone or Supine (your choice, subject to GM judgment call), and Restrained until your next Opportunity.<b><br>   Success </b>The target is knocked Prone or Supine (your choice, subject to GM judgment call), and Grabbed until your next Opportunity. You fall Prone adjacent to them.<b><br>   Failure </b>No effect.<b><br>   Critical Failure </b>You overcommit and fall Prone.</p>",
+    "automation": "[VISIBLE free hand or weapon grapple]\n[VISIBLE creature in reach]\n[CHECK Athletics vs Evade or Guard]\n[EFFECT APPLY: restrained, target; UNTIL: giver opportunity; IF: RESULT(critical success)]\n[EFFECT APPLY: grabbed, target; UNTIL: giver opportunity; IF: RESULT(success)]\n[EFFECT APPLY: prone; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure); IF: COST(1)]\n[EFFECT APPLY: prone; IF: RESULT(critical failure); IF: COST(2)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          },
+          {
+            "test": "weapon",
+            "trait": "grapple"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand or weapon grapple]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "evade",
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Athletics vs Evade or Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Restrained",
+          "slug": "restrained",
+          "condition": "restrained"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: restrained, target; UNTIL: giver opportunity; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Grabbed",
+          "slug": "grabbed",
+          "condition": "grabbed"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: grabbed, target; UNTIL: giver opportunity; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": 2,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT APPLY: prone; IF: RESULT(success); IF: COST(2)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": 1,
+        "kind": "apply",
+        "line": 7,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure); IF: COST(1)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": null,
+        "cost": 2,
+        "kind": "apply",
+        "line": 8,
+        "text": "[EFFECT APPLY: prone; IF: RESULT(critical failure); IF: COST(2)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
-      "defense": "evade"
+      "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -39,7 +192,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "c08dfb18330c9929"
+      "contentHash": "bf4a0507faae0010"
     }
   },
   "effects": [],

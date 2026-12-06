@@ -33,8 +33,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE riposte]",
+    "rules": [
+      {
+        "what": "riposte",
+        "name": "Riposte",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE riposte]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "bf003506376daa8f"
+      "contentHash": "af5aed8256eefc72"
     }
   },
   "effects": [],

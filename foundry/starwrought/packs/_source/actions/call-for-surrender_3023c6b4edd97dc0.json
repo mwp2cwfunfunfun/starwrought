@@ -1,0 +1,111 @@
+{
+  "_id": "3023c6b4edd97dc0",
+  "name": "Call for Surrender",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Diplomacy Actions",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature within 30 feet can hear and understand you, and is Spent, Frightened, or Wounded.",
+    "trigger": "",
+    "frequency": "Once per encounter (per target)",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You lower your point a hand's breadth and tell them how this ends if they let it.</i></p>",
+    "effect": "<p>Offer terms to the target. Attempt your best of <i>Diplomacy</i> or <i>Intimidation</i> vs. the target's <i>Guard</i>, with the following effects:<br>   <b>Critical Success</b> The target yields and keeps to the terms. If it leads other creatures that can see it, each of them that is Spent, Frightened, or Wounded yields as well.<br>   <b>Success</b> The target stops fighting. It takes no hostile action, and accepts your terms, for as long as you and your allies keep them and do not attack it.<br>   <b>Failure</b> The target fights on.<br>   <b>Critical Failure</b> The target takes the offer for weakness. It gains a +1 Situation bonus to Attacks against you until your next Opportunity.</p>",
+    "automation": "[VISIBLE creature within 30 with spent or creature within 30 with frightened or creature within 30 with wounded]\n[CHECK Diplomacy or Intimidation vs Guard]\n[LIMIT 1 encounter per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30,
+            "with": {
+              "condition": "spent"
+            }
+          },
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30,
+            "with": {
+              "condition": "frightened"
+            }
+          },
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30,
+            "with": {
+              "condition": "wounded"
+            }
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30 with spent or creature within 30 with frightened or creature within 30 with wounded]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "diplomacy",
+            "name": "Diplomacy"
+          },
+          {
+            "slug": "intimidation",
+            "name": "Intimidation"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Diplomacy or Intimidation vs Guard]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter per target]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "",
+      "defense": "guard"
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "4e20ce19d02f6ff4",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b373a484da7bfabb"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3023c6b4edd97dc0"
+}

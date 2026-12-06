@@ -21,11 +21,55 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You gather yourself and clear a gap that walking could not cross.</i></p>",
     "effect": "<p>The following actions normally do not require a check; longer or higher Leaps, or Leaps under certain circumstances, may require an <i>Athletics</i> check against a Threshold set by the GM.<br><b>Quick Jump</b> ❶ Leap up to half your Speed (less your Load Strain) in feet.<br><b>Standing Long Jump </b>❷ Leap up to your Speed (less your Load Strain) in feet.<br><b>Running Long Jump</b> ❸ Move at least half your Speed and Leap in the same direction up to your 1.5x of your Speed (less your Load Strain) in feet.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not grabbed]\n[VISIBLE not prone]\n[VISIBLE not supine]\n[RESOLVE leap]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not grabbed]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "any": [
+          {
+            "test": "supine",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not supine]"
+      },
+      {
+        "what": "leap",
+        "name": "Leap",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE leap]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -34,7 +78,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6569a0fb37ac655b"
+      "contentHash": "0a1194e27a3062c5"
     }
   },
   "effects": [],

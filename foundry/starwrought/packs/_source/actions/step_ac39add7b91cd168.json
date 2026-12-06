@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Movement Maneuvers",
+    "category": "Moving & Positioning Maneuvers",
     "basic": true,
     "traits": [],
     "prerequisites": "",
@@ -19,20 +19,64 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You ease into a nearby space, giving your foes no opening to intercept you.</i></p>",
     "effect": "<p>Move up to half your Speed. You cannot Step into difficult terrain.<br><u>Note:</u> Since Step does not have the Motion trait, it does not provoke Intercepts or other Reactions.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not grabbed]\n[VISIBLE not prone]\n[VISIBLE not supine]\n[RESOLVE step]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not grabbed]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "any": [
+          {
+            "test": "supine",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not supine]"
+      },
+      {
+        "what": "step",
+        "name": "Step",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE step]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "7a1baa02eae18ebc",
+  "folder": "9ce5a7e878b4cd15",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "70f68e5f505b9cb8"
+      "contentHash": "7f856206e1da3f1f"
     }
   },
   "effects": [],

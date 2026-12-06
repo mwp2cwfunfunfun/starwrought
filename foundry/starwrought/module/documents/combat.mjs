@@ -794,7 +794,7 @@ function movedForward(combat, previous, current) {
  * breaks the streak (a GM who clicks Next Turn for a monster that swung has not Passed for it: only
  * an explicit Pass counts, because a round ended early cannot be undone and one that runs long can
  * always be ended with Next Round). A combatant who cannot act at all (Defeated, Unconscious,
- * Dying) Passes by necessity.
+ * Dead) Passes by necessity. A Dying fighter that is conscious acts (0.50.0).
  * @returns {Promise<boolean>}  True when the circuit completed and the round was ended.
  */
 async function settleOpportunity(combat, previous) {
@@ -828,7 +828,7 @@ function canAct(combatant) {
   // token in the tracker never breaks the circuit of Passes.
   if (combatant.actor?.type === SW.PARTY_TYPE) return false;
   const statuses = combatant.actor?.statuses;
-  return !(statuses?.has("unconscious") || statuses?.has("dying"));
+  return !(statuses?.has("unconscious") || statuses?.has("dead"));
 }
 
 /** Stamp an Opportunity on a Combatant. Its owner may write the flag; a GM may write anyone's. */
@@ -899,9 +899,9 @@ async function endRound(combat, round, sink = null) {
       // The exemption of v4.12 to v4.15 (an Endure Threshold that met 10 + Load Strain, ruling 74)
       // is gone from the book (ruling 150). A fighter with no Load Strain has nothing to be winded
       // by (ruling 80). Fatigued 3 is as winded as the rule goes (ruling R3; until 0.6.0 one
-      // failure ended the checks), and the unconscious and the Dying are out of the fight: nothing
-      // left to roll for.
-      if ((strain >= 1) && (fatigued < SW.FATIGUED_MAX) && !statuses.has("unconscious") && !statuses.has("dying")) {
+      // failure ended the checks), and the unconscious and the dead are out of the fight: nothing
+      // left to roll for. A Dying fighter that is conscious still rolls (0.50.0).
+      if ((strain >= 1) && (fatigued < SW.FATIGUED_MAX) && !statuses.has("unconscious") && !statuses.has("dead")) {
         await postWindReminder(actor, strain, round, fatigued);
       }
     }

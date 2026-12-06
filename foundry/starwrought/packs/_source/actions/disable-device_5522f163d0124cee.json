@@ -22,16 +22,29 @@
     "range": "",
     "target": "One device you are adjacent to or holding",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You find the piece a mechanism cannot work without, and quietly take it out of play.</i></p>",
     "effect": "<p>Attempt a <i>Thievery </i>check vs. a Threshold set by the GM, with the following effects:<br>  <b>Critical Success </b>You disable the device, or you achieve two successes toward disabling a device requiring more than one success. You leave no trace of your tampering, and you can rearm the device later, if that type of device can be rearmed.<b><br>   Success </b>You disable the device, or you achieve one success toward disabling a device that requires more than one success.<b><br>   Failure </b>No effect.<b><br>   Critical Failure </b>You trigger the device.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Thievery]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "thievery",
+            "name": "Thievery"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Thievery]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "thievery",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "42a978d195464b4a",
   "sort": 0,
@@ -40,7 +53,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "57ab20c65506e3ea"
+      "contentHash": "8b92115e1e9045a8"
     }
   },
   "effects": [],

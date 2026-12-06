@@ -421,7 +421,16 @@ async function offerContentSync() {
     // file as it loaded, and every connected player is told to read it too. Without this a GM
     // who reloaded after `sync_conditions.cmd` left the players on the old lines, with nothing
     // on screen to say so.
-    if (!plan.packs.some(p => p.work > 0)) {
+    //
+    // BUT NOT WHEN CHARACTERS HOLD OLDER COPIES (0.50.0; found by the live drive of the content
+    // release). A release installs the packs already compiled, so no pack ever has work on a
+    // server, and through 0.49.2 the build was recorded here in silence while every character's
+    // owned Talents and Maneuvers stayed as they were: the GM was never asked, and only a visit to
+    // Settings > STARWROUGHT > Sync content refreshed them. Copies that differ from the index are
+    // work, and they are offered below in words of their own.
+    const packWork = plan.packs.some(p => p.work > 0);
+    const staleCopies = plan.copies?.count ?? 0;
+    if (!packWork && !staleCopies) {
       await game.settings.set(SW.SYSTEM_ID, "contentBuild", plan.build);
       await game.settings.set(SW.SYSTEM_ID, "contentStamp", plan.stamp);
       if (plan.conditions?.changed) {
@@ -434,10 +443,16 @@ async function offerContentSync() {
     }
     const yes = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("STARWROUGHT.Content.offerTitle"), icon: "fa-solid fa-rotate" },
-      content: `<p>${game.i18n.format("STARWROUGHT.Content.offerBody", {
-        when: foundry.utils.escapeHTML(formatWhen(plan.stamp)),
-        create: plan.counts.create, update: plan.counts.update, delete: plan.counts.delete
-      })}</p>`,
+      content: packWork
+        ? `<p>${game.i18n.format("STARWROUGHT.Content.offerBody", {
+          when: foundry.utils.escapeHTML(formatWhen(plan.stamp)),
+          create: plan.counts.create, update: plan.counts.update, delete: plan.counts.delete
+        })}</p>`
+        : `<p>${game.i18n.format("STARWROUGHT.Content.offerCopies", {
+          when: foundry.utils.escapeHTML(formatWhen(plan.stamp)),
+          count: staleCopies, actors: plan.copies.actorCount,
+          names: foundry.utils.escapeHTML(plan.copies.names.join(", "))
+        })}</p>`,
       rejectClose: false
     });
     if (yes) await ContentSync.open({ plan });

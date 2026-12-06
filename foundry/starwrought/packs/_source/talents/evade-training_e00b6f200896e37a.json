@@ -31,8 +31,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE give ground]",
+    "rules": [
+      {
+        "what": "give-ground",
+        "name": "Give Ground",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE give ground]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -43,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6f6130b62acb86d2"
+      "contentHash": "1b556ed49b3b26c6"
     }
   },
   "effects": [],

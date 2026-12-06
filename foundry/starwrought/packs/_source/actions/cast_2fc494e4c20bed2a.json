@@ -19,13 +19,56 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "One or more foes within your Range or Area of Effect.",
     "duration": "",
-    "description": "",
-    "effect": "<p>Attack with a magic spell. Attempt the appropriate check against the appropriate Defense:<br>❷<b> Quick Cast.</b> See Spell for details, but generally: One damage die plus Precision Damage (if any); One target; No significant additional effect; No damage on Graze or Miss.<br>❸ <b>Focused Cast. </b>See Spell for details, but generally: Full damage dice plus Precision Damage (if any); use the spell’s normal effects; One damage die plus Precision Damage (if any) on Graze.<br>❹ <b>Committed Cast. </b>See Spell for details, but generally: Full damage dice plus Precision Damage (if any); additional spell effects such as expanded area.<br>Special A Cast of 3 or more actions gains the Prepared trait.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "description": "<p><i>You shape your magic into an attack, loosing it in a quick burst or taking time to draw out the spell’s full power.</i></p>",
+    "effect": "<p>Attack with a magic spell. Attempt the appropriate check against the appropriate Defense:<br>❷<b> Quick Cast.</b> See Spell for details, but generally: One damage die plus Precision Damage (if any); One target; No significant additional effect; No damage on Graze or Miss.<br>❸ <b>Focused Cast. </b>See Spell for details, but generally: Full damage dice plus Precision Damage (if any); use the spell’s normal effects; One damage die plus Precision Damage (if any) on Graze.<br>❹ <b>Committed Cast. </b>See Spell for details, but generally: Full damage dice plus Precision Damage (if any); additional spell effects such as expanded area.</p>",
+    "automation": "[VISIBLE not restrained]\n[VISIBLE not unconscious]\n[VISIBLE spell]\n[RESOLVE cast]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "restrained",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not restrained]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "unconscious",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not unconscious]"
+      },
+      {
+        "any": [
+          {
+            "test": "spell"
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE spell]"
+      },
+      {
+        "what": "cast",
+        "name": "Cast",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE cast]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "1b7f05dd01d0fd43",
   "sort": 0,
@@ -34,7 +77,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "63037fb7e459bf4b"
+      "contentHash": "4282f9754831ac83"
     }
   },
   "effects": [],

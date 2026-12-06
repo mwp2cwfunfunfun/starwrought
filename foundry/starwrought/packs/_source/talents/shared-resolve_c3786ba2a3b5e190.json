@@ -1,0 +1,56 @@
+{
+  "_id": "c3786ba2a3b5e190",
+  "name": "Shared Resolve",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Torchbearer Human"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Frequency: Once per day per recipient, across all uses of this option from any source<br><br>Add Persevere to your Rallying Word options: reduce the recipient's Fatigued value by 1, to a minimum of 0. This can be used outside Encounter Mode. It does not heal Wounds, replace required sleep, or make the recipient immune to a continuing cause of fatigue. Heartening Words lets you combine Persevere with one other available option, not all three. Rally the Company can deliver it to several allies, each using its own daily allowance.",
+    "description": "<p><i>You recognize the weary step and the determination beginning to fray. Your encouragement helps a companion find the strength for one more effort.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "cbb6c53de3ca6cfa"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!c3786ba2a3b5e190"
+}

@@ -9,10 +9,10 @@
     "attribute": "might",
     "parentSlug": "",
     "group": false,
-    "meta": "Magic • Might (Control of momentum, kinetic pressure, gravity, impact, and physically manifest barriers. Emphasizes tactical displacement and interposition.)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Magic • Might",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Magic • Might (Control of momentum, kinetic pressure, gravity, impact, and physically manifest barriers. Emphasizes tactical displacement and interposition.)</p>",
+    "description": "<p>Magic • Might</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b2086064550856a9"
+      "contentHash": "6fc65703767d78c5"
     }
   },
   "effects": [],

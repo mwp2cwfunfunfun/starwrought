@@ -10,6 +10,7 @@
       "vigor": 8,
       "size": "medium",
       "speed": 6,
+      "reach": 2,
       "senses": "",
       "description": "<p>Humans are restless, adaptable, and ambitious, making much of their brief lives and finding strength in one another.</p>",
       "lore": [
@@ -60,6 +61,10 @@
         {
           "label": "Names",
           "text": "<p>Human given names vary widely between families and homelands. Many human surnames preserve an ancestor’s occupation, carrying the memory of a workshop, livelihood, or useful skill through generations. A family named Cooper might have stopped making barrels centuries ago, yet still treasure the name.<br><b>• Common given names </b>Alden, Bram, Cassia, Doran, Elsbeth, Garron, Hale, Imre, Joss, Lysa, Mara, Oren, Sera, Tavin, Wren, Ysolde.<br><b>• Common surnames</b> Baker, Carter, Cooper, Fletcher, Mason, Miller, Roper, Tanner, Turner, Weaver.</p>"
+        },
+        {
+          "label": "Bloodlines",
+          "text": "<p>The quintessential human sees what his companions are trying to accomplish and finds a way to help. A timely warning, a steady hand, or a few clear words can turn a difficult task into a shared success. Whether he is crossing dangerous ground or facing an enemy together, he brings out the best in the people beside him.<b><br><br>Torchbearer Humans</b> possess an extraordinary capacity to inspire. Their presence rallies frightened companions, renews faltering determination, and gives others the courage to persevere against impossible odds.<br>Where ordinary humans excel at helping others perform tasks, Torchbearers excel at strengthening their companions’ resolve. They are the captain who holds a collapsing line, the standard-bearer who leads a charge, or the ordinary person whose conviction becomes extraordinary.<br>Their leadership comes through example and presence rather than authority or rank.<br><br><b>Versatile Humans </b>embody humanity’s remarkable adaptability. They acquire unusual combinations of skills, learn unfamiliar techniques, and discover solutions outside their primary expertise.<br>They are not masters of everything. Instead, they are unusually comfortable being beginners, learning through experience, and drawing connections between seemingly unrelated disciplines.<br>A Versatile Human might be a warrior who understands engineering, a merchant who knows how to sneak through enemy territory, or an explorer who can improvise solutions using unfamiliar tools.</p>"
         }
       ],
       "traits": [
@@ -76,7 +81,7 @@
       "kind": "bloodline",
       "constellation": "human",
       "attribute": "presence",
-      "specialAbility": "<p>You belong to the Torchbearer Human bloodline.<br><br>You gain the <b>Rally Aura: </b>The first time each round an ally within 15 feet who can see you defends against an Attack with the Fear trait, they gain a +1 Situation bonus to that check.</p>",
+      "specialAbility": "<p>Eligibility: Torchbearer Human Bloodline chosen at character creation.<br><br>You belong to the Torchbearer Human Bloodline and gain the Rallying Word Maneuver. This Root contributes to your existing Origin rank and does not open a separate proficiency track.</p>",
       "description": "<p>A bloodline of the Human ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
@@ -90,7 +95,7 @@
       "kind": "bloodline",
       "constellation": "human",
       "attribute": "presence",
-      "specialAbility": "<p>You belong to the Versatile Human bloodline.<br><br>You gain 1 Opening Talent Point.</p>",
+      "specialAbility": "<p>Eligibility: Versatile Human Bloodline chosen at character creation.<br><br>You belong to the Versatile Human Bloodline and gain 1 Opening Talent Point, spent immediately under the normal rules. It buys a legal Root in a Constellation you have not opened; it does not permit choosing a second Bloodline. The Root bought with that point contributes to its own Constellation, not a second time to Origin. This Bloodline Root contributes once to your shared Origin rank.</p>",
       "description": "<p>A bloodline of the Human ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
@@ -99,7 +104,7 @@
   {
     "name": "Dwarf",
     "img": "systems/starwrought/assets/constellations/dwarf.png",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "ancestry",
       "constellation": "dwarf",
@@ -107,7 +112,8 @@
       "vigor": 9,
       "size": "medium",
       "speed": 5,
-      "senses": "low-light vision",
+      "reach": 2,
+      "senses": "",
       "description": "<p>Dwarves are enduring and powerfully built, with long memories for the things that hold a life together and the faults that can bring it down.</p>",
       "lore": [
         {
@@ -157,6 +163,10 @@
         {
           "label": "Names",
           "text": "<p>Many dwarven family names combine a material or descriptive word with part of a lasting structure: a span, vault, arch, pier, or lintel. The name may commemorate an ancestral home or public work rather than a current occupation. Given names are often short, with firm consonants.<br><b>• Common given names </b>Bera, Dagna, Dorik, Helda, Korrin, Marda, Rurik, Torren.<br><b>• Common family names</b> Broadarch, Deepvault, Highlintel, Ironspan, Redkeystone, Stonepier.</p>"
+        },
+        {
+          "label": "Bloodlines",
+          "text": "<p>The quintessential dwarf is a master of making, maintaining, and improving physical things.<br>Whether forging weapons, building fortifications, shaping stone, or repairing complicated equipment, dwarves approach craftsmanship with exceptional patience, precision, and determination.<br>Their reputation is not simply that they make beautiful objects. They understand materials, identify flaws, and produce extraordinary durability and utility through their work.<br>A dwarven artisan’s creations may outlive kingdoms, becoming heirlooms and monuments long after their maker has passed.<br><br><b>Understone Dwarves </b>possess an inherited affinity for subterranean environments.<br>Darkness, narrow passages, stone formations, and the subtle vibrations of the earth are as familiar to them as open roads are to surface dwellers.<br>They are the legendary miners who uncover forgotten veins of precious metal, the tunnel explorers who navigate ancient ruins, and the deep delvers who recognize approaching danger through the movement of stone.<br>Their expertise centers on understanding and navigating the world beneath the surface, not simply being physically strong enough to dig.<br><br><b>Forge-Blood Dwarves </b>embody the traditional dwarven frontline fighter: broad, powerful warriors whose endurance and resolve make them extraordinarily difficult to overcome.<br>Their inherited connection to ancient forge fires gives them an affinity for heat and physical hardship. Combined with their natural dwarven resilience, this makes them formidable defenders.<br>The iconic Forge-Blood warrior wields a mighty axe, advances beneath layers of steel, and holds a position against overwhelming opposition.</p>"
         }
       ],
       "traits": [
@@ -168,7 +178,7 @@
   {
     "name": "Forge-Blood Dwarf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "dwarf",
@@ -182,12 +192,12 @@
   {
     "name": "Understone Dwarf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "dwarf",
       "attribute": "might",
-      "specialAbility": "<p>You belong to the Understone Dwarf Bloodline.<br><br><b>Darkvision.</b> You can see in nonmagical darkness as though it were bright light, but only in shades of gray. This does not let you see through Cover, fog, smoke, an opaque barrier, or magical darkness.</p>",
+      "specialAbility": "<p>You belong to the Understone Dwarf Bloodline.<br><br><b>Low-Light Vision. </b>Dim light does not make creatures or objects Concealed to you. Darkness, cover, mist, and other obstructions affect you normally.</p>",
       "description": "<p>A bloodline of the Dwarf ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
@@ -196,7 +206,7 @@
   {
     "name": "Elf",
     "img": "systems/starwrought/assets/constellations/elf.png",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "ancestry",
       "constellation": "elf",
@@ -204,6 +214,7 @@
       "vigor": 7,
       "size": "medium",
       "speed": 7,
+      "reach": 2,
       "senses": "low-light vision",
       "description": "<p>Elves are long-lived and keen-sensed, finding beauty in careful attention and difficulty in knowing when a thing is truly finished.</p>",
       "lore": [
@@ -254,6 +265,10 @@
         {
           "label": "Names",
           "text": "<p>Many elven naming traditions pair a flowing given name with a family name recalling a seasonal or celestial change. In Common, these family names often become two-part compounds such as Firstfrost or Rainwake. The name may recall an ancestor’s arrival, a remembered omen, or the season when a household began.<br><b>• Common given names </b>Aelira, Calen, Elaris, Lethan, Meriel, Naeris, Orilan, Saelith.<br><b>• Common family names</b> Dawnbloom, Firstfrost, Leafturn, Nightfall, Rainwake, Sunwane.</p>"
+        },
+        {
+          "label": "Bloodlines",
+          "text": "<p>The quintessential elf embodies the classic woodland fantasy: a patient, observant, extraordinarily graceful being who moves through nature as though belonging to it.<br>Centuries of experience offer a perspective unavailable to shorter-lived peoples. Their appreciation for the natural world, quiet observation, and refined physical movement make them capable explorers and perceptive companions.<br>These qualities emerge from their longevity, natural grace, and instinctive understanding of their surroundings.<br><br><b>Starlit Elves</b> embody the archetype of the ancient elven archmage: an individual whose natural relationship with arcane forces allows them to perceive, understand, and eventually manipulate magic with exceptional sophistication.<br>Their connection to the stars and inherited magical influence makes them unusually resistant to supernatural manipulation and particularly sensitive to the subtleties of magic.<br>As they develop, their innate affinity should complement learned magical disciplines, allowing them to accomplish things that ordinary practitioners cannot.<br>This does not automatically make every Starlit Elf a spellcaster. Their Bloodline provides the innate foundation; their choices and experiences determine whether they become archmages.<br><br><b>Greenblood Elves</b> embody the iconic fantasy of the elven archer moving effortlessly through an ancient forest.<br>They leap between branches, navigate tangled vegetation without slowing, disappear among leaves, and loose arrows from positions other creatures struggle to reach.<br>Their relationship with the natural world is physical and instinctive rather than merely intellectual or spiritual. They possess an extraordinary ability to navigate living environments and use their surroundings to gain tactical advantages.<br>Their greatest strength is mobility combined with precision. A Greenblood Elf should feel almost impossible to pin down, especially when fighting within complex natural terrain.</p>"
         }
       ],
       "traits": [
@@ -265,7 +280,7 @@
   {
     "name": "Starlit Elf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "elf",
@@ -279,7 +294,7 @@
   {
     "name": "Greenblood Elf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "elf",
@@ -293,7 +308,7 @@
   {
     "name": "Gnome",
     "img": "systems/starwrought/assets/constellations/gnome.png",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "ancestry",
       "constellation": "gnome",
@@ -301,6 +316,7 @@
       "vigor": 7,
       "size": "small",
       "speed": 5,
+      "reach": 1,
       "senses": "",
       "description": "<p>Gnomes are perceptive and resilient, with a lasting sensitivity to the unusual and a capacity for attention that can make a small detail occupy an entire afternoon.</p>",
       "lore": [
@@ -351,6 +367,10 @@
         {
           "label": "Names",
           "text": "<p>Some gnomish families favor alliterative names. Their translated family names often pair a material with a small object or component, preserving the memory of an old discovery, project, or household curiosity. A pleasing sound can follow a family for generations after the original object or project has been forgotten.<br>• Common given names Bimri, Della, Fenna, Nori, Perri, Sella, Tessa, Venn.<br>• Common family names Brasshinge, Dewglass, Flintwheel, Needlespring, Pewterpin, Tinspire.</p>"
+        },
+        {
+          "label": "Bloodlines",
+          "text": "<p></p>"
         }
       ],
       "traits": [
@@ -362,12 +382,12 @@
   {
     "name": "Glimmerblood Gnome",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "gnome",
       "attribute": "wits",
-      "specialAbility": "<p>You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.<br><br>@Maneuver[Glimmer]</p>",
+      "specialAbility": "<p>You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.</p>",
       "description": "<p>A bloodline of the Gnome ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
@@ -376,7 +396,7 @@
   {
     "name": "Burrowkin Gnome",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "gnome",
@@ -390,7 +410,7 @@
   {
     "name": "Halfling",
     "img": "systems/starwrought/assets/constellations/halfling.png",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "ancestry",
       "constellation": "halfling",
@@ -398,6 +418,7 @@
       "vigor": 8,
       "size": "small",
       "speed": 6,
+      "reach": 1,
       "senses": "",
       "description": "<p>Halflings are small and adaptable, often finding that an attentive hand and a fortunate second chance can turn the course of a much larger problem.</p>",
       "lore": [
@@ -448,6 +469,10 @@
         {
           "label": "Names",
           "text": "<p>Many halfling family names remember a small landmark near an ancestral home: a gate, lane, stile, ford, or turn in a road. In Common they often combine a plant or local feature with that landmark. The family need not still live there.<br><b>• Common given names</b> Bessa, Jory, Milo, Nell, Orrin, Pella, Tamsin, Tobin.<br><b>• Common family names </b>Barleybridge, Brackenstile, Hazelturn, Littleford, Reedgate, Sunlane.</p>"
+        },
+        {
+          "label": "Bloodlines",
+          "text": "<p></p>"
         }
       ],
       "traits": [
@@ -459,7 +484,7 @@
   {
     "name": "Braveheart Halfling",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "halfling",
@@ -473,143 +498,13 @@
   {
     "name": "Riverkin Halfling",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "bloodline",
       "constellation": "halfling",
       "attribute": "agility",
       "specialAbility": "<p>You belong to the Riverkin Halfling Bloodline.<br><br><b>River Swimmer. </b>You gain a Swim Speed equal to half your land Speed, rounded down to a whole foot. A Swim ❶ moves you up to that Swim Speed without a check in ordinary water. Dangerous currents or a specific hazard can still require checks. You must still breathe air.</p>",
       "description": "<p>A bloodline of the Halfling ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
-      "traits": [],
-      "source": "STARWROUGHT Playtest v4.24"
-    }
-  },
-  {
-    "name": "Serrovane",
-    "img": "systems/starwrought/assets/constellations/serrovane.png",
-    "enabled": true,
-    "system": {
-      "kind": "culture",
-      "constellation": "serrovane",
-      "attribute": "presence",
-      "languages": "Common, Serrovine",
-      "description": "<p>Serrovanians build trust through witnessed promises, careful records, and the conviction that a person should answer for their word.</p>",
-      "lore": [
-        {
-          "label": "Summary",
-          "text": "<p>Serrovanians build trust through witnessed promises, careful records, and the conviction that a person should answer for their word.</p>"
-        },
-        {
-          "label": "About",
-          "text": "<p>Serrovane is a lowland order-state of cultivated fields, raised roads, and towns gathered around registry halls. Its ledgers are kept in triplicate, its agreements carry witnesses, and its disputes follow forms that everyone is expected to respect. A promise spoken casually may be forgotten. A promise entered into the record becomes something other people can build their lives upon.<br><br>People of many ancestries belong to this order. An elven witness, a dwarven magistrate, and a human challenger may disagree bitterly while trusting the same record. Serrovanians learn how to state a grievance, acknowledge an obligation, and offer a concession without surrendering their standing. They can be formidable negotiators: they know exactly what they have promised, and they expect you to know the same.</p>"
-        },
-        {
-          "label": "If you want...",
-          "text": "<p>If you want a character who takes promises seriously, understands the power of public reputation, and can turn a few carefully chosen words into a lasting obligation, choose Serrovane.</p>"
-        },
-        {
-          "label": "You Might...",
-          "text": "<p>• Ask who witnessed an agreement before asking whether it was a good one.<br>• Carry copies of important promises, judgments, or introductions among your belongings.<br>• Insist on settling the terms of a contest before anyone draws a weapon.</p>"
-        },
-        {
-          "label": "Others Probably...",
-          "text": "<p>• Trust you to remember an obligation long after everyone else has forgotten it.<br>• Find your careful questions reassuring, exhausting, or faintly threatening.<br>• Worry that an innocent remark might become a commitment in your hearing.</p>"
-        },
-        {
-          "label": "Dress and Bearing",
-          "text": "<p>Serrovanian clothing favors orderly layers, durable fabrics, and visible signs of affiliation. Household colors, office badges, and witness cords help others recognize whom a person represents. Garments vary with ancestry, occupation, and means, but people generally take care that closures are secure and identifying marks remain legible.<br><br>Formal bearing matters as much as fine clothing. Standing to acknowledge a witness, leaving another speaker room to finish, and presenting a document with clean hands all communicate respect.</p>"
-        },
-        {
-          "label": "Upbringing and Milestones",
-          "text": "<p>Children learn promises through ordinary responsibilities: returning borrowed tools, delivering messages accurately, and admitting when a task remains unfinished. Many households preserve a young person’s first independently witnessed obligation.<br><br>Public responsibility follows demonstrated judgment, with its timing shaped by ancestry and family custom. Taking an office, joining a household, completing an apprenticeship, and retiring from service are commonly marked by a formal acknowledgment of the duties being accepted or released.</p>"
-        },
-        {
-          "label": "Society",
-          "text": "<p>Serrovanian institutions depend on recorded responsibilities. Officials swear to the limits of their offices, guilds preserve the terms of their charters, and households keep accounts of debts, inheritances, and obligations. Public scribes and witnesses are familiar figures in markets and village squares.<br><br>Formal challenge gives disputes an accepted shape. The grievance, the contest, and the consequences are declared before witnesses. Some challenges involve arms; others test skill, testimony, or the ability to substantiate a claim. Violence within accepted terms can be lawful. Breaking those terms threatens the trust that made the challenge possible.<br><br>This order has its cruelties. Wealth buys patient advocates, old records can preserve old injustices, and a precisely worded agreement can conceal an ugly intention. Serrovanians argue fiercely over whether justice lies in honoring the record or correcting what should never have been written into it.</p>"
-        },
-        {
-          "label": "Beliefs",
-          "text": "<p>Serrovanians follow many faiths, but promises, testimony, and remembrance occupy an honored place across them. Shrines often witness marriages, reconciliations, and vows of service. An ancestor may be remembered through an obligation their descendants continue to uphold.<br><br>Mercy also has a recognized dignity. Publicly releasing someone from an oath can be an act of generosity remembered as long as the oath itself.</p>"
-        },
-        {
-          "label": "Popular Edicts",
-          "text": "<p>• Keep your word when doing so becomes inconvenient.<br>• State your terms before the contest begins.<br>• Stand witness when another needs the truth recorded.</p>"
-        },
-        {
-          "label": "Popular Anathemas",
-          "text": "<p>• Knowingly swear an oath you intend to break.<br>• Falsify a record entrusted to your care.<br>• Inflict punishment beyond the terms of an accepted challenge.</p>"
-        },
-        {
-          "label": "Names",
-          "text": "<p>Many Serrovanian surnames take the form of a short promise: something a household declares it will uphold. These names are inherited, and families take particular pride in living up to them. Someone named Speaktrue can expect a lie to be remembered with unusual clarity.<br><br>People commonly retain given names from their family or ancestry. The surnames below are familiar Common translations of Serrovine names.<br><b>• Common given names </b>Cerran, Dovra, Ilyra, Maroven, Orven, Selka, Tavren, Veyra.<br><b>• Common surnames</b> Bearwitness, Holdfaith, Keepword, Speaktrue, Standfast.<br><b>• Example names</b> Cerran Keepword, Dovra Standfast, Ilyra Speaktrue, Maroven Bearwitness, Selka Holdfaith.</p>"
-        }
-      ],
-      "specialAbility": "<p>You become Trained in this Culture. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You were raised in Serrovane.<br><br>You know the Common and Serrovine languages.<br><br>You gain a +1 Condition bonus to Diplomacy checks toward those who share the same Culture.</p>",
-      "traits": [],
-      "source": "STARWROUGHT Playtest v4.24"
-    }
-  },
-  {
-    "name": "Kestrel Reach",
-    "img": "systems/starwrought/assets/constellations/kestrel-reach.png",
-    "enabled": true,
-    "system": {
-      "kind": "culture",
-      "constellation": "kestrel-reach",
-      "attribute": "wits",
-      "languages": "Common, Reachspeak",
-      "description": "<p>Reachers thrive where people and possibilities meet, building livelihoods through sharp observation, useful introductions, and bargains worth making again.</p>",
-      "lore": [
-        {
-          "label": "Summary",
-          "text": "<p>Reachers thrive where people and possibilities meet, building livelihoods through sharp observation, useful introductions, and bargains worth making again.</p>"
-        },
-        {
-          "label": "About",
-          "text": "<p>Kestrel Reach spreads across a wide river delta, where channels divide around crowded islands and trade-towns rise above the floodwater. Six languages may be spoken along a single dock, with three more heard by evening. Boats bring unfamiliar goods, travelers bring unfamiliar customs, and someone is always looking for a person who understands both.<br><br>Reachers grow accustomed to difference early. An elven shipwright, a dwarven grain factor, and a human ferryman may share a neighborhood, a business venture, and a running argument about harbor fees. Local knowledge means knowing how people prefer to be approached, which courtesies matter to them, and whom they trust to make an introduction. A good broker can accomplish with an afternoon’s conversation what an armed company might spend a season making worse.</p>"
-        },
-        {
-          "label": "If you want...",
-          "text": "<p>If you want a character who is comfortable among unfamiliar faces, always listening for an opportunity, and rarely without someone they could ask for help, choose Kestrel Reach.</p>"
-        },
-        {
-          "label": "You Might...",
-          "text": "<p>• Learn a few useful words whenever you encounter a new language.<br>• Introduce yourself by naming someone the other person already knows.<br>• Look for what each side needs before deciding that a dispute cannot be settled.</p>"
-        },
-        {
-          "label": "Others Probably...",
-          "text": "<p>• Expect you to know a useful contact in almost any port.<br>• Wonder whether your friendly questions are leading toward a proposal.<br>• Rely on you to notice the custom, omission, or hidden cost they overlooked.</p>"
-        },
-        {
-          "label": "Dress and Bearing",
-          "text": "<p>Reach clothing reflects crowded docks, changeable weather, and goods arriving from distant places. Practical layers, secure pockets, broad hats, and garments kept clear of ropes are common. Fabrics and ornaments travel freely between communities, adapted to each wearer’s build and family traditions.<br><br>Reachers often display a token of their trade, vessel, or trading house where an acquaintance can recognize it. Greeting gestures vary between neighborhoods, and knowing which one to offer can make a warmer introduction than expensive clothes.</p>"
-        },
-        {
-          "label": "Upbringing and Milestones",
-          "text": "<p>Young Reachers learn by carrying messages, helping with household business, and accompanying experienced relatives through markets and landing places. They are taught to notice who has spoken, who has been overlooked, and whether everyone understands the same terms.<br><br>A first independently completed bargain or entrusted journey often marks growing responsibility. Its importance lies in returning with the agreement fulfilled and the other party willing to deal with the household again. These milestones follow readiness and circumstance across the Reach’s many ancestries.</p>"
-        },
-        {
-          "label": "Society",
-          "text": "<p>The delta depends on cooperation that extends beyond individual towns. Ferrymen need maintained channels, merchants need dependable warehouses, and everyone needs the flood banks to hold. Neighborhood associations, trading houses, craft guilds, and harbor officials overlap in a web of favors and competing responsibilities.<br><br>Reputation moves quickly along the waterways. A generous settlement can bring business from three towns away; a cheated customer can arrive ahead of you wherever you hoped to trade next. Brokers earn their standing by remembering details, protecting confidences, and finding terms that people will actually honor.<br><br>The Reach’s friendliness can conceal hard boundaries. Established houses sometimes keep profitable routes among themselves, and an introduction may matter more than an excellent offer. Reachers admire people who open opportunities for others, but they also know how easily a well-connected few can decide who gets a place at the table.</p>"
-        },
-        {
-          "label": "Beliefs",
-          "text": "<p>Reach shrines welcome travelers, returning crews, and families whose traditions came from elsewhere. River spirits, ancestral patrons, and gods of craft, fortune, and safe passage all receive offerings.<br><br>Many Reachers regard hospitality as an obligation that travels. Someone shelters a stranger today because another household may shelter their own kin tomorrow. Gifts, favors, and acts of kindness create relationships whose value cannot always be entered into an account.</p>"
-        },
-        {
-          "label": "Popular Edicts",
-          "text": "<p>• Learn how to greet people on their own terms.<br>• Give the other party a reason to trade with you again.<br>• Share a useful introduction when it costs you little.</p>"
-        },
-        {
-          "label": "Popular Anathemas",
-          "text": "<p>• Abuse the protection offered to a guest.<br>• Conceal a danger that makes an agreement impossible to fulfill.<br>• Betray a confidence entrusted to you as a broker.</p>"
-        },
-        {
-          "label": "Names",
-          "text": "<p>Reach surnames often come from waterways and shoreline features. A name may remember the bank where a household built its first home, the channel its boats worked, or the landing from which its members scattered across the world. Families carry these names inland long after the river itself has become a distant memory.<br><br>Given names mingle freely across languages and ancestries. The surnames below are commonly used in their Common forms.<br><b>• Common given names </b>Avi, Dena, Jori, Kes, Lio, Mira, Neris, Orren, Savi, Tavi.<br><b>• Common surnames</b> Broadwater, Lowbank, Northbank, Reedbank, Siltwater, Stillwater, Three-Tides, Willowbend.<br><b>• Example names</b> Avi Northbank, Dena Willowbend, Jori Reedbank, Mira Three-Tides, Neris Stillwater, Tavi Lowbank.</p>"
-        }
-      ],
-      "specialAbility": "<p>You become Trained in this Culture. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You were raised in Kestrel Reach.<br><br>You know the Common and Reachspeak languages.<br><br>You gain a +1 Condition bonus to Diplomacy checks toward those who share the same Culture.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
     }
@@ -680,6 +575,71 @@
     }
   },
   {
+    "name": "Kestrel Reach",
+    "img": "systems/starwrought/assets/constellations/kestrel-reach.png",
+    "enabled": true,
+    "system": {
+      "kind": "culture",
+      "constellation": "kestrel-reach",
+      "attribute": "wits",
+      "languages": "Common, Reachspeak",
+      "description": "<p>Reachers thrive where people and possibilities meet, building livelihoods through sharp observation, useful introductions, and bargains worth making again.</p>",
+      "lore": [
+        {
+          "label": "Summary",
+          "text": "<p>Reachers thrive where people and possibilities meet, building livelihoods through sharp observation, useful introductions, and bargains worth making again.</p>"
+        },
+        {
+          "label": "About",
+          "text": "<p>Kestrel Reach spreads across a wide river delta, where channels divide around crowded islands and trade-towns rise above the floodwater. Six languages may be spoken along a single dock, with three more heard by evening. Boats bring unfamiliar goods, travelers bring unfamiliar customs, and someone is always looking for a person who understands both.<br><br>Reachers grow accustomed to difference early. An elven shipwright, a dwarven grain factor, and a human ferryman may share a neighborhood, a business venture, and a running argument about harbor fees. Local knowledge means knowing how people prefer to be approached, which courtesies matter to them, and whom they trust to make an introduction. A good broker can accomplish with an afternoon’s conversation what an armed company might spend a season making worse.</p>"
+        },
+        {
+          "label": "If you want...",
+          "text": "<p>If you want a character who is comfortable among unfamiliar faces, always listening for an opportunity, and rarely without someone they could ask for help, choose Kestrel Reach.</p>"
+        },
+        {
+          "label": "You Might...",
+          "text": "<p>• Learn a few useful words whenever you encounter a new language.<br>• Introduce yourself by naming someone the other person already knows.<br>• Look for what each side needs before deciding that a dispute cannot be settled.</p>"
+        },
+        {
+          "label": "Others Probably...",
+          "text": "<p>• Expect you to know a useful contact in almost any port.<br>• Wonder whether your friendly questions are leading toward a proposal.<br>• Rely on you to notice the custom, omission, or hidden cost they overlooked.</p>"
+        },
+        {
+          "label": "Dress and Bearing",
+          "text": "<p>Reach clothing reflects crowded docks, changeable weather, and goods arriving from distant places. Practical layers, secure pockets, broad hats, and garments kept clear of ropes are common. Fabrics and ornaments travel freely between communities, adapted to each wearer’s build and family traditions.<br><br>Reachers often display a token of their trade, vessel, or trading house where an acquaintance can recognize it. Greeting gestures vary between neighborhoods, and knowing which one to offer can make a warmer introduction than expensive clothes.</p>"
+        },
+        {
+          "label": "Upbringing and Milestones",
+          "text": "<p>Young Reachers learn by carrying messages, helping with household business, and accompanying experienced relatives through markets and landing places. They are taught to notice who has spoken, who has been overlooked, and whether everyone understands the same terms.<br><br>A first independently completed bargain or entrusted journey often marks growing responsibility. Its importance lies in returning with the agreement fulfilled and the other party willing to deal with the household again. These milestones follow readiness and circumstance across the Reach’s many ancestries.</p>"
+        },
+        {
+          "label": "Society",
+          "text": "<p>The delta depends on cooperation that extends beyond individual towns. Ferrymen need maintained channels, merchants need dependable warehouses, and everyone needs the flood banks to hold. Neighborhood associations, trading houses, craft guilds, and harbor officials overlap in a web of favors and competing responsibilities.<br><br>Reputation moves quickly along the waterways. A generous settlement can bring business from three towns away; a cheated customer can arrive ahead of you wherever you hoped to trade next. Brokers earn their standing by remembering details, protecting confidences, and finding terms that people will actually honor.<br><br>The Reach’s friendliness can conceal hard boundaries. Established houses sometimes keep profitable routes among themselves, and an introduction may matter more than an excellent offer. Reachers admire people who open opportunities for others, but they also know how easily a well-connected few can decide who gets a place at the table.</p>"
+        },
+        {
+          "label": "Beliefs",
+          "text": "<p>Reach shrines welcome travelers, returning crews, and families whose traditions came from elsewhere. River spirits, ancestral patrons, and gods of craft, fortune, and safe passage all receive offerings.<br><br>Many Reachers regard hospitality as an obligation that travels. Someone shelters a stranger today because another household may shelter their own kin tomorrow. Gifts, favors, and acts of kindness create relationships whose value cannot always be entered into an account.</p>"
+        },
+        {
+          "label": "Popular Edicts",
+          "text": "<p>• Learn how to greet people on their own terms.<br>• Give the other party a reason to trade with you again.<br>• Share a useful introduction when it costs you little.</p>"
+        },
+        {
+          "label": "Popular Anathemas",
+          "text": "<p>• Abuse the protection offered to a guest.<br>• Conceal a danger that makes an agreement impossible to fulfill.<br>• Betray a confidence entrusted to you as a broker.</p>"
+        },
+        {
+          "label": "Names",
+          "text": "<p>Reach surnames often come from waterways and shoreline features. A name may remember the bank where a household built its first home, the channel its boats worked, or the landing from which its members scattered across the world. Families carry these names inland long after the river itself has become a distant memory.<br><br>Given names mingle freely across languages and ancestries. The surnames below are commonly used in their Common forms.<br><b>• Common given names </b>Avi, Dena, Jori, Kes, Lio, Mira, Neris, Orren, Savi, Tavi.<br><b>• Common surnames</b> Broadwater, Lowbank, Northbank, Reedbank, Siltwater, Stillwater, Three-Tides, Willowbend.<br><b>• Example names</b> Avi Northbank, Dena Willowbend, Jori Reedbank, Mira Three-Tides, Neris Stillwater, Tavi Lowbank.</p>"
+        }
+      ],
+      "specialAbility": "<p>You become Trained in this Culture. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You were raised in Kestrel Reach.<br><br>You know the Common and Reachspeak languages.<br><br>You gain a +1 Condition bonus to Diplomacy checks toward those who share the same Culture.</p>",
+      "traits": [],
+      "source": "STARWROUGHT Playtest v4.24"
+    }
+  },
+  {
     "name": "Lethra",
     "img": "systems/starwrought/assets/constellations/lethra.png",
     "enabled": true,
@@ -740,6 +700,71 @@
         }
       ],
       "specialAbility": "<p>You become Trained in this Culture. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You were raised in Lethra.<br><br>You know the Common and Lethric languages.<br><br>You gain a +1 Condition bonus to Diplomacy checks toward those who share the same Culture.</p>",
+      "traits": [],
+      "source": "STARWROUGHT Playtest v4.24"
+    }
+  },
+  {
+    "name": "Serrovane",
+    "img": "systems/starwrought/assets/constellations/serrovane.png",
+    "enabled": true,
+    "system": {
+      "kind": "culture",
+      "constellation": "serrovane",
+      "attribute": "presence",
+      "languages": "Common, Serrovine",
+      "description": "<p>Serrovanians build trust through witnessed promises, careful records, and the conviction that a person should answer for their word.</p>",
+      "lore": [
+        {
+          "label": "Summary",
+          "text": "<p>Serrovanians build trust through witnessed promises, careful records, and the conviction that a person should answer for their word.</p>"
+        },
+        {
+          "label": "About",
+          "text": "<p>Serrovane is a lowland order-state of cultivated fields, raised roads, and towns gathered around registry halls. Its ledgers are kept in triplicate, its agreements carry witnesses, and its disputes follow forms that everyone is expected to respect. A promise spoken casually may be forgotten. A promise entered into the record becomes something other people can build their lives upon.<br><br>People of many ancestries belong to this order. An elven witness, a dwarven magistrate, and a human challenger may disagree bitterly while trusting the same record. Serrovanians learn how to state a grievance, acknowledge an obligation, and offer a concession without surrendering their standing. They can be formidable negotiators: they know exactly what they have promised, and they expect you to know the same.</p>"
+        },
+        {
+          "label": "If you want...",
+          "text": "<p>If you want a character who takes promises seriously, understands the power of public reputation, and can turn a few carefully chosen words into a lasting obligation, choose Serrovane.</p>"
+        },
+        {
+          "label": "You Might...",
+          "text": "<p>• Ask who witnessed an agreement before asking whether it was a good one.<br>• Carry copies of important promises, judgments, or introductions among your belongings.<br>• Insist on settling the terms of a contest before anyone draws a weapon.</p>"
+        },
+        {
+          "label": "Others Probably...",
+          "text": "<p>• Trust you to remember an obligation long after everyone else has forgotten it.<br>• Find your careful questions reassuring, exhausting, or faintly threatening.<br>• Worry that an innocent remark might become a commitment in your hearing.</p>"
+        },
+        {
+          "label": "Dress and Bearing",
+          "text": "<p>Serrovanian clothing favors orderly layers, durable fabrics, and visible signs of affiliation. Household colors, office badges, and witness cords help others recognize whom a person represents. Garments vary with ancestry, occupation, and means, but people generally take care that closures are secure and identifying marks remain legible.<br><br>Formal bearing matters as much as fine clothing. Standing to acknowledge a witness, leaving another speaker room to finish, and presenting a document with clean hands all communicate respect.</p>"
+        },
+        {
+          "label": "Upbringing and Milestones",
+          "text": "<p>Children learn promises through ordinary responsibilities: returning borrowed tools, delivering messages accurately, and admitting when a task remains unfinished. Many households preserve a young person’s first independently witnessed obligation.<br><br>Public responsibility follows demonstrated judgment, with its timing shaped by ancestry and family custom. Taking an office, joining a household, completing an apprenticeship, and retiring from service are commonly marked by a formal acknowledgment of the duties being accepted or released.</p>"
+        },
+        {
+          "label": "Society",
+          "text": "<p>Serrovanian institutions depend on recorded responsibilities. Officials swear to the limits of their offices, guilds preserve the terms of their charters, and households keep accounts of debts, inheritances, and obligations. Public scribes and witnesses are familiar figures in markets and village squares.<br><br>Formal challenge gives disputes an accepted shape. The grievance, the contest, and the consequences are declared before witnesses. Some challenges involve arms; others test skill, testimony, or the ability to substantiate a claim. Violence within accepted terms can be lawful. Breaking those terms threatens the trust that made the challenge possible.<br><br>This order has its cruelties. Wealth buys patient advocates, old records can preserve old injustices, and a precisely worded agreement can conceal an ugly intention. Serrovanians argue fiercely over whether justice lies in honoring the record or correcting what should never have been written into it.</p>"
+        },
+        {
+          "label": "Beliefs",
+          "text": "<p>Serrovanians follow many faiths, but promises, testimony, and remembrance occupy an honored place across them. Shrines often witness marriages, reconciliations, and vows of service. An ancestor may be remembered through an obligation their descendants continue to uphold.<br><br>Mercy also has a recognized dignity. Publicly releasing someone from an oath can be an act of generosity remembered as long as the oath itself.</p>"
+        },
+        {
+          "label": "Popular Edicts",
+          "text": "<p>• Keep your word when doing so becomes inconvenient.<br>• State your terms before the contest begins.<br>• Stand witness when another needs the truth recorded.</p>"
+        },
+        {
+          "label": "Popular Anathemas",
+          "text": "<p>• Knowingly swear an oath you intend to break.<br>• Falsify a record entrusted to your care.<br>• Inflict punishment beyond the terms of an accepted challenge.</p>"
+        },
+        {
+          "label": "Names",
+          "text": "<p>Many Serrovanian surnames take the form of a short promise: something a household declares it will uphold. These names are inherited, and families take particular pride in living up to them. Someone named Speaktrue can expect a lie to be remembered with unusual clarity.<br><br>People commonly retain given names from their family or ancestry. The surnames below are familiar Common translations of Serrovine names.<br><b>• Common given names </b>Cerran, Dovra, Ilyra, Maroven, Orven, Selka, Tavren, Veyra.<br><b>• Common surnames</b> Bearwitness, Holdfaith, Keepword, Speaktrue, Standfast.<br><b>• Example names</b> Cerran Keepword, Dovra Standfast, Ilyra Speaktrue, Maroven Bearwitness, Selka Holdfaith.</p>"
+        }
+      ],
+      "specialAbility": "<p>You become Trained in this Culture. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You were raised in Serrovane.<br><br>You know the Common and Serrovine languages.<br><br>You gain a +1 Condition bonus to Diplomacy checks toward those who share the same Culture.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
     }
@@ -1627,7 +1652,7 @@
   {
     "name": "Ambusher",
     "img": "systems/starwrought/assets/constellations/ambusher.png",
-    "enabled": true,
+    "enabled": false,
     "system": {
       "kind": "calling",
       "constellation": "ambusher",
@@ -1798,7 +1823,7 @@
       "grants": [
         "Athletics"
       ],
-      "specialAbility": "<p>Spellbound Edge ❶: your next Deliberate Melee Strike deals a known spell's damage type instead of its own. Needs Melee and a magical discipline.</p>",
+      "specialAbility": "<p>Spellbound Edge ❶: your next Focused Melee Strike deals a known spell's damage type instead of its own. Needs Melee and a magical discipline.</p>",
       "description": "<p>Grants Training in Athletics, and 8 Opening Vigor, added once if it is your first Calling.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"

@@ -1,0 +1,72 @@
+{
+  "_id": "607819c2e2acda2a",
+  "name": "Common Purpose",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Mental"
+    ],
+    "prerequisites": "Common Purpose",
+    "requirements": "Two willing allies within 15 feet can hear and understand your instructions",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You find the useful instruction that more than one companion needs to hear. A few well-chosen words turn separate efforts toward the same purpose.</i></p>",
+    "effect": "<p>Choose one Constellation for both allies to use and describe how the same instructions help each. Make one ordinary Aid check and compare it separately against the GM's Aid Threshold for each recipient. Apply the appropriate Aid result separately to each ally. Each result is consumed and expires separately. You make only one check and can earn at most one Flare from it. Other Talents that modify your Aid apply to these results normally.</p>",
+    "automation": "[VISIBLE ally within 15]\n[EFFECT SUBORDINATE: Aid]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 15
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 15]"
+      },
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Aid]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9f9fdfa004fe746a"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!607819c2e2acda2a"
+}

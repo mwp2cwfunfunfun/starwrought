@@ -22,16 +22,29 @@
     "range": "",
     "target": "One lock you are adjacent to or holding",
     "duration": "",
-    "description": "",
+    "description": "<p><i>With pick and tension bar, you coax a lock into believing it has met its key.</i></p>",
     "effect": "<p>Attempt a <i>Thievery </i>check vs. a Threshold set by the GM, with the following effects:<br>  <b>Critical Success </b>You unlock the lock, or you achieve two successes toward opening a lock that requires more than one success. You leave no trace of your tampering.<b><br>   Success </b>You open the lock, or you achieve one success toward opening a lock that requires more than one success. You leave behind damage that indicates the lock was picked on close scrutiny.<b><br>   Failure </b>No effect.<b><br>   Critical Failure </b>You break your toolkit and leave behind obvious damage. Fixing a broken toolkit requires using Crafting to Repair it or else swapping in replacement picks (costing 3 sp, or 3 gp for an infiltrator thieves' toolkit).</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Thievery]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "thievery",
+            "name": "Thievery"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Thievery]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "thievery",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "42a978d195464b4a",
   "sort": 0,
@@ -40,7 +53,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "54abcaf5b7efdd80"
+      "contentHash": "b43dc6c652ce792e"
     }
   },
   "effects": [],

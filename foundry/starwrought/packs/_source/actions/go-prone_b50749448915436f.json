@@ -1,0 +1,86 @@
+{
+  "_id": "b50749448915436f",
+  "name": "Go Prone",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Moving & Positioning Maneuvers",
+    "basic": true,
+    "traits": [],
+    "prerequisites": "",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You drop flat on your belly, making yourself a low silhouette.</i></p>",
+    "effect": "<p>Go Prone.</p>",
+    "automation": "[VISIBLE not prone]\n[EFFECT REMOVE: supine]\n[EFFECT APPLY: prone]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Supine",
+          "slug": "supine",
+          "condition": "supine"
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: supine]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: prone]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
+  },
+  "folder": "9ce5a7e878b4cd15",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "37fc3f831a6fe8cd"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b50749448915436f"
+}

@@ -1,0 +1,56 @@
+{
+  "_id": "faf0ce490b6970de",
+  "name": "Carry the Plan",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Patient Assistance"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Duration: Through the end of the recipient's second upcoming Opportunity, or encounter end, whichever happens first<br><br>A beneficial Aid result from you applies to the recipient's next two eligible checks instead of one. Apply the same bonus to each check and consume one use per check. A single roll compared against several targets consumes one use, not one per target. Rerolling that check does not consume another use. The bonus never applies twice to one check. The shared one-pending-result rule still applies, so granting a new Aid result replaces the old result and any unused use. Negative Aid results retain Patient Assistance's ordinary duration and one-use limit.",
+    "description": "<p><i>Your guidance prepares a companion for more than the first step. They carry your plan forward, finding its value again as the task unfolds.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e5b1fb1e014a541c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!faf0ce490b6970de"
+}

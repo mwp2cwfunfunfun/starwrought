@@ -9,10 +9,10 @@
     "attribute": "wits",
     "parentSlug": "",
     "group": false,
-    "meta": "Magic • Wits (Manipulation of fire, cold, water, wind, lightning, and related natural energies. Defenses and rituals are expressed as elemental alterations, not generic spells.)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Magic • Wits",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Magic • Wits (Manipulation of fire, cold, water, wind, lightning, and related natural energies. Defenses and rituals are expressed as elemental alterations, not generic spells.)</p>",
+    "description": "<p>Magic • Wits</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "ac36b50c05d0ec6e"
+      "contentHash": "1a857cf4f778948d"
     }
   },
   "effects": [],

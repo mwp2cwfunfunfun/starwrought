@@ -21,11 +21,11 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>Rest, clean water, and a watchful eye give a sick body its best chance to mend.</i></p>",
     "effect": "<p>Attempt a <i>Medicine </i>check vs. the illness or poison’s Threshold, with the following effects:<br>   <b>Critical Success </b>Each treated patient gets a +2 Situation bonus to their next <i>Endure </i>check against the Affliction within 24 hours.<br>   <b>Success</b> Each treated patient gets a +1 Situation bonus to their next Endure check against the Affliction within 24 hours.<br>   <b>Failure </b>or <b>Critical Failure</b> grants no bonus.</p><p><u>Note:</u> Use one check for patients receiving the same care for the same condition; otherwise check each separately. Patients still make their own checks.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "b938ff7019fcd374",
   "sort": 0,
@@ -34,7 +34,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "79a144436340b5e0"
+      "contentHash": "1c86e606bffcb13e"
     }
   },
   "effects": [],

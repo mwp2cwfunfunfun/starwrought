@@ -94,6 +94,15 @@ the two may differ: the sheet wins, and nothing checks the book against it. Wher
 says above that the handbook is authoritative for "the Conditions and Traits tables", read: for
 the Traits tables.
 
+**And a fifth part since 2026-12-06 (Mike; ruling 580): the handbook carries no specifics until
+everything is finished, and the sync is no longer deferred.** "sync the handbook/commit the
+edited v4.25. Remember though that I am not going to be putting specific talents, etc. in the
+handbook until we are DONE done, in the future". So a handbook sync is about the GENERAL RULES
+alone; no redline is proposed that puts a specific Talent, Maneuver, weapon, armor piece or
+Condition into the book; and when he saves the edition, comparing it with the committed file and
+following what moved is ordinary work again (the "big sync at the end" of 2026-12-02 is
+withdrawn). The v4.25 as he saved it on 20 November 2026 was synced and stamped with 0.50.0.
+
 The individual steps, from the project root, in this order. They need `openpyxl`, `matplotlib`,
 `reportlab`, `python-docx`, and the `docx` npm package; all are installed.
 
@@ -958,6 +967,76 @@ is named when it is Trained** (ruling 198): `SwActor#nameLore(field)` (`document
 spending into the template and holding Next until named, `onCreateItem` prompting for a Lore
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
+
+**0.50.0 (Mike, 2026-12-06; rulings 578 to 587): the content release, and the handbook synced
+again.** Mike asked what "your workbooks in progress" in the 0.49.2 commit meant, then "Yes, plan
+it" (`dazzling-floating-simon.md`; his decisions: the five Constellations his sheets mark as not
+enabled are released "as the sheets say"; "yes, commit the deletions. and sync the handbook/commit
+the edited v4.25"). **HIS WORKBOOKS ARE COMMITTED AND BUILT (ruling 587), AND THE RULE THAT THEY
+ARE "IN PROGRESS, NEVER CONVERTED, BUILT, STAGED OR WRITTEN" IS OVER.** What stands in its place:
+**a content release is a build and a commit whenever he asks for one; a workbook is still WRITTEN
+only when he asks in so many words** (closed, backed up, through Excel, every cell compared
+after); his own `sync_content.cmd` runs go on as before. **Every dated paragraph below that says
+a cell "waits to be built", that "the repository's built files were not rebuilt", or that his
+workbooks "were not converted, built, staged or written" describes the time before 0.50.0.**
+**HOW A CONTENT RELEASE IS MADE**: with Foundry closed, `node assets/build_all.mjs` in the project
+folder (it compiles this PC's compendia too); the red-cell tool's `--dry-run` for
+`automation-cells-report.md`; then commit everything the build wrote with the workbooks; then
+prove the commit in a scratch checkout (`git worktree add --detach`, junction `node_modules`, the
+full pipeline exits 0 there and changes nothing). **FOUR OUTPUTS ARE NOT REPEATABLE and differ on
+every build** (they carry the time): `Mira_Character_Sheet.pdf`,
+`Starwrought_Character_Sheet_Fillable.pdf`, `Starwrought_Constellation_Compendium.docx`,
+`Starwrought_Foundry_Features.docx`; every other output is byte for byte the same. **The release
+workflow builds the compendia from the committed `assets/*.json`** (`node assets/build_foundry.mjs`
+on GitHub, Node 22, no Python), so a server gets content only when those are committed. **What
+0.50.0 changed in Foundry**: 43 of 65 Constellations and 162 of 335 Talents ship (48 and 183
+before), 132 actions; 51 actions and 30 Talents are new; **Dwarf, Elf, Gnome, Halfling and the
+Ambusher stop shipping** (ruling 578: their rows are not enabled; of the ten Callings only the
+Weaponmaster ships), and Close Ranks and Driven left the Human. **THE HANDBOOK SYNC (rulings 580
+to 586; `v4.25-sync-report.md`, its second section)**: the edited v4.25 differed in 22 places.
+**(1) THE TWO-ACTION STRIKE IS "FOCUSED" TO A READER AND `deliberate` TO THE CODE (ruling 581)**:
+the key stays in `STRIKE_KINDS`, flags, data attributes, macros and the lang KEYS
+(`Strike.deliberate`); only values, comments and documents moved. **In the dated paragraphs below
+read "Deliberate" as "Focused".** "Focused" is also the three-action Cast's name, under its own
+key. **(2) AN EXPOSED ZONE'S PROTECTION COUNTS AS 0 AGAINST ANY DAMAGE (ruling 582)**:
+`zoneProtection` (`module/data/actor.mjs`) answers 0 for an Exposed Zone before anything else and
+does not read `strike`; the Strike table's flag is **`woundsExposed`** (it was
+`ignoresExposedProtection`) and decides only whether a Critical Hit Wounds an Exposed Zone
+(Focused and Committed, never Quick: ruling 583, Chapter 4's words; the Key Terms line is wider
+and is his to settle). A damage card with no Strike stored is still applied as a Focused Strike,
+which is how a spell's Critical Hit Wounds. **(3) DYING DOES NOT KNOCK A CREATURE OUT (ruling
+584)**: `beginDying({ critical, unconscious })` in `module/documents/actor/wounds.mjs` puts
+Unconscious on only for the Head's final Wound (`dyingHead` in the Wound loop); **`system.conscious`
+is "not Unconscious and not Dead"** (`module/data/actor.mjs`, `module/data/character/offense.mjs`),
+and **NO READER ASKS DYING TO DECIDE WHETHER A CREATURE IS IN THE FIGHT**: the automatic Pass and
+the Wind check (`documents/combat.mjs`), Support, `eligible` in `rules/scene.mjs`, `givesCover`
+and `perceives` in `canvas/perception.mjs`, the Intercept offer, Move Together's warning. **A new
+reader of "is this creature out of the fight" asks Unconscious or Dead, never Dying.**
+`endDying({ wake })` is a Recovery check's (Unconscious off, Vigor and Spent untouched: ruling
+585) and `endDying({ conscious, vigor })` is healing's, as before; Refusing Death puts
+Unconscious on by its own line. Nothing is migrated (ruling 586). **What the review added (one
+reader; no high finding), and a later change must keep**: **a rest that restores Vigor ends Dying**
+(the book's Healing rule; both rests in `module/documents/actor/rest.mjs` call `endDying({
+conscious: true, vigor })` and say `Rest.endsDying`); **death and Refusing Death abandon a Prepared
+Maneuver** (`abandonPrepared({ reason: "down" })`, `Prepared.abandonedDown`: a conscious Dying
+creature may be Preparing). **Stated and not changed: damage on a Dying creature raises its Dying
+value and lands no further Wound** (`module/dice/damage.mjs`, older than the release; the book
+does not say, and it is his to rule); the Head's Wound line still reads "Dying, and unconscious"
+after the creature wakes. **SYNC CONTENT IS OFFERED AT
+LOAD WHEN CHARACTERS HOLD OLDER COPIES** (`offerContentSync` in `starwrought.mjs`; found by the
+live drive): a release installs the compendia already compiled, so no pack ever has work on a
+server, and through 0.49.2 the build was recorded in silence and no character's own Talents were
+ever refreshed; now `plan.copies.count` is work too, asked in `Content.offerCopies`, and No
+records nothing. **Foundry 14.371 facts** (this PC and the server run it since 2026-12-06): the
+join form is `select[name="userId"]` (pick the option by its text, then `requestSubmit()`); the
+`launchWorld` POST from `/setup` works; tooltips are drawn as on 14.367, and **the 0.49.2
+exception is still needed** (a parent on `data-tooltip-html` does not get its tooltip back).
+**The test world's `contentBuild` was overwritten in silence as it loaded on 0.50.0's first
+build and was set back to `cab412af`**, the short hash of his own last sync, so the question is
+asked there; Claude answered No. **Mike hosts Foundry on an EC2 instance** (reached only through
+Session Manager in his browser; the layout and the update steps are in Claude's memory,
+`ec2-foundry-server`); it installs the system from the GitHub release, so it sees a release only
+after the push.
 
 **0.49.2 (Mike, 2026-12-06; no ruling): tooltips that carry HTML say so.** Mike, about to update
 Foundry from 14.367 to 14.371, asked what the update could break; one thing could not be told by
@@ -4195,8 +4274,9 @@ workbook's NAME: the Category of its Constellations** (ruling 411, which reverse
 be ancestries, cultures, callings, skills, defenses, combat_styles, magic or martial, and any other
 name stops the build. **Mike restructured the actions workbooks again on 2026-11-20**:
 `actions_maneuvers`, `actions_activities` and `actions_endeavors` are deleted in his working tree
-and `actions_basic.xlsx`, `actions_origin.xlsx` and `actions_skill.xlsx` replace them (untracked,
-in progress, with no index tab; read by the converter since 0.40.0, never yet built).
+and `actions_basic.xlsx`, `actions_origin.xlsx` and `actions_skill.xlsx` replace them (no index
+tab; read by the converter since 0.40.0; **committed and built since 0.50.0**, when the three
+old workbooks left git).
 This section and Known outstanding work name the files as they are NOW.
 **The dated release paragraphs under Standing design rules and the Cleared paragraphs name them
 as they were then**: read `data/maneuvers.xlsx` there as `data/actions_maneuvers.xlsx`, and so on.
@@ -4490,6 +4570,28 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **Since 0.50.0 (2026-12-06) every workbook is built and committed, and the handbook is synced.**
+  The bullets below that say a cell waits to be built, that a sheet is not built or not
+  committed, or that the handbook sync is deferred, describe the time before it; `git status`
+  is clean after that commit but for the two dated copies of the build report he keeps.
+  **0.50.0 leaves to the table or to Mike**: on the server, after the push, he updates
+  STARWROUGHT from Setup, opens the world and answers Yes to the Sync content question (it
+  refreshes the characters' own copies). Five Constellations stopped shipping because their
+  rows are not enabled (Dwarf, Elf, Gnome, Halfling, Ambusher; 49 Talents), and Close Ranks and
+  Driven left the Human: a character that owns one keeps its copy. Rulings 581 to 586 are
+  Claude's readings of the edited v4.25 and his to overrule (`assets/open_decisions.json`); the
+  two to know are 583 (a Critical Hit Wounds an Exposed Zone with a Focused or Committed Strike,
+  as Chapter 4 says, where the Key Terms line now says any Critical Hit) and 584 (a Dying
+  creature that is conscious is a full fighter, and stays Spent at 0 Vigor when a Recovery check
+  ends its Dying). Five cells of `data/talents_ancestries.xlsx` keep a stale red fill until the
+  red-cell tool is run for real. The test world's fixtures now shadow shipped rows there, and
+  its GM is asked at each load to refresh 21 older copies on 9 characters (Claude answered No).
+  **Open for him**: whether a Wound lands on a creature that is already Dying (today the Dying
+  value rises and no Wound lands, so a Torso-Dying fighter hit in the Head never goes
+  unconscious by it). Not driven live: a Dying fighter through a whole round of an encounter,
+  healing a Dying creature from a damage card, a player's client. On Foundry 14.371, still to try: Sync content
+  writing the Grammar journal, removing the fighter whose Opportunity is running, a hidden token
+  for a player who owns two, a pack macro on a player's hotbar.
 - **His sheets as saved at 21:12 on 2026-12-04, which several bullets below predate** (read,
   never written; `assets/open_decisions.json` was tidied against them that evening, at his word,
   and is the current list of what waits). `data/actions_basic.xlsx` carries every cell the
@@ -6057,6 +6159,37 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-06 (the content release, and the handbook synced again, system 0.50.0; rulings
+578 to 587 in `v4.25-sync-report.md` and the 0.50.0 changelog entry; planned in
+`dazzling-floating-simon.md`, Mike's decisions: release as the sheets say, commit the deletions,
+sync the handbook and commit the edited v4.25): a month of his sheet work that existed only on
+this PC, with three workbooks never in git, now built by the full pipeline and committed, so
+GitHub and a server hold the Talents and Maneuvers of today and no longer those of 8 November;
+the rule that his workbooks are never built or committed, ended; the 13 older handbook editions
+and two drafts he had deleted, deleted in git; the edited v4.25, deferred since 2 December, synced
+and stamped: Deliberate Strike now Focused Strike where a person reads it, an Exposed Zone's
+Protection 0 against any damage, Dying no longer knocking a creature out (the Head's final Wound
+does), and a Recovery check waking the creature with its Vigor untouched; three cells of
+`data/talents_callings.xlsx` renamed at his word through Excel. Found by the live drive and
+mended: Sync content was never offered after a release install, so a server's characters kept
+their old Talents. Checked by 424 self-test
+checks, `node --check` on every changed module, the full pipeline in the project folder twice
+(every step clean; the style check clean; 0 of 412 cells unread), the smoke test on the rebuilt
+web app, `build_all.mjs --check` (exit 0 once the edition was stamped), the commit proven in a
+scratch checkout (the staged tree is the working tree itself (89 files added, 297 changed, 97 deleted against 0.49.2); the full pipeline exits 0 there and changes only the four dated documents and the build report with its bookkeeping file), the web app looked at in a browser, live in the test world on Foundry
+14.371 as the GM (the 0.50.0 changelog entry lists what, number for number), one independent
+review of the three rule changes (no high finding; one medium, stated and left: damage on a
+Dying creature raises its Dying value and lands no further Wound; five low, three mended: a rest
+that restores Vigor ends Dying, death and Refusing Death abandon a Prepared Maneuver, the
+Recovery card's wording) and a second live pass for the mends. Not driven: a Dying fighter
+through a whole round of an encounter, healing a Dying creature from a damage card, a player's
+client. Not built, and said so: whether a Wound lands on a creature already Dying; anything
+about attacks on an unconscious creature succeeding without a roll. `data/SYNC.json` is stamped
+v4.25 again (`--check --accept-phb`, 2026-12-06). Committed on 2026-12-06 at his word (the plan
+he approved) and tagged `v0.50.0`: the ten workbooks, everything the build wrote, the edited
+handbook, the 15 deletions, the code and the records. Left out: the two dated copies of the
+build report he keeps. Not pushed until he says.
 
 Cleared 2026-12-06 (tooltips that carry HTML say so, system 0.49.2; no ruling; planned in
 `dazzling-floating-simon.md`, Mike's "Yes, plan it" to moving the HTML tooltips before the Foundry

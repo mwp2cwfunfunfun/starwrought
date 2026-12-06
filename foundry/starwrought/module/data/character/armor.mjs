@@ -58,8 +58,9 @@ export function prepareArmor(data) {
   data.visorPenalty = head?.system.visorPenalty ?? 0;
 
   // The Protection number each Zone shows, computed with no damage type in hand. `protection`
-  // is what the armor gives (and what a Quick Strike meets whatever the Zone's state);
-  // `effective` is what a Deliberate or Committed Strike meets, which is 0 on an Exposed Zone.
+  // is what the armor gives;
+  // `effective` is what any damage meets, which is 0 on an Exposed Zone (0.50.0: a Quick Strike
+  // on an Exposed Torso too; through 0.49.2 only a Deliberate or Committed Strike ignored it).
   for (const zone of Object.keys(SW.ZONES)) {
     const piece = data.worn[zone];
     const z = data.zones[zone];

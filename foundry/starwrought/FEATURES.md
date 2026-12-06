@@ -1,8 +1,8 @@
 # STARWROUGHT for Foundry VTT: what it actually does
 
-Rules content built from **Player's Handbook v4.25** (Mike's edition of 15 November 2026, with the
-recommended changes this sync redlined into it read as accepted; `v4.25-sync-report.md` in the
-project root has the rulings, 252 to 268; `v4.24-sync-report.md` has 205 to 214;
+Rules content built from **Player's Handbook v4.25** (Mike's edition as he saved it on 20 November
+2026, synced a second time with system 0.50.0; `v4.25-sync-report.md` in the project root has the
+rulings of both syncs, 252 to 268 and 578 to 587; `v4.24-sync-report.md` has 205 to 214;
 `v4.21-sync-report.md` has 125 to 158, the 0.12.0 changelog entry 159 to 163, the
 entries between carry 164 to 204, the 0.21.0 entry has 215 to 222, the 0.22.0 entry 223 to 230 and
 the 0.23.0 entry 231 to 238, the 0.24.0 entry 239 to 244, the 0.25.0 entry 245 to 251, the 0.27.0
@@ -18,7 +18,7 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.49.2**.
+too (section 5). System version **0.50.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -241,7 +241,7 @@ anything it depends on changes.
   uninterrupted rest"; through 0.35.1 it ended Fatigued whole). One press is one stretch of ten
   minutes, so thirty minutes are three presses (ruling 374); it is the table's word that the ten
   minutes passed, uninterrupted, since the system keeps no clock.
-- **Weapon dice by rank** (PHB v4.21): a Deliberate or Committed Strike rolls one weapon die at
+- **Weapon dice by rank** (PHB v4.21): a Focused or Committed Strike rolls one weapon die at
   Trained, two at Expert, three at Master, four at Legendary, in the Melee or Ranged rank the
   Strike rolled (Handling's reduction included); a Quick Strike and a Graze roll one. There is no
   specialization damage (ruling 153: "do not add them a second time as weapon specialization"); the
@@ -339,7 +339,7 @@ the next round; if that fighter is out of the fight, the next one in the order s
   Style substitution of v4.14 is gone with the weapon's Combat Style field (a Style is a group with
   no Attribute of its own to lend), and so is the Composite trait. Damage still adds Might where the
   Strike allows it.
-- **The three Strikes.** Every weapon row has three buttons, ❶ Quick, ❷ Deliberate, ❸ Committed,
+- **The three Strikes.** Every weapon row has three buttons, ❶ Quick, ❷ Focused, ❸ Committed,
   and the roll dialog shows the kind and lets it be changed (it is locked when the Strike is already
   paid for: a finished preparation, a riposte, an Intercept).
   - **Quick ❶**: one weapon die plus precision, nothing else. It cannot Critically Hit unless the
@@ -347,7 +347,7 @@ the next round; if that fighter is out of the fight, the next one in the order s
     the Flare button is still offered because the die was a 20. It lands on the Torso and meets
     that Zone's Protection in full, Exposed or not. Stopped, it costs nothing beyond the action (a
     Miss Exposes nothing, PHB v4.21's Table 9) and can be Bound but never Controlled.
-  - **Deliberate ❷**: the default. Your rank's dice and Might. It may be placed on an
+  - **Focused ❷**: the default. Your rank's dice and Might. It may be placed on an
     Exposed Zone, and a Critical Hit lets you Expose a plausible Zone. A Miss Exposes you in a
     Zone of the defender's choice; a Parry that Stops it takes Control.
   - **Committed ❸**: **Prepared**. In an encounter, choosing it spends one action, reserves two,
@@ -367,16 +367,16 @@ the next round; if that fighter is out of the fight, the next one in the order s
   button is an offer to the side the rule favours, shown only to that actor's owner (the GM sees
   them all), never an automatic write, because "a plausible Zone" and "if they Guarded with a
   rigid weapon" are the table's to confirm.
-  - **Expose the attacker**: a Zone picker for the defender on a Deliberate or Committed Miss, and
+  - **Expose the attacker**: a Zone picker for the defender on a Focused or Committed Miss, and
     on a Graze when the Strike was Committed.
   - **Form Bind / Take Control**: when the defender Guarded with a rigid implement in hand (a
     shield, or a weapon that is neither Flexible nor a bare hand) and the attack itself can be
     bound: a melee weapon or natural attack that is neither Flexible nor Unparryable, and not an
     arrow or a throw. When it cannot, the card says what offered nothing to bind. A Miss against a
-    Deliberate or Committed Strike takes Control; anything else forms a neutral Bind (a Quick
+    Focused or Committed Strike takes Control; anything else forms a neutral Bind (a Quick
     Strike that is Stopped forms at most a neutral one, ruling 272). Taking Control also asks
     which Zone of the partner's to Expose. After a **Parry** (0.27.0, ruling 271; through 0.26.1 a
-    Parry that Stopped a Deliberate or Committed Strike took Control outright, on a Graze too)
+    Parry that Stopped a Focused or Committed Strike took Control outright, on a Graze too)
     the neutral Bind comes with **Gain Control ⓿**, the Talent's "you may immediately attempt to
     Gain Control" at no further cost, and the **riposte** button appears beside either: a Quick
     Strike ⓿ back. The card records both weapons,
@@ -387,7 +387,7 @@ the next round; if that fighter is out of the fight, the next one in the order s
     a Move). A Miss, or a Sidestep that Stopped the attack, offers a Step instead; a Slip the Line
     that Stopped it offers a Move to any space adjacent to the attacker: the card says so, and the
     player moves the token.
-  - **Expose the defender**: a Zone picker for the attacker on a Committed Hit, or a Deliberate
+  - **Expose the defender**: a Zone picker for the attacker on a Committed Hit, or a Focused
     Critical Hit.
 - **Reactions are Talents** (PHB v4.21, Answering an Attack; the Defense Constellations). The ones
   the system implements are a table keyed by the Talent's plain name (`SW.REACTIONS`), and a
@@ -399,7 +399,7 @@ the next round; if that fighter is out of the fight, the next one in the order s
     against melee): +2 Situation; Stopped, a Move to any space adjacent to the attacker. **Drop
     Flat ⓿↺** (Evade): you drop Prone, +4 Situation, no Zone Exposed.
   - **Parry ❶↺** (Guard, against melee, a rigid implement in hand): +2 Situation; Stopping a
-    Deliberate or Committed Strike takes Control, and offers the **Riposte** (a Quick Strike back
+    Focused or Committed Strike takes Control, and offers the **Riposte** (a Quick Strike back
     instead of Control) when that Talent is owned too. **Kneel Behind the Shield ⓿↺** (Guard, the
     shield Raised): +4 Situation, your Arms Exposed, your Speed 0 until you rise (the card's note).
     **Deflecting Palms ❶↺** (Guard, against melee, a hand free): +2 Situation; its damage reduction
@@ -473,21 +473,21 @@ using the Talent casts it Focused).
   (no button); a Focused or Committed Cast's Graze deals one die. A Quick Cast may Critically Hit
   (ruling 135). `force` and `psychic` are damage types since 0.11.0 (ruling 134).
 - **Delivery** (PHB v4.21, Damage Delivery): a Zoned spell lands on the Torso or a Zone the caster
-  picks, as a Deliberate Strike does, and meets that Zone's Protection once; a Pervasive spell
+  picks, as a Focused Strike does, and meets that Zone's Protection once; a Pervasive spell
   ignores ordinary Protection, and the applied card says so.
 - **The actions**: Quick ❷ is immediate; Focused ❸ and Committed ❹ are Prepared under the
-  three-action rule in an encounter (one now, the rest reserved, resolved at the next Opportunity
+  three-action rule in an encounter (two now, the rest reserved, resolved at the next Opportunity
   through the same Finish button a Committed Strike uses) and immediate outside one.
-- **What it does not yet do.** A Cast rolls at once, outside the attack flow: the defender does not
-  commit, nothing is revealed, and an adversary's Threshold prints as 0.4.2 printed it. The first
-  non-Blow Threat in the coordinator is the next piece of work (section 9). Areas, pushes,
+- **In the attack flow** since 0.12.0: a Cast at a target declares, every defender commits one of
+  the two Defenses the Threat permits, all reveal at once, and the caster rolls for each defender.
+- **What it does not yet do.** Areas, pushes,
   conditions on a Hit, summons, Temporary Vigor pools, healing and a second damage type are the
   Talent's text on the card, the table's to apply. Spells on an adversary are the GM's to narrate:
   the players roll everything, so a character's Defense answers one from the sheet.
 
 ### Damage
 
-**Per-Strike formulas.** A Deliberate or Committed Hit rolls your rank's weapon dice, plus Might
+**Per-Strike formulas.** A Focused or Committed Hit rolls your rank's weapon dice, plus Might
 (unless the weapon is Mechanical), plus flat bonuses, plus precision. A Quick Hit rolls one weapon
 die plus precision. A Graze rolls one weapon die and nothing else. A Critical Hit doubles what is
 left after Protection; a Deadly die is a critical effect of the weapon and lands after the
@@ -500,9 +500,10 @@ beyond what it took to empty your Vigor is lost; nothing goes below 0. Through 0
 came before Resistance and the doubling before Protection.
 
 - **Protection can never take a blow below 1.** Resistance can take it to 0. Immunity overrides both.
-- **Per-Zone Protection** worked down the handbook's list: an Exposed Zone is 0 **against a
-  Deliberate or Committed Strike only**, and stops there. A Quick Strike meets the Zone's Protection
-  in full, and so does Zoned damage that is not a Strike at all (a Blow spell, a fall). Otherwise
+- **Per-Zone Protection** worked down the handbook's list: an Exposed Zone counts as 0 **against
+  any damage**, and stops there (0.50.0; the book as edited: "Any damage ignores its Protection").
+  That includes a Quick Strike on an Exposed Torso and Zoned damage that is not a Strike at all;
+  through 0.49.2 only a Deliberate or Committed Strike ignored it. Otherwise
   the piece worn there (one less while a Visored piece's visor is raised), plus Zone bonuses, minus
   anything the attacker ignores (Armor-Piercing, on piercing).
 - **Pervasive damage meets no Protection.** A Pervasive spell, and Persistent Damage, which since
@@ -512,10 +513,10 @@ came before Resistance and the doubling before Protection.
 - **Armor types are a word, not a weakness.** Padded, leather, mail, lamellar, brigandine, splint
   and plate (PHB v4.21's Type column; Scale reads as Lamellar) name what a piece is and turn nothing
   poorly: the material-weakness step of v4.10 to v4.15 went with its table (ruling 149).
-- **Where it lands.** A Quick Strike lands on the Torso and the picker is locked. A Deliberate or
+- **Where it lands.** A Quick Strike lands on the Torso and the picker is locked. A Focused or
   Committed Hit lands on the Torso or on an Exposed Zone of the attacker's choice. A Graze goes
   where the defender says. A Critical Hit goes where the attacker chooses, and the picker opens on
-  an Exposed Zone when the Strike was Deliberate or Committed, because that is where it Wounds.
+  an Exposed Zone when the Strike was Focused or Committed, because that is where it Wounds.
 - **Zone critical effects, tracked until a Recenter** (0.26.0; rulings 258 to 260; Mike: "why not?
   let's do it!"). A Critical Hit that does damage sets the struck Zone's Critical Hit effect, a
   mark on the Zone (`system.zones.<zone>.critical`), and the system holds it from there: the
@@ -538,7 +539,7 @@ came before Resistance and the doubling before Protection.
 - **Wounds and Spent**, after the Vigor is spent: the blow that empties your Vigor makes you
   **Spent** (a token status), not Dying. Then, each trigger firing on its own: any Hit that lands
   while you were already Spent Wounds the Zone struck (two Wounds from a Critical Hit); a Critical
-  Hit with a Deliberate or Committed Strike on an Exposed Zone Wounds it; an attack with the
+  Hit with a Focused or Committed Strike on an Exposed Zone Wounds it; an attack with the
   Massive trait Wounds on any Critical Hit. A Graze never Wounds. Nonlethal damage that would Wound
   a Spent creature knocks it unconscious instead. Damage while Dying raises Dying by 1 (2 from a
   Critical Hit) and never Wounds.
@@ -574,12 +575,19 @@ is bookkeeping with no check behind it, said in its own card, and leaves Dying o
 Wound for the table to tidy.
 
 **Dying** begins when the Torso or the Head takes its final Wound: Dying 1, or 2 if the blow was a
-Critical Hit, unconscious either way. Damage while Dying adds 1, or 2 from a Critical Hit. Dying 5
+Critical Hit. **Dying does not knock a creature out** (0.50.0; the book as edited): the Head's final
+Wound is "Dying, and unconscious", the Torso's is Dying alone, and a Dying creature that is
+conscious takes its Opportunities, gives Support and cover, and rolls its Wind check like anyone
+else. Damage while Dying adds 1, or 2 from a Critical Hit. Dying 5
 is dead. **Recovery** is checked at the start of each round while Dying: a card goes to the owner
 and the GM with the Threshold (10 + Dying + Wounds carried) and a roll button, and the check costs no
-action. Critical success ends Dying, conscious with 1 Vigor; success drops Dying by 1, and 0 is
-stable and still unconscious; failure raises it by 1; critical failure by 2. An adjacent ally's ❶ of
-help is the +2 Situation typed into the dialog. Any Vigor restored ends Dying at once. World setting
+action. Critical success ends Dying; success drops Dying by 1, and at 0 it ends; when Dying ends a
+creature that was unconscious wakes, and its Vigor is not touched, so it stays Spent at 0 (0.50.0;
+through 0.49.2 a Critical success gave 1 Vigor and a success left the creature unconscious and
+stable). Failure raises it by 1; critical failure by 2. An adjacent ally's ❶ of
+help is the +2 Situation typed into the dialog. Any Vigor restored ends Dying at once, a rest's
+included (0.50.0: either rest that gives a Dying creature Vigor back ends its Dying and says so).
+Damage on a Dying creature raises its Dying value and lands no further Wound. World setting
 `autoRecovery` turns the cards off; the Recovery button on the sheet and the macro remain.
 
 **Treating a Wound** is the Treat link beside a Wounded Zone: ten minutes and an Endure check by the
@@ -589,7 +597,8 @@ has ended. The GM has plus and minus adjusters on every Zone; on an adversary th
 whole Wound rule (redirection, bleed, Dying), while the minus is plain bookkeeping.
 
 **Refusing Death** is a button that spends every Hero Point and cannot fail: Dying 0, unconscious
-and stable at 0 Vigor (so Spent), Wounds intact.
+and stable at 0 Vigor (so Spent), Wounds intact. A Maneuver the creature was Preparing is abandoned,
+as it is when the creature dies (0.50.0: a Dying creature may be conscious, and so Preparing).
 
 ### The six-action round
 
@@ -712,7 +721,7 @@ through 0.23.0, Passes since 0.23.1; section 3.)
 **Every spend is said in public chat.** When a player-controlled actor (a character, or any actor a
 player owns) spends actions in an encounter, a card names what it was in the book's glyph, how many
 actions it took, and how many are left this round (and how many are reserved while Preparing):
-"❷ Deliberate Strike: Battleaxe. Hrolda spends 2 actions. 4 of 6 actions left this round." A Move,
+"❷ Focused Strike: Battleaxe. Hrolda spends 2 actions. 4 of 6 actions left this round." A Move,
 Raise a Shield, Recenter, a Prepared Maneuver and an Abandon carry the same line on the card they
 already post, so nothing is said twice. The GM's adversaries stay quiet unless they overspend.
 
@@ -2170,7 +2179,7 @@ with the standing attack modifiers such as an Arms Wound's −2 folded in so it 
 dialog, and a tooltip saying whether it came from the weapon or a Combat Style; the weapon's Combat
 Style field is where the book's "write it on your sheet" lives), Melee or Ranged and the
 rank that applies after Handling, its damage (the Quick Strike's in the tooltip) and its reach, and
-three Strike buttons: ❶ Quick, ❷ Deliberate, ❸ Committed. Clicking the name uses the default Strike.
+three Strike buttons: ❶ Quick, ❷ Focused, ❸ Committed. Clicking the name uses the default Strike.
 Shift-click skips the dialog. The buttons read at full strength since 0.29.0; through 0.28.0 they
 were dim until the row was hovered, against the stylesheet's own intent. A ranged weapon that takes
 ammunition also carries its Loaded chip (section 2, Where your equipment is). One Strike at a
@@ -2186,7 +2195,7 @@ row says of it ("Shortsword: +5, 2d6+2 Slashing, reach 4 ft"; a Quick Strike sho
 an empty ranged weapon adds "not loaded" and may still be chosen). With one thing to Strike with
 nothing is asked. Then the Strike runs exactly as it does from that weapon's row: the same
 declaration, cost, Opportunity gate, attack flow and cards. Clicking the row's name is a
-Deliberate Strike; the speech bubble still only shows the card; a Shift-click skips the roll
+Focused Strike; the speech bubble still only shows the card; a Shift-click skips the roll
 dialog; closing the chooser does nothing at all. The system does not know a left hand from a
 right: two weapons in hand are two named choices. A weapon that is worn or packed is not offered
 (draw it first). An adversary has attack rows and no weapons, so for one the Strike row is still
@@ -2867,7 +2876,7 @@ charged is charged now. The Hero Point is spent only once the reroll has gone th
 refused or stale request costs nothing.
 
 **Damage cards** show the formula broken into its parts, the Deadly die, a Zone selector (locked to
-the Torso for a Quick Strike, offering the Exposed Zones for a Deliberate or Committed Hit, open for
+the Torso for a Quick Strike, offering the Exposed Zones for a Focused or Committed Hit, open for
 a Graze or a Critical Hit) with a note saying whose choice it is, and Apply / half / heal. Apply
 lands on the creature the card was rolled against (0.5.3). Your own client spends it when you may
 write that actor; otherwise the active GM's client does, asked over the system socket with the

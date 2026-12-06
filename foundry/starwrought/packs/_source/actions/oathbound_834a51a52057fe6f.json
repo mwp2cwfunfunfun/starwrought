@@ -72,7 +72,7 @@
         "text": "[EFFECT DEF: 1 condition; IFT: MARKED]"
       }
     ],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_origin.xlsx"
   },
   "folder": "fae6e978a5c0d3c5",
   "sort": 0,
@@ -81,7 +81,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b10adaa6a9118e1e"
+      "contentHash": "d6dc931ccbb0d816"
     }
   },
   "effects": [],

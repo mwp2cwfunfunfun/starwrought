@@ -1,0 +1,65 @@
+{
+  "_id": "60ff2744af3fd199",
+  "name": "United Effort",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Common Purpose"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the United Effort Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>United Effort ❷</strong></p><p><strong>Requirements</strong> Up to three willing allies within 15 feet can hear and understand your instructions</p><p>Aid each chosen ally as one Maneuver. You may specify a different Constellation for each recipient, describing how your coordinated instructions help each role. Make one Aid check using Cooperative Instinct and compare it separately against each recipient's Aid Threshold. Apply each result separately. This can coordinate, for example, a warrior's attack, an explorer's climb, and a scholar's recall. You make one check and can earn at most one Flare from it. Normal Aid modifiers, consumption, and duration Talents apply separately to each result.</p></div>",
+    "description": "<p><i>You see how different talents can serve the same plan. You give each companion a clear part to play, bringing strength, knowledge, and ingenuity together at the right moment.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER United Effort]",
+    "rules": [
+      {
+        "name": "United Effort",
+        "slug": "united-effort",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER United Effort]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "40dda2a0c4d52ac5"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!60ff2744af3fd199"
+}

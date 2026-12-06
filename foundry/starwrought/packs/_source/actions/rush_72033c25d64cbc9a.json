@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Movement Maneuvers",
+    "category": "Moving & Positioning Maneuvers",
     "basic": true,
     "traits": [
       "Motion"
@@ -21,20 +21,82 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You sprint straight ahead, covering ground so quickly that your guard falls open.</i></p>",
     "effect": "<p>Move in a straight line up to three times your Speed, with your Load Strain subtracted once from that maximum distance. You are Off-Guard until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE not grabbed]\n[VISIBLE not prone]\n[VISIBLE not supine]\n[RESOLVE rush]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "grabbed",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not grabbed]"
+      },
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "prone",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE not prone]"
+      },
+      {
+        "any": [
+          {
+            "test": "supine",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 3,
+        "text": "[VISIBLE not supine]"
+      },
+      {
+        "what": "rush",
+        "name": "Rush",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 4,
+        "text": "[RESOLVE rush]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "7a1baa02eae18ebc",
+  "folder": "9ce5a7e878b4cd15",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "8a50fece704c73ae"
+      "contentHash": "1f3c90335840dfc9"
     }
   },
   "effects": [],

@@ -1,0 +1,45 @@
+{
+  "_id": "6feb384578219eb9",
+  "name": "Fit Armor",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Downtime Mode",
+    "basic": true,
+    "traits": [
+      "Downtime"
+    ],
+    "prerequisites": "",
+    "requirements": "Tools, a piece of armor with the Fitted trait, and its wearer present for fittings.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "One piece of armor with the Fitted trait, and its wearer",
+    "duration": "1 day for each piece",
+    "description": "<p><i>You mark the straps, move a buckle a finger's width, and take up the slack until the piece moves when its wearer does.</i></p>",
+    "effect": "<p>Spend 1 day adjusting the piece to its wearer, then attempt a <i>Crafting</i> check against a Threshold of 15, with the following results:<br>   <b>Critical Success</b> The piece is adjusted to that wearer, and you can adjust a second piece for the same wearer in the same day without another check.<br>   <b>Success</b> The piece is adjusted to that wearer.<br>   <b>Failure</b> The piece is not adjusted. You can try again with another day's work.<br>   <b>Critical Failure</b> The piece is not adjusted, and now it chafes. Until it is refitted, its wearer treats its Load as 1 higher.<br><b>Note:</b> A piece stays adjusted to its wearer until someone else wears it.</p>",
+    "automation": "",
+    "rules": [],
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "b938ff7019fcd374",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "fa86f0159b52b707"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!6feb384578219eb9"
+}

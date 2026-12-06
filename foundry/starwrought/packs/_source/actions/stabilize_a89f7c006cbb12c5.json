@@ -22,16 +22,44 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You stop the worst of the bleeding and keep a dying companion from slipping away.</i></p>",
     "effect": "<p>Attempt a <i>Medicine</i> check vs. 10 + the patient’s Dying value + its total Wounds, with the following effects:<br>   <b>Critical Success</b> Set Dying to 0; end one instance of Persistent damage affecting it.<br>   <b>Success</b> Set Dying to 0.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> Increase Dying by 1.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE creature adjacent with dying]\n[CHECK Medicine]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 0,
+            "with": {
+              "condition": "dying"
+            }
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature adjacent with dying]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "medicine",
+            "name": "Medicine"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Medicine]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "medicine",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "08de73ef78d5df16",
   "sort": 0,
@@ -40,7 +68,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "248f2390c5d30174"
+      "contentHash": "7bbb7a131aa9d61e"
     }
   },
   "effects": [],

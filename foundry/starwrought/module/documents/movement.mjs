@@ -1153,7 +1153,7 @@ function offerIntercepts(token, movement, actor, move) {
     if (!hostileTo(token.disposition, foe.disposition)) continue;
     if (foe.actor.system.reactions?.intercept !== true) continue;
     const statuses = foe.actor.statuses ?? new Set();
-    if (statuses.has("unconscious") || statuses.has("dying") || statuses.has("dead")) continue;
+    if (statuses.has("unconscious") || statuses.has("dead")) continue;
     // A foe that cannot see the mover is offered nothing (0.48.0): the mover is Hidden or
     // Undetected to it, by what it knew as the move began (the move is settled after this) and
     // what the light and the fog allow where the move ends. An offer would also tell its player

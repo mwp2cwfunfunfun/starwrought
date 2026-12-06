@@ -23,13 +23,32 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>Attempt an <i>Awareness</i> check; the GM applies it to one or more <i>Stealth</i> Thresholds to spot hidden objects and creatures. When an encounter begins, use the results of the <i>Awareness</i> check for Initiative.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Attempt an <i>Awareness</i> check; the GM applies it to <i>Stealth</i> to spot hidden objects and creatures.</p>",
+    "automation": "[TRAVEL SPEED half]\n[CHECK Awareness]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "awareness",
+            "name": "Awareness"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Awareness]"
+      }
+    ],
     "exploration": {
       "travel": "half",
       "check": "awareness",
-      "initiative": "awareness",
+      "initiative": "",
       "effect": ""
     },
     "check": {
@@ -37,7 +56,7 @@
       "constellation": "awareness",
       "defense": ""
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -46,7 +65,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "9a50951f58dfa335"
+      "contentHash": "6763ba2944f3b54e"
     }
   },
   "effects": [],

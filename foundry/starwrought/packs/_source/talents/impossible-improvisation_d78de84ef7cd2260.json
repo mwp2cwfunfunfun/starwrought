@@ -1,0 +1,66 @@
+{
+  "_id": "d78de84ef7cd2260",
+  "name": "Impossible Improvisation",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "L",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Resourceful Adjustment",
+      "Borrowed Technique"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "You gain the Impossible Improvisation Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Impossible Improvisation ⓿</strong></p><p><strong>Requirements</strong> It is your Opportunity</p><p>Choose one named, non-Attack maneuver granted by a non-Root Trained, Expert, or Master Skill or Lore Talent, dealing no damage. You may perform that maneuver once before this effect expires. For this one use, ignore the granting Talent's Skill or Lore Root, rank, and Skill or Lore Talent prerequisites; meet every other prerequisite and requirement. Pay the maneuver's ordinary action cost and obey its timing, traits, frequency, equipment, and resource costs. If it calls for a Skill or Lore check, substitute your Origin proficiency bonus for that field's proficiency, using its normal Attribute and no second proficiency. A Talent that grants Training, Talents, or Talent Points is ineligible. This does not create equipment, make an unavailable target present, grant an Attack or spell, or reset a maneuver's recorded uses. You gain one extraordinary practical solution rather than permanent mastery of the field.</p></div>",
+    "description": "<p><i>An unfamiliar challenge draws together lessons you never expected to use at once. For one remarkable attempt, you find the method you need and make it work.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Impossible Improvisation]",
+    "rules": [
+      {
+        "name": "Impossible Improvisation",
+        "slug": "impossible-improvisation",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Impossible Improvisation]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1cd9ce4cab3d0f6b"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!d78de84ef7cd2260"
+}

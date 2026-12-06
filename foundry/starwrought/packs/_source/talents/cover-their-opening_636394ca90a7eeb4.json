@@ -1,0 +1,65 @@
+{
+  "_id": "636394ca90a7eeb4",
+  "name": "Cover Their Opening",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Cooperative Instinct"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Cover Their Opening Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Cover Their Opening ❶↺</strong></p><p><strong>Trigger</strong> A non-Reaction Attack finishes resolving and leaves an adjacent willing ally with a Zone newly Exposed by that Attack</p><p><strong>Requirements</strong> You perceive the ally and are wielding a melee weapon or shield; the ally is conscious and within your Total Reach</p><p>Make an Aid check using Cooperative Instinct against the GM's Aid Threshold, typically 15. On a success or critical success, clear Exposed from one Zone newly Exposed by the triggering Attack. On failure or critical failure, nothing happens. This check grants no normal Aid modifier. It cannot clear Exposure from a Posture or Control, remove Exposure that existed before the Attack, or change the Attack's already resolved damage, Wounds, or other results. You close the opening after the blow lands.</p></div>",
+    "description": "<p><i>When a blow leaves a companion vulnerable, you move your guard to cover the gap. The danger has reached them once; you work to keep it from finding the same opening again.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Cover Their Opening]",
+    "rules": [
+      {
+        "name": "Cover Their Opening",
+        "slug": "cover-their-opening",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Cover Their Opening]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "5ce51d08c4554713"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!636394ca90a7eeb4"
+}

@@ -24,15 +24,72 @@
     "target": "An adjacent willing or helpless creature of your Size or smaller",
     "duration": "",
     "description": "<p><i>You find a secure grip and a clear route before someone else’s strength gives out.</i></p>",
-    "effect": "<p>Attempt an <i>Athletics </i>check against the terrain’s Threshold (Typically 15), with the following effects:<br>Critical Success Move up to your Speed, bringing the creature with you.<br>Success Move up to half your Speed, bringing it with you.<br>Failure Neither of you moves.<br>Critical Failure Neither of you moves, and you fall Prone.<br>When you move, place the creature in an adjacent unoccupied space at the end. Your movement provokes Reactions normally; the carried creature’s movement does not separately trigger them. It retains its conditions, including Prone if it was already Prone. This grants it no action or Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Attempt an <i>Athletics </i>check against the terrain’s Threshold (Typically 15), with the following effects:<br><b>   Critical Success </b>Move up to your Speed, bringing the creature with you.<br><b>   Success</b> Move up to half your Speed, bringing it with you.<br><b>   Failure</b> Neither of you moves.<br><b>   Critical Failure</b> Neither of you moves, and you fall Prone.</p><p>When you move, place the creature in an adjacent unoccupied space at the end. Your movement provokes Reactions normally; the carried creature’s movement does not separately trigger them. It retains its conditions, including Prone if it was already Prone. This grants it no action or Opportunity.</p>",
+    "automation": "[VISIBLE free hand]\n[VISIBLE creature adjacent]\n[CHECK Athletics vs 15]\n[EFFECT APPLY: prone; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 0
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature adjacent]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": {
+          "threshold": 15
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Athletics vs 15]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Prone",
+          "slug": "prone",
+          "condition": "prone"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: prone; IF: RESULT(critical failure)]"
+      }
+    ],
     "check": {
       "enabled": true,
-      "constellation": "cairnward",
+      "constellation": "athletics",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_origin.xlsx"
   },
   "folder": "fae6e978a5c0d3c5",
   "sort": 0,
@@ -41,7 +98,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "988e777dffabc1fb"
+      "contentHash": "ba4d21de0b6039ca"
     }
   },
   "effects": [],

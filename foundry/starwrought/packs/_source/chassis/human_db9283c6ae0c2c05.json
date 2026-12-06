@@ -10,6 +10,7 @@
     "vigor": 8,
     "size": "medium",
     "speed": 6,
+    "reach": 2,
     "senses": "",
     "description": "<p>Humans are restless, adaptable, and ambitious, making much of their brief lives and finding strength in one another.</p>",
     "lore": [
@@ -60,6 +61,10 @@
       {
         "label": "Names",
         "text": "<p>Human given names vary widely between families and homelands. Many human surnames preserve an ancestor’s occupation, carrying the memory of a workshop, livelihood, or useful skill through generations. A family named Cooper might have stopped making barrels centuries ago, yet still treasure the name.<br><b>• Common given names </b>Alden, Bram, Cassia, Doran, Elsbeth, Garron, Hale, Imre, Joss, Lysa, Mara, Oren, Sera, Tavin, Wren, Ysolde.<br><b>• Common surnames</b> Baker, Carter, Cooper, Fletcher, Mason, Miller, Roper, Tanner, Turner, Weaver.</p>"
+      },
+      {
+        "label": "Bloodlines",
+        "text": "<p>The quintessential human sees what his companions are trying to accomplish and finds a way to help. A timely warning, a steady hand, or a few clear words can turn a difficult task into a shared success. Whether he is crossing dangerous ground or facing an enemy together, he brings out the best in the people beside him.<b><br><br>Torchbearer Humans</b> possess an extraordinary capacity to inspire. Their presence rallies frightened companions, renews faltering determination, and gives others the courage to persevere against impossible odds.<br>Where ordinary humans excel at helping others perform tasks, Torchbearers excel at strengthening their companions’ resolve. They are the captain who holds a collapsing line, the standard-bearer who leads a charge, or the ordinary person whose conviction becomes extraordinary.<br>Their leadership comes through example and presence rather than authority or rank.<br><br><b>Versatile Humans </b>embody humanity’s remarkable adaptability. They acquire unusual combinations of skills, learn unfamiliar techniques, and discover solutions outside their primary expertise.<br>They are not masters of everything. Instead, they are unusually comfortable being beginners, learning through experience, and drawing connections between seemingly unrelated disciplines.<br>A Versatile Human might be a warrior who understands engineering, a merchant who knows how to sneak through enemy territory, or an explorer who can improvise solutions using unfamiliar tools.</p>"
       }
     ],
     "traits": [
@@ -74,7 +79,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "110b1e320cda22e7"
+      "contentHash": "ffc2e076611d8baa"
     }
   },
   "effects": [],

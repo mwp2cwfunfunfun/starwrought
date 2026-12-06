@@ -9,10 +9,10 @@
     "attribute": "might",
     "parentSlug": "",
     "group": false,
-    "meta": "Magic • Might (Magic of living systems: restoration, growth, poison, disease, tissue, and decay. Healing and blight are different applications of one domain.)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Magic • Might",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Magic • Might (Magic of living systems: restoration, growth, poison, disease, tissue, and decay. Healing and blight are different applications of one domain.)</p>",
+    "description": "<p>Magic • Might</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b233736a9cec05b6"
+      "contentHash": "2a7c9cc6b2715786"
     }
   },
   "effects": [],

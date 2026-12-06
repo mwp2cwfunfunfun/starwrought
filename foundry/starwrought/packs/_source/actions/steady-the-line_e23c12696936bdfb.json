@@ -7,42 +7,49 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Ancestry Actions",
     "basic": false,
     "traits": [
-      "Reaction"
+      "Reaction",
+      "Auditory",
+      "Emotion",
+      "Mental"
     ],
     "prerequisites": "Steady the Line",
-    "requirements": "",
-    "trigger": "An adjacent ally would become Exposed.",
-    "frequency": "",
+    "requirements": "The ally is willing, conscious, and can hear and understand you; the triggering increase was not caused by a Reaction",
+    "trigger": "Another ally within 15 feet would have its Frightened value increased, after the new value is determined but before it is applied",
+    "frequency": "Once per round",
     "range": "",
     "target": "",
     "duration": "",
-    "description": "<p><i>You take the blow's momentum on your own guard, and your ally keeps their footing.</i></p>",
-    "effect": "<p>The adjacent ally does not become Exposed.</p>",
-    "automation": "[EFFECT IMMUNE: expose; FOR: allies 0]",
+    "description": "<p><i>You hear panic beginning to take hold and answer before it settles in. A familiar voice and an unshaken example help a companion hold their nerve.</i></p>",
+    "effect": "<p>Reduce the value the ally would become by 1, but not below its current Frightened value. For example, an increase from Frightened 1 to Frightened 3 becomes an increase to Frightened 2; an increase from 1 to 2 is prevented. This does not reduce existing Frightened, change the triggering Attack's degree, or prevent its other effects.</p>",
+    "automation": "[VISIBLE ally within 30]\n[LIMIT 1 round]",
     "rules": [
       {
-        "effect": "expose",
-        "when": null,
-        "for": {
-          "who": "allies",
-          "range": 0
-        },
-        "while": null,
-        "against": null,
-        "seen": false,
-        "limit": null,
-        "marked": false,
-        "kind": "prevent",
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
         "line": 1,
-        "text": "[EFFECT IMMUNE: expose; FOR: allies 0]"
+        "text": "[VISIBLE ally within 30]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 2,
+        "text": "[LIMIT 1 round]"
       }
     ],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_origin.xlsx"
   },
   "folder": "5e509cc3fcff7303",
   "sort": 0,
@@ -51,7 +58,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "097150e0a17d7503"
+      "contentHash": "7caa2342ae978ccc"
     }
   },
   "effects": [],

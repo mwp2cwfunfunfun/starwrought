@@ -1,0 +1,56 @@
+{
+  "_id": "457ac34cd446ca4c",
+  "name": "Borrowed Technique",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Versatile Human"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "Traits: Concentrate<br><br>Requirements: Ten minutes of instruction from a willing creature that knows the chosen maneuver, or ten minutes studying an instructional manual for it; you permanently own the relevant Skill or Lore Root<br><br>Duration: Until you replace the selection or finish a full night's rest<br><br>Prepare the named non-Attack maneuver granted by one non-Root Trained Skill or Lore Talent you do not own. The maneuver must deal no damage and cannot be or perform a spell. You must meet all the Talent's prerequisites using your permanent purchases and ranks. You can use that one maneuver with its normal cost, requirements, traits, check, and frequency. You gain neither other benefits of its Talent nor the Talent itself. A Talent that grants Training, additional Talents, or Talent Points is ineligible. Working Knowledge does not satisfy the permanent Root requirement. Replace the selection by completing this preparation again; previously recorded usage limits remain.",
+    "description": "<p><i>You watch a practiced method closely enough to carry it into your own work. With preparation, you can draw on a useful technique beyond the ones you have made your own.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "11212709913a117f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!457ac34cd446ca4c"
+}

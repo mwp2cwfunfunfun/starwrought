@@ -21,22 +21,32 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "<p>Hands empty, eyes down, pace unhurried. You are not hiding. You are simply not worth watching.</p>",
-    "effect": "<p>When an encounter begins, you may roll Guile for Initiative. Compare the roll against the Awareness of each enemy that you are Observed to, with the following effects:<br>  <b> Critical Success </b>They are Wrong-Footed to you until the end of your first Opportunity.<br>   <b>Success</b> They are Wrong-Footed to your first attack.<br>   <b>Failure</b> Nothing; they were watching you all along.<br>  <b> Critical Failure</b> You overplayed it. You are Wrong-Footed to them until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>Hands empty, eyes down, pace unhurried. You are not hiding. You are simply not worth watching.</i></p>",
+    "effect": "<p>When an encounter begins, you may roll Guile for Initiative. Compare the roll against the Awareness of each enemy that you are Observed to, with the following effects:<br><b>   Critical Success </b>They are Wrong-Footed to you until the end of your first Opportunity.<br>   <b>Success</b> They are Wrong-Footed to your first attack.<br>   <b>Failure</b> Nothing; they were watching you all along.<br><b>   Critical Failure</b> You overplayed it. You are Wrong-Footed to them until your next Opportunity.</p>",
+    "automation": "[TRAVEL SPEED half]\n[INIT OPTION Guile]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "relevant": false,
+        "constellation": "guile",
+        "name": "Guile",
+        "kind": "initiative",
+        "line": 2,
+        "text": "[INIT OPTION Guile]"
+      }
+    ],
     "exploration": {
       "travel": "half",
-      "check": "guile",
+      "check": "",
       "initiative": "guile",
       "effect": ""
     },
-    "check": {
-      "enabled": true,
-      "constellation": "guile",
-      "defense": ""
-    },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -45,7 +55,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "1786e094c19a1bd0"
+      "contentHash": "ce4bf033546b111d"
     }
   },
   "effects": [],

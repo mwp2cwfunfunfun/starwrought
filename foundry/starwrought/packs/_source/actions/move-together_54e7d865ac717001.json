@@ -1,0 +1,73 @@
+{
+  "_id": "54e7d865ac717001",
+  "name": "Move Together",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory or Visual",
+      "Motion"
+    ],
+    "prerequisites": "Move Together",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "One willing, conscious ally is adjacent to you, can perceive your cue, and has at least ❶ unspent action",
+    "duration": "",
+    "description": "<p><i>A glance or a short cue is enough to set you and a companion moving together. You keep pace through the confusion, arriving where you can still support one another.</i></p>",
+    "effect": "<p>You Move up to your Speed. The chosen ally may then spend ❶ of its own actions to immediately Move up to its Speed as part of this same Maneuver. It must finish adjacent to you. Declare both legal routes and destinations before moving; if no such routes exist, you cannot include the ally. Resolve your movement first and then the ally's. Both movements obey normal terrain, occupancy, movement restrictions, and Reactions. If events during your movement prevent the ally from completing the declared route, it may decline its movement and does not spend its action.</p>",
+    "automation": "[VISIBLE ally adjacent]\n[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 0
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally adjacent]"
+      },
+      {
+        "what": "move",
+        "for": {
+          "who": "allies",
+          "range": 0
+        },
+        "limit": {
+          "per": "round"
+        },
+        "when": null,
+        "kind": "permit",
+        "line": 2,
+        "text": "[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "93e63338f9d3c0fd"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!54e7d865ac717001"
+}

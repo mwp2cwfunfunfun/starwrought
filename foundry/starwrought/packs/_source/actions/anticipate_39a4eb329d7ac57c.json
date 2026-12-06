@@ -24,16 +24,49 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>Frequency Once per round (per target)<br>Requirements One Observed creature within 30 feet has acted where you could perceive it this encounter.<br>Effect Attempt an Insight check vs. Guile, with the following effects:<br>   Critical Success You gain a +2 Situation bonus to your next Defense against it until your next Opportunity.<br>   Success You gain a +1 Situation bonus to your next Defense against it until your next Opportunity.<br>   Failure No effect.<br>   Critical Failure You take a -1 Situation penalty to your next Defense against it until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>You watch how an opponent sets their weight and know what is coming before it arrives.</i></p>",
+    "effect": "<p>Frequency Once per round (per target)<br>Requirements One Observed creature within 30 feet has acted where you could perceive it this encounter.<br>Effect Attempt an Insight check vs. Guile, with the following effects:<br><b>   Critical Success</b> You gain a +2 Situation bonus to your next Defense against it until your next Opportunity.<br>   <b>Success</b> You gain a +1 Situation bonus to your next Defense against it until your next Opportunity.<br>   <b>Failure</b> No effect.<br><b>   Critical Failure </b>You take a -1 Situation penalty to your next Defense against it until your next Opportunity.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Insight]\n[LIMIT 1 round per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "insight",
+            "name": "Insight"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Insight]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": true,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round per target]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "insight",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "dd2a6fd928aa3c94",
   "sort": 0,
@@ -42,7 +75,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6b955a117d91609e"
+      "contentHash": "07b793c9269fa301"
     }
   },
   "effects": [],

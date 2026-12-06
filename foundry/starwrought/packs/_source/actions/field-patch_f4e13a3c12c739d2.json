@@ -22,16 +22,29 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>With wire, pitch, and stubbornness, you make a broken thing work a little longer.</i></p>",
     "effect": "<p>Attempt a <i>Crafting</i> check against a Threshold set by the GM, with the following results:<br>   <b>Critical Success</b> Restore the object’s ordinary function for 10 minutes.<br>   <b>Success</b> Restore the object’s ordinary function for 1 minute.<br>   <b>Failure</b> or <b>Critical Failure</b> No effect.<br>An object can benefit from one Field Patch until it receives a proper repair. This cannot replace a missing major component, restore a destroyed object, refill a consumable, restore charges, or improve statistics.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Crafting]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "crafting",
+            "name": "Crafting"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Crafting]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "crafting",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "ddbafaacb8bcbd20",
   "sort": 0,
@@ -40,7 +53,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "d7d575fd22ca19d2"
+      "contentHash": "4715ae9f58f7e3e3"
     }
   },
   "effects": [],

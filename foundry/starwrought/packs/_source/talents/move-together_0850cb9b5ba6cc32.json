@@ -1,0 +1,65 @@
+{
+  "_id": "0850cb9b5ba6cc32",
+  "name": "Move Together",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Humanity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Move Together Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Move Together ❶</strong></p><p>You Move up to your Speed. The chosen ally may then spend ❶ of its own actions to immediately Move up to its Speed as part of this same Maneuver. It must finish adjacent to you. Declare both legal routes and destinations before moving; if no such routes exist, you cannot include the ally. Resolve your movement first and then the ally's. Both movements obey normal terrain, occupancy, movement restrictions, and Reactions. If events during your movement prevent the ally from completing the declared route, it may decline its movement and does not spend its action.</p></div>",
+    "description": "<p><i>A glance or a short cue is enough to set you and a companion moving together. You keep pace through the confusion, arriving where you can still support one another.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Move Together]",
+    "rules": [
+      {
+        "name": "Move Together",
+        "slug": "move-together",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Move Together]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e293d7ba85c25117"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!0850cb9b5ba6cc32"
+}

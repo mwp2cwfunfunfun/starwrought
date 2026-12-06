@@ -1,0 +1,72 @@
+{
+  "_id": "6d6bddc0ce7ef62d",
+  "name": "Reciprocal Effort",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Pay It Forward"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You may use Pay It Forward once per round instead of once per encounter.",
+    "description": "<p><i>You make cooperation a habit that carries through the whole struggle. Whenever a companion helps you forward, you are ready to return that help to the group.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT ALTER: Pay It Forward.limit; VALUE: round]",
+    "rules": [
+      {
+        "to": {
+          "name": "Pay It Forward",
+          "slug": "pay-it-forward",
+          "type": "action"
+        },
+        "property": "limit",
+        "nothing": false,
+        "until": null,
+        "per": "round",
+        "when": null,
+        "kind": "alter",
+        "line": 1,
+        "text": "[EFFECT ALTER: Pay It Forward.limit; VALUE: round]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a6b9a22e159af3bf"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!6d6bddc0ce7ef62d"
+}

@@ -7,7 +7,7 @@
     "kind": "bloodline",
     "constellation": "human",
     "attribute": "presence",
-    "specialAbility": "<p>You belong to the Torchbearer Human bloodline.<br><br>You gain the <b>Rally Aura: </b>The first time each round an ally within 15 feet who can see you defends against an Attack with the Fear trait, they gain a +1 Situation bonus to that check.</p>",
+    "specialAbility": "<p>Eligibility: Torchbearer Human Bloodline chosen at character creation.<br><br>You belong to the Torchbearer Human Bloodline and gain the Rallying Word Maneuver. This Root contributes to your existing Origin rank and does not open a separate proficiency track.</p>",
     "description": "<p>A bloodline of the Human ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
@@ -19,7 +19,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "1092f4fe32c736dc"
+      "contentHash": "577b7071c52d66ea"
     }
   },
   "effects": [],

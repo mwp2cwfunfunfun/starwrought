@@ -1,0 +1,73 @@
+{
+  "_id": "51d0f7a3fac4d01b",
+  "name": "Rally the Company",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Emotion",
+      "Mental"
+    ],
+    "prerequisites": "Rally the Company",
+    "requirements": "Up to five other willing, conscious allies within Rallying Word range can hear and understand you",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You lift your voice for everyone who is still holding on. Each companion hears the encouragement they need and finds renewed purpose in the people around them.</i></p>",
+    "effect": "<p>Deliver Rallying Word to each chosen ally as one Maneuver. Choose the available option or options separately for each recipient. All per-recipient limits remain, including Bolster's once-per-encounter limit and Steady's once-per-round limit. This neither resets their allowances nor stacks Temporary Vigor. Lead by Example can apply once for this Maneuver, not once per recipient.</p>",
+    "automation": "[VISIBLE ally within 30]\n[EFFECT SUBORDINATE: Rallying Word]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 30]"
+      },
+      {
+        "to": {
+          "name": "Rallying Word",
+          "slug": "rallying-word",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Rallying Word]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "2fb44531dfdb1f49"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!51d0f7a3fac4d01b"
+}

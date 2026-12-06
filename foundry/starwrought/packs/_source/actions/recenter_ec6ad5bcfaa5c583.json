@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Defensive & Recovery Maneuvers",
+    "category": "Defense & Recovery Maneuvers",
     "basic": true,
     "traits": [
       "Concentrate"
@@ -21,20 +21,45 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You recover your balance and close the gaps the last exchange left in your guard.</i></p>",
     "effect": "<p>Clear every Exposed Zone on you and end any Bind you are in.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE bind or exposed or critically hit]\n[RESOLVE recenter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "bind"
+          },
+          {
+            "test": "exposed"
+          },
+          {
+            "test": "criticallyHit"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE bind or exposed or critically hit]"
+      },
+      {
+        "what": "recenter",
+        "name": "Recenter",
+        "family": "maneuver",
+        "kind": "resolve",
+        "line": 2,
+        "text": "[RESOLVE recenter]"
+      }
+    ],
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "17f1e005b4428dbf",
+  "folder": "6d7f83bfe22b58ba",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "f935a00dae6f0a2d"
+      "contentHash": "35ca6bb7b88c8f17"
     }
   },
   "effects": [],

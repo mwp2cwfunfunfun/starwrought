@@ -1,0 +1,136 @@
+{
+  "_id": "bbc61113c294cc45",
+  "name": "Goad",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Performance Actions",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Emotion",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature within 30 feet can hear you.",
+    "trigger": "",
+    "frequency": "Once per round (per target)",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A jeer, a mocking bow, a rude verse: you make the fight personal, and they stop thinking.</i></p>",
+    "effect": "<p>Attempt a <i>Performance</i> check vs. the target's <i>Guard</i>, with the following effects:<br>   <b>Critical Success</b> The target is Heedless until the end of your next Opportunity.<br>   <b>Success</b> The target is Heedless until your next Opportunity.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> The target sees what you are doing. You cannot Goad it again this encounter.</p>",
+    "automation": "[VISIBLE creature within 30]\n[CHECK Performance vs Guard]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(success)]\n[LIMIT 1 round per target]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "performance",
+            "name": "Performance"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Performance vs Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1,
+          "edge": "end"
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: heedless, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(success)]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": true,
+        "kind": "limit",
+        "line": 5,
+        "text": "[LIMIT 1 round per target]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "performance",
+      "defense": "guard"
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "0eb1b3aa700cbad0",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "f6419df64d038bab"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!bbc61113c294cc45"
+}

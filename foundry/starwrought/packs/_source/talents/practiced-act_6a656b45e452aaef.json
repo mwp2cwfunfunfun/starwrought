@@ -33,8 +33,31 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT CHECK: 2 situation, captivate; IF: CLAIM(you had a minute to prepare here, and the act suits this audience)]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Captivate",
+          "slug": "captivate",
+          "type": "action"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": {
+          "text": "you had a minute to prepare here, and the act suits this audience"
+        },
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT CHECK: 2 situation, captivate; IF: CLAIM(you had a minute to prepare here, and the act suits this audience)]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +68,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "e6500e28568f8c69"
+      "contentHash": "19dd50dfc42a4a96"
     }
   },
   "effects": [],

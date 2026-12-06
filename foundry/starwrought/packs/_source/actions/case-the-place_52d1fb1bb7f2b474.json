@@ -1,0 +1,70 @@
+{
+  "_id": "52d1fb1bb7f2b474",
+  "name": "Case the Place",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Concentrate",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "You can watch a building, a compound, or another guarded place from outside for the whole hour.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "1 hour",
+    "description": "<p><i>You walk past twice, count the windows, time the watchman, and come away with the shape of the job.</i></p>",
+    "effect": "<p>After spending 1 hour watching the place, attempt a <i>Thievery</i> check against a Threshold set by the GM, with the following results:<br>   <b>Critical Success</b> As Success, and you find one weakness: a way in that is not watched, a lock poorer than the rest, or a gap in the rounds. You, and each ally you tell, gain a +1 Situation bonus to the first <i>Thievery</i> or <i>Stealth</i> check that uses it.<br>   <b>Success</b> You learn the ways in and out that can be seen from outside, how many keep watch and when they change, and how good any lock or bar in view is.<br>   <b>Failure</b> You learn only what anyone would see.<br>   <b>Critical Failure</b> You are noticed watching, or you come away sure of something false (GM's choice).</p>",
+    "automation": "[CHECK Thievery]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "thievery",
+            "name": "Thievery"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Thievery]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "thievery",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "thievery",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "ce738925936c50d2"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!52d1fb1bb7f2b474"
+}

@@ -33,7 +33,7 @@
  *
  * REFUSED (Mike: "With nobody targeted it always refuses"): no target, the owner itself, and a
  * target who is not one the `FOR` names. WARNED, and the Maneuver still happens (Mike: "Warn and
- * go on"): a target farther than the `FOR` range, with no action left, unconscious or dying, or
+ * go on"): a target farther than the `FOR` range, with no action left, unconscious or dead, or
  * not in the encounter. Outside an encounter nothing is written or limited: the answer is the say
  * line alone.
  *
@@ -182,7 +182,7 @@ export default {
           }
         }
         const statuses = target.actor?.statuses;
-        if ((typeof statuses?.has === "function") && ["unconscious", "dying", "dead"].some(s => statuses.has(s))) {
+        if ((typeof statuses?.has === "function") && ["unconscious", "dead"].some(s => statuses.has(s))) {
           warn.push(`${who} is not conscious.`);
         }
         if (inFight && (target.inEncounter === false)) {

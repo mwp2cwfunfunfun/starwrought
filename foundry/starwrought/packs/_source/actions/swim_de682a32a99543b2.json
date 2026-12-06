@@ -22,16 +22,29 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You pull yourself through the water, one steady stroke after another.</i></p>",
     "effect": "<p>Attempt an <i>Athletics</i> check against a Threshold set by the GM, with the following results:<br>  <b> Critical Success </b>Move up to your Speed through the liquid.<br>   <b>Success</b> Move up to half your Speed through the liquid.<br>   <b>Failure</b> You do not make progress.<br>  <b> Critical Failure</b> You do not make progress, and you sink 5 feet.<br>While Swimming, you are Off-Guard.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[CHECK Athletics]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "athletics",
+            "name": "Athletics"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Athletics]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "athletics",
       "defense": ""
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "e74392fff071ce4e",
   "sort": 0,
@@ -40,7 +53,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7f9109a4f006986a"
+      "contentHash": "ed63a542e4f34874"
     }
   },
   "effects": [],

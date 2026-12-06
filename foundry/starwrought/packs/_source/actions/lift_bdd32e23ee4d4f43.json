@@ -1,0 +1,112 @@
+{
+  "_id": "bdd32e23ee4d4f43",
+  "name": "Lift",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Thievery Actions",
+    "basic": true,
+    "traits": [
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "You have a free hand. The target is within your reach, and is Off-Guard, Wrong-Footed to you, or does not think of you as a threat. The object fits in one hand, and is worn or carried but not held in a hand or strapped down.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A brush in passing, a hand that was never there, and something that was theirs is yours.</i></p>",
+    "effect": "<p>Attempt a <i>Thievery</i> check vs. the target's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success</b> You take the object, and the target does not notice it is gone until it next reaches for it.<br>   <b>Success</b> You take the object. The target notices that it is gone at the end of its next Opportunity (outside an encounter, within a minute).<br>   <b>Failure</b> You do not get the object, and the target does not notice the attempt.<br>   <b>Critical Failure</b> The target catches you at it. You overcommit and are Off-Guard until your next Opportunity.<br><b>Special</b> You can place a small object on the target instead of taking one, with the same results.</p>",
+    "automation": "[VISIBLE free hand]\n[VISIBLE creature in reach]\n[CHECK Thievery vs Awareness]\n[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE creature in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "thievery",
+            "name": "Thievery"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "awareness"
+          ]
+        },
+        "kind": "check",
+        "line": 3,
+        "text": "[CHECK Thievery vs Awareness]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "thievery",
+      "defense": "awareness"
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "42a978d195464b4a",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "99f5e8ee8ae6038a"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!bdd32e23ee4d4f43"
+}

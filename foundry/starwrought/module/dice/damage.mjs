@@ -54,7 +54,7 @@ export class SwDamage {
    * Roll the damage for one Result of a Strike and post a card with Apply buttons.
    *
    * PHB v4.10, Strike damage:
-   *  - Deliberate or Committed Hit = weapon dice (by level) + specialization + Might (unless the
+   *  - Focused or Committed Hit = weapon dice (by level) + specialization + Might (unless the
    *    weapon is Mechanical) + bonuses and penalties + precision, less Protection.
    *  - Quick Strike Hit = one weapon die + precision, less Protection. Nothing else.
    *  - Graze = one weapon die, less Protection, minimum 1. No precision, no talent damage.
@@ -136,7 +136,7 @@ export class SwDamage {
 
     // Where it lands (PHB v4.10, The Result). A Graze goes where the defender says; a Critical Hit
     // where the attacker says; a Hit lands on the Torso, or on an Exposed Zone if the Strike was
-    // Deliberate or Committed. A Quick Strike lands on the Torso and nowhere else.
+    // Focused or Committed. A Quick Strike lands on the Torso and nowhere else.
     const target = targetUuid ? (fromUuidSync(targetUuid)?.actor ?? null) : null;
     const remembered = (controlZone in SW.ZONES) ? controlZone : null;
     const exposedZones = Object.keys(SW.ZONES).filter(z => target?.system?.zones?.[z]?.exposed || (z === remembered));
@@ -164,7 +164,7 @@ export class SwDamage {
     offered = held.offered;
     if (held.covered.length) zoneLocked = offered.length <= 1;
     // A Critical Hit with a full Strike on an Exposed Zone Wounds it, so that is where it opens.
-    const wanted = (critical && kind.ignoresExposedProtection && exposedZones.length)
+    const wanted = (critical && kind.woundsExposed && exposedZones.length)
       ? exposedZones[0]
       : SW.DEFAULT_ZONE;
     const defaultZone = offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
@@ -239,7 +239,7 @@ export class SwDamage {
    * Cast is one die; a Quick Cast's Graze deals nothing (the card offers no button). A Critical
    * Hit doubles in the pipeline as any does (ruling 135). The card carries the spell's Delivery,
    * so a Pervasive spell's Apply skips Protection; a Zoned spell lands on the Torso or a Zone the
-   * caster picks, as a Deliberate Strike does.
+   * caster picks, as a Focused Strike does.
    * @param {object} config
    * @param {Actor} config.actor
    * @param {Item} config.talent
@@ -351,8 +351,9 @@ export class SwDamage {
    * @param {string} [config.zone]          Which Zone the blow landed on.
    * @param {boolean} [config.critical]     Double the total, and apply the Zone's critical effect.
    * @param {boolean} [config.graze]        A Graze: Protection applies, minimum 1, and never a Wound.
-   * @param {string} [config.strike]        quick | deliberate | committed. Decides whether an
-   *                                        Exposed Zone's Protection is 0 and whether a crit Wounds.
+   * @param {string} [config.strike]        quick | deliberate | committed. Decides whether a
+   *                                        Critical Hit Wounds an Exposed Zone (its Protection is 0
+   *                                        whatever the Strike since 0.50.0).
    * @param {number} [config.armorPiercing] Protection the attacker ignores.
    * @param {boolean} [config.massive]      The Massive trait: any Critical Hit Wounds.
    * @param {boolean} [config.nonlethal]    Nonlethal: a Wound on a Spent creature knocks it out instead.
@@ -375,8 +376,11 @@ export class SwDamage {
   } = {}) {
     const sys = actor.system;
     const steps = [];
-    // `strike: null` is damage that is not a Strike at all (a fall, a Blast): it meets full
-    // Protection and never Wounds through an Exposed Zone. An unknown kind is read as Deliberate.
+    // `strike: null` is damage that is not a Strike at all (a fall, Persistent Damage): it never
+    // Wounds through an Exposed Zone. An unknown kind is read as Focused (the key `deliberate`), and
+    // a damage card that stores no Strike is applied as one, which is how a spell's Critical Hit
+    // Wounds an Exposed Zone. PROTECTION no longer asks the kind at all (0.50.0): an Exposed Zone
+    // counts as 0 against any damage.
     const kind = (strike === null) ? null : (SW.STRIKE_KINDS[strike] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE]);
     if (!(zone in SW.ZONES)) zone = SW.DEFAULT_ZONE;
     const pervasive = delivery === "pervasive";
@@ -416,8 +420,8 @@ export class SwDamage {
     // 5. For a Zoned Attack, subtract the Zone's Protection once, before the doubling (v4.21 moved
     //    it ahead of the Critical Hit: "Protection before doubling", the Example of Play's own
     //    lesson). Protection alone can never reduce positive damage below 1. An Exposed Zone is 0
-    //    against a Deliberate or Committed Strike only; a Quick Strike meets it in full. A
-    //    Pervasive Attack and Persistent Damage ignore ordinary Protection.
+    //    against any damage (0.50.0; through 0.49.2 only against a Deliberate or Committed
+    //    Strike). A Pervasive Attack and Persistent Damage ignore ordinary Protection.
     const remembered = !!exposedZone && (exposedZone === zone);
     const exposed = !!sys.zones?.[zone]?.exposed || remembered;
     const protection = pervasive
@@ -512,7 +516,9 @@ export class SwDamage {
     }
 
     // Damage while Dying raises the value by 1, or by 2 from a Critical Hit. A Dying body is past
-    // counting Wounds.
+    // counting Wounds. That reading is older than 0.50.0, when Dying always meant unconscious; the
+    // book says only that the value rises, so whether a Wound also lands on a Dying creature that
+    // is still on its feet (a second Zone, the Head) is an open point of the v4.25 sync report.
     if ((sys.dying ?? 0) > 0) {
       if (total > 0) {
         await actor.increaseDying(critical ? 2 : 1);
@@ -526,15 +532,16 @@ export class SwDamage {
     //  - Any Hit that lands while you are Spent Wounds the Zone struck; a Critical Hit inflicts
     //    two. A Graze never Wounds. The blow that empties your Vigor makes you Spent; the Wounds
     //    start with the next one.
-    //  - A Critical Hit with a Deliberate or Committed Strike on an Exposed Zone Wounds it; a Quick
-    //    Strike is a probe and cannot. An attack with the Massive trait Wounds on any Critical Hit.
+    //  - A Critical Hit with a Focused or Committed Strike on an Exposed Zone Wounds it; a Quick
+    //    Strike is a probe and cannot (`woundsExposed`). An attack with the Massive trait Wounds on
+    //    any Critical Hit.
     let wounds = 0;
     const reasons = [];
     if (!graze && result.spentBefore && total > 0) {
       wounds += critical ? 2 : 1;
       reasons.push("STARWROUGHT.Wound.reasonSpent");
     }
-    if (critical && !graze && kind?.ignoresExposedProtection && exposed) {
+    if (critical && !graze && kind?.woundsExposed && exposed) {
       wounds += 1;
       reasons.push("STARWROUGHT.Wound.reasonExposed");
     }

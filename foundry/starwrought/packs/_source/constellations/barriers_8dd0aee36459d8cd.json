@@ -10,7 +10,7 @@
     "parentSlug": "forceweaving",
     "group": true,
     "meta": "Magic • Might",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "flareTrigger": "",
     "identity": false,
     "description": "<p>Magic • Might</p>",
     "traits": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6fdb8c39e2689978"
+      "contentHash": "dc3e3b4eb2f9a346"
     }
   },
   "effects": [],

@@ -7,7 +7,7 @@
     "cost": "1",
     "costMax": "",
     "costMode": "to",
-    "reaction": false,
+    "reaction": true,
     "reactionCost": "",
     "category": "Intimidation Actions",
     "basic": false,
@@ -27,9 +27,43 @@
     "duration": "",
     "description": "<p><i>You begin the exchange with a warning that reaches the whole enemy line.</i></p>",
     "effect": "<p>Use the <b>Demoralize</b> ❷ <b>Break Them</b> Maneuver.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "automation": "[VISIBLE foe within 30]\n[EFFECT SUBORDINATE: Demoralize]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe within 30]"
+      },
+      {
+        "to": {
+          "name": "Demoralize",
+          "slug": "demoralize",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Demoralize]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "1b65d9b83c082292",
   "sort": 0,
@@ -38,7 +72,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "1f309b6bdd0b9411"
+      "contentHash": "2f0a1172a84dd6c5"
     }
   },
   "effects": [],

@@ -24,16 +24,224 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
-    "effect": "<p>Choose one creature that can hear you. Attempt an <i>Intimidation</i> check vs. <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Demoralize.</b><br>   <b>Critical Success </b>The target is Frightened 2.<br>   <b>Success</b> The target is Frightened 1.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> The target is emboldened, gaining a +1 Situation bonus to Attacks against you until your next Opportunity.<br>❷ <b>Break Them.</b><br>As Quick Demoralize, but you can target any amount of creatures within 30 feet that can hear you.<br>❸ <b>Focused Demoralize.</b><br>   <b>Critical Success </b>The target is Frightened 3 and Heedless until your next Opportunity.<br>   <b>Success</b> The target is Frightened 2.<br>   <b>Failure</b> or <b>Critical Failure</b> No effect.</p>",
-    "automation": "",
-    "rules": [],
+    "description": "<p><i>A shout, a promise, or a cold word tells your foes what the fight will cost them.</i></p>",
+    "effect": "<p>Choose one creature that can hear you. Attempt an <i>Intimidation</i> check vs. <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Demoralize.<br>   Critical Success </b>The target is Frightened 2.<b><br>   Success </b>The target is Frightened 1.<b><br>   Failure</b> No effect.<b><br>   Critical Failure </b>The target is emboldened, gaining a +1 Situation bonus to Attacks against you until your next<b> </b>Opportunity.<b><br>❷ Break Them.<br></b>As Quick Demoralize, but you can target any amount of creatures within 30 feet that can hear you.<b><br>❸ Focused Demoralize.<br>   Critical Success </b>The target is Frightened 3 and Heedless until your next Opportunity.<b><br>   Success </b>The target is Frightened 2.<b><br>   Failure or Critical Failure</b> No effect.</p>",
+    "automation": "[CHECK Intimidation vs Guard]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "intimidation",
+            "name": "Intimidation"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Intimidation vs Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 2
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": 1,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 1
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": 1,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 2
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": 2,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 1
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": 2,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 3
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": 3,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": 3,
+        "kind": "apply",
+        "line": 7,
+        "text": "[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 2
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": 3,
+        "kind": "apply",
+        "line": 8,
+        "text": "[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 2
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": 0,
+        "kind": "apply",
+        "line": 9,
+        "text": "[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Frightened",
+          "slug": "frightened",
+          "condition": "frightened",
+          "value": 1
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": 0,
+        "kind": "apply",
+        "line": 10,
+        "text": "[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "intimidation",
       "defense": "guard"
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "1b65d9b83c082292",
   "sort": 0,
@@ -42,7 +250,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "60d87e15a1ca3035"
+      "contentHash": "f647a6c7766e9b3e"
     }
   },
   "effects": [],

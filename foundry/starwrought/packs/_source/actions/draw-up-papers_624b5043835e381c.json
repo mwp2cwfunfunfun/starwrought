@@ -1,0 +1,45 @@
+{
+  "_id": "624b5043835e381c",
+  "name": "Draw Up Papers",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Downtime Mode",
+    "basic": true,
+    "traits": [
+      "Downtime"
+    ],
+    "prerequisites": "",
+    "requirements": "Writing materials, and a genuine example of the kind of document to work from.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "1 day for each document",
+    "description": "<p><i>A pass, a writ, a letter of introduction: you know what the real thing looks like, down to the wording a clerk expects.</i></p>",
+    "effect": "<p>Spend 1 day producing one document, then attempt a <i>Society</i> check and record the result. A creature that only glances at the document accepts it. When a creature examines it, compare your recorded result against that creature's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success</b> The examiner accepts the document, and will speak for it if others doubt it.<br>   <b>Success</b> The examiner accepts the document.<br>   <b>Failure</b> The examiner is not satisfied, and wants the document confirmed by someone else.<br>   <b>Critical Failure</b> The examiner knows the document is false.<br><b>Special</b> A document that claims an authority the examiner serves in person is compared with a -4 Situation penalty.</p>",
+    "automation": "",
+    "rules": [],
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "b938ff7019fcd374",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "37689b1c1022c3a0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!624b5043835e381c"
+}

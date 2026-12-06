@@ -19,13 +19,154 @@
     "trigger": "",
     "frequency": "",
     "range": "",
-    "target": "",
+    "target": "One foe you are in a Bind with.",
     "duration": "",
-    "description": "",
-    "effect": "<p>Roll <i>Melee</i> against the target’s <i>Guard</i>, with the following effects:<br><b>   Critical Success</b> You Control the weapon, and the target is Off-Guard until its next Opportunity.<br>   <b>Success</b> You Control the weapon.<br>   <b>Failure</b> A neutral Bind forms.<br><b>   Critical Failure</b> You pressed badly. The target Controls your weapon instead.<br><b>Special</b> While you Control the weapon, the target takes −2 Situation to attacks with it and has an Exposed Zone of your choice.</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "description": "<p><i>You press into the Bind, feeling for a chance to turn your foe’s weapon out of line.</i></p>",
+    "effect": "<p>Roll <i>Melee</i> against the target’s <i>Guard</i>, with the following effects:<br><b>   Critical Success</b> You Control the weapon, and the target is Off-Guard until its next Opportunity.<br>   <b>Success</b> You Control the weapon.<br>   <b>Failure</b> A neutral Bind forms.<br><b>   Critical Failure</b> You pressed badly. The target Controls your weapon instead.</p>",
+    "automation": "[VISIBLE bind, neutral or bind, controlled]\n[CHECK Melee vs Guard]\n[EFFECT APPLY: controlling; IF: RESULT(critical success)]\n[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]\n[EFFECT APPLY: controlling; IF: RESULT(success)]\n[EFFECT APPLY: bound; IF: RESULT(failure)]\n[EFFECT APPLY: controlled; IF: RESULT(critical failure)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "bind",
+            "state": "neutral"
+          },
+          {
+            "test": "bind",
+            "state": "controlled"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE bind, neutral or bind, controlled]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "melee",
+            "name": "Melee"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Melee vs Guard]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Controlling",
+          "slug": "controlling",
+          "condition": "controlling"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: controlling; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Off-Guard",
+          "slug": "offguard",
+          "condition": "offGuard"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "recipient",
+          "n": 1,
+          "edge": "begin"
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: off-guard, target; UNTIL: recipient opportunity start; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Controlling",
+          "slug": "controlling",
+          "condition": "controlling"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: controlling; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Bound",
+          "slug": "bound",
+          "condition": "bound"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "fail",
+            "name": "Failure"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT APPLY: bound; IF: RESULT(failure)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Controlled",
+          "slug": "controlled",
+          "condition": "controlled"
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critFail",
+            "name": "Critical Failure"
+          }
+        ],
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 7,
+        "text": "[EFFECT APPLY: controlled; IF: RESULT(critical failure)]"
+      }
+    ],
+    "check": {
+      "enabled": true,
+      "constellation": "melee",
+      "defense": "guard"
+    },
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "1b7f05dd01d0fd43",
   "sort": 0,
@@ -34,7 +175,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "5ce08dc86a488d60"
+      "contentHash": "9f418825c9cb8ce3"
     }
   },
   "effects": [],

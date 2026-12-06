@@ -33,13 +33,13 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "[EFFECT CHECK: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)]",
+    "automation": "[EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)]",
     "rules": [
       {
         "value": 2,
         "type": "condition",
         "to": {
-          "name": "Checks",
+          "name": "Skill checks",
           "slug": "checks",
           "type": "scope"
         },
@@ -55,7 +55,7 @@
         "marked": false,
         "kind": "bonus",
         "line": 1,
-        "text": "[EFFECT CHECK: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)]"
+        "text": "[EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)]"
       }
     ],
     "traits": [],
@@ -68,7 +68,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "3719618ca0d827ec"
+      "contentHash": "069502d9e59b28de"
     }
   },
   "effects": [],

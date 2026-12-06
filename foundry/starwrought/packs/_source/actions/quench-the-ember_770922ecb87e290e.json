@@ -23,15 +23,18 @@
     "duration": "",
     "description": "<p><i>You can draw the heat of a lingering flame inward until its last trace gutters out.</i></p>",
     "effect": "<p>End one instance of persistent fire damage on yourself. This does not remove its source, prevent a new application, or extinguish an independently burning object.</p>",
-    "automation": "[EFFECT: End Persistent Fire Damage; LIMIT: encounter]",
+    "automation": "[LIMIT 1 encounter]",
     "rules": [
       {
-        "error": "\"EFFECT:\" is not a feature keyword: write TRAIT, SIZE, SPEED, VIGOR, SENSES, LANGUAGE, POINT, MANEUVER, TALENT, CHOICE, AURA, EFFECT, or `[<Constellation> trained]`; an effect goes in `[EFFECT <tag>: ...]`",
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
         "line": 1,
-        "text": "[EFFECT: End Persistent Fire Damage; LIMIT: encounter]"
+        "text": "[LIMIT 1 encounter]"
       }
     ],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_origin.xlsx"
   },
   "folder": "5e509cc3fcff7303",
   "sort": 0,
@@ -40,7 +43,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "8c9ee87dd409e86e"
+      "contentHash": "5f9b1df7e5cdefcc"
     }
   },
   "effects": [],

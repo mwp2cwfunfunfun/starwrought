@@ -33,8 +33,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[RESOLVE parry]",
+    "rules": [
+      {
+        "what": "parry",
+        "name": "Parry",
+        "family": "reaction",
+        "kind": "resolve",
+        "line": 1,
+        "text": "[RESOLVE parry]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "0d2962c35c516647"
+      "contentHash": "4cd412e7fed5429b"
     }
   },
   "effects": [],

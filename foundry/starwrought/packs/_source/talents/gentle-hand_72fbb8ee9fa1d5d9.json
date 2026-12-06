@@ -33,8 +33,29 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT CHECK: 2 situation, calm animal]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Calm Animal",
+          "slug": "calm-animal",
+          "type": "action"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT CHECK: 2 situation, calm animal]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +66,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7b18125a3e69a724"
+      "contentHash": "f32803b6c791bf5f"
     }
   },
   "effects": [],

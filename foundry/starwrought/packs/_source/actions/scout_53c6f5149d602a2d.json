@@ -22,16 +22,46 @@
     "target": "",
     "duration": "",
     "description": "",
-    "effect": "<p>Every ally gains a +1 Situation bonus to Initiative, and you may immediately Step when you roll Initiative. When an encounter begins, roll <i>Awareness</i> for Initiative.</p>",
-    "automation": "",
-    "rules": [],
+    "effect": "<p>Every ally gains a +1 situation bonus to Initiative, and you may immediately Step when you roll Initiative.</p>",
+    "automation": "[TRAVEL SPEED half]\n[EFFECT INIT: 1 situation; FOR: allies]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Initiative",
+          "slug": "initiative",
+          "type": "scope"
+        },
+        "when": null,
+        "for": {
+          "who": "allies",
+          "range": null
+        },
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "kind": "bonus",
+        "line": 2,
+        "text": "[EFFECT INIT: 1 situation; FOR: allies]"
+      }
+    ],
     "exploration": {
       "travel": "half",
       "check": "",
       "initiative": "",
       "effect": "scout"
     },
-    "source": "data/activities.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
   "folder": "e80cf8f5d20bb8b2",
   "sort": 0,
@@ -40,7 +70,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "ef309858c11f5e14"
+      "contentHash": "b2829cff1316b7c4"
     }
   },
   "effects": [],

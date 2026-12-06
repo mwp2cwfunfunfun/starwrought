@@ -89,7 +89,7 @@ export const RESOLVERS = Object.freeze({
    * Strike ❶ to ❸ (0.29.0, ruling 295): a character chooses what to Strike with (the weapons in
    * hand, the Unarmed Strike last) and the weapon row's own Strike runs, which gates, declares and
    * pays for its kind (documents/actor/attack.mjs, `strikeWith`). `strike` is the button pressed
-   * on the row (Quick, Deliberate or Committed); the row's name is a Deliberate Strike. An
+   * on the row (Quick, Focused or Committed); the row's name is a Focused Strike. An
    * adversary has attack rows and no weapons, so for one the row is still its card (and not a
    * plain Maneuver: the plain path would charge for a Strike the attack row then charges for).
    */

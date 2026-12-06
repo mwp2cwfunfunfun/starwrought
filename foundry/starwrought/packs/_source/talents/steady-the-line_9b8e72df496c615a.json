@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the<b> Steady the Line</b> Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Steady the Line ❶</strong></p><p><strong>Trigger</strong> An adjacent ally would become Exposed.</p><p>The adjacent ally does not become Exposed.</p></div>",
-    "description": "<p><i>You cut through the clash, steadying a companion’s defense before it can falter.</i></p>",
+    "effect": "You gain the Steady the Line Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Steady the Line ❶↺</strong></p><p><strong>Trigger</strong> Another ally within 15 feet would have its Frightened value increased, after the new value is determined but before it is applied</p><p><strong>Requirements</strong> The ally is willing, conscious, and can hear and understand you; the triggering increase was not caused by a Reaction</p><p>Reduce the value the ally would become by 1, but not below its current Frightened value. For example, an increase from Frightened 1 to Frightened 3 becomes an increase to Frightened 2; an increase from 1 to 2 is prevented. This does not reduce existing Frightened, change the triggering Attack's degree, or prevent its other effects.</p></div>",
+    "description": "<p><i>You hear panic beginning to take hold and answer before it settles in. A familiar voice and an unshaken example help a companion hold their nerve.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "529d9846a8853af6"
+      "contentHash": "2dbe7bde3a80161f"
     }
   },
   "effects": [],

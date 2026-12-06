@@ -9,7 +9,7 @@
     "costMode": "to",
     "reaction": false,
     "reactionCost": "",
-    "category": "Other Basic Maneuvers",
+    "category": "General Maneuvers",
     "basic": true,
     "traits": [
       "Manipulate"
@@ -21,20 +21,20 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You draw a blade, work a latch, or snatch a fallen tool from the ground.</i></p>",
     "effect": "<p>Draw or stow a weapon, open a door, pull a potion from your pack, pick something up, work a lever.</p>",
     "automation": "",
     "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_basic.xlsx"
   },
-  "folder": "0aa9b5722ed296d9",
+  "folder": "d6a8c475c2bf5323",
   "sort": 0,
   "ownership": {
     "default": 0
   },
   "flags": {
     "starwrought": {
-      "contentHash": "df7930f5865a8233"
+      "contentHash": "80e23ed0fb45886e"
     }
   },
   "effects": [],

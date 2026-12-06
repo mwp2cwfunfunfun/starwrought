@@ -1,0 +1,56 @@
+{
+  "_id": "6fd08c4f09e1baaf",
+  "name": "Practical Repertoire",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Borrowed Technique"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "You can prepare two different Borrowed Technique selections instead of one. One of those selections may come from an Expert Skill or Lore Talent rather than a Trained one, provided you meet its prerequisites using your permanent purchases and ranks. All other Borrowed Technique restrictions remain. Preparing either selection still takes ten minutes. Each selection is displayed as its own maneuver and keeps its own usage record. This permits a combination of practical techniques without granting any additional action or allowing two maneuvers at the same Opportunity.",
+    "description": "<p><i>You keep more than one useful lesson ready for the road. Different techniques sit comfortably beside one another, giving you a broader choice when a problem appears.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "fab2fc0b257d0ee7"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!6fd08c4f09e1baaf"
+}

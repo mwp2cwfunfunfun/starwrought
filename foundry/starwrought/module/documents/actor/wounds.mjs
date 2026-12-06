@@ -73,6 +73,8 @@ export const WoundsMixin = Base => class extends Base {
     const updates = {};
     const landed = [];
     let dyingFrom = null;
+    // The Head's final Wound is "Dying, and unconscious"; the Torso's is Dying alone (0.50.0).
+    let dyingHead = false;
 
     let overflow = false;
     for (let i = 0; i < n; i++) {
@@ -85,6 +87,7 @@ export const WoundsMixin = Base => class extends Base {
       if (current[z] >= capacity) {
         overflow = true;
         dyingFrom = z;
+        if (z === "head") dyingHead = true;
         continue;
       }
       current[z] += 1;
@@ -102,7 +105,10 @@ export const WoundsMixin = Base => class extends Base {
         bleed: (z === "torso") && !final ? SW.TORSO_WOUND_BLEED : null,
         redirected: z !== zone
       });
-      if (final && rules.finalDying) dyingFrom = z;
+      if (final && rules.finalDying) {
+        dyingFrom = z;
+        if (z === "head") dyingHead = true;
+      }
     }
     if (!landed.length && !overflow) return null;
 
@@ -117,8 +123,9 @@ export const WoundsMixin = Base => class extends Base {
     // Legs, final: you fall Prone and cannot Stand.
     if (landed.some(w => (w.zone === "legs") && w.final)) await this.setCondition("prone", true);
 
-    // Torso or Head, final: Dying (Head: and unconscious, which Dying already is).
-    if (dyingFrom) await this.beginDying({ critical });
+    // Torso or Head, final: Dying. The Head's also knocks the creature unconscious; the Torso's
+    // leaves it conscious and acting (0.50.0; through 0.49.2 Dying always meant unconscious).
+    if (dyingFrom) await this.beginDying({ critical, unconscious: dyingHead });
 
     const content = await renderTemplate("systems/starwrought/templates/chat/wound-card.hbs", {
       actor: this,
@@ -178,17 +185,26 @@ export const WoundsMixin = Base => class extends Base {
 
   /**
    * Dying begins when the Torso or the Head takes its final Wound: Dying 1, or 2 if the blow was
-   * a Critical Hit. Unconscious and helpless while it lasts (PHB v4.10, Dying).
+   * a Critical Hit.
+   *
+   * DYING DOES NOT KNOCK A CREATURE OUT (0.50.0; the handbook's v4.25 as edited took out "While
+   * Dying you are unconscious and helpless", and the Conditions sheet says "not necessarily
+   * unconscious"). A Dying creature that is conscious takes its Opportunities and fights on; it
+   * rolls Recovery at the start of each round and damage raises its Dying value. Only the Head's
+   * final Wound is "Dying, and unconscious", which the caller says with `unconscious`.
    * @param {object} [options]
    * @param {boolean} [options.critical]
+   * @param {boolean} [options.unconscious]  The Wound was the Head's last: Unconscious goes on too.
    */
-  async beginDying({ critical = false } = {}) {
+  async beginDying({ critical = false, unconscious = false } = {}) {
     const start = critical ? 2 : 1;
     const dying = Math.min(SW.DYING_MAX, Math.max(this.system.dying ?? 0, start));
     await this.update({ "system.dying": dying }, { swAnnounced: true });
     await this.setCondition("dying", dying);
-    await this.setCondition("unconscious", true);
-    if (this.system.actions?.preparing) await this.abandonPrepared({ reason: "wound" });
+    if (unconscious) {
+      await this.setCondition("unconscious", true);
+      if (this.system.actions?.preparing) await this.abandonPrepared({ reason: "wound" });
+    }
     if (dying >= SW.DYING_MAX) await this.#die();
     else ui.notifications.warn(game.i18n.format("STARWROUGHT.Notify.dying", { name: this.name, value: dying }));
   }
@@ -202,34 +218,42 @@ export const WoundsMixin = Base => class extends Base {
   }
 
   /**
-   * Dying ends. Conscious with the Vigor given (at least 1) when healed or on a critical Recovery;
-   * stable and still unconscious when the value simply reaches 0. Wounds remain: v4.10 has no
-   * Wounded increment on the way back up.
+   * Dying ends. Wounds remain: v4.10 has no Wounded increment on the way back up.
+   *
+   * Two ways it ends (0.50.0, the Recovery table as edited):
+   *  - a Recovery check (a Critical Success, or a Success that brings the value to 0): `wake`, and
+   *    nothing else. "If you were unconscious, you are now conscious." VIGOR IS NOT TOUCHED, so
+   *    the creature stays Spent at 0. Through 0.49.2 a Critical Success gave 1 Vigor and a Success
+   *    left the creature unconscious and stable.
+   *  - healing: `conscious` with the Vigor restored ("They are conscious, with that Vigor"), which
+   *    also ends Spent. This is the word callers used before 0.50.0, and it means what it did.
    * @param {object} [options]
-   * @param {boolean} [options.conscious]
+   * @param {boolean} [options.wake]       Take Unconscious off, and change nothing else.
+   * @param {boolean} [options.conscious]  Healed: wake, with `vigor` (at least 1), and Spent ends.
    * @param {number} [options.vigor]
    */
-  async endDying({ conscious = false, vigor = 0, hp = 0 } = {}) {
+  async endDying({ wake = false, conscious = false, vigor = 0, hp = 0 } = {}) {
     const updates = { "system.dying": 0 };
     if (conscious) updates["system.vigor.value"] = Math.max(1, Number(vigor) || Number(hp) || 0);
     await this.update(updates, { swAnnounced: true });
     await this.setCondition("dying", 0);
-    if (conscious) {
-      await this.setCondition("unconscious", false);
-      await this.setCondition("spent", false);
-    }
+    if (wake || conscious) await this.setCondition("unconscious", false);
+    if (conscious) await this.setCondition("spent", false);
   }
 
   async #die() {
     await this.setCondition("dead", true);
+    // A conscious Dying creature may have been Preparing (0.50.0): the dead finish nothing.
+    if (this.system.actions?.preparing) await this.abandonPrepared({ reason: "down" });
     ui.notifications.error(game.i18n.format("STARWROUGHT.Notify.dead", { name: this.name }));
   }
 
   /**
    * A Recovery check (PHB v4.10): at the start of each round while Dying, Endure against 10 + your
-   * Dying value + the Wounds you carry. It costs no action. Critical success ends Dying, conscious
-   * with 1 Vigor; success drops Dying by 1 (0 is stable, still unconscious); failure raises it by
-   * 1; critical failure by 2. An adjacent ally's ❶ of help is the dialog's +2 Situation.
+   * Dying value + the Wounds you carry. It costs no action. Critical success ends Dying; success
+   * drops Dying by 1, and at 0 it ends; either way a creature that was unconscious wakes, and its
+   * Vigor is not touched (0.50.0, the table as edited). Failure raises Dying by 1; critical
+   * failure by 2. An adjacent ally's ❶ of help is the dialog's +2 Situation.
    */
   async rollRecovery() {
     if (!this.system.dying) {
@@ -251,11 +275,11 @@ export const WoundsMixin = Base => class extends Base {
 
     switch (result.degree) {
       case "critSuccess":
-        await this.endDying({ conscious: true, vigor: 1 });
+        await this.endDying({ wake: true });
         break;
       case "success": {
         const dying = this.system.dying - 1;
-        if (dying <= 0) await this.endDying({ conscious: false });
+        if (dying <= 0) await this.endDying({ wake: true });
         else await this.update({ "system.dying": dying }, { swAnnounced: true }).then(() => this.setCondition("dying", dying));
         break;
       }
@@ -293,6 +317,8 @@ export const WoundsMixin = Base => class extends Base {
     await this.setCondition("dead", false);
     await this.setCondition("unconscious", true);
     await this.setCondition("spent", true);
+    // Unconscious now, where through 0.49.2 it already was: nothing it was Preparing is finished.
+    if (this.system.actions?.preparing) await this.abandonPrepared({ reason: "down" });
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="starwrought refuse-death"><h3>${game.i18n.localize("STARWROUGHT.Roll.refuseDeath")}</h3>

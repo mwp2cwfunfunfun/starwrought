@@ -1,0 +1,62 @@
+{
+  "_id": "ce6c0979525bef05",
+  "name": "Lead the Charge",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Motion",
+      "Auditory",
+      "Emotion",
+      "Mental"
+    ],
+    "prerequisites": "Lead the Charge",
+    "requirements": "You can Move; after moving, at least one eligible ally must be in Rallying Word range",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You put your own courage into motion and call a companion forward with you. The way you advance gives your words their weight.</i></p>",
+    "effect": "<p>Move up to your Speed, then use Rallying Word on one eligible ally as part of this Maneuver. Resolve movement and any Reactions it provokes before the rally. Both components retain their requirements and effects. This costs ❷ total and uses one Opportunity. If movement leaves you unable to rally, the actions are still spent. This does not include an Attack.</p>",
+    "automation": "[EFFECT SUBORDINATE: Rallying Word]",
+    "rules": [
+      {
+        "to": {
+          "name": "Rallying Word",
+          "slug": "rallying-word",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 1,
+        "text": "[EFFECT SUBORDINATE: Rallying Word]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "ebb11df1dd727ce0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!ce6c0979525bef05"
+}

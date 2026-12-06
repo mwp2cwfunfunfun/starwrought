@@ -1,0 +1,65 @@
+{
+  "_id": "f4e9cea24727d075",
+  "name": "One for All",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "L",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "United Effort"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the One for All Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>One for All ❷</strong></p><p><strong>Requirements</strong> You are in Encounter Mode; up to five willing allies within 30 feet can hear and understand you</p><p>Coordinate one decisive effort. Each chosen ally may immediately Step up to half its Speed as part of this Maneuver without spending an action, following the normal Step requirements. Then give each a critical success Aid result using your Origin proficiency, naming one Constellation for each recipient. No Aid check is rolled; this does not generate a Flare. At Legendary Origin, the ordinary critical success Aid bonus is +4 Situation. Your Aid duration and use-count Talents apply normally, and the one-pending-result rule still applies. This grants no Attack or additional Opportunity.</p></div>",
+    "description": "<p><i>For a decisive moment, every companion knows where to stand and what they can contribute. You bring their separate strengths together in an effort no one could have managed alone.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER One for All]",
+    "rules": [
+      {
+        "name": "One for All",
+        "slug": "one-for-all",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER One for All]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "920293089dbaef2c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!f4e9cea24727d075"
+}

@@ -7,6 +7,198 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.50.0 (2026-12-06): the content release, and the handbook synced again
+
+Built from **Player's Handbook v4.25** as Mike saved it on 20 November 2026: the second sync of
+that edition (`v4.25-sync-report.md`, rulings 578 to 587).
+
+Mike, of a line in the 0.49.2 commit that said his workbooks in progress were left out: "what is
+this", then "Yes, plan it". By question: release the five Constellations his sheets mark as not
+enabled "as the sheets say". And: "yes, commit the deletions. and sync the handbook/commit the
+edited v4.25. Remember though that I am not going to be putting specific talents, etc. in the
+handbook until we are DONE done, in the future".
+
+### What changes at the table
+
+- **The compendia hold the sheets as they stand.** Through 0.49.2 the Talents and Maneuvers on
+  GitHub, and so on a server, were those of 8 November (0.20.0). Now: 43 of 65 Constellations, 162
+  of 335 Talents and all 132 actions ship, with every cell written since (the checks, the limits,
+  what a Maneuver puts on and takes off, the words that say when a row is listed).
+- **New**: 51 actions (the 29 new Skill actions, the 19 Human Maneuvers, Fortunate, Go Prone, Go
+  Supine) and 30 Talents (the redesigned Human).
+- **Five Constellations stop shipping**, because their rows are not enabled: the Dwarf, Elf,
+  Gnome and Halfling Ancestries with their Bloodlines, and the Ambusher Calling (49 Talents).
+  Close Ranks and Driven left the Human. A character that already owns one keeps its copy.
+- **The two-action Strike is the Focused Strike.** Only what a person reads moved.
+- **An Exposed Zone's Protection counts as 0 against any damage.** A Quick Strike on an Exposed
+  Torso, a spell and damage with no Strike behind it now meet no Protection there; through
+  0.49.2 only a Deliberate or Committed Strike ignored it.
+- **Dying no longer knocks a creature out.** The Torso's final Wound leaves it Dying and acting:
+  it takes its Opportunities, gives Support and cover, can be Intercepted and rolls its Wind
+  check. The Head's final Wound leaves it Dying and unconscious.
+- **A Recovery check that ends Dying wakes the creature and leaves its Vigor alone.** A Critical
+  Success used to give 1 Vigor, and a Success used to leave the creature unconscious.
+- **Sync content is offered when characters hold older copies.** A release installs the
+  compendia already level, so through 0.49.2 the GM was never asked and every character's own
+  Talents and Maneuvers stayed as they were. Now the question comes at load: "21 Talents,
+  Maneuvers and other Items on 9 characters are older copies. Open Sync content to refresh them?"
+
+### The content release (rulings 578, 579, 587)
+
+- **Ruling 578 (Mike): the release ships what the sheets say.** A Constellation whose Root is
+  not enabled leaves Foundry; nothing is deleted from a sheet.
+- **Ruling 579 (Mike): the old handbook editions leave the repository.** The 13 older editions
+  and two drafts he had deleted from the folder are deleted in git too; they stay in its history.
+- **Ruling 587 (Mike, by approving the plan): his workbooks are committed, and stay his.** From
+  here on a content release is a build and a commit whenever he asks for one. A workbook is
+  still written only when he asks in so many words.
+- The ten workbooks went in: `actions_basic`, `actions_origin` and `actions_skill` (new; the
+  three they replaced are removed), and `talents_ancestries`, `talents_callings`,
+  `talents_cultures` and `talents_skills`.
+- The full pipeline ran in the project folder: `trees.json`, `actions.json`, the roster's
+  generated blocks, the web app, the viewer, 65 plates, the two character sheets, the compendium
+  docx, the features docx, 544 pack documents, and the compendia compiled on this PC. 0 errors;
+  no Automation cell is unread (0 of 412; 80 say `N/A`).
+- What the build still warns about, none of which stops it: the Root Rule warnings; Brace an
+  Object on two tabs (the Crafting row stands); Heedless's cost line not reaching Well-Read;
+  Grabbed's `CANNOT` line reaching everyone; Weapon Familiarity's Choice in a retired column.
+
+### The handbook sync (rulings 580 to 586)
+
+The edited v4.25 differs from the one recorded on 16 November in 22 places.
+
+- **Ruling 580 (Mike): the handbook is synced now, and it carries no specific Talents,
+  Maneuvers, equipment or Conditions until everything is finished.** A sync is about the general
+  rules, and no redline puts specifics into the book. The file is committed as he saved it.
+- **Ruling 581: Focused Strike is a label.** The key `deliberate` stays in the Strike table, on
+  stored cards, in flags and in macros. Renamed where a person reads it: 11 strings, the system's
+  comments, README, FEATURES, the web app, the compendium builder, the character sheets, the
+  Rules Reference journal, the roster's hand-kept blocks, and three cells of
+  `data/talents_callings.xlsx` (Hunter's Aim, Spellbound Edge, Spellstrike; at his word, through
+  Excel, the workbook backed up and every other cell compared after). "Focused" is also the
+  three-action Cast's name, under its own key.
+- **Ruling 582: an Exposed Zone's Protection counts as 0 against any damage.** The book: "Any
+  damage ignores its Protection." `zoneProtection` reads the Zone and no longer the kind of
+  Strike. A Quick Strike's Hit still lands on the Torso alone.
+- **Ruling 583: a Critical Hit Wounds an Exposed Zone with a Focused or Committed Strike, as
+  Chapter 4 says in three places.** The Key Terms line is wider ("Wounds it on a Critical Hit").
+  They differ for one case, a Critical Hit from an Agile weapon's Quick Strike, which Wounds
+  nothing as built. A spell's Critical Hit Wounds an Exposed Zone as before.
+- **Ruling 584: Dying does not knock a creature out, and a Dying creature that is conscious is
+  a full fighter.** The book took out "While Dying you are unconscious and helpless. You cannot
+  act, and attacks against you succeed without a roll", and the Conditions sheet says "not
+  necessarily unconscious". The Wounds table keeps "Dying, and unconscious" for the Head.
+- **Ruling 585: a Recovery check that ends Dying wakes the creature and touches no Vigor**, so
+  it stays Spent at 0. Healing still ends Dying with the Vigor healed; Refusing Death still
+  leaves the creature unconscious.
+- **Ruling 586: nothing is migrated.** A creature that is Dying in a world now keeps the
+  Unconscious the old rule gave it and wakes by the new Recovery results. A Wound still abandons
+  a Prepared Maneuver, as it always has (the plan had read that differently; the code was right).
+- Wording only: the Recenter row ("end a Bind", which Recenter has done since 0.10.1) and the
+  Spent paragraph. The Conditions table is a placeholder, as planned since 0.33.0.
+
+### How it is built
+
+- **The Strike table** (`module/config/exchange.mjs`): the flag that decided both Protection
+  and the Exposed Wound is `woundsExposed` now, and decides the Wound alone.
+- **`zoneProtection`** (`module/data/actor.mjs`): an Exposed Zone answers 0 first; `strike` is
+  accepted and not read. `module/dice/damage.mjs` asks `woundsExposed` for the Wound.
+- **Dying** (`module/documents/actor/wounds.mjs`): `beginDying({ critical, unconscious })`, the
+  Wound loop noting the Head's (`dyingHead`); `endDying({ wake })` for a Recovery check and
+  `endDying({ conscious, vigor })`, as before, for healing.
+- **Conscious is "not Unconscious and not Dead"** (`module/data/actor.mjs`,
+  `module/data/character/offense.mjs`). The automatic Pass and the Wind check
+  (`module/documents/combat.mjs`), Support, the automation's count of who is near
+  (`module/rules/scene.mjs`), cover and perception (`module/canvas/perception.mjs`), the
+  Intercept offer and Move Together's warning no longer ask Dying.
+- **The offer at load** (`starwrought.mjs`, `offerContentSync`): copies that differ from the
+  index are work, asked in words of their own (`Content.offerCopies`); No records nothing.
+- **The self-test** has a check for the three rule changes (424 checks).
+- One string is gone: `Protection.quickOnExposed`, which nothing printed.
+
+### Found on the way, and mended
+
+- **The Sync content question was never asked after a release install** (above). It would have
+  left every character on the server with its old Talents while the compendia were new.
+- **The test world's record of its last sync** was overwritten in silence by the old code as
+  the world loaded on 0.50.0. It was set back to the build of his own last sync (`cab412af`), so
+  the question is asked there again.
+
+### What the review added
+
+One independent reader of the three rule changes: no high finding, one medium, five low.
+
+- **A rest that restores Vigor ends Dying.** The book: "Any effect that restores even 1 Vigor to a
+  Dying character ends their Dying at once. They are conscious, with that Vigor." A rest wrote
+  the Vigor and left Dying on, which nobody could reach while a Dying creature was always
+  unconscious. Both rests now end it and say so on their card (`Rest.endsDying`).
+- **Death and Refusing Death abandon a Prepared Maneuver** (`abandonPrepared({ reason: "down" })`,
+  `Prepared.abandonedDown`). A conscious Dying creature may be Preparing; without this an
+  unconscious or dead fighter was handed a Finish card.
+- **The Recovery card** no longer reads as if any Success wakes: "When Dying ends you wake if you
+  were unconscious".
+- Four stale comments, and the self-test pins for all of the above and for the offer at load.
+- **Stated, not changed (the medium finding): damage on a Dying creature raises its Dying value
+  and lands no further Wound.** That is older than this release, from when Dying meant
+  unconscious. The book says only that the value rises. So a Torso-Dying fighter on its feet who
+  is hit in the Head goes to a higher Dying value and never becomes unconscious by a Head Wound,
+  and a Hit to the Legs does not Wound them. His to rule.
+- Stated, not changed: nothing is migrated (ruling 586), so a creature left "unconscious and
+  stable" at Dying 0 by a Success before 0.50.0 stays unconscious until the GM takes the
+  Condition off; and the Head's Wound line on the sheet still reads "Dying, and unconscious"
+  after the creature wakes, since it is the Wounds table's own row.
+
+### What it leaves to the table or to Mike
+
+- **Not pushed.** GitHub and the server get this when he says so. On the server: update
+  STARWROUGHT from Setup, open the world, and answer Yes to the Sync content question.
+- **Characters keep copies of what stopped shipping** (a Dwarf keeps its Ancestry and Talents).
+- **Five cells of `talents_ancestries.xlsx` keep a stale red fill** until the red-cell tool is
+  run for real.
+- **The Key Terms line and Chapter 4 disagree** about which Critical Hit Wounds an Exposed Zone
+  (ruling 583). His to settle.
+- **The fixtures in the test world** now shadow shipped rows there. His to have removed.
+- Not built: a Dying creature's own limits, if the book ever gives it any; anything about
+  attacks against an unconscious creature succeeding without a roll.
+
+### Checked
+
+- **The self-test**: 424 checks pass. Its 0.50.0 check holds the three rule changes, the
+  review's mends and the offer at load. `node --check` on every changed module.
+- **The full pipeline in the project folder**, before the review's mends and again after them:
+  every step clean, 0 errors, the style check clean for the first time since the Dwarf Lore
+  dash. The red-cell tool's dry run: 0 of 412 cells unread, 80 marked N/A. The smoke test on the
+  rebuilt web app: SMOKE CLEAN. `build_all.mjs --check` exits 0 once the edition is stamped.
+- **The commit, proven in a scratch checkout**: the staged tree is the working tree itself (89 files added, 297 changed, 97 deleted against 0.49.2); the full pipeline exits 0 there and changes only the four dated documents and the build report with its bookkeeping file
+- **The web app in a browser**: it loads with no console error, shows the Human's Talents and
+  the new Skill actions, and says Focused.
+- **Live, in the test world on Foundry 14.371, as the GM.** The compendia hold 43
+  Constellations, 162 Talents and 141 actions; Dwarf, Elf, Gnome, Halfling, the Ambusher, Close
+  Ranks and Driven are gone; Goad, Rallying Word, Pay It Forward, Fortunate, Go Prone, Lift and
+  Ask Around are there. Rallying Word was used and Ask Around rolled from a throwaway character.
+  A closed Head with Protection 3 met 3 from a Quick Strike, a Focused one and bare damage;
+  Exposed, it met 0 from each. A Quick Hit of 6 on an Exposed Torso took 6 Vigor, and 2 on a
+  closed one. A Quick Critical Hit on an Exposed Torso left no Wound; a Focused one left one.
+  The Torso's final Wound: Dying and conscious. The Head's: Dying and Unconscious. A Recovery
+  Success from Dying 1 woke a Head-Dying creature with its Vigor at 0; a Critical Success ended
+  a Torso-Dying one's Dying, Vigor untouched. The Strike buttons read "Focused Strike". The two
+  hovers owed from 0.49.2 on 14.371: tooltips are drawn as on 14.367, and the cover buttons'
+  row still needs its exception. The Sync content question at load named 21 older copies on 9
+  characters and was answered No.
+- **The review's mends, driven live**: ten minutes' rest on a Torso-Dying character (3 Vigor
+  back, Dying ended, the card said so); a night's rest on a Head-Dying one (awake, full Vigor);
+  death at Dying 5 and Refusing Death, each while Preparing (the Maneuver abandoned, with its
+  own card).
+- **One independent review** of the rule changes: no high finding, one medium (stated and left),
+  five low (three mended, two stated).
+- **Not driven**: a Dying fighter through a whole round of an encounter; healing a Dying
+  creature from a damage card; a player's client; a table with no GM.
+- **The test world was left as found**: 452 messages, 13 actors, his Combat at round 4 with
+  testpc8 and the game paused, its record of the last sync set back to his own (`cab412af`).
+  Foundry was shut down again.
+
+---
+
 ## 0.49.2 (2026-12-06): tooltips that carry HTML say so
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

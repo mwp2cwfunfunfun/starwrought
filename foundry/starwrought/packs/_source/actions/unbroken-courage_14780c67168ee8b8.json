@@ -1,0 +1,68 @@
+{
+  "_id": "14780c67168ee8b8",
+  "name": "Unbroken Courage",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Emotion",
+      "Mental"
+    ],
+    "prerequisites": "Unbroken Courage",
+    "requirements": "One other willing, conscious ally within 15 feet can hear and understand you",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "Through the end of the recipient's next Opportunity",
+    "description": "<p><i>You give a frightened companion a reason to look beyond the danger before them. For a precious moment, their purpose holds firmer than their fear.</i></p>",
+    "effect": "<p>End the recipient's Frightened condition. Until this effect expires, that ally cannot gain Frightened. This does not make it immune to an entire Attack with a fear component, prevent other conditions, or end the source of fear. The cleared Frightened does not return when this protection expires; an ongoing source may apply it again afterward. This is its own Maneuver, not an additional Rallying Word option.</p>",
+    "automation": "[VISIBLE ally within 30]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally within 30]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 2,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b650145dc2371b84"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!14780c67168ee8b8"
+}

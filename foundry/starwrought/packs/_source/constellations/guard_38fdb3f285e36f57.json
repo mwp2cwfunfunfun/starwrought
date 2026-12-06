@@ -9,10 +9,10 @@
     "attribute": "presence",
     "parentSlug": "",
     "group": false,
-    "meta": "Defense constellation • Presence (don't let it through • Parry Reaction and Set Your Feet Posture)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Defense constellation • Presence",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Defense constellation • Presence (don't let it through • Parry Reaction and Set Your Feet Posture)</p>",
+    "description": "<p>Defense constellation • Presence</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "cae6dc9444458643"
+      "contentHash": "38ee137159476c0d"
     }
   },
   "effects": [],

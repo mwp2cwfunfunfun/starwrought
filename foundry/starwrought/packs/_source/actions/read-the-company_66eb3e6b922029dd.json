@@ -1,0 +1,84 @@
+{
+  "_id": "66eb3e6b922029dd",
+  "name": "Read the Company",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Concentrate",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "You are among people you can watch and hear.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>While the talk goes on around you, you watch hands, glances, and who stands too near the door.</i></p>",
+    "effect": "<p>Attempt an <i>Insight</i> check; the GM applies it to the <i>Guile</i> of anyone present who is hiding hostile intent, a false face, or a strong feeling. When an encounter begins, you can choose <i>Insight</i> for Initiative.</p>",
+    "automation": "[TRAVEL SPEED half]\n[CHECK Insight]\n[INIT OPTION Insight]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "insight",
+            "name": "Insight"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Insight]"
+      },
+      {
+        "relevant": false,
+        "constellation": "insight",
+        "name": "Insight",
+        "kind": "initiative",
+        "line": 3,
+        "text": "[INIT OPTION Insight]"
+      }
+    ],
+    "exploration": {
+      "travel": "half",
+      "check": "insight",
+      "initiative": "insight",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "insight",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "7dc579a775e91ef0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!66eb3e6b922029dd"
+}

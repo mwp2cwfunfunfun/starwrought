@@ -1,0 +1,69 @@
+{
+  "_id": "46345478daa23a7f",
+  "name": "Shared Demonstration",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Shared Demonstration",
+    "requirements": "You can perform a non-Attack Skill or Lore Maneuver that normally costs exactly ❶ and calls for a check; one willing ally can perceive the demonstration",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You teach through action, showing a companion what works and what to watch for. Even a difficult attempt can leave someone else better prepared for their own.</i></p>",
+    "effect": "<p>Declare the chosen Maneuver and an Aid for that ally in the same Skill or Lore. Perform the Maneuver, then make the ordinary Aid check as part of this Maneuver. You pay ❷ total and use one Opportunity. The two checks resolve separately, with their normal Attributes, proficiencies, requirements, and consequences; Cooperative Instinct may substitute for the Aid check only. A failed demonstration can still help by showing your ally what to avoid, provided you remain able to act and communicate. This grants no Attack and does not reduce either component's action cost. It has the traits of the chosen Maneuver and of the assistance provided.</p>",
+    "automation": "[VISIBLE ally in sight]\n[EFFECT SUBORDINATE: Aid]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "ally",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ally in sight]"
+      },
+      {
+        "to": {
+          "name": "Aid",
+          "slug": "aid",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Aid]"
+      }
+    ],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "cc3d09666b32c8c0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!46345478daa23a7f"
+}

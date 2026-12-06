@@ -21,16 +21,92 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>You show a threat you never mean to deliver, and watch where their guard goes.</i></p>",
     "effect": "<p>Attempt a <i>Guile</i> check vs. target's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success </b>The target is Wrong-Footed to you until the end of your next Opportunity.<br>   <b>Success</b> The target is Wrong-Footed to you until your next Opportunity.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure</b> You overcommit. You are Wrong-Footed to that creature until your next Opportunity.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE foe in reach]\n[CHECK Guile vs Awareness]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in reach]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "guile",
+            "name": "Guile"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "awareness"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Guile vs Awareness]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Wrong-Footed",
+          "slug": "wrongfooted",
+          "condition": "wrongFooted"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1,
+          "edge": "end"
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Wrong-Footed",
+          "slug": "wrongfooted",
+          "condition": "wrongFooted"
+        },
+        "who": "target",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          }
+        ],
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 4,
+        "text": "[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "guile",
       "defense": "awareness"
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "30023a5bfcb7bf9c",
   "sort": 0,
@@ -39,7 +115,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "78b8c9a89654daa3"
+      "contentHash": "40359d38fd095f6d"
     }
   },
   "effects": [],

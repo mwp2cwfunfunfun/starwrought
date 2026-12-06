@@ -1,0 +1,71 @@
+{
+  "_id": "b7e0e1ff5828483e",
+  "name": "Win Them Over",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Exploration",
+      "Mental"
+    ],
+    "prerequisites": "",
+    "requirements": "One creature that shares a language with you and is willing to talk for the whole time.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "10 minutes",
+    "description": "<p><i>You find the thing you both care about, and start the conversation there.</i></p>",
+    "effect": "<p>After spending 10 minutes in conversation, attempt a <i>Diplomacy</i> check; the GM applies it to the creature's <i>Guard</i>, with the following results:<br>   <b>Critical Success</b> As Success, and the creature offers one useful thing unasked: a name, a warning, or a small favor.<br>   <b>Success</b> The creature thinks better of you. You gain a +2 Situation bonus to Make a Request of it until the end of the day.<br>   <b>Failure</b> No effect.<br>   <b>Critical Failure</b> You give offense. You take a -2 Situation penalty to <i>Diplomacy</i> checks against it until the end of the day.</p>",
+    "automation": "[CHECK Diplomacy]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "diplomacy",
+            "name": "Diplomacy"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Diplomacy]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "diplomacy",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "diplomacy",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "daff2028debbc275"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b7e0e1ff5828483e"
+}

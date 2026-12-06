@@ -22,16 +22,45 @@
     "range": "",
     "target": "",
     "duration": "",
-    "description": "",
+    "description": "<p><i>A word, a whistle, or a touch of the rein tells a trained animal what you need.</i></p>",
     "effect": "<p>Give one cue to Move, Step, or Interact. A calm animal complies without a check. Under distraction or fear, attempt an <i>Animal Handling</i> check against the animal’s <i>Guard</i>, with the following results:<br>   <b>Critical Success </b>or <b>Success</b> The animal carries out its cue immediately, spending ❶ from its own pool. This is not a reaction.<br>   <b>Failure</b> or<b> Critical Failure </b>No effect.</p>",
-    "automation": "",
-    "rules": [],
+    "automation": "[VISIBLE creature within 30]\n[CHECK Animal Handling vs Guard]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": 30
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature within 30]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "animal-handling",
+            "name": "Animal Handling"
+          }
+        ],
+        "against": {
+          "defenses": [
+            "guard"
+          ]
+        },
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Animal Handling vs Guard]"
+      }
+    ],
     "check": {
       "enabled": true,
       "constellation": "animal-handling",
-      "defense": ""
+      "defense": "guard"
     },
-    "source": "data/maneuvers.xlsx"
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "faccc82d8db9ff3f",
   "sort": 0,
@@ -40,7 +69,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "a5995e1a4c21742c"
+      "contentHash": "bfee4c15bfe1079b"
     }
   },
   "effects": [],

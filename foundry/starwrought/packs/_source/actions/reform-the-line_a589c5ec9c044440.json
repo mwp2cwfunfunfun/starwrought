@@ -1,0 +1,47 @@
+{
+  "_id": "a589c5ec9c044440",
+  "name": "Reform the Line",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ancestry Actions",
+    "basic": false,
+    "traits": [
+      "Auditory",
+      "Concentrate",
+      "Mental"
+    ],
+    "prerequisites": "Reform the Line",
+    "requirements": "Up to three willing, conscious allies within 15 feet can hear and understand you and are each able to Recenter",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You call your companions back to the habits that keep them safe. A breath, a corrected grip, and a steadier stance help everyone face what comes next.</i></p>",
+    "effect": "<p>You Recenter, and each chosen ally may immediately Recenter as part of this Maneuver without spending actions or using an Opportunity. These are the ordinary Recenter effects, including its normal exceptions for Posture Exposure. This grants neither movement nor an Attack. The allies' Recenters are part of this Maneuver, not Reactions; it does not clear an effect that ordinary Recenter cannot clear.</p>",
+    "automation": "",
+    "rules": [],
+    "source": "data/actions_origin.xlsx"
+  },
+  "folder": "5e509cc3fcff7303",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "27ecaaf9167b7e7c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!a589c5ec9c044440"
+}

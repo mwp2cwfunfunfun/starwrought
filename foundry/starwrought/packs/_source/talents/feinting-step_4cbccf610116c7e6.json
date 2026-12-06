@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You gain the <b>Feinting Step</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Feinting Step ❶</strong></p><p>Feint, the Step (regardless of the results of the Feint).</p></div>",
+    "effect": "You gain the <b>Feinting Step</b> Maneuver:<br><br><div class=\"sw-maneuver-block\"><p><strong>Feinting Step ❶</strong></p><p>Feint, then Step (regardless of the results of the Feint).</p></div>",
     "description": "<p><i>Your opponent follows the suggestion of a movement while you take the real one.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "0b57e437a25959cc"
+      "contentHash": "092f5ec3b90a2909"
     }
   },
   "effects": [],

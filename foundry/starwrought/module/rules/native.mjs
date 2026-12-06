@@ -153,7 +153,7 @@ export const NATIVE_WORDS = Object.freeze([
   condition("controlling", "Controlling", "put on and taken off with the Bind itself, while this fighter Controls it", { alone: true }),
   condition("critically-hit", "Critically Hit", "one status for each Zone, put on by a Critical Hit's damage with that Zone's own effect and taken off by a Recenter", { alone: true, zones: true, aliases: ["criticallyhit"] }),
   condition("dead", "Dead", "put on when a Dying creature dies: it takes no Opportunity, gives no cover and no Support, and its other Conditions stop counting rounds", { alone: true }),
-  condition("dying", "Dying", "put on by the Torso's or the Head's last Wound and counted by the system: a Dying creature takes no Opportunity and gives no cover and no Support", { alone: true }),
+  condition("dying", "Dying", "put on by the Torso's or the Head's last Wound and counted by the system, which asks for its Recovery check as each round starts; the Head's last Wound also puts Unconscious on", { alone: true }),
   condition("exposed", "Exposed", "one status for each Zone, kept level with the Zone itself, which the attack and the damage read", { alone: true, zones: true }),
   condition("preparing", "Preparing", "put on while a Maneuver of three or more actions is Prepared, and taken off when it is finished, abandoned or expires", { alone: true }),
   condition("spent", "Spent", "put on at 0 Vigor and taken off when Vigor returns: while it stands every Hit Wounds", { alone: true }),

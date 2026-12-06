@@ -22,10 +22,36 @@
     "target": "",
     "duration": "",
     "description": "<p><i>Your opponent follows the suggestion of a movement while you take the real one.</i></p>",
-    "effect": "<p>Feint, the Step (regardless of the results of the Feint).</p>",
-    "automation": "",
-    "rules": [],
-    "source": "data/maneuvers.xlsx"
+    "effect": "<p>Feint, then Step (regardless of the results of the Feint).</p>",
+    "automation": "[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Feint]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in reach]"
+      },
+      {
+        "to": {
+          "name": "Feint",
+          "slug": "feint",
+          "type": "action"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Feint]"
+      }
+    ],
+    "source": "data/actions_skill.xlsx"
   },
   "folder": "30023a5bfcb7bf9c",
   "sort": 0,
@@ -34,7 +60,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "9ede227e31408838"
+      "contentHash": "d50ed191cd070845"
     }
   },
   "effects": [],

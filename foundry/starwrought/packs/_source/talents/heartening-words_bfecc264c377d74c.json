@@ -1,0 +1,56 @@
+{
+  "_id": "bfecc264c377d74c",
+  "name": "Heartening Words",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Torchbearer Human"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Each recipient of your Rallying Word may receive two different available options from that maneuver instead of one. Initially this allows Steady and Bolster together; Shared Resolve later supplies a third option to choose from. Each option retains its own recipient frequency limit. The cost remains ❶, or the cost of the Maneuver through which you deliver Rallying Word.",
+    "description": "<p><i>You know how to speak to both a companion’s fear and their fading resolve. Your encouragement helps them gather themselves for the struggle ahead.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e44fcf394d464498"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!bfecc264c377d74c"
+}

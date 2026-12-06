@@ -9,10 +9,10 @@
     "attribute": "might",
     "parentSlug": "",
     "group": false,
-    "meta": "Defense constellation • Might (survive what does come through)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Defense constellation • Might",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Defense constellation • Might (survive what does come through)</p>",
+    "description": "<p>Defense constellation • Might</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "87bcc8a67cbf41ec"
+      "contentHash": "83d241a7f2a3c3b6"
     }
   },
   "effects": [],

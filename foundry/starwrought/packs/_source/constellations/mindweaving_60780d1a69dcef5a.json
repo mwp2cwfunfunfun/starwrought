@@ -9,10 +9,10 @@
     "attribute": "wits",
     "parentSlug": "",
     "group": false,
-    "meta": "Magic • Wits (Influence over perception, thought, emotion, dreams, memory, and illusions. Its illusions can mislead but do not create physical barriers.)",
-    "flareTrigger": "Crit succeed or crit fail on any roll with consequences, directly related to a talent in this constellation.",
+    "meta": "Magic • Wits",
+    "flareTrigger": "",
     "identity": false,
-    "description": "<p>Magic • Wits (Influence over perception, thought, emotion, dreams, memory, and illusions. Its illusions can mislead but do not create physical barriers.)</p>",
+    "description": "<p>Magic • Wits</p>",
     "traits": [],
     "automation": "",
     "rules": [],
@@ -25,7 +25,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "d7eb7180d1f1fb47"
+      "contentHash": "33537b500a2e7207"
     }
   },
   "effects": [],

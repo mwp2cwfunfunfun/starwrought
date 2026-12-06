@@ -1,0 +1,70 @@
+{
+  "_id": "72f4e60ef649e5d9",
+  "name": "Make Camp",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Exploration",
+      "Manipulate"
+    ],
+    "prerequisites": "",
+    "requirements": "Your party means to rest for the night outside a settlement.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "30 minutes",
+    "description": "<p><i>You choose the ground, read the wind, and lay things out so that a night here is rest and not an ordeal.</i></p>",
+    "effect": "<p>After spending 30 minutes choosing and preparing a campsite, attempt a <i>Survival</i> check against a Threshold set by the GM for the land and the weather, with the following results:<br>   <b>Critical Success</b> As Success, and anyone keeping watch gains a +2 Situation bonus to <i>Awareness</i> checks, and to Initiative, against anything that approaches the camp during the night.<br>   <b>Success</b> The camp is sheltered and hard to see from a distance. Bad weather does not spoil a night's rest there, and creatures that pass more than 60 feet away do not notice the camp unless they are searching for it.<br>   <b>Failure</b> The camp is ordinary and gives no benefit.<br>   <b>Critical Failure</b> The site is poor in a way you missed. Each creature that rests there wakes Fatigued 1.</p>",
+    "automation": "[CHECK Survival]",
+    "rules": [
+      {
+        "rolls": [
+          {
+            "slug": "survival",
+            "name": "Survival"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 1,
+        "text": "[CHECK Survival]"
+      }
+    ],
+    "exploration": {
+      "travel": "",
+      "check": "survival",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "survival",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "f40452f29c7a8334"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!72f4e60ef649e5d9"
+}

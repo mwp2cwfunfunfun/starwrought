@@ -1,0 +1,65 @@
+{
+  "_id": "82e6bff3a2e1913f",
+  "name": "Reform the Line",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "human",
+    "constellationName": "Human",
+    "tier": "M",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Move Together"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Reform the Line Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Reform the Line ❷</strong></p><p><strong>Requirements</strong> Up to three willing, conscious allies within 15 feet can hear and understand you and are each able to Recenter</p><p>You Recenter, and each chosen ally may immediately Recenter as part of this Maneuver without spending actions or using an Opportunity. These are the ordinary Recenter effects, including its normal exceptions for Posture Exposure. This grants neither movement nor an Attack. The allies' Recenters are part of this Maneuver, not Reactions; it does not clear an effect that ordinary Recenter cannot clear.</p></div>",
+    "description": "<p><i>You call your companions back to the habits that keep them safe. A breath, a corrected grip, and a steadier stance help everyone face what comes next.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Reform the Line]",
+    "rules": [
+      {
+        "name": "Reform the Line",
+        "slug": "reform-the-line",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Reform the Line]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "42704b4e7190f5c8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "87f488a3e4a3a477"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!82e6bff3a2e1913f"
+}

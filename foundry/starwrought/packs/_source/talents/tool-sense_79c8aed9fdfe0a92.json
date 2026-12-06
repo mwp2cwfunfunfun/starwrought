@@ -33,8 +33,49 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[EFFECT CHECK: 1 condition, brace an object]\n[EFFECT CHECK: 1 condition, survey workmanship]",
+    "rules": [
+      {
+        "value": 1,
+        "type": "condition",
+        "to": {
+          "name": "Brace an Object",
+          "slug": "brace-an-object",
+          "type": "action"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT CHECK: 1 condition, brace an object]"
+      },
+      {
+        "value": 1,
+        "type": "condition",
+        "to": {
+          "name": "Survey Workmanship",
+          "slug": "survey-workmanship",
+          "type": "action"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "kind": "bonus",
+        "line": 2,
+        "text": "[EFFECT CHECK: 1 condition, survey workmanship]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +86,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "6d97dea891233a3b"
+      "contentHash": "14673d5c67d65ff1"
     }
   },
   "effects": [],

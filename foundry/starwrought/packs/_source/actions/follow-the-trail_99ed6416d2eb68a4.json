@@ -1,0 +1,84 @@
+{
+  "_id": "99ed6416d2eb68a4",
+  "name": "Follow the Trail",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Concentrate",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "There is a trail to follow, and you have found where it starts.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A bent stem, a scuffed stone, a print half filled with rain: you read where they went and how long ago.</i></p>",
+    "effect": "<p>Attempt a <i>Survival</i> check against the trail's Threshold, which the GM sets from the ground, the weather, and the trail's age, or from the <i>Stealth</i> of a quarry that covered its tracks, with the following results:<br>   <b>Critical Success</b> You follow the trail, and learn how many made it, roughly when, and one more useful thing about them, such as their pace, their burden, or an injury.<br>   <b>Success</b> You follow the trail, and learn how many made it and roughly when.<br>   <b>Failure</b> You lose the trail. You can search for it again after 10 minutes.<br>   <b>Critical Failure</b> You follow a false trail until something shows you the mistake.<br>When an encounter begins, you can choose <i>Survival</i> for Initiative.</p>",
+    "automation": "[TRAVEL SPEED half]\n[CHECK Survival]\n[INIT OPTION Survival]",
+    "rules": [
+      {
+        "speed": "half",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED half]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "survival",
+            "name": "Survival"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Survival]"
+      },
+      {
+        "relevant": false,
+        "constellation": "survival",
+        "name": "Survival",
+        "kind": "initiative",
+        "line": 3,
+        "text": "[INIT OPTION Survival]"
+      }
+    ],
+    "exploration": {
+      "travel": "half",
+      "check": "survival",
+      "initiative": "survival",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "survival",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "5f015861a8efbb47"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!99ed6416d2eb68a4"
+}

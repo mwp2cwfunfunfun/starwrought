@@ -1,0 +1,76 @@
+{
+  "_id": "1f08191a0da3edd1",
+  "name": "Marching Cadence",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Exploration Mode",
+    "basic": true,
+    "traits": [
+      "Auditory",
+      "Exploration"
+    ],
+    "prerequisites": "",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You set the pace with voice or drum, and tired feet find it easier to keep.</i></p>",
+    "effect": "<p>Attempt a <i>Performance</i> check against a Threshold of 15, with the following results:<br>   <b>Critical Success</b> Each ally who can hear you can Hustle for 2 hours longer than their own check allows before becoming Fatigued.<br>   <b>Success</b> Each ally who can hear you can Hustle for 1 hour longer than their own check allows before becoming Fatigued.<br>   <b>Failure or Critical Failure</b> No effect.<br>You keep the pace yourself for a number of hours equal to 1/5 your check, rounded down, as if you were Hustling. While you keep the cadence, nobody within earshot of you can Avoid Notice.</p>",
+    "automation": "[TRAVEL SPEED double]\n[CHECK Performance]",
+    "rules": [
+      {
+        "speed": "double",
+        "kind": "travel",
+        "line": 1,
+        "text": "[TRAVEL SPEED double]"
+      },
+      {
+        "rolls": [
+          {
+            "slug": "performance",
+            "name": "Performance"
+          }
+        ],
+        "against": null,
+        "kind": "check",
+        "line": 2,
+        "text": "[CHECK Performance]"
+      }
+    ],
+    "exploration": {
+      "travel": "double",
+      "check": "performance",
+      "initiative": "",
+      "effect": ""
+    },
+    "check": {
+      "enabled": true,
+      "constellation": "performance",
+      "defense": ""
+    },
+    "source": "data/actions_skill.xlsx"
+  },
+  "folder": "e80cf8f5d20bb8b2",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8219d83b36f47672"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1f08191a0da3edd1"
+}
