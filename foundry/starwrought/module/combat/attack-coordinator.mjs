@@ -57,6 +57,9 @@ import { immunityRecord } from "../rules/prevent.mjs";
 import { endEventWindows } from "../rules/effects-state.mjs";
 // What an attack does to the Binds around it (0.27.0), pure.
 import { attackBindPlan } from "./bind-rules.mjs";
+// 0.52.0 (the review): a part's Strike cancelled before any die gives its part back.
+import { withPartBack } from "../rules/parts.mjs";
+import { writeParts } from "../documents/parts.mjs";
 
 /** The socket channel, defined by the transport (attack-socket.mjs) and re-exported for callers. */
 export { SOCKET };
@@ -665,7 +668,7 @@ export class AttackCoordinator {
    */
   static async declare({
     attacker, weaponId = null, attackId = null, talentId = null, strike, cast = null, reaction = null,
-    targets = [], prepared = false, free = false, thrown, square = null
+    targets = [], prepared = false, free = false, thrown, square = null, partOf = "", part = null
   } = {}) {
     if (!attacker) return null;
     if (!attacker.isOwner) {
@@ -690,6 +693,12 @@ export class AttackCoordinator {
       reaction: ["intercept", "riposte"].includes(reaction) ? reaction : null,
       prepared: !!prepared,
       free: !!free,
+      // The Maneuver a free Strike is a part of (0.52.0; rules/parts.mjs): a name for the card to
+      // print and nothing else. The cost, the kind and the weapon are read as always.
+      partOf: String(partOf ?? "").slice(0, 80),
+      // Which part of which use (the review of 0.52.0): a Blow cancelled before any die was
+      // thrown gives the part back (`#refundStrike`), as an ordinary Strike gets its actions back.
+      part: (part && Number.isInteger(part.index)) ? { nonce: String(part.nonce ?? "").slice(0, 32), index: part.index } : null,
       thrown: (thrown === undefined || thrown === null) ? null : !!thrown,
       targets: tokens.map(t => {
         const doc = t.document ?? t;
@@ -1299,11 +1308,30 @@ export class AttackCoordinator {
     // through 0.28.0 a GM looking at another Combat cancelled a player's Blow and returned nothing.
     const counted = !!workflow.combatId && !!game.combats?.get(workflow.combatId)?.started && !!attacker.system?.actions;
     const cost = counted ? costOf(maneuver) : 0;
-    if (!cost && !shotBack) return;
+    const named = describe(maneuver);
+    // THE PART COMES BACK WITH THE STRIKE (0.52.0, the review; ruling 600; rules/parts.mjs): a
+    // Strike made as a part of a Maneuver cost nothing, so there are no actions to return, and
+    // what is returned is the part, pending again on the record of the use that named it. Only
+    // while that record still stands (the Opportunity it was made in has not ended), and only a
+    // part that is marked made. Through the one writer of that record on this client.
+    let partBack = "";
+    const claimed = maneuver.part;
+    if (maneuver.partOf && claimed && Number.isInteger(claimed.index)) {
+      const written = await writeParts(attacker, now => ((now && (now.nonce === claimed.nonce) && (now.parts?.[claimed.index]?.state === "done"))
+        ? withPartBack(now, claimed.index) : null))
+        .catch(err => { console.error("STARWROUGHT | a cancelled Strike's part could not be given back", err); return null; });
+      if (written) {
+        partBack = format("STARWROUGHT.Parts.strikeBack", {
+          name: foundry.utils.escapeHTML(attacker.name),
+          strike: `${named.kindLabel} ${named.glyph}`.trim(),
+          parent: foundry.utils.escapeHTML(String(maneuver.partOf))
+        });
+      }
+    }
+    if (!cost && !shotBack && !partBack) return;
     const per = Number(attacker.actionsPerRound) || SW.ACTIONS_PER_ROUND;
     const value = Math.min(per, (attacker.system?.actions?.value ?? 0) + cost);
     if (cost) await attacker.update({ "system.actions.value": value }, { swAnnounced: true });
-    const named = describe(maneuver);
     const lines = [];
     if (cost) {
       lines.push(format("STARWROUGHT.Attack.refunded", {
@@ -1312,12 +1340,13 @@ export class AttackCoordinator {
         n: cost, left: value, per
       }));
     }
+    if (partBack) lines.push(partBack);
     if (shotBack) lines.push(shotBack);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: attacker }),
       content: `<div class="starwrought action-card sw-refund-card">
         <h3><i class="fa-solid fa-rotate-left"></i> ${
-          localize(cost ? "STARWROUGHT.Attack.refundedTitle" : "STARWROUGHT.Loaded.shotBackTitle")}</h3>
+          localize(cost ? "STARWROUGHT.Attack.refundedTitle" : partBack ? "STARWROUGHT.Parts.strikeBackTitle" : "STARWROUGHT.Loaded.shotBackTitle")}</h3>
         ${lines.map(line => `<p>${line}</p>`).join("")}</div>`,
       whisper: attacker.hasPlayerOwner ? [] : ChatMessage.getWhisperRecipients("GM").map(u => u.id)
     });

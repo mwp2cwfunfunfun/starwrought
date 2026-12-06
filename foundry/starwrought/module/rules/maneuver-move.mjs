@@ -43,6 +43,9 @@
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS: assets/test_rules.mjs drives it from Node.
  */
 
+// A drag that is a PART of a Maneuver (0.52.0) is read by its own pure rule, through `asManeuverMove`.
+import { asPartMove } from "./parts.mjs";
+
 /** The flag on the user that holds the record, and the flag on the ally that says it has moved. */
 export const MOVE_RECORD_FLAG = "maneuverMove";
 export const MOVE_USED_FLAG = "maneuverMoved";
@@ -141,6 +144,10 @@ export function moveRoleFor(tokenId, { records = [], used = null, encounter = nu
  * @returns {{kind: string, actions: number, moves: number, forced: boolean, prepaid: number, charge: number}}
  */
 export function asManeuverMove(move, held, { cannot = null } = {}) {
+  // A MOVE OR A STEP THAT IS A PART OF A MANEUVER (0.52.0; ./parts.mjs): a row's `SUBORDINATE`
+  // line named it, and the row's use paid for it. Read by its own rule, through this one door, so
+  // the charge and the ruler price a part with no reader of their own.
+  if (held?.role === "part") return asPartMove(move, held, { cannot });
   const base = { kind: move?.kind ?? "move", actions: Number(move?.actions) || 0, moves: Number(move?.moves) || 0 };
   // A drag that is refused (a mover whose Condition forbids it: rules/move-kinds.mjs) is refused
   // as the Maneuver's Move too: nothing is forced into a Move, and nothing is paid or owed.

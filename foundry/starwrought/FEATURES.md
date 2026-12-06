@@ -14,11 +14,11 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
 469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
 515, the 0.47.0 entry 516 to 532, the 0.48.0 entry 533 to 560, the 0.49.0 entry 561 to
-573 and the 0.49.1 entry 572 and 574 to 577). Since
+573, the 0.49.1 entry 572 and 574 to 577, and the 0.52.0 entry 596 to 606). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.51.1**.
+too (section 5). System version **0.52.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -4207,10 +4207,71 @@ Reciprocal Effort      [EFFECT ALTER: Pay It Forward.limit; VALUE: round]
 - **Outside an encounter** the row performs Aid and nothing is asked or counted, and no button is
   offered.
 
-Not performed yet, each told so with nothing spent: a subordinate that is a built-in (Recenter,
-Raise a Shield), a Strike, a Cast or a movement row; a parent whose own cost is three or more; two
-`SUBORDINATE` lines on one row. Step two of named Effects (a Maneuver granting one to a target,
-and bonus lines reading `IF:` or `IFT: EFFECT(<name>)`) is not built.
+Not performed, each told so with nothing spent: a subordinate that is a built-in (Recenter,
+Raise a Shield, Reload, Gain Control, Pass) or the Cast row, and a subordinate that names a part
+of its own. (Through 0.51.1 a Strike, a movement row, a parent of three or more and a second
+`SUBORDINATE` line were refused too: see the next paragraph. Step two of named Effects came with
+0.31.0 and 0.32.0.)
+
+**A row performs a Strike or a Move, and several parts in order** (0.52.0; rulings 596 to 607).
+Mike, 2026-12-03, of Close: "maybe a future maneuver says 'step, then strike, then step again'. I
+don't want to hard-code all of those"; and 2026-12-06, when the Callings' Maneuvers needed it:
+"Build the word first." A `SUBORDINATE` line may now name one of four acts in place of a
+Maneuver, and a row may carry several such lines, its parts in the order written:
+
+```
+Sudden Charge ❷     [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Finisher ❶          [VISIBLE effect Panache]
+                    [EFFECT REMOVE: Panache]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Opportunist ❶↺      [EFFECT SUBORDINATE: Quick Strike]
+Bull Rush ❷         [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Shove]
+```
+
+- **The row's printed cost is the only one paid, at the click.** Using Sudden Charge spends ❷
+  and posts its card, which lists the parts: "Its parts, in order: Move, Move, Quick Strike."
+- **A Move or a Step part is your next drag, already paid.** The move's card says "Move, as part
+  of Sudden Charge: paid for when Sudden Charge was used." One drag of two Moves' length makes
+  both Move parts; two drags do as well. A Move part is a Move however short, so it can provoke
+  an Intercept.
+- **A Step part is a Step, and nothing else is.** A drag that is longer than a Step, or crosses
+  Difficult terrain, is an ordinary drag: it pays for itself, the ruler says "not its Maneuver's
+  Step, which is still to make" before you let go, the move's card says so, and the Step stays to
+  be made. A movement you selected (a Rush, a Leap, a Squeeze, a Sneak) goes before a Step part
+  too.
+- **A Strike part opens the weapon chooser as soon as the parts before it are made.** The Strike
+  is of the kind the row names, costs nothing and is otherwise an ordinary Strike through the
+  attack flow. The attack card and the Combat window read "Quick Strike ❶ (Shortsword), as part
+  of Sudden Charge". A Strike of that kind made from the weapon's own row while the part waits is
+  that part too.
+- **One part's Strike at a time.** A Strike at a target waits for its defenders, and the next
+  part starts by itself when that attack is complete. A row of two Strikes makes two. A second
+  part's Strike tried while the first is still being answered is refused, with "a Strike made as
+  part of Flurry is still being answered. The next part waits for it."
+- **A Strike part whose attack is cancelled before any die is thrown comes back.** The GM's
+  Cancel posts "Part given back", and using the row again makes the Strike, at no cost.
+- **A Maneuver part is used at no cost** once the parts before it are made: for Bull Rush, the
+  drag and then Shove's roll, or the request card when the target chooses its Defense. It is the
+  Maneuver's cheapest version to its lines that wait on the cost (Shove ❶, Demoralize ❶).
+- **In order, and never backwards.** A later part may be made first; the parts passed over are
+  then gone.
+- **Clicking the row again while parts remain goes on with them** and pays nothing. What is left
+  when the Opportunity ends is lost. Using another row with parts gives up what was left of the
+  first, and says so. Once every part is made, clicking the row is a new use.
+- **A Reaction row** pays at the click, and its Strike or drag is then made outside your
+  Opportunity with no request to the GM.
+- **A row of three or more is Prepared**, and its parts are made at Finish.
+- **The row's own `APPLY` and `REMOVE` lines run when it is used**, so Finisher spends Panache
+  and then Strikes.
+- **Outside an encounter** nothing is paid or tracked: the chooser opens, and drags are free.
+
+Not built: what a part changes ("it is Off-Guard to this Strike", "does not provoke"); a
+Committed Strike, a Cast, a Rush, a Leap, a Crawl or a Sneak as a part; a part at a higher rank
+only; a choice between parts; a part made by another creature; an adversary's Strike part, which
+is made by hand from its attack row.
 
 **The hook points** (0.10.0, 0.13.0 and 0.21.0; rulings 124, 165 and 221). A kind that affects a
 roll names `modifiers` in its `hooks`: the engine asks every registered kind at the check assembly,
@@ -4647,9 +4708,10 @@ before; the sources and the index are.
   to 251; section 7). The system opens the subordinate's own roll at the parent's cost, counts the
   limit and reads the trigger. It does not read that the ally is willing or that the subordinate's
   own requirements are met, and "immediately after that check" is the rest of the Opportunity.
-  Not performed, and told so with nothing spent: a built-in, a Strike, a Cast or a movement row as
-  the subordinate; a parent whose own cost is three or more; a second `SUBORDINATE` line on a row;
-  a subordinate with one of its own. Not built: a subordinate chosen when the Maneuver is used
+  Not performed, and told so with nothing spent: a built-in or the Cast row as the subordinate,
+  and a subordinate with one of its own. (Since 0.52.0 a Strike, a Move and a Step are parts a
+  row may name, a row may name several, and a row of three or more is Prepared: section 7.) Not
+  built: what a part changes about the Strike or the Move it makes; a subordinate chosen when the Maneuver is used
   (Shared Demonstration), one Aid check for several allies (Common Purpose, United Effort), Aid
   before an ally's roll (Timely Aid), Back on Track, and a row that charges extra for its
   subordinate ("unless otherwise specified" has no word yet). **Named Effects are at step one**:

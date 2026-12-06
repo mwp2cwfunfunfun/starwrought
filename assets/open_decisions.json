@@ -1,5 +1,25 @@
 [
   {
+    "id": "0.52.0-claudes-readings",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Rules",
+    "where": "module/rules/parts.mjs; module/documents/parts.mjs; module/documents/item.mjs (#performParts, advanceParts); module/documents/movement.mjs; foundry/starwrought/CHANGELOG.md (0.52.0)",
+    "question": "Eleven readings 0.52.0 makes under Mike's \"Build the word first\" (ruling 596). 597: several SUBORDINATE lines on a row are its parts, in the order written. 598: forward only: a later part may be made first, and the parts passed over are then gone. 599: a row with a Strike, a Move or a Step as a part, or with more than one part, pays its printed cost at the click, and each part costs nothing. 600: a part is used up when it is made, with one way back: a Strike part whose attack is cancelled before any die is thrown comes back, as an ordinary Strike gets its actions back. 601: what is left of a row's parts is lost when the Opportunity it was used in ends. 602: clicking the row again while parts remain goes on with them and pays nothing (once every part is made, the click is a new use). 603: a Step part is a Step, and a drag that is longer, or a movement selected first, is an ordinary one that pays for itself and leaves the Step to be made. THE PLAN MIKE APPROVED SAID SUCH A DRAG IS REFUSED; the review found that a mover with a Step still to make could then make no other movement until the Opportunity ended, since nothing gives a row's parts up. 604: one row's parts stand at a time; a second such row gives up what was left of the first, and says so. 605: a row of three or more is Prepared and its parts are made at Finish (such a row was refused through 0.51.1), which holds for a row whose one part is a Maneuver too. 606: a row with a SUBORDINATE line applies its own APPLY and REMOVE lines of no degree, where through 0.51.1 it applied none. 607: a Maneuver that is one of several parts is its cheapest version to its IF: COST(n) lines (Bull Rush's Shove is Shove at 1, as Mike's own row says), while a row whose ONE part is a Maneuver still reads the row's own cost, as since 0.32.0.",
+    "recommendation": "Keep all eleven. Three to look at: 603, which differs from the approved plan (say so if a longer drag should be refused after all, and a way to give parts up comes with it); 598 (no going back to a part passed over); and 607, where the two roads now differ: bringing the single-part road into line (the part's cheapest version there too) would let the two COST(0) lines on Demoralize go, and is a change to shipped behaviour for a row of cost 2 or more whose one part has versions.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.52.0-not-built",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/rules/parts.mjs (ACTS); module/documents/item.mjs (advanceParts); foundry/starwrought/CHANGELOG.md (0.52.0), Not built",
+    "question": "Not built by 0.52.0, each refused or left to the table: what a part changes about the Strike or the Move it makes (\"It is Off-Guard to this Strike\", \"this movement does not provoke\", \"toward that foe\", a bonus on that one Strike); a Committed Strike, a Cast, a Rush, a Leap, a Crawl or a Sneak as a part; Recenter, Raise a Shield, Reload, Gain Control and Pass as a part (Nimble Recovery's free Recenter waits for this); a part that exists only at a higher rank beside parts that do not; a choice between parts; a part repeated a variable number of times; a part made by another creature (the Summoner's Command); a part within a part; an adversary's Strike part, which is made by hand from its attack row and pays that row's own action; a way to give a row's remaining parts up before the Opportunity ends; a Prepared row whose line waits on IF: EFFECT(x, used), which is refused at Finish and can only be Abandoned.",
+    "recommendation": "One at a time, from the row that wants it. The likeliest next are a rider on a part (Opportunist's Off-Guard) and Recenter as a part (Nimble Recovery), both from the Callings pass.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.51.0-claudes-readings",
     "since": "2026-12-06",
     "status": "open",
@@ -293,7 +313,7 @@
     "status": "open",
     "category": "Automation",
     "where": "module/documents/item.mjs (#startCheck, partOf); foundry/starwrought/CHANGELOG.md (0.46.0), What the review added",
-    "question": "A Gain Control cell whose check names two Defenses, [CHECK Melee vs Evade or Guard], asks the other fighter which one answers. Such a row cannot be Parry's free attempt or any Maneuver performed as part of another: the attempt is refused with a notice, since a subordinate's check that waits on its target is not built (0.34.0).",
+    "question": "A Gain Control cell whose check names two Defenses, [CHECK Melee vs Evade or Guard], asks the other fighter which one answers. Such a row cannot be Parry's free attempt or any Maneuver performed as part of another: the attempt is refused with a notice, since a subordinate's check that waits on its target is not built (0.34.0). Since 0.52.0 a Maneuver that is a PART of a row which paid at its click (a row with a Strike or a Move as a part, or with several parts) may ask its target, since nothing is left to file; Parry's free attempt and a row whose one part is a Maneuver still may not.",
     "recommendation": "Keep the cell at [CHECK Melee vs Guard], as the book has it. A subordinate whose check asks its target is a step of its own if a row ever needs it.",
     "decidedBy": ""
   },
@@ -303,7 +323,7 @@
     "status": "open",
     "category": "Automation",
     "where": "module/rules/kinds/apply.mjs; foundry/starwrought/CHANGELOG.md (0.46.0), What it leaves to the table or to Mike",
-    "question": "Not built by 0.46.0, each refused or left to the table: REMOVE of bound, controlling or controlled, and a row that ends a Bind (Disarm); a row that forms a Bind where there is none; a Bind line with no result (one that lands when the Maneuver is merely used); Close in the grammar, which keeps [RESOLVE close]; several parts in order (SUBORDINATE); the Talents that bend Gain Control (Feeling, Winding); retiring the system's own Gain Control code.",
+    "question": "Not built by 0.46.0, each refused or left to the table: REMOVE of bound, controlling or controlled, and a row that ends a Bind (Disarm); a row that forms a Bind where there is none; a Bind line with no result (one that lands when the Maneuver is merely used); Close in the grammar, which keeps [RESOLVE close] (several parts in order are built since 0.52.0, but Close's Step that keeps the Bind is a rider on a part, which is not); the Talents that bend Gain Control (Feeling, Winding); retiring the system's own Gain Control code.",
     "recommendation": "One word at a time, from the row that wants it. The likeliest next is a row that ends a Bind, for Disarm.",
     "decidedBy": ""
   },

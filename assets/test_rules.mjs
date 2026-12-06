@@ -3867,8 +3867,8 @@ check("subordinate: every accepted form on a Maneuver's row, stored whole, and i
 check("subordinate: the refusals, each by its message", () => {
   must(subError("[EFFECT SUBORDINATE: Aid]", { resolve, itemType: "talent" }) === "SUBORDINATE is written on the Maneuver's own row: it is the Maneuver that using that row performs as part of itself", "in a Talent's cell");
   must(subError("[EFFECT SUBORDINATE:]").startsWith("a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`"), "no Maneuver");
-  must(subError("[EFFECT SUBORDINATE: Aid, Search]") === `a subordinate Maneuver is written \`SUBORDINATE: <Maneuver>\`, as in ${PIF_EXAMPLE} (2 descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, which is not read yet)`, "two Maneuvers on one line");
-  must(subError("[EFFECT SUBORDINATE: Aidd]") === `"Aidd" names no Maneuver: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}`, "an unknown Maneuver");
+  must(subError("[EFFECT SUBORDINATE: Aid, Search]") === `a subordinate Maneuver is written \`SUBORDINATE: <Maneuver>\`, as in ${PIF_EXAMPLE} (2 descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, one part to a line)`, "two Maneuvers on one line");
+  must(subError("[EFFECT SUBORDINATE: Aidd]") === `"Aidd" names no Maneuver: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\` or \`Step\``, "an unknown Maneuver");
   must(subError("[EFFECT SUBORDINATE: Stealth]") === `"Stealth" is a Constellation: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}`, "a Constellation");
   must(subError("[EFFECT SUBORDINATE: Pay It Forward]", { ...onRowOf, itemName: "Pay It Forward ⓿" }) === "Pay It Forward cannot be its own subordinate: name the Maneuver it performs", "itself");
   must(subError("[EFFECT SUBORDINATE: Aid; IF: RANK(roll = trained)]").startsWith("SUBORDINATE acts when the Maneuver is used, before any roll of its own"), "the rank rolled");
@@ -7942,7 +7942,8 @@ check("movement: what Node cannot drive is held to its source, and every string 
   must(!/\b(canvas|game|foundry|CONFIG|ui|Hooks)\s*[.?[]/.test(code(kinds)), "and touches no Foundry global");
   const movement = code(text("module/documents/movement.mjs"));
   must(/const selection = \(held \|\| asking\) \? null : selectionOf\(token\);/.test(movement), "a Move made as part of a Maneuver wins over a selection, and a drag that is about to ask reads none");
-  must(/if \(maneuverMoveOf\(token\) \|\| !dragIsRead\(token\)\) return null;/.test(movement), "a selection is read only where its drag would be");
+  // 0.52.0: a Step that is a part of the mover's own Maneuver does not set a selection aside.
+  must(/const held = maneuverMoveOf\(token\);\s*if \(\(held && !isStepPart\(held\)\) \|\| !dragIsRead\(token\)\) return null;/.test(movement), "a selection is read only where its drag would be");
   // Since 0.45.0 what the mover cannot do is read off its Conditions' rows, in one place.
   must(/cannot = forbiddenMoves\(actor\);/.test(movement) && !/lyingOf|effectsOn/.test(movement), "what the mover cannot do is read by the one reader, and Prone and Supine are asked for by name nowhere here");
   must(/const legless = Number\.isFinite\(speed\) && !\(speed > 0\);\s*const still = standsStill\(actor\?\.system\);\s*return \{ cannot, legless, still, down: legless \|\| cannotWalk\(cannot\) \};/.test(movement),
@@ -7977,8 +7978,10 @@ check("movement: what Node cannot drive is held to its source, and every string 
   must(/rememberMove\(movement\.id, move\);/.test(movement) && /export function movementReadAs\(id\) \{\s*return id \? \(madeAs\.get\(id\) \?\? null\) : null;\s*\}/.test(movement), "the charge remembers what each movement was read as");
   must(/if \(\(read\.kind === "none"\) && !facts\.binds\) \{/.test(ruler) && /binds: forbids && refusalBinds\(doc\)/.test(ruler) && /export function refusalBinds\(token\) \{[\s\S]*?game\.settings\.get\("core", "unconstrainedMovement"\)[\s\S]*?return !!\(opportunityOf\(token\) \|\| maneuverMoveOf\(token\) \|\| combatantOutOfTurn\(token\)\);\s*\}/.test(movement),
     "the refusal's label is shown exactly where the drop is refused: not for a GM's Unconstrained Movement, and also for a player's drag that would only have asked");
-  must(/const barred = !!facts\.selection && \(lying\.legless \|\| !!lying\.cannot\[movesAs\(facts\.selection\.kind\)\]\);\s*const selection = \(held \|\| barred\) \? null : facts\.selection;/.test(ruler)
-    && /const classified = classifyMove\(travelled, numbers, \{ terrain, cannot: lying\.cannot, legless: lying\.legless \}\);\s*const read = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\) : classified;/.test(ruler),
+  // 0.52.0: a Step that is a part of the mover's Maneuver sets no selection aside, and gives way
+  // to a drag that is no Step, in the ruler as in the hook.
+  must(/const barred = !!facts\.selection && \(lying\.legless \|\| !!lying\.cannot\[movesAs\(facts\.selection\.kind\)\]\);\s*const selection = \(\(offered && !stepPart\) \|\| barred\) \? null : facts\.selection;/.test(ruler)
+    && /const classified = classifyMove\(travelled, numbers, \{ terrain, cannot: lying\.cannot, legless: lying\.legless \}\);\s*const stands = stepYields\(offered, \{ selected: !!facts\.selection, kind: classified\.kind \}\);\s*const held = stands \? null : offered;\s*const read = held \? asManeuverMove\(classified, held, \{ cannot: lying\.cannot \}\)\s*: stands \? \{ \.\.\.classified, passed: "step" \} : classified;/.test(ruler),
     "the ruler sets a selection aside and reads the drag exactly as the hook does");
   must(/if \(move\.kind === "none"\) return "forbidden";/.test(ruler) && /STARWROUGHT\.Movement\.forbiddenLabel", \{ condition: SW\.conditionLabel\(move\.refused \?\? ""\), kind: kindTitle\(move\.wanted\) \}/.test(ruler), "and its label names the Condition and the kind");
   must(/const lying = made \? null : lyingFor\(actor\);\s*if \(lying\?\.still\) return null;\s*const read = classifyMove\(travelled, numbers, \{ terrain, legless: made \? \(made\.kind === "crawl"\) : \(lying\.down && !lying\.cannot\.crawl\) \}\);/.test(ruler), "a move already made is read as what it was charged as, is never a refusal, and is a Crawl with no charge remembered only when a Crawl is all the mover could make now");
@@ -8337,7 +8340,7 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
   // A subordinate's parent is counted wherever what it handed over is filed.
   must(/async #subordinateStood\(actor, partOf\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks (quiet since 0.45.0: the subordinate's own use is the one a Condition's MUST is asked of)");
-  same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 5, "in the five places a subordinate stands: at its roll, with no roll, where a player rolls against it, where the players roll for an adversary's Seek or Hide, and where an adversary's Sneak is selected (0.48.0)");
+  same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 6, "in the six places a subordinate stands: at its roll, with no roll, where a player rolls against it, where the players roll for an adversary's Seek or Hide, where an adversary's Sneak is selected (0.48.0), and where a paid part's request goes out (0.52.0)");
   must(/parent: this\b/.test(item), "and `partOf` carries the parent Item");
   // A use with a rule of its own counts itself, after its refusals and its gate.
   const withRules = item.slice(item.indexOf("async #useWithRules("), item.indexOf("async #performSubordinate("));
@@ -9067,7 +9070,9 @@ check("forbid: what Node cannot drive is held to its source, and every string ex
   // The doors that are never counted.
   const attack = code(text("module/documents/actor/attack.mjs"));
   must(/const sayStrike = async \(\) => \{\s*if \(blind \|\| prepared\) return;/.test(attack), "a Strike, never for the blind dice nor at a Prepared Strike's Finish");
-  same((attack.match(/await sayStrike\(\);/g) ?? []).length, 3, "at a declared Strike and the two with no target");
+  // 0.52.0: a fourth, for a Strike that is a part of a Maneuver made at no target (it pays nothing,
+  // so neither of the two paying branches says it).
+  same((attack.match(/await sayStrike\(\);/g) ?? []).length, 4, "at a declared Strike, the two with no target, and a Maneuver's part with none");
   same((attack.match(/sayForbidden\?\.\(\{ word: "strike"/g) ?? []).length, 2, "and an adversary's attack row");
   same((code(text("module/documents/actor/cast.mjs")).match(/sayForbidden\?\.\(\{ word: "cast"/g) ?? []).length, 2, "a Cast, declared and with no target");
   must(/sayForbidden\?\.\(\{ item, word: "recenter", name \}\)/.test(code(text("module/documents/actor/position.mjs"))), "Recenter");
@@ -12260,6 +12265,415 @@ check("rulings 588 to 590 (0.51.0): a Wound lands on a creature already Dying, a
   const built = JSON.parse(roster);
   const raw = (built.ancestries ?? []).flatMap(a => (a.bloodlines ?? []).filter(pair => /@Maneuver\[/.test(String(pair?.[1] ?? ""))).map(pair => `${a.name} / ${pair[0]}`));
   same(raw, [], "no Bloodline of the built roster prints a raw marker");
+});
+
+/* -------------------------------------------- */
+/*  0.52.0: a row performs a Strike or a Move (SUBORDINATE's parts; rulings 596 to 606) */
+/* -------------------------------------------- */
+
+import {
+  PARTS_FLAG, PART_STATES, ACTS, readAct, partFrom, isLoneManeuver, partsRecord, pendingIndex, partsLive, movementPart, strikePart,
+  startablePart, withPartMade, withPartsMade, withPartBack, stepYields, pendingParts, partNames, asPartMove
+} from "../foundry/starwrought/module/rules/parts.mjs";
+import { partsCensus } from "./lib/parts_build.mjs";
+
+console.log("\nA row performs a Strike or a Move (0.52.0)");
+
+const CHARGE_CELL = "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Quick Strike]";
+const suddenCharge = maneuverWith("Sudden Charge ❷", CHARGE_CELL, { id: "sc1" });
+/** Tess's Opportunity in round 2 of Combat c1, as the parts' record is stamped. */
+const PARTS_NOW = { combat: "c1", round: 2, combatant: "cmb-tess" };
+const chargeRecord = () => partsRecord({
+  nonce: "n1", name: "Sudden Charge", itemUuid: "Actor.tess.Item.sc1", tokenId: "t", ...PARTS_NOW, during: PARTS_NOW.combatant,
+  parts: suddenCharge.system.rules.map(rule => partFrom(rule.to))
+});
+
+check("parts: SUBORDINATE reads the four acts before any Maneuver's name, stores each whole, and says what it does (rulings 596, 597)", () => {
+  same(Object.keys(ACTS), ["quick-strike", "focused-strike", "move", "step"], "the four acts");
+  const act = cell => giveRule(cell).to;
+  same(act("[EFFECT SUBORDINATE: Quick Strike]"), { name: "Quick Strike", slug: "quick-strike", type: "act", act: "strike", strike: "quick" }, "a Quick Strike");
+  same(act("[EFFECT subordinate: focused strike ❷]"), { name: "Focused Strike", slug: "focused-strike", type: "act", act: "strike", strike: "deliberate" }, "a Focused Strike: case blind, glyphs free, and the code's own key for its kind");
+  same(act("[EFFECT SUBORDINATE: Move]"), { name: "Move", slug: "move", type: "act", act: "move" }, "a Move, with no Strike's kind");
+  same(act("[EFFECT SUBORDINATE: Step]"), { name: "Step", slug: "step", type: "act", act: "step" }, "a Step");
+  must(SW.STRIKE_KINDS.quick && SW.STRIKE_KINDS.deliberate, "the two kinds are keys of the Strike table");
+  const triggered = giveRule("[EFFECT SUBORDINATE: Quick Strike; IF: EFFECT(Aid, used); LIMIT: round; IF: RANK(Origin >= expert)]");
+  same([triggered.to.act, triggered.used, triggered.limit, triggered.when], ["strike", { name: "Aid", slug: "aid" }, { per: "round" }, [{ constellation: "origin", name: "Origin", op: ">=", rank: "expert" }]], "an act takes the components a Maneuver takes");
+  same(suddenCharge.system.rules.map(rule => [rule.line, rule.to.slug]), [[1, "move"], [2, "move"], [3, "quick-strike"]], "several lines on one row are its parts, in the order written");
+  same(suddenCharge.system.rules.map(summarize), [
+    "makes a Move as part of this Maneuver, at this Maneuver's own cost",
+    "makes a Move as part of this Maneuver, at this Maneuver's own cost",
+    "makes a Quick Strike as part of this Maneuver, at this Maneuver's own cost"
+  ], "an act is made, a Maneuver performed");
+  must(summarize(giveRule("[EFFECT SUBORDINATE: Search]")) === "performs Search as part of this Maneuver, at this Maneuver's own cost", "and a Maneuver's summary is as it was");
+  same(JSON.parse(JSON.stringify(suddenCharge.system.rules)), suddenCharge.system.rules, "the stored rules equal their JSON image");
+  // An act is read without a resolver, and before one: `Move` and `Step` are rows of the sheets too.
+  same(bonusRule("[EFFECT SUBORDINATE: Move]", { itemType: "action" }).to.type, "act", "with no resolver");
+  same(giveRule("[EFFECT SUBORDINATE: Search]").to, { name: "Search", slug: "search", type: "action" }, "a Maneuver's name reads as it did");
+  // The near misses, each told a line that reads.
+  const lines = "`SUBORDINATE: Quick Strike` or `SUBORDINATE: Focused Strike`";
+  must(subError("[EFFECT SUBORDINATE: Strike]") === `"Strike" names no kind of Strike, and the row's one cost must not buy a Strike that costs more than the row does: write ${lines}`, "a Strike of no kind");
+  must(subError("[EFFECT SUBORDINATE: Committed Strike]") === `a Committed Strike is Prepared, and is not performed as part of another Maneuver yet: write ${lines}`, "a Committed Strike");
+  must(subError("[EFFECT SUBORDINATE: Deliberate Strike]") === "the two-action Strike is the Focused Strike: write `SUBORDINATE: Focused Strike`", "the code's word for the Focused Strike");
+  // Whatever the count: the message does not say "twice" of "3 moves" (the review).
+  for (const [written, name] of [["Move twice", "Move"], ["2 Moves", "Move"], ["3 moves", "Move"], ["Move three times", "Move"], ["Moves", "Move"], ["two Steps", "Step"], ["Quick Strikes", "Quick Strike"], ["Step x2", "Step"]]) {
+    must(subError(`[EFFECT SUBORDINATE: ${written}]`) === `one part to a line: a row that performs ${name} more than once writes \`SUBORDINATE: ${name}\` on a line of its own for each time`, `a count beside the act: "${written}"`);
+  }
+  for (const offered of ["Quick Strike", "Focused Strike", "Move", "Step"]) {
+    must(parseAutomation(`[EFFECT SUBORDINATE: ${offered}]`, onRowOf).errors.length === 0, `what a refusal says to write reads: ${offered}`);
+  }
+  same([readAct("Aid"), readAct(""), readAct("Strike Hard"), readAct("Rush")], [null, null, null, null], "anything else is left to the resolver");
+  must(subError("[EFFECT SUBORDINATE: Quick Strike]", { resolve, itemType: "talent" }).startsWith("SUBORDINATE is written on the Maneuver's own row"), "an act is refused off a Maneuver's row as a Maneuver is");
+});
+
+check("parts: the use hook answers one perform for each line, in the order written, and a row with parts draws a Use control", () => {
+  const uses = ruleUses(mover([suddenCharge]), suddenCharge, pifContext());
+  same(uses.map(u => [u.refuse, u.perform, u.marks]), [
+    ["", { slug: "move", name: "Move", act: "move", strike: null }, []],
+    ["", { slug: "move", name: "Move", act: "move", strike: null }, []],
+    ["", { slug: "quick-strike", name: "Quick Strike", act: "strike", strike: "quick" }, []]
+  ], "three parts, in order, none refused");
+  must(usableByRule(suddenCharge), "the row shows the Use control");
+  const parts = uses.map(u => partFrom(u.perform));
+  same(parts.map(p => [p.act, p.strike, p.slug, p.name, p.state]), [["move", null, "move", "Move", "pending"], ["move", null, "move", "Move", "pending"], ["strike", "quick", "quick-strike", "Quick Strike", "pending"]], "each perform is a part");
+  must(!isLoneManeuver(parts), "a row with an act, or more than one part, is performed part by part");
+  const lone = ruleUses(holdingUsed(), payItForward, pifContext()).map(u => partFrom(u.perform));
+  same([lone.map(p => p.act), isLoneManeuver(lone)], [["maneuver"], true], "one part that is a Maneuver is the road Pay It Forward has always taken");
+  const strikeOnly = maneuverWith("Opportunist ❶↺", "[EFFECT SUBORDINATE: Quick Strike]", { id: "op1" });
+  must(!isLoneManeuver(ruleUses(mover([strikeOnly]), strikeOnly, pifContext()).map(u => partFrom(u.perform))), "one part that is a Strike is not");
+  const two = maneuverWith("Bull Rush ❷", "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Search]", { id: "br1" });
+  same(ruleUses(mover([two]), two, pifContext()).map(u => partFrom(u.perform).act), ["move", "maneuver"], "a Move, then a Maneuver");
+  same([isLoneManeuver([]), isLoneManeuver(null), isLoneManeuver([partFrom({ slug: "aid" }), partFrom({ slug: "search" })])], [false, false, false], "nothing, and two Maneuvers, are not one");
+  // Outside an encounter each line says so, and the Item's use says it once.
+  const outside = ruleUses(mover([suddenCharge]), suddenCharge, pifContext({ combat: null, round: 0, combatant: null }));
+  same(outside.map(u => [u.perform?.slug, u.say]), [
+    ["move", "Move is made as part of Sudden Charge. Outside an encounter nothing is counted."],
+    ["move", "Move is made as part of Sudden Charge. Outside an encounter nothing is counted."],
+    ["quick-strike", "Quick Strike is made as part of Sudden Charge. Outside an encounter nothing is counted."]
+  ], "outside an encounter nothing is asked or counted");
+  // A rank the owner has not reached refuses the whole use, as for a Maneuver.
+  const ranked = maneuverWith("Veteran's Rush ❷", "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Quick Strike; IF: RANK(Origin >= expert)]", { id: "vr1" });
+  same(ruleUses(mover([ranked]), ranked, pifContext()).map(u => u.refuse), ["", "Veteran's Rush performs Quick Strike only while Origin is at least Expert."], "and the Item's use stops on any refusal");
+});
+
+check("parts: the record is live for the Opportunity the row was used in, and its parts are made forward only (rulings 598 and 601)", () => {
+  same(PARTS_FLAG, "parts", "the flag");
+  same(PART_STATES, ["pending", "done", "skipped"], "the three states");
+  const record = chargeRecord();
+  same(Object.keys(record), ["nonce", "name", "itemUuid", "tokenId", "combat", "round", "during", "parts"], "every key is written every time");
+  same(record.parts.map(p => Object.keys(p)), Array(3).fill(["act", "strike", "slug", "name", "state"]), "and every key of a part");
+  same(JSON.parse(JSON.stringify(record)), record, "plain data");
+  same(partsRecord().parts, [], "an empty record holds no part");
+  same(partFrom({ slug: "aid", name: "Aid" }), { act: "maneuver", strike: null, slug: "aid", name: "Aid", state: "pending" }, "a Maneuver's part");
+  same(partFrom({ slug: "quick-strike", act: "strike" }).strike, "quick", "a Strike part with no kind stored is a Quick Strike");
+
+  must(partsLive(record, PARTS_NOW), "live in its Opportunity");
+  for (const [other, why] of [[{ ...PARTS_NOW, combatant: "cmb-wren" }, "the next fighter's Opportunity"], [{ ...PARTS_NOW, round: 3 }, "the next round"], [{ ...PARTS_NOW, combat: "c2" }, "another Combat"], [{ ...PARTS_NOW, combatant: null }, "nobody's Opportunity"], [null, "no encounter"]]) {
+    must(!partsLive(record, other), `not live in ${why}`);
+  }
+  must(!partsLive(null, PARTS_NOW) && !partsLive({ ...record, nonce: "" }, PARTS_NOW) && !partsLive({ ...record, during: null }, PARTS_NOW), "nothing, and a record that names no use or no Opportunity");
+
+  // Forward only: an act is the first pending part of its kind, and what stands before it is skipped.
+  same(pendingIndex(record), 0, "the first part waits");
+  same(movementPart(record, { tokenId: "t", encounter: PARTS_NOW }), { index: 0, part: record.parts[0], run: 2 }, "a drag is the first Move, and two Moves follow one another");
+  same(movementPart(record, { tokenId: "other", encounter: PARTS_NOW }), null, "never another token's drag");
+  same(movementPart({ ...record, tokenId: null }, { tokenId: "any", encounter: PARTS_NOW })?.index, 0, "a record that names no token is its actor's any token");
+  same(movementPart(record, { tokenId: "t", encounter: { ...PARTS_NOW, round: 3 } }), null, "nor once the Opportunity is over");
+  same(strikePart(record, { strike: "quick", encounter: PARTS_NOW }), { index: 2, part: record.parts[2] }, "a Quick Strike is the Strike part, though two Moves stand before it");
+  same(strikePart(record, { strike: "deliberate", encounter: PARTS_NOW }), null, "a Focused Strike is not a Quick Strike's part");
+  same(strikePart(record, { strike: "", encounter: PARTS_NOW }), null, "nor a Strike of no kind");
+  same(startablePart(record), null, "a Move waits for its drag: nothing is started");
+
+  const oneMove = withPartMade(record, 0);
+  same([oneMove.parts.map(p => p.state), record.parts.map(p => p.state)], [["done", "pending", "pending"], ["pending", "pending", "pending"]], "a part made; the record given is not changed");
+  same(movementPart(oneMove, { tokenId: "t", encounter: PARTS_NOW }), { index: 1, part: oneMove.parts[1], run: 1 }, "the next drag is the second Move");
+  const bothMoves = withPartsMade(record, 0, 2);
+  same(bothMoves.parts.map(p => p.state), ["done", "done", "pending"], "one drag of two Moves' length makes both");
+  same(startablePart(bothMoves), { index: 2, part: bothMoves.parts[2] }, "and the Strike is what the system starts next");
+  const struckFirst = withPartMade(record, 2);
+  same(struckFirst.parts.map(p => p.state), ["skipped", "skipped", "done"], "the Strike made first skips the Moves: never gone back to");
+  must(!partsLive(struckFirst, PARTS_NOW) && (movementPart(struckFirst, { tokenId: "t", encounter: PARTS_NOW }) === null), "and a record with no part left is over");
+  same(withPartMade(record, 7).parts.map(p => p.state), ["pending", "pending", "pending"], "an index that names no part changes nothing");
+  same(withPartMade(oneMove, 0).parts.map(p => p.state), ["done", "pending", "pending"], "nor a part already made");
+  same(withPartsMade(record, 1, 5).parts.map(p => p.state), ["skipped", "done", "done"], "a count past the end makes what there is");
+  same([pendingParts(oneMove).map(p => p.name), partNames(record.parts), partNames(pendingParts(bothMoves)), partNames(null)], [["Move", "Quick Strike"], "Move, Move, Quick Strike", "Quick Strike", ""], "what is left, and the names as a card lists them");
+
+  // "Step, then Strike, then Step again" (Mike, 2026-12-03): two Steps apart are two drags.
+  const dance = partsRecord({ ...record, parts: [ACTS.step, ACTS["quick-strike"], ACTS.step].map(partFrom) });
+  same(movementPart(dance, { tokenId: "t", encounter: PARTS_NOW })?.run, 1, "a Step is one drag");
+  const afterStrike = withPartMade(withPartMade(dance, 0), 1);
+  same([movementPart(afterStrike, { tokenId: "t", encounter: PARTS_NOW })?.index, strikePart(afterStrike, { strike: "quick", encounter: PARTS_NOW })], [2, null], "the second Step is left, and no second Strike");
+  // A Maneuver first: the system starts it.
+  const shove = partsRecord({ ...record, parts: [partFrom({ slug: "search", name: "Search" }), partFrom(ACTS.move)] });
+  same(startablePart(shove)?.part.act, "maneuver", "a Maneuver part is started by the system");
+
+  // A ROW OF TWO STRIKES MAKES TWO (the review): each Strike is the first one still pending.
+  const flurry = partsRecord({ ...record, parts: [ACTS["quick-strike"], ACTS["quick-strike"]].map(partFrom) });
+  same(strikePart(flurry, { strike: "quick", encounter: PARTS_NOW })?.index, 0, "the first Quick Strike is the first part");
+  const oneStruck = withPartMade(flurry, 0);
+  same([strikePart(oneStruck, { strike: "quick", encounter: PARTS_NOW })?.index, startablePart(oneStruck)?.index, partsLive(oneStruck, PARTS_NOW)], [1, 1, true], "the second is the second, and the record is still live for it");
+  same(strikePart(withPartMade(oneStruck, 1), { strike: "quick", encounter: PARTS_NOW }), null, "and a third Quick Strike is no part");
+
+  // A PART GIVEN BACK (ruling 600, the review): a Strike part whose Blow was cancelled before any die.
+  const back = withPartBack(oneStruck, 0);
+  same([back.parts.map(p => p.state), oneStruck.parts.map(p => p.state)], [["pending", "pending"], ["done", "pending"]], "a part that was made is pending again; the record given is not changed");
+  same(strikePart(back, { strike: "quick", encounter: PARTS_NOW })?.index, 0, "and is the next Strike once more");
+  same(withPartBack(struckFirst, 0).parts.map(p => p.state), ["skipped", "skipped", "done"], "a part that was passed over is not given back");
+  same([withPartBack(record, 0).parts.map(p => p.state), withPartBack(record, 9).parts.map(p => p.state), withPartBack(record, "0").parts.map(p => p.state)],
+    Array(3).fill(["pending", "pending", "pending"]), "nor a part still pending, an index that names none, or one that is no number");
+  const overAndBack = withPartBack(withPartMade(struckFirst, 2), 2);
+  same([overAndBack.parts.map(p => p.state), partsLive(overAndBack, PARTS_NOW)], [["skipped", "skipped", "pending"], true], "a record that was over is live again with its part back");
+  same(JSON.parse(JSON.stringify(back)), back, "plain data");
+});
+
+check("parts: a drag read as a Move or a Step part, through the one door the charge and the ruler share (ruling 603)", () => {
+  const record = chargeRecord();
+  const move = { role: "part", record, ...movementPart(record, { tokenId: "t", encounter: PARTS_NOW }) };
+  const read = (drag, held, options) => { const r = asManeuverMove(drag, held, options); return [r.kind, r.moves, r.forced, r.prepaid, r.charge, r.parts, r.passed ?? null, r.broke ?? null]; };
+  const short = { kind: "step", actions: 1, moves: 1 };
+  const one = { kind: "move", actions: 1, moves: 1 };
+  const two = { kind: "move", actions: 2, moves: 2 };
+  const three = { kind: "move", actions: 3, moves: 3 };
+  same(read(short, move), ["move", 1, true, 1, 0, 1, null, null], "a short drag under a Move part is a Move, already paid");
+  same(read(one, move), ["move", 1, false, 1, 0, 1, null, null], "a Move within Speed makes one part");
+  same(read(two, move), ["move", 2, false, 2, 0, 2, null, null], "a drag of two Moves' length makes both Move parts, and costs nothing more");
+  same(read(three, move), ["move", 3, false, 2, 1, 2, null, null], "a third Move's worth is charged");
+  same([moveCapped(asManeuverMove(two, move)), moveCapped(asManeuverMove(three, move)), moveCapped(two), moveCapped(one)], [false, true, true, false], "the cap lets the parts' Moves through and refuses one more; an ordinary drag is capped as it was");
+  same(read({ kind: "crawl", actions: 2, moves: 2 }, move), ["crawl", 2, false, 2, 0, 2, null, null], "a Prone mover's Crawl stays a Crawl");
+  same(read({ kind: "none", actions: 0, moves: 0, refused: "grabbed" }, move), ["none", 0, false, 0, 0, 0, null, null], "a drag a Condition forbids is refused as the part too");
+  same(asManeuverMove(short, move, { cannot: { move: "Grabbed" } }).refused, "Grabbed", "a short drag is not forced into a Move the mover cannot make");
+  const single = { ...move, run: 1 };
+  same([read(two, single), moveCapped(asManeuverMove(two, single))], [["move", 2, false, 1, 1, 1, null, null], true], "with one Move part, a second Move's worth is charged and capped");
+
+  const dance = partsRecord({ ...record, parts: [ACTS.step, ACTS["quick-strike"]].map(partFrom) });
+  const step = { role: "part", record: dance, ...movementPart(dance, { tokenId: "t", encounter: PARTS_NOW }) };
+  same(read(short, step), ["step", 1, false, 1, 0, 1, null, null], "a Step part is a Step, already paid");
+  same(read(one, step), ["move", 1, false, 0, 1, 0, "step", null], "a longer drag is not the Step: it makes no part, pays for itself and breaks nothing, and the Step stands");
+  same(read(two, step), ["move", 2, false, 0, 2, 0, "step", null], "however long");
+  // A STEP PART GIVES WAY (the review; ruling 603): to a selection, and to a drag that is no Step.
+  same([stepYields(step, { kind: "step" }), stepYields(step, { kind: "move" }), stepYields(step, { kind: "crawl" }), stepYields(step, { kind: "none" }), stepYields(step, { kind: "" })],
+    [false, true, true, false, false], "a Step is the part; a Move and a Prone mover's Crawl are ordinary drags; a refused drag and a twitch change nothing");
+  same([stepYields(step, { selected: true, kind: "step" }), stepYields(step, { selected: true })], [true, true], "a selected movement goes first, however short the drag");
+  same([stepYields(move, { selected: true, kind: "move" }), stepYields(move, { kind: "step" }), stepYields(null, { selected: true }), stepYields({ role: "user", record: {} }, { kind: "move" })],
+    [false, false, false, false], "a Move part never gives way, and nothing gives way where there is no part");
+  // The pure reading alone, and the door: Move Together's own answers are as they were.
+  same(asPartMove(one, move), asManeuverMove(one, move), "`asManeuverMove` hands a part to `asPartMove`");
+  must(!("parts" in asManeuverMove(one, { role: "user", record: { step: false } })), "and a Move Together Move carries no parts");
+});
+
+check("parts: the build says which Maneuver a SUBORDINATE line names cannot be performed as a part", () => {
+  const row = (name, cell, extra = {}) => ({ source: `Sheet / ${name}`, name, type: "action", system: { rules: cell ? parseAutomation(cell, onRowOf).rules : [], ...extra } });
+  const rows = [
+    row("Sudden Charge ❷", CHARGE_CELL),
+    row("Look Again ❶", "[EFFECT SUBORDINATE: Search]"),
+    row("Search ❶", ""),
+    row("Nimble Recovery ❶", "[EFFECT SUBORDINATE: Aid]\n[EFFECT SUBORDINATE: Aid]"),
+    row("Chain ❶", "[EFFECT SUBORDINATE: Look Again]", {}),
+    row("Recenter ❶", "")
+  ];
+  const all = [...rows.map(r => ({ name: r.name, enabled: true })), { name: "Aid ❶", enabled: false }];
+  // `Look Again` must be a name the parse knows to stand on Chain's row: read with a resolver that does.
+  rows[4].system.rules = parseAutomation("[EFFECT SUBORDINATE: Look Again]", { itemType: "action", resolve: name => (slugify(plainName(name)) === "look-again") ? { type: "action", slug: "look-again", name: "Look Again" } : null }).rules;
+  same(partsCensus({ rows, all }), [
+    "Sheet / Nimble Recovery ❶: SUBORDINATE names Aid, whose row is not enabled, so using this row performs nothing and says so; set that row's Enabled? cell to Yes",
+    "Sheet / Chain ❶: SUBORDINATE names Look Again, which performs a part of its own; a part within a part is not read yet, so Look Again is refused when this row is used"
+  ], "a row not enabled (said once for two lines), and a part within a part; an act and a plain Maneuver are not warned of");
+  const self = [row("Steady ❶", "[EFFECT SUBORDINATE: Search]")];
+  same(partsCensus({ rows: self, all: [] }), ["Sheet / Steady ❶: SUBORDINATE names Search, and no sheet of actions has a row of that name now, so using this row performs nothing and says so"], "a Maneuver on no sheet at all");
+  // One the system runs itself: named for the word, with a resolver that knows the row.
+  const knows = name => (slugify(plainName(name)) === "recenter") ? { type: "action", slug: "recenter", name: "Recenter" } : null;
+  const runs = [{ source: "Sheet / Nimble Recovery ❶", name: "Nimble Recovery ❶", type: "action", system: { rules: parseAutomation("[EFFECT SUBORDINATE: Recenter]", { itemType: "action", resolve: knows }).rules } }, row("Recenter ❶", "")];
+  same(partsCensus({ rows: runs, all: [] }), ["Sheet / Nimble Recovery ❶: SUBORDINATE names Recenter, which the system runs itself (Recenter), and such a row is not performed as part of another Maneuver yet; using this row spends nothing and says so"], "a row the system runs itself");
+  same(partsCensus(), [], "nothing in, nothing out");
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  for (const words of ["whose row is not enabled|and no sheet of actions has a row of that name now", "which (the system runs itself|is paid for another way)", "which performs a part of its own"]) {
+    const at = report.indexOf(`(r"SUBORDINATE names .*, ${words.includes("|") && !words.startsWith("which (") ? `(${words})` : words}"`);
+    must(at > 0, `build_report.py has a row for: ${words}`);
+    must(!/^[^\n]*"Automation cell"/.test(report.slice(at, report.indexOf("\n", at))), `filed where the report keeps a warning: ${words}`);
+  }
+  const build = readFileSync(fileURLToPath(new URL("./build_foundry.mjs", import.meta.url)), "utf8");
+  must(/for \(const warning of partsCensus\(\{ rows: packs\.actions \?\? \[\], all: sheetActions \}\)\) console\.warn\(`  WARNING: \$\{warning\}`\);/.test(build), "the build prints it, over the rows it ships and every row written");
+});
+
+check("parts: each new message meets a hint of the red-cell tool, and its row of the build report", () => {
+  const report = readFileSync(fileURLToPath(new URL("./build_report.py", import.meta.url)), "utf8");
+  const tool = readFileSync(fileURLToPath(new URL("./highlight_automation.py", import.meta.url)), "utf8");
+  const pieces = [
+    ...tool.matchAll(/"((?:[^"\\]|\\.)+)" in (?:low|message)\b/g),
+    ...tool.matchAll(/(?:low|message\.lower\(\))\.startswith\("((?:[^"\\]|\\.)+)"\)/g)
+  ].map(m => m[1].replace(/\\(.)/g, "$1").toLowerCase());
+  const messages = [
+    [subError("[EFFECT SUBORDINATE: Strike]"), "names no kind of Strike", "names no kind of strike"],
+    [subError("[EFFECT SUBORDINATE: Deliberate Strike]"), "the two-action Strike is the Focused Strike", "the two-action strike is the focused strike"],
+    [subError("[EFFECT SUBORDINATE: Committed Strike]"), "a Committed Strike is Prepared, and is not performed as part of another Maneuver yet", "a committed strike is prepared, and is not performed as part of another maneuver yet"],
+    [subError("[EFFECT SUBORDINATE: Move twice]"), "one part to a line: a row that performs", "one part to a line: a row that performs"],
+    [subError("[EFFECT SUBORDINATE: Aidd]"), "names no Maneuver: SUBORDINATE names the Maneuver performed", "names no maneuver: subordinate names the maneuver performed"],
+    [subError("[EFFECT SUBORDINATE: Move, Move]"), "a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`", "a row that performs two writes two lines, one part to a line"]
+  ];
+  for (const [message, words, key] of messages) {
+    must(pieces.includes(key) && message.toLowerCase().includes(key), `highlight_automation.py keys a hint on "${key}", which the message carries: ${message}`);
+    must(message.includes(words), `the message carries the words its row is filed by: "${words}" in "${message}"`);
+    must(report.includes(words), `build_report.py has a row for: ${words}`);
+  }
+  // What a hint says to write is a line that reads on a Maneuver's row.
+  for (const offered of [...tool.matchAll(/`(\[EFFECT SUBORDINATE: (?:Quick Strike|Focused Strike|Move|Step)\])`/g)].map(m => m[1])) {
+    must(parseAutomation(offered, onRowOf).errors.length === 0, `the hint's line reads: ${offered}`);
+  }
+  // The older SUBORDINATE messages, which had no row before 0.52.0, share one.
+  // Each is matched against the row's OWN pattern, read out of the report (the review: the first
+  // cut tested the report for one fixed piece, whatever the message was).
+  const shared = report.match(/\(r"(a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`\|[^"]*)"\s*r"([^"]*)"/);
+  must(!!shared, "build_report.py has the shared row for the older SUBORDINATE messages");
+  const sharedRow = new RegExp(`${shared?.[1] ?? "$^"}${shared?.[2] ?? ""}`, "i");
+  for (const cell of ["[EFFECT SUBORDINATE: Stealth]", "[EFFECT SUBORDINATE: Aid; FOR: allies 0]", "[EFFECT SUBORDINATE: Aid; IF: RANK(roll = trained)]", "[EFFECT SUBORDINATE: Move, Move]"]) {
+    const message = subError(cell);
+    must(sharedRow.test(message), `an older message meets the shared row's own pattern: ${message}`);
+  }
+  must(sharedRow.test(subError("[EFFECT SUBORDINATE: Quick Strike]", { resolve, itemType: "talent" })), "and so does the refusal off a Maneuver's row");
+  must(!sharedRow.test("names no kind of Strike") && !sharedRow.test("one part to a line: a row that performs"), "while a message with a row of its own does not fall to it");
+});
+
+check("parts: what Node cannot drive is held to its source (the use, the Strike, the drag, the sweep, the strings)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const text = path => readFileSync(fileURLToPath(new URL(path, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const lang = JSON.parse(text("lang/en.json"));
+
+  // The pure module imports nothing and touches no Foundry global.
+  const pure = code(text("module/rules/parts.mjs"));
+  must(!/^\s*import\s/m.test(pure) && !/\b(game|ui|canvas|foundry|CONFIG|Hooks|fromUuid)\b\s*[.(]/.test(pure), "rules/parts.mjs imports nothing and names no Foundry global");
+  must(/import \{ readAct \} from "\.\.\/parts\.mjs";/.test(text("module/rules/kinds/subordinate.mjs")), "the kind reads the acts from it");
+  must(/if \(held\?\.role === "part"\) return asPartMove\(move, held, \{ cannot \}\);/.test(code(text("module/rules/maneuver-move.mjs"))), "and `asManeuverMove` is the one door to a part's drag");
+
+  // The use: every perform gathered in order; one Maneuver of a row under three goes down the old
+  // road; anything else is paid at the click and performed part by part.
+  const item = code(text("module/documents/item.mjs"));
+  must(/const parts = uses\.filter\(u => u\.perform\)\.map\(u => partFrom\(u\.perform\)\);/.test(item), "the parts are the hook's answers, in order");
+  must(/const preparing = prepared \|\| \(!!actor\?\.inEncounter && setting\("trackActions", true\) && \(n >= SW\.PREPARED_THRESHOLD\)\);\s*if \(isLoneManeuver\(parts\) && !preparing\) return this\.#performSubordinate\(actor, uses, \{ gate, named, cost: n, dialog, applyCost \}\);\s*return this\.#performParts\(actor, uses, parts, \{ gate, named, cost: n, dialog, applyCost, prepared, encounter \}\);/.test(item),
+    "one Maneuver under three actions keeps its road; a Strike, a Move, a Step, several parts and a row of three or more are performed part by part");
+  must(!/Subordinate\.oneOnly/.test(item) && !("STARWROUGHT.Subordinate.oneOnly" in lang), "a second SUBORDINATE line is no longer passed over");
+  const perform = item.slice(item.indexOf("async #performParts("), item.indexOf("async advanceParts("));
+  must(/if \(runsItself \|\| paidElsewhere\(target\)\) \{\s*return void ui\.notifications\.warn\(F\("STARWROUGHT\.Subordinate\.notYet"/.test(perform), "a Maneuver part the system cannot perform is refused before anything is paid");
+  must(/if \(counted && \(cost >= SW\.PREPARED_THRESHOLD\) && !prepared\) \{\s*if \(gate && \(typeof actor\.mayActNow === "function"\) && !\(await actor\.mayActNow\(\{ label: named \}\)\)\) return null;\s*return actor\.prepare\(\{/.test(perform), "three or more is Prepared (ruling 605), the gate passed where the cost is paid");
+  // Each step is found (an index of -1 would pass a bare "less than"), and they stand in order.
+  const steps = [
+    "await actor.countUse?.(this, { quiet: prepared === true });",
+    "await actor.spendActions(cost, { label: named, announce: false });",
+    "await this.applyOnUse(actor,",
+    "await writeParts(actor, () => fresh);",
+    "const message = await this.toMessage({ actor, lines, warns });"
+  ].map(step => perform.indexOf(step));
+  must(steps.every(at => at >= 0) && steps.every((at, i) => (i === 0) || (steps[i - 1] < at)),
+    `at the click, in order: counted, paid, the row's own APPLY and REMOVE lines, the record, the card (ruling 599): ${steps.join(", ")}`);
+  must(/const fresh = partsRecord\(\{\s*nonce: foundry\.utils\.randomID\(\), name: plain, itemUuid: this\.uuid, tokenId: token\?\.id \?\? null,/.test(perform), "the record is written whole, through the one writer");
+  must(/if \(!one && \(mine\.length > 1\)\) \{\s*return void ui\.notifications\.warn\(F\("STARWROUGHT\.Parts\.whichToken"/.test(perform),
+    "an unlinked base actor with several tokens in the fight and none holding the Opportunity is refused before anything is paid (the review)");
+  must(/lines\.push\(F\(inFight \? "STARWROUGHT\.Parts\.listed" : "STARWROUGHT\.Parts\.listedOutside", \{ parts: partNames\(parts\) \}\)\);/.test(perform), "outside an encounter the card promises no Opportunity");
+  must(/if \(prepared\) \{\s*lines\.push\(game\.i18n\.localize\("STARWROUGHT\.Cost\.preparedPaid"\)\);\s*await actor\.settlePreparation\?\.\(\);\s*\}/.test(perform), "a Finish settles its preparation before a part is started");
+  must(/if \(partsLive\(standing, encounter\)\) \{\s*warns\.push\(F\("STARWROUGHT\.Parts\.replaced"/.test(perform), "one row's parts at a time: what was left of another's is given up and said (ruling 604)");
+  must(/this\.advanceParts\(actor, \{ dialog \}\)\.catch\(/.test(perform) && !/await this\.advanceParts\(/.test(perform), "what can be started is started, never awaited");
+  must(/if \(!prepared && !actor\.isToken && \(actor\.prototypeToken\?\.actorLink === false\) && game\.combat\?\.started\) \{/.test(perform), "used from the base actor of an unlinked token, the row is handed to the token that fights");
+  // A row in the middle of its parts goes on: clicked again it pays nothing.
+  must(/if \(!partOf && !prepared\) \{\s*const standing = actor\.getFlag\?\.\(SW\.SYSTEM_ID, PARTS_FLAG\) \?\? null;\s*if \(standing && \(standing\.itemUuid === this\.uuid\) && partsLive\(standing, encounterContext\(\)\)\) \{\s*this\.advanceParts\(actor, \{ dialog, asked: true \}\)/.test(item),
+    "a second click while parts remain goes on with them (ruling 602)");
+  const advance = item.slice(item.indexOf("async advanceParts("), item.indexOf("static async continueParts("));
+  must(/if \(!key \|\| ADVANCING\.has\(key\)\) return null;/.test(advance) && /finally \{\s*ADVANCING\.delete\(key\);/.test(advance), "one chain at a time for an actor");
+  must(/await actor\.strikeWith\(\{ strike: next\.part\.strike,/.test(advance), "a Strike part opens the chooser, with the kind the row names");
+  must(/partOf: \{\s*label: record\.name, cost: 0, marks: \[\], gated: false, paid: true, parent: null, own: made,/.test(advance), "a Maneuver part is used at no cost, and made where its use stands");
+  // The review: a Blow in play holds the chain, before a part is started and after a Strike is declared.
+  must(/if \(!partsLive\(record, encounterContext\(\)\)\) return null;\s*if \(liveBlowOf\(actor\)\) \{\s*if \(asked && \(guard === 0\)\) ui\.notifications\.info\(F\("STARWROUGHT\.Parts\.strikeUnderWay"[^\n]*\n\s*return null;\s*\}\s*const next = startablePart\(record\);/.test(advance), "nothing is started while a Blow of this creature's is being answered, and a player who clicked the row is told");
+  must(/await actor\.strikeWith\(\{ strike: next\.part\.strike,[^\n]*\n\s*const after = [^\n]*\n\s*if \(\(after\?\.nonce !== record\.nonce\)[^\n]*\n\s*if \(liveBlowOf\(actor\)\) return null;\s*continue;/.test(advance), "and a Strike that was declared stops the chain until its attack is complete");
+  must(/const mark = \(\) => writeParts\(actor, now => \(\(\(now\?\.nonce === record\.nonce\) && \(now\.parts\?\.\[next\.index\]\?\.state === "pending"\)\)\s*\? withPartMade\(now, next\.index\) : null\)\);/.test(advance), "a part is marked through the one writer, on the record as it stands, by its nonce and only while pending");
+  must(!/setFlag\(SW\.SYSTEM_ID, PARTS_FLAG/.test(item), "and nothing in the row writes the record past that writer");
+  must(/listed: SwItem\.#cheapestVersion\(target\),/.test(advance)
+    && /static #cheapestVersion\(row\) \{\s*const options = SW\.actionCostOptions\(row\?\.system \?\? \{\}\)\.filter\(n => Number\.isInteger\(n\) && \(n >= 0\)\);\s*return options\.length \? Math\.min\(\.\.\.options\) : 0;/.test(item)
+    && /\.\.\.\(Number\.isInteger\(partOf\.listed\) \? \{ version: partOf\.listed \} : \{\}\)/.test(item)
+    && /if \(Number\.isInteger\(plan\?\.version\)\) return plan\.version;/.test(item),
+  "a Maneuver part is its cheapest version to the lines that wait on COST (ruling 607), while the charge stays nought");
+  const outside = item.slice(item.indexOf("async #partsOutside("), item.indexOf("async #partsOutside(") + 2200);
+  must(/if \(liveBlowOf\(actor\) && left\.length\) \{\s*ui\.notifications\.info\(F\("STARWROUGHT\.Parts\.restByHand"/.test(outside), "outside an encounter a declared Strike stops the run, and what is left is said");
+  must(/if \(\(after\?\.nonce !== record\.nonce\) \|\| \(after\.parts\?\.\[next\.index\]\?\.state === "pending"\)\) return null;/.test(advance), "a part that was not made (a closed window) stops the chain");
+  // The row's own APPLY and REMOVE lines land on the old road too, where the subordinate stands.
+  must(/\.\.\.\(\(applyCost !== undefined\) \? \{ own: \(\) => this\.applyOnUse\(actor, \{ cost: applyCost \?\? \(cost \|\| null\) \}\) \} : \{\}\)/.test(item), "the old road hands its own lines to the subordinate's use");
+  must(/if \(typeof partOf\?\.own === "function"\) \{/.test(item) && /if \(typeof partOf\.own === "function"\) \{/.test(item), "which runs them where it stands, with a roll and with a use rule");
+  // A paid part may wait on its target's answer; an unpaid subordinate still may not.
+  must(/if \(how\.partOf && \(how\.partOf\.paid !== true\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.format\("STARWROUGHT\.CheckRequest\.notAsPart"/.test(item)
+    && /if \(how\.partOf\?\.paid && posted\) await this\.#subordinateStood\(actor, how\.partOf\);/.test(item), "a paid part's request goes out, and the part is made as it is posted");
+
+  // The Strike: free, ungated, and made where it would have been paid.
+  const attack = code(text("module/documents/actor/attack.mjs"));
+  must(/const part = \(!blind && !reactionStrike && !prepared && !askedFree\) \? this\.#strikePartFor\(strike\) : null;/.test(attack), "never the flow's blind dice, a Reaction's Strike, a Finish or a Strike already free");
+  must(/const free = askedFree \|\| \(reactionStrike === "riposte"\) \|\| !!part;/.test(attack), "a part is free, by the door a Riposte uses");
+  const declared = attack.slice(attack.indexOf("const declareStrike = async"), attack.indexOf("if (declaring && targets.length && !preparesNow) return declareStrike(strike);"));
+  must(/if \(!pub\) return pub;\s*if \(part && !pub\.missed\) noteBlow\(this, pub\);\s*await sayStrike\(\);\s*await markPart\(\);/.test(declared),
+    "made as the Strike is declared, and the Blow noted BEFORE the mark, which starts the next part (the review)");
+  must(/if \(part && !blind\) \{\s*await sayStrike\(\);\s*if \(!\(await markPart\(\)\)\) \{\s*await this\.spendActions\(kind\.cost, \{ label: `\$\{kindLabel\(cfg\.strike\)\}: \$\{weapon\.name\}` \}\);\s*\}\s*\}/.test(attack),
+    "at no target it is made where the Strike is certain, and a Strike that found the part already made pays for itself (the review)");
+  must(/if \(part\) \{\s*const standing = liveBlowOf\(this\);\s*if \(standing && \(standing\.pending \|\| standing\.maneuver\?\.partOf\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.format\("STARWROUGHT\.Parts\.strikeUnderWay"/.test(attack),
+    "one part's Blow at a time: a second part's Strike is refused while the first is being answered (the review)");
+  must(/part: part \? \{ nonce: String\(part\.record\?\.nonce \?\? ""\), index: part\.index \} : null/.test(declared), "the declaration says which part of which use");
+  must(/const written = await writeParts\(this, now => \(\(now && \(now\.nonce === part\.record\?\.nonce\) && \(now\.parts\?\.\[part\.index\]\?\.state === "pending"\)\)\s*\? withPartMade\(now, part\.index\) : null\)\);\s*if \(!written\) return false;/.test(attack),
+    "the Strike marks its part through the one writer, by the use's nonce and only while pending, and says whether it did");
+  must(!/setFlag\(SW\.SYSTEM_ID, PARTS_FLAG/.test(attack), "and writes the record no other way");
+  must(/const at = strikePart\(record, \{ strike, encounter: encounterContext\(\) \}\);/.test(attack), "the part is the first pending Strike of that kind, in the Opportunity now running");
+  must(/partOf: part\?\.record\?\.name \?\? ""/.test(attack), "and the attack is told whose part it is");
+  const source = code(text("module/combat/attack-source.mjs"));
+  must(/const partOf = payload\.free \? String\(payload\.partOf \?\? ""\)\.replace\(\/\[<>&"\]\/g, ""\)\.trim\(\)\.slice\(0, 80\) : "";/.test(source), "kept only for a free Strike, with markup taken out");
+  must(/partOf: \(typeof maneuver\?\.partOf === "string"\) \? maneuver\.partOf\.slice\(0, 80\) : "",/.test(code(text("module/combat/attack-workflow.mjs"))), "the attack's record keeps it");
+  must(/const part = \(partOf && claimed && Number\.isInteger\(claimed\.index\) && \(claimed\.index >= 0\) && \(claimed\.index < 64\)\)/.test(source)
+    && /part: \(maneuver\?\.part && Number\.isInteger\(maneuver\.part\.index\)\)/.test(code(text("module/combat/attack-workflow.mjs"))), "and which part, only beside that name");
+  const coordinator = code(text("module/combat/attack-coordinator.mjs"));
+  const refund = coordinator.slice(coordinator.indexOf("static async #refundStrike("), coordinator.indexOf("static async #gmControl("));
+  must(/if \(workflow\.attackRoll \|\| \(workflow\.targets \?\? \[\]\)\.some\(t => t\.roll\)\) return;/.test(refund)
+    && /const written = await writeParts\(attacker, now => \(\(now && \(now\.nonce === claimed\.nonce\) && \(now\.parts\?\.\[claimed\.index\]\?\.state === "done"\)\)\s*\? withPartBack\(now, claimed\.index\) : null\)\)/.test(refund)
+    && /if \(!cost && !shotBack && !partBack\) return;/.test(refund),
+  "a part's Blow cancelled before any die gives the part back, by the use's nonce and only a part that was made, and says so (ruling 600, the review)");
+  const chain = code(text("module/documents/parts.mjs"));
+  must(!/^\s*import [^\n]*(item|actor|movement|attack-coordinator)\.mjs/m.test(chain), "documents/parts.mjs imports no document class and no coordinator");
+  must(/const turn = \(WRITES\.get\(key\) \?\? Promise\.resolve\(\)\)\.catch\(\(\) => null\)\.then\(run\);/.test(chain)
+    && /const now = actor\.getFlag\?\.\(SW\.SYSTEM_ID, PARTS_FLAG\) \?\? null;\s*const next = change\(now\);\s*if \(!next \|\| \(next === now\)\) return null;\s*await actor\.setFlag\(SW\.SYSTEM_ID, PARTS_FLAG, next\);/.test(chain),
+  "one writer at a time for an actor, each reading the record when its turn comes");
+  must(/if \(\(workflow\.phase !== "complete"\) \|\| workflow\.maneuver\?\.reaction\) return;\s*if \(workflow\.initiatingUserId !== game\.user\.id\) return;/.test(chain)
+    && /registerPartsChain\(ATTACK_HOOK, actor => SwItem\.continueParts\(actor\)\);/.test(text("starwrought.mjs")),
+  "the chain is taken up when a part's attack is complete, on the client of the user who declared it, and never for a cancelled one");
+  must(/const whose = m\.partOf \? game\.i18n\.format\("STARWROUGHT\.Parts\.strikeOf", \{ strike: text, parent: String\(m\.partOf\) \}\) : text;/.test(source) && (lang["STARWROUGHT.Parts.strikeOf"] === "{strike}, as part of {parent}"),
+    "and the attack card and the Combat window say it: \"Quick Strike ❶ (Shortsword), as part of Sudden Charge\"");
+
+  // The drag: through `maneuverMoveOf`, after a paid selection and before Move Together.
+  const movement = code(text("module/documents/movement.mjs"));
+  must(/if \(paidChoice\(token\)\) return null;\s*const part = partMoveOf\(token, actor\);\s*if \(part\) return part;/.test(movement), "a part's drag is answered by the one helper the charge and the ruler share");
+  must(!/Parts\.stepRefused/.test(movement) && !("STARWROUGHT.Parts.stepRefused" in lang), "a Step part refuses no drag any more (the review)");
+  must(/if \(isStepPart\(offered\)\) \{[\s\S]{0,420}if \(stepYields\(offered, \{ selected: !!selectionOf\(token\), kind: plain\?\.kind \?\? "" \}\)\) stepStands = offered;\s*\}\s*const held = stepStands \? null : offered;/.test(movement),
+    "a Step part gives way to a selection and to a drag that is no Step, BEFORE the Opportunity is asked about, so such a drag is an ordinary one in every way (ruling 603)");
+  must(/\?\? \(stepStands \? \{\s*notes: \[format\("STARWROUGHT\.Parts\.stepStands"/.test(movement), "and the move's card says the Step is still to make");
+  must(/await writeParts\(holder, now => \(\(now && \(now\.nonce === held\.record\.nonce\) && \(now\.parts\?\.\[held\.index\]\?\.state === "pending"\)\)\s*\? withPartsMade\(now, held\.index, move\.parts\) : null\)\);/.test(movement), "the drag makes as many parts as it was Moves long, through the one writer");
+  must(!/setFlag\(SW\.SYSTEM_ID, PARTS_FLAG/.test(movement), "and writes the record no other way");
+  must(/if \(!begun\.has\(`\$\{record\.nonce\}:\$\{token\.id\}:\$\{at\.index\}`\)\) \{[\s\S]{0,260}return \{ role: "part", record, holder: actor, index: at\.index, part: at\.part, run: at\.run \};\s*\}\s*standing = withPartMade\(standing, at\.index\);/.test(movement),
+    "a part this client has seen dragged is read as made, so a quick second drag is the next part (the review)");
+  must(/for \(let i = 0; i < Math\.max\(0, Math\.floor\(Number\(move\.parts\) \|\| 0\)\); i\+\+\) \{\s*beganKeys\.push\(`\$\{held\.record\.nonce\}:\$\{token\.id\}:\$\{held\.index \+ i\}`\);/.test(movement)
+    && /if \(held\?\.role === "part"\) for \(const key of beganKeys\) begun\.delete\(key\);/.test(movement),
+  "every part a drag makes is begun, and a charge that fails gives them back to the record");
+  must(/if \(run > 1\) \{\s*ui\.notifications\.warn\(format\("STARWROUGHT\.Parts\.movesCapped"/.test(movement), "the cap's refusal names how far the Move parts carry together");
+  must(/if \(\(held\?\.role === "part"\) && \(move\.parts > 0\)\) \{\s*import\("\.\/item\.mjs"\)\s*\.then\(\(\{ SwItem \}\) => SwItem\.continueParts\(held\.holder \?\? actor\)\)/.test(movement), "and what the row names next is started");
+  const ruler = code(text("module/canvas/ruler.mjs"));
+  must(/const stands = stepYields\(offered, \{ selected: !!facts\.selection, kind: classified\.kind \}\);\s*const held = stands \? null : offered;/.test(ruler)
+    && /if \(move\.passed === "step"\) return `\$\{glyph\}\$\{name\} · \$\{L\("STARWROUGHT\.Parts\.stepLabel"\)\}`;/.test(ruler)
+    && !/broke === "step"/.test(ruler + movement),
+  "the ruler reads the drag as the hook does, and says the Step is still to make, never as a refusal");
+
+  // The sweep: what is left goes with the Opportunity.
+  must(/if \(\(flags\[PARTS_FLAG\] !== undefined\) && !partsLive\(flags\[PARTS_FLAG\], encounter\)\) update\[`flags\.\$\{SYSTEM_ID\}\.-=\$\{PARTS_FLAG\}`\] = null;/.test(code(text("module/rules/effects-state.mjs"))), "the record is swept with the Maneuver's Move (ruling 601)");
+
+  const users = item + movement + ruler + attack + coordinator;
+  for (const key of ["listed", "listedOutside", "outside", "replaced", "dragNext", "strikeByHand", "moveNote", "stepStands", "stepLabel", "movesCapped",
+    "whichToken", "strikeUnderWay", "strikeBack", "strikeBackTitle", "restByHand"]) {
+    must(typeof lang[`STARWROUGHT.Parts.${key}`] === "string" && lang[`STARWROUGHT.Parts.${key}`].length > 0, `the string exists: Parts.${key}`);
+    must(new RegExp(`STARWROUGHT\\.Parts\\.${key}\\b`).test(users), `and is used: Parts.${key}`);
+  }
+  // Every Parts string the code names exists (a key typed wrong would print itself at the table).
+  for (const named of new Set([...users.matchAll(/STARWROUGHT\.Parts\.([A-Za-z]+)/g)].map(m => m[1]))) {
+    must(typeof lang[`STARWROUGHT.Parts.${named}`] === "string", `the code names a string that exists: Parts.${named}`);
+  }
+  must(/\{n\}/.test(lang["STARWROUGHT.Parts.strikeByHand"]) && !/give one back/.test(lang["STARWROUGHT.Parts.strikeByHand"]), "an adversary's Strike by hand says how many actions to give back (the review)");
 });
 
 /* -------------------------------------------- */

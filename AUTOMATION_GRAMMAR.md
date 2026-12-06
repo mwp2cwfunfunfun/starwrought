@@ -80,6 +80,7 @@ Every block the cell reads, one example each. Case never matters.
 | `[EFFECT ALTER: Aid.critical-failure; VALUE: nothing]` | on a Talent: one property of that Maneuver is changed (a result to nothing, a window with `Aid.beneficial-duration`, its movement to a Step with `Move Together.movement; VALUE: step`, or how often it may be used with `Pay It Forward.limit; VALUE: round`) | 3 |
 | `[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]` | on a Maneuver's own row: using it lets the adjacent ally you target make one Move now, outside its Opportunity, once a round | 3 |
 | `[EFFECT SUBORDINATE: Aid; LIMIT: encounter]` | on a Maneuver's own row: using it performs that Maneuver as part of it, at this row's own cost and never the other's (the Subordinate Maneuver rule) | 3 |
+| `[EFFECT SUBORDINATE: Quick Strike]` | ... or makes a Quick Strike as part of it, free, since the row's cost paid for it. Also `Focused Strike`, `Move` and `Step`. Several such lines on one row are its parts, made in the order written (0.52.0) | 3 |
 | `[EFFECT APPLY: prone, target; IF: RESULT(success)]` | on a Maneuver's own row: that result of its check puts a Condition or a named Effect on the creature it was used on, by a button on the card (0.32.0) | 3 |
 | `[EFFECT APPLY: off-guard; UNTIL: giver opportunity; IF: RESULT(critical failure)]` | ... or on yourself, at once, for a time | 3 |
 | `[EFFECT APPLY: taking cover; UNTIL: movement or attack]` | ... or whenever the Maneuver is used, when no result is named; here until the creature moves or attacks (Take Cover; 0.47.0) | 3 |
@@ -260,7 +261,7 @@ and never a value or a type. No bonus is untyped.
 | `GIVE: 1 situation, chosen` | what a result of this Maneuver's check gives ANOTHER character: a bonus or penalty on that character's next roll with a Constellation. Written on the Maneuver's own row, one line for each degree that gives something, each with `IF: RESULT(<degree>)` (0.22.0) | exactly one: `chosen` (the Constellation is named when the result is given) or a Constellation by name | `give` |
 | `ALTER: Aid.critical-failure` | one property of a Maneuver, changed by a Talent: `ALTER: <Maneuver>.<property>; VALUE: <value>`. The properties read are in the Property vocabulary below (0.22.0; `movement` since 0.24.0, `limit` since 0.25.0) | exactly one: the Maneuver by name, a dot, the property | `alter` |
 | `PERMIT: move` | using this Maneuver lets the creature you target make one Move now, outside its Opportunity, paying for it itself; your own next drag is the Maneuver's Move, already paid. Written on the Maneuver's own row, with `FOR:` saying who may be permitted and how near (`FOR: allies 0` is an adjacent ally) and `LIMIT:` its Frequency (0.24.0), which is read as the row's own limit since 0.44.0 (section 4, `limit`) | exactly one: what is permitted (`move`) | `permit` |
-| `SUBORDINATE: Aid` | using this Maneuver performs the named Maneuver as part of it. The named Maneuver keeps its own check, results and requirements; its own cost is never charged, and the cost printed on THIS row is the only one paid (the Subordinate Maneuver rule, below). Written on the Maneuver's own row, with `IF: EFFECT(<name>, used)` its trigger when it has one and `LIMIT:` its Frequency (0.25.0), which is read as the row's own limit since 0.44.0 (section 4, `limit`) | exactly one: the Maneuver performed, by name | `subordinate` |
+| `SUBORDINATE: Aid` | using this Maneuver performs the named Maneuver as part of it. The named Maneuver keeps its own check, results and requirements; its own cost is never charged, and the cost printed on THIS row is the only one paid (the Subordinate Maneuver rule, below). Written on the Maneuver's own row, with `IF: EFFECT(<name>, used)` its trigger when it has one and `LIMIT:` its Frequency (0.25.0), which is read as the row's own limit since 0.44.0 (section 4, `limit`). Since 0.52.0 the name may also be `Quick Strike`, `Focused Strike`, `Move` or `Step`, and a row may carry several `SUBORDINATE` lines, its parts in order | exactly one: the Maneuver performed, by name, or one of the four acts | `subordinate` |
 | `APPLY: prone, target` | using this Maneuver puts a Condition or a named Effect on a creature: `APPLY: <Effect>[, self \| target]`. With `IF: RESULT(<degree>)` on that result of its check, with none whenever it is used; `UNTIL:` says how long. On yourself it lands at once; on a target by a button on the card. Written on the Maneuver's own row (0.32.0) | the Effect (a Condition, `frightened 2` for one with a value, or a name of your own), then `self` (the default) or `target` | `apply` |
 | `REMOVE: prone` | using this Maneuver takes a Condition or a named Effect off a creature: `REMOVE: <Effect>[, self \| target]`, with the same `IF:` components and no `UNTIL:`. Written on the Maneuver's own row (0.32.0) | the Effect, then `self` (the default) or `target` | `apply` |
 | `COST: 1` | while a creature has this Condition, what it uses costs that many MORE actions: `COST: <n>; IF: TRAIT(<Trait>)`. A whole number from 1 to 6, and the one condition it takes, the trait of the thing being used. Written on a Condition's own row and nowhere else yet (0.37.0; Heedless). Not the condition `COST(<n>)` below, which asks which version of a Maneuver was used | the number of extra actions | `cost` |
@@ -273,7 +274,10 @@ another Maneuver as part of it, the other is done at the first Maneuver's listed
 additional actions, unless the row says otherwise. So an Aid made as part of Pay It Forward ⓿ costs
 nothing, whatever Aid's own row prints. Everything else about the subordinate Maneuver stands: its
 check, its results, its requirements. No row says otherwise yet, so the grammar has no word for an
-extra cost; one comes with the first row that charges it.
+extra cost; one comes with the first row that charges it. **The same rule covers a Strike, a Move
+and a Step made as part of a Maneuver** (0.52.0; Mike, 2026-12-06: "Build the word first"): each
+costs nothing more, and a row may name several parts, made in the order written (section 4,
+`subordinate`).
 
 A bonus to a Constellation moves its **Threshold as well as its roll** (section 7). A bonus to a
 Maneuver is applied when the roll is made from that Maneuver's Item and otherwise **offered**
@@ -968,11 +972,102 @@ In play, in an encounter:
 - **On / Skip / Off** on the Effects tab: Off, the click only shows the Maneuver's card; Skip on
   the `SUBORDINATE` line itself is read as On, as for every line that acts on use.
 
-What this version does not perform, each told so with nothing spent: a subordinate that is a
-built-in (Recenter, Raise a Shield, the visor, Pass, and since 0.43.0 Rush, Leap and Squeeze, whose
-rows select), one the system pays another way (a Strike, a Cast, a Move, a Step), a parent row whose
-own cost is three or more (it would be Prepared),
-a second `SUBORDINATE` line on one row, and a subordinate that names a subordinate of its own.
+What this version does not perform as a NAMED Maneuver, each told so with nothing spent: a
+built-in (Recenter, Raise a Shield, the visor, Pass, Reload, Gain Control, and since 0.43.0 Rush,
+Leap and Squeeze, whose rows select), one the system pays another way (the Cast row), and a
+Maneuver that names a part of its own. The build warns about each. A Strike, a Move and a Step are
+written as the acts they are, below.
+
+#### A Strike or a Move as a part, and several parts in order (0.52.0)
+
+Rulings 596 to 606. Mike, 2026-12-03: "maybe a future maneuver says 'step, then strike, then step
+again'. I don't want to hard-code all of those"; and 2026-12-06, when the Callings needed it
+(Sudden Charge: "Move twice, then Quick Strike"): "Build the word first."
+
+| Write | The part |
+|---|---|
+| `[EFFECT SUBORDINATE: Quick Strike]` | a Quick Strike ❶, with any weapon in hand |
+| `[EFFECT SUBORDINATE: Focused Strike]` | a Focused Strike ❷ |
+| `[EFFECT SUBORDINATE: Move]` | a Move, however short |
+| `[EFFECT SUBORDINATE: Step]` | a Step, and no longer |
+| `[EFFECT SUBORDINATE: <Maneuver>]` | that Maneuver's own use, as above |
+
+```
+Sudden Charge ❷     [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Finisher ❶          [VISIBLE effect Panache]
+                    [EFFECT REMOVE: Panache]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Opportunist ❶↺      [EFFECT SUBORDINATE: Quick Strike]
+Bull Rush ❷         [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Shove]
+```
+
+- **The four acts are read before any Maneuver's name**, so `Move` and `Step` mean the act and
+  never the row of that name. Each takes the components a Maneuver takes (`IF: EFFECT(<name>,
+  used)`, `IF: RANK(...)`, `LIMIT:`).
+- **One part to a line.** A row that Moves twice writes the line twice. **Several lines are the
+  row's parts, in the order written** (ruling 597).
+- **The row's printed cost is the only one paid, and it is paid at the click** (ruling 599), as a
+  Maneuver with no roll is: the Opportunity gate, the count against its `[LIMIT ...]`, the spend,
+  the row's own `APPLY` and `REMOVE` lines of no degree, then its card, which lists the parts.
+  (A row whose ONE part is a Maneuver, and that costs less than three, keeps the road above:
+  nothing is paid until that Maneuver's own roll.)
+- **A Strike part** opens the weapon chooser at once. The Strike is of the kind the row names,
+  costs nothing, asks the gate nothing, and is otherwise an ordinary Strike: the attack flow, the
+  shot, what it ends. Its attack card and the Combat window say whose part it is ("Quick Strike ❶
+  (Shortsword), as part of Sudden Charge"). Any Strike of that kind you make while the part is
+  waiting is that part, by whichever door: the chooser, the weapon's own pill, the Strike row.
+- **One part's Strike at a time.** A Strike at a target waits for its defenders, and nothing more
+  of the row is started until that attack is complete: then the next part starts by itself (the
+  next Strike's chooser, a Maneuver's own use, or the word to drag). So a row of two Strikes
+  makes two. A second part's Strike tried while the first is still being answered is refused and
+  says so.
+- **A Move or a Step part** is your next drag, already paid: the ruler says "paid" and the move's
+  card says whose part it is. A Move part is a Move however short, so it can provoke an Intercept.
+  One drag makes as many Move parts as it is Moves long: "Move twice" is one drag of two Moves'
+  length, or two drags.
+- **A Step part is a Step** (ruling 603), and nothing else is: a drag that is longer than a Step,
+  or crosses Difficult terrain, is an ordinary drag. It pays for itself, the ruler says so before
+  you let go ("not its Maneuver's Step, which is still to make"), its card says so, and the Step
+  stays to be made. A movement you selected (a Rush, a Leap, a Squeeze, a Sneak) also goes before
+  a Step part. A Move part never gives way: it is a Move however long, up to the Moves the row
+  names.
+- **A Maneuver part** is used at no cost, as soon as the parts before it are made. If its check
+  asks the target to choose a Defense (Shove is "vs Evade or Guard"), the request card goes out as
+  for any Maneuver. **It is the Maneuver's cheapest version** (ruling 607): a part with versions
+  (Demoralize ❶ to ❸) reads its `IF: COST(<n>)` lines at its lowest cost, since the row's cost pays
+  for all the parts together and says nothing of the version of any one. (A row whose ONE part is
+  a Maneuver still reads the row's own cost as the version, as since 0.32.0.)
+- **Forward only** (ruling 598). The parts are made in the order written. You may pass a part
+  over by making a later one, and then you cannot go back to it: after Blade Dance's first Step,
+  a second Step skips the Strike.
+- **A part is used up when it is made** (ruling 600), with one way back: **a Strike part whose
+  attack is cancelled before any die is thrown comes back** (the GM's Cancel), as an ordinary
+  Strike gets its actions back, and a card says so. A chooser or a roll window that is closed has
+  made nothing, and **clicking the row again goes on with what is left** (ruling 602), paying
+  nothing. Once every part is made, clicking the row is a new use.
+- **Until the Opportunity ends** (ruling 601). What is left of a row's parts is lost when the
+  Opportunity it was used in ends. **One row's parts at a time** (ruling 604): using another such
+  row gives up what was left of the first, and its card says so.
+- **A Reaction row** (Opportunist ❶↺, No Escape ❶↺) pays when it is clicked, and its Strike or
+  drag is then made outside your Opportunity with no request to the GM: the row was the Reaction.
+- **A row of three or more is Prepared, by the book** (ruling 605): two actions now, the rest
+  reserved, and its parts are made when you Finish at your next Opportunity. Through 0.51.1 such a
+  row was refused.
+- **Outside an encounter** nothing is paid, counted or tracked: the Strike chooser still opens,
+  a Maneuver part is still used, and drags are free as always.
+- **An adversary** has no weapon Items, so its Strike part is made by hand from one of its attack
+  rows, and the system says so.
+
+**As read:** `makes a Quick Strike as part of this Maneuver, at this Maneuver's own cost`.
+
+Not read yet, each refused or left to the table: what a part CHANGES ("It is Off-Guard to this
+Strike", "this movement does not provoke", a bonus on that one Strike); a Committed Strike, a
+Cast, a Rush, a Leap, a Crawl or a Sneak as a part; a part that exists only at a higher rank
+beside parts that do not (a rank on one line refuses the whole use below that rank); a choice
+between parts; a part made by another creature; a part within a part.
 
 ### `apply`
 Using this Maneuver puts a Condition or a named Effect on a creature, or takes one off (0.32.0;
@@ -1172,8 +1267,11 @@ What this version does not do:
   nothing: on Rush, Leap and Squeeze it selects, and on Move, Step and Crawl it shows the card.
   Outside an encounter a drag is read as nothing, so nothing lands.
 - **A row with a use rule** (`MARK`, `PERMIT`) does not roll its own check, so only its lines with
-  no `IF: RESULT` apply. **A row with a `SUBORDINATE` line applies none of its own**: its use IS
-  the other Maneuver's, so the lines belong on that Maneuver's row.
+  no `IF: RESULT` apply. **A row with a `SUBORDINATE` line applies its own lines of no degree
+  about the user** (0.52.0; through 0.51.1 it applied none): where the row's use stands, which is
+  the click for a row with parts (Finisher's `[EFFECT REMOVE: Panache]`) and the subordinate's own
+  roll for a row whose one part is a Maneuver. A line there that waits on a result or names a
+  `target` still applies nothing: the row rolls no check of its own.
 - **A row that rolls no check** never meets an `IF: RESULT`. The build warns about such a line.
 - **Two ends that are events are read** (0.47.0): the creature's own movement and its attack,
   `UNTIL: movement or attack` (Take Cover; section 3, Events). **The others are by hand**: "until
@@ -2968,6 +3066,39 @@ or a Sneak does (Killing Stillness, Knife in the Dark); a `RESOLVE` word for Avo
 Search, which go by the Activity's name; hidden objects and traps, for which Seek keeps the
 Threshold the GM types.
 
+### A Strike or a Move as a part (0.52.0)
+
+A Maneuver that tells you to Strike or to Move as part of it names the part on its own row, one
+line for each, in the order they are made (section 4, `subordinate`). No shipped row carries such
+a line yet; the Callings' rows are the first, and are written in the pass that follows this
+release. The shapes:
+
+```
+"Move twice, then make a Quick Strike."              ❷     [EFFECT SUBORDINATE: Move]
+                                                           [EFFECT SUBORDINATE: Move]
+                                                           [EFFECT SUBORDINATE: Quick Strike]
+"Spend your Panache. Make a Quick Strike."           ❶     [VISIBLE effect Panache]
+                                                           [EFFECT REMOVE: Panache]
+                                                           [EFFECT SUBORDINATE: Quick Strike]
+"Trigger ... Make a Quick Strike against it."        ❶↺    [EFFECT SUBORDINATE: Quick Strike]
+"Trigger ... Move up to your Speed toward it."       ❶↺    [EFFECT SUBORDINATE: Move]
+"Move up to your Speed, then Shove."                 ❷     [EFFECT SUBORDINATE: Move]
+                                                           [EFFECT SUBORDINATE: Shove]
+"Make a Focused Strike." (a row of four actions)     ❹     [EFFECT SUBORDINATE: Focused Strike]
+"Step, Quick Strike, then Step again."               ❷     [EFFECT SUBORDINATE: Step]
+                                                           [EFFECT SUBORDINATE: Quick Strike]
+                                                           [EFFECT SUBORDINATE: Step]
+```
+
+- The row's cost is the only one paid, at the click. A Reaction row's Cost cell reads `❶↺`, so
+  that it is a Reaction and its parts may be made outside your Opportunity.
+- What the Strike or the Move is like ("it is Off-Guard to this Strike", "toward that foe", "this
+  movement does not provoke") stays in the Effect's prose: the line says only that the part is
+  made and that it is free.
+- A row of three or more is Prepared, and its parts are made at Finish.
+- The row's own `APPLY` and `REMOVE` lines of no degree land when it is used, so a row may spend a
+  named Effect and then Strike.
+
 ## 6. Character Effects
 
 The character sheet's **Effects** tab (0.16.0, the Overview's panel through 0.16.0; Mike: FG's
@@ -3168,8 +3299,14 @@ written on the Maneuver's row.
   client or the one that writes for it, for a check, a Strike, a Cast and a Defense roll alike. It
   is taken off when its Opportunity ends (the turn moves on, forwards or back; a lone fighter steps
   to itself; the encounter ends) and when the Maneuver it triggers is used. The GM may bin it.
-- **What a subordinate does not read** (0.25.0). Not performed, and told so: a built-in, a Strike,
-  a Cast or a movement row as the subordinate; a Prepared parent; two subordinates on one row; a
+- **A row's parts are a record on its user, for one Opportunity** (0.52.0; rulings 596 to 607;
+  section 4, `subordinate`). A row that names a Strike, a Move or a Step, or more than one part,
+  pays at the click and leaves the list of its parts on the creature that used it. A Strike of the
+  named kind and the next drag are then free, by their usual doors, in the order written and never
+  backwards. A Strike at a target holds the rest until its attack is complete, and one cancelled
+  before any die gives its part back. What is left is lost when that Opportunity ends.
+- **What a subordinate does not read** (0.25.0; narrowed in 0.52.0). Not performed, and told so: a
+  built-in, the Cast row or a selected movement's row as the subordinate; a part within a part; a
   subordinate chosen when the Maneuver is used (Shared Demonstration); one Aid check for several
   allies (Common Purpose, United Effort); Aid before an ally's roll (Timely Aid). Not read, and the
   table's: that the ally is willing, and that the subordinate's own requirements are met. A used
@@ -3575,6 +3712,17 @@ written on the Maneuver's row.
 | `PERMIT acts when the Maneuver is used, before any roll: \`IF: RANK(roll ...)\` has no roll to read; name a Constellation, as in \`IF: RANK(Origin >= expert)\`` | the rank rolled on a `PERMIT` |
 | `PERMIT does not take UNTIL` / `PERMIT does not take VALUE` / `PERMIT does not take IF: CLAIM(...)` / `PERMIT does not take IFT: TRAIT(...)` / `PERMIT does not take IFT: MARKED` | a component `PERMIT` has no use for: it takes `FOR:`, `LIMIT:` and `IF: RANK(...)` alone |
 | `a permission is given when its Maneuver is used and cannot ride an [AURA ...] block; write it as its own \`[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]\`` | a `PERMIT` after the ring's semicolon |
+| `a subordinate Maneuver is written \`SUBORDINATE: <Maneuver>\`, as in \`SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter\` (<n> descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, one part to a line)` | no name after `SUBORDINATE:`, or two on one line (`SUBORDINATE: Move, Move`). One part to a line (0.52.0) |
+| `"<name>" names no Maneuver: SUBORDINATE names the Maneuver performed, as in \`SUBORDINATE: Aid; ...\`, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\` or \`Step\`` / `"<Name>" is a Constellation: SUBORDINATE names the Maneuver performed, ...` / `<Name> cannot be its own subordinate: name the Maneuver it performs` | a name no row of a sheet of actions has and that is none of the four acts; a Constellation; the row's own name |
+| `"Strike" names no kind of Strike, and the row's one cost must not buy a Strike that costs more than the row does: write \`SUBORDINATE: Quick Strike\` or \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Strike` (0.52.0) |
+| `the two-action Strike is the Focused Strike: write \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Deliberate Strike`, the code's own word for it (0.52.0) |
+| `a Committed Strike is Prepared, and is not performed as part of another Maneuver yet: write \`SUBORDINATE: Quick Strike\` or \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Committed Strike` (0.52.0). Not read yet |
+| `one part to a line: a row that performs Move more than once writes \`SUBORDINATE: Move\` on a line of its own for each time` | a count beside an act: `Move twice`, `2 Moves`, `3 moves`, `Moves`, `Quick Strikes` (0.52.0) |
+| `SUBORDINATE is written on the Maneuver's own row: it is the Maneuver that using that row performs as part of itself` | a `SUBORDINATE` in a Talent's cell or on a custom effect row |
+| `SUBORDINATE acts when the Maneuver is used, before any roll of its own: \`IF: RANK(roll ...)\` has no roll to read; ...` / `SUBORDINATE does not take FOR` (and `UNTIL`, `VALUE`, `IF: CLAIM(...)`, `IFT: TRAIT(...)`, `IFT: MARKED`, `EFFECT(<name>)`) | a component `SUBORDINATE` has no use for: it takes `IF: EFFECT(<name>, used)`, `IF: RANK(...)` and `LIMIT:` alone |
+| WARNING: `<row>: SUBORDINATE names Shove, whose row is not enabled, so using this row performs nothing and says so; set that row's Enabled? cell to Yes` / `..., and no sheet of actions has a row of that name now, ...` | the build (0.52.0): the Maneuver a line names is on no shipping row |
+| WARNING: `<row>: SUBORDINATE names Recenter, which the system runs itself (Recenter), and such a row is not performed as part of another Maneuver yet; using this row spends nothing and says so` / `..., which is paid for another way (its own button or the spell), ...` | the build (0.52.0): the Maneuver named is one the system runs itself, or pays for another way. A Strike, a Move and a Step are written as the acts |
+| WARNING: `<row>: SUBORDINATE names Look Again, which performs a part of its own; a part within a part is not read yet, so Look Again is refused when this row is used` | the build (0.52.0): the Maneuver named carries a `SUBORDINATE` line itself |
 | `FOR is written \`FOR: <who> [<N>]\`` / `FOR: self takes no range` | the recipients |
 | `LIMIT is written \`LIMIT: round\` or \`LIMIT: encounter\`` | the limit |
 | `a who is written self, allies, enemies, all or self+allies` | the FOR subject |
@@ -4034,6 +4182,27 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   Condition's `SPEED` line that brings a Speed to 0 (Slowed 6 on a Speed of 6) now stops every
   kind of movement the creature makes by its own will, where through 0.49.0 it left a Crawl of
   a foot for each action.
+- **0.52.0** (2026-12-06): `SUBORDINATE` performs a Strike or a Move, and several parts in order
+  (rulings 596 to 607). No kind, tag, component or hook point is new. Mike, 2026-12-03, of Close:
+  "other maneuvers in the future will have subordinate maneuvers.. for example, maybe a future
+  maneuver says 'step, then strike, then step again'. I don't want to hard-code all of those",
+  and 2026-12-06, asked how the Callings' rows that Strike or Move should be written: "Build the
+  word first" (596). **A `SUBORDINATE` line may name one of four acts**, read before any
+  Maneuver's name: `Quick Strike`, `Focused Strike`, `Move`, `Step`. **Several `SUBORDINATE`
+  lines on one row are its parts, made in the order written** (597), forward only (598). Such a
+  row pays its printed cost at the click, and each part is then made by its usual door at no
+  cost (599): a Strike of the named kind, the mover's next drag, a Maneuver's own use. A part is
+  used up when it is made, but a Strike part whose attack is cancelled before any die comes back
+  (600); what is left is lost when the Opportunity ends (601); clicking the row again goes on
+  with what is left (602); a Step part is a Step, and a longer drag or a selected movement is an
+  ordinary one that leaves the Step to be made (603); one row's parts stand at a time (604); a
+  row of three or more is Prepared, where it was refused (605); a row with a `SUBORDINATE` line
+  now applies its own `APPLY` and `REMOVE` lines of no degree, where through 0.51.1 it applied
+  none (606); and a Maneuver that is one of several parts is its cheapest version to its `IF:
+  COST(<n>)` lines (607). A Strike at a target holds the rest of the row until its attack is
+  complete, so a row of two Strikes makes two. `Strike` alone, `Committed Strike` and a count
+  beside an act are refused, each told what to write. The grammar document's gate holds each of
+  the four acts to a row of the `subordinate` section's table.
 
 ## 11. The Conditions workbook
 

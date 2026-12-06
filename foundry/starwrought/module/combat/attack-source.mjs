@@ -166,6 +166,17 @@ export function resolveSource(attacker, payload = {}, { attackerToken = null, ta
  * @returns {object}
  */
 export function maneuverFrom(source, payload = {}) {
+  // A STRIKE MADE AS PART OF A MANEUVER (0.52.0; rules/parts.mjs) says whose on the attack's own
+  // card and in the Combat window: "Quick Strike ❶ (Shortsword), as part of Finisher" (`describe`).
+  // The name is the declaring client's word and is printed and nothing more: plain text, cut
+  // short, and only beside a Strike that is free.
+  const partOf = payload.free ? String(payload.partOf ?? "").replace(/[<>&"]/g, "").trim().slice(0, 80) : "";
+  // Which part of which use (the review of 0.52.0), kept only beside that name: a Blow cancelled
+  // before any die gives the part back. It names a place in the attacker's own record and
+  // nothing else; what is given back is only ever a part that record already holds as made.
+  const claimed = payload.part;
+  const part = (partOf && claimed && Number.isInteger(claimed.index) && (claimed.index >= 0) && (claimed.index < 64))
+    ? { nonce: String(claimed.nonce ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32), index: claimed.index } : null;
   return {
     source: source.kind,
     weaponId: source.weapon?.id ?? null,
@@ -173,6 +184,8 @@ export function maneuverFrom(source, payload = {}) {
     strike: source.strike,
     glyph: source.glyph,
     label: source.label,
+    partOf,
+    part,
     thrown: source.thrown,
     prepared: !!payload.prepared,
     free: !!payload.free || (source.reaction === "riposte"),
@@ -312,7 +325,10 @@ export function describe(maneuver) {
     kindLabel = `${localize(r.label)} ${SW.ACTION_GLYPHS[r.cost] ?? ""}${SW.REACTION_GLYPH}: ${kindLabel}`;
   }
   const threatLabel = localize(SW.THREATS.blow.label);
-  return { kindLabel, glyph, name, threatLabel, text: `${kindLabel} ${glyph}${name ? ` (${name})` : ""}`.trim() };
+  const text = `${kindLabel} ${glyph}${name ? ` (${name})` : ""}`.trim();
+  // A Strike made as part of a Maneuver says whose (0.52.0): "..., as part of Sudden Charge".
+  const whose = m.partOf ? game.i18n.format("STARWROUGHT.Parts.strikeOf", { strike: text, parent: String(m.partOf) }) : text;
+  return { kindLabel, glyph, name, threatLabel, text: whose };
 }
 
 /**

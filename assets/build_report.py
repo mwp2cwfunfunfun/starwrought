@@ -565,6 +565,39 @@ RULES = [
     # The banner of the lines a lenient Conditions build skipped, and its second line, which
     # holds the word "error": each line listed under it is its own finding.
     (r"CONDITION LINES NOT READ|Each is stored on its Condition as an error|Condition on a sheet's Effects tab\. The rest of the row stands|stops on the first of them until the cell is mended", None, None, None),
+    # The parts census of build_foundry.mjs (0.52.0; assets/lib/parts_build.mjs): warnings of the
+    # build, so "Automation", never "Automation cell" (the report drops those that are no failure).
+    (r"SUBORDINATE names .*, (whose row is not enabled|and no sheet of actions has a row of that name now)", "Fix", "Automation",
+     "A row's SUBORDINATE line names a Maneuver that no enabled row carries, so using the row performs nothing and says so. "
+     "Set the named row's Enabled? cell to Yes, or mend the name to the row's name as its sheet prints it."),
+    (r"SUBORDINATE names .*, which (the system runs itself|is paid for another way)", "Decision", "Automation",
+     "A row the system runs itself (Recenter, Raise a Shield, Reload, Gain Control, Pass, a selected Rush or Leap) or pays for "
+     "another way is not performed as part of another Maneuver yet, so using this row is refused and spends nothing. A Strike, a "
+     "Move and a Step are written as [EFFECT SUBORDINATE: Quick Strike], [EFFECT SUBORDINATE: Focused Strike], [EFFECT "
+     "SUBORDINATE: Move] and [EFFECT SUBORDINATE: Step]. For any other, tell Claude and the word is planned; mark the cell N/A meanwhile."),
+    (r"SUBORDINATE names .*, which performs a part of its own", "Decision", "Automation",
+     "A part within a part is not read yet: the Maneuver named is refused when this row is used. Write the inner Maneuver's own "
+     "parts on this row, one line each, or tell Claude and nesting is planned."),
+    # SUBORDINATE (0.25.0), and its parts (0.52.0): what a Maneuver's row performs as part of itself.
+    # None of these messages had a row before 0.52.0. Each is keyed on its own opening words.
+    (r"names no kind of Strike|the two-action Strike is the Focused Strike", "Fix", "Automation cell",
+     "Say which Strike the row makes as a part: [EFFECT SUBORDINATE: Quick Strike] for the one-action Strike, or "
+     "[EFFECT SUBORDINATE: Focused Strike] for the two-action one."),
+    (r"a Committed Strike is Prepared, and is not performed as part of another Maneuver yet", "Fix", "Automation cell",
+     "A part is a Quick Strike or a Focused Strike for now: name one of the two. If the row should make a Committed Strike as a "
+     "part, tell Claude and the word is planned; mark the cell N/A meanwhile."),
+    (r"one part to a line: a row that performs", "Fix", "Automation cell",
+     "Write the line once for each part, in the order the parts are made: two lines of [EFFECT SUBORDINATE: Move] for \"Move twice\"."),
+    (r"names no Maneuver: SUBORDINATE names the Maneuver performed", "Fix", "Automation cell",
+     "SUBORDINATE names a Maneuver by the name its row prints on a sheet of actions, or one of Quick Strike, Focused Strike, "
+     "Move or Step. Mend the name, or add the row."),
+    (r"a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`|is a Constellation: SUBORDINATE names|cannot be its own subordinate"
+     r"|SUBORDINATE is written on the Maneuver's own row|SUBORDINATE does not take|SUBORDINATE acts when the Maneuver is used"
+     r"|a subordinate Maneuver is performed when its Maneuver is used|a subordinate Maneuver is an effect",
+     "Fix", "Automation cell",
+     "Write one part to a line on the Maneuver's own row, as [EFFECT SUBORDINATE: Aid] or [EFFECT SUBORDINATE: Quick Strike]: "
+     "one name, then only IF: EFFECT(<name>, used), IF: RANK(...) or LIMIT: after a semicolon. A row that performs several "
+     "parts writes one line for each, in order."),
     # The MUST census of build_foundry.mjs: a warning of the build, so "Automation".
     (r"MUST names \".*\", and (no sheet of actions has a row of that name now|that row is)", "Fix", "Automation",
      "A Condition's MUST line names a Maneuver that no enabled Maneuver row carries, so a creature with the Condition could use "

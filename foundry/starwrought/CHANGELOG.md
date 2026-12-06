@@ -7,6 +7,219 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.52.0 (2026-12-06): a row performs a Strike or a Move
+
+Built from **Player's Handbook v4.25**. No handbook sentence moved and no cell changes.
+
+Mike asked for the Callings' Talents to be filled in. Six Calling Maneuvers tell you to Strike or
+to Move as part of them (Sudden Charge: "Move twice, then make a Quick Strike"), and the system
+could not do that for a row: the row paid, and the Strike or the drag paid again. Asked how those
+rows should be written, he chose **"Build the word first"** (ruling 596), which is also his rule
+of 3 December, of Close: "other maneuvers in the future will have subordinate maneuvers.. for
+example, maybe a future maneuver says 'step, then strike, then step again'. I don't want to
+hard-code all of those". Planned first (`dazzling-floating-simon.md`). The Callings pass follows
+this release, when he says go.
+
+**No kind, tag, component or hook point is new.** The `SUBORDINATE` line learns four words and
+learns to be written more than once on a row.
+
+### What you can write
+
+```
+Sudden Charge ❷     [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Finisher ❶          [VISIBLE effect Panache]
+                    [EFFECT REMOVE: Panache]
+                    [EFFECT SUBORDINATE: Quick Strike]
+Opportunist ❶↺      [EFFECT SUBORDINATE: Quick Strike]
+No Escape ❶↺        [EFFECT SUBORDINATE: Move]
+Bull Rush ❷         [EFFECT SUBORDINATE: Move]
+                    [EFFECT SUBORDINATE: Shove]
+Spellstrike ❹       [EFFECT SUBORDINATE: Focused Strike]
+```
+
+- **Four acts a line may name**, beside a Maneuver's name: `Quick Strike`, `Focused Strike`,
+  `Move`, `Step`.
+- **Several `SUBORDINATE` lines on one row are its parts, made in the order written** (ruling
+  597). One part to a line: a row that Moves twice writes the line twice.
+- `Strike` with no kind is told to name one, since a ❶ row must not buy a Strike that costs more
+  than it does. `Committed Strike` is told it is not read yet. `Move twice` is told to write the
+  line once for each time.
+
+### What changes at the table
+
+| | Through 0.51.1 | Now |
+|---|---|---|
+| Cost | the row paid, and the Strike or the drag paid again | the row's printed cost is the only one paid; each part costs nothing |
+| A Strike part | by hand | the weapon chooser opens at once; the Strike is of the kind the row names, free, and runs the ordinary attack flow; its attack card says "Quick Strike ❶ (Shortsword), as part of Sudden Charge"; the next part starts by itself once that attack is complete |
+| A Move or Step part | by hand | your next drag is that Move or Step, already paid; one drag may make two Move parts ("Move twice" is one drag of two Moves' length, or two drags) |
+| A Maneuver part after another part | refused | used at no cost once the parts before it are made (Bull Rush: the drag, then Shove's roll or its request card) |
+| A Reaction row (Opportunist, No Escape) | by hand | its Strike or drag is made outside your Opportunity with no request to the GM: the row was the Reaction |
+| The row's own `APPLY` and `REMOVE` lines | never run on a row with a `SUBORDINATE` line | they run when the row is used (Finisher spends Panache) |
+| A row costing three or more | refused | Prepared, by the book: its parts are made when you Finish |
+
+- **Paid at the click** (ruling 599). A row with a Strike, a Move or a Step as a part, or with
+  more than one part, pays when it is used, as a Maneuver with no roll does: the Opportunity
+  gate, the count against its `[LIMIT ...]`, the spend, its own `APPLY` and `REMOVE` lines, then
+  its card, which lists the parts. A row whose ONE part is a Maneuver, costing less than three,
+  is unchanged: nothing is paid until that Maneuver's own roll (Pay It Forward, Battle Cry, Lost
+  in the Dark and the rest).
+- **In order, and never backwards** (ruling 598). You may pass a part over by making a later one;
+  you cannot then go back to it. "Step, Quick Strike, Step": after the first Step, a second Step
+  skips the Strike.
+- **A part is used up when it is made** (ruling 600), with one way back: a Strike part whose
+  attack is cancelled before any die is thrown (the GM's Cancel) comes back, as an ordinary
+  Strike gets its actions back, and a "Part given back" card says so. A chooser or a roll window
+  that is closed has made nothing.
+- **One part's Strike at a time.** A Strike at a target holds the rest of the row until its
+  attack is complete; then the next part starts by itself. A row of two Strikes makes two.
+- **Clicking the row again while parts remain goes on with them** (ruling 602): it reopens the
+  chooser, and pays nothing. Once every part is made, clicking the row is a new use.
+- **Until the Opportunity ends** (ruling 601). What is left of a row's parts is lost then.
+- **One such row at a time** (ruling 604). Using another gives up what was left of the first, and
+  the second row's card says so.
+- **A Step part is a Step** (ruling 603), and nothing else is. A drag that is longer than a Step
+  or crosses Difficult terrain is an ordinary drag: it pays for itself, the ruler says so before
+  you let go, its card says "This was not the Step Blade Dance names", and the Step stays to be
+  made. A movement you selected (a Rush, a Leap, a Squeeze, a Sneak) goes before a Step part too.
+  **This differs from the plan you approved**, which refused the longer drag: refused, a mover
+  with a Step still to make could make no other movement until the Opportunity ended, since
+  nothing gives a row's parts up.
+- **A Maneuver that is one of several parts is its cheapest version** (ruling 607), to its lines
+  that wait on `IF: COST(<n>)`: Bull Rush's Shove is Shove ❶, as your own row says. The row's cost
+  pays for all the parts together, so it names no version of any one. (A row whose ONE part is a
+  Maneuver still reads the row's own cost, as since 0.32.0: No Quarter ⓿ reads Demoralize's
+  `COST(0)` lines.)
+- **A row of three or more is Prepared** (ruling 605): two actions now, the rest reserved, and
+  the parts are made at Finish. This holds for a row whose one part is a Maneuver too.
+- **A row with a `SUBORDINATE` line applies its own lines** (ruling 606): the `APPLY` and `REMOVE`
+  lines of no degree about the user, where the row's use stands.
+- **Outside an encounter** nothing is paid or tracked: the chooser still opens, a Maneuver part
+  is still used, and drags are free as always.
+
+Rulings 597 to 607 are Claude's readings under his decision, and his to overrule.
+
+### Not built, each told so with nothing spent
+
+- What a part changes: "It is Off-Guard to this Strike", "this movement does not provoke",
+  "toward that foe", a bonus on that one Strike. These stay by hand; the Strike's card names the
+  Maneuver so the table knows.
+- A Committed Strike, a Cast, a Rush, a Leap, a Crawl or a Sneak as a part.
+- Recenter, Raise a Shield, Reload, Gain Control and Pass as a part (a Maneuver the system runs
+  itself is still refused as a part, and the build now warns of such a line).
+- A part that exists only at a higher rank beside parts that do not: a rank on one line refuses
+  the whole use below that rank. A choice between parts. A part repeated a variable number of
+  times.
+- A part made by another creature. A part within a part.
+- An adversary's Strike part: it has no weapon Items, so the system says the Strike is made by
+  hand from one of its attack rows.
+
+### The build
+
+- **A new census** (`assets/lib/parts_build.mjs`), three warnings, each about something written:
+  a `SUBORDINATE` line that names a Maneuver whose row is not enabled; one the system runs itself
+  or pays for another way; one that performs a part of its own. No shipped row draws any of them.
+- **The report and the red-cell tool**: none of SUBORDINATE's messages had a row in the build
+  report or a hint in the red-cell tool before this release. They do now, the older ones with the
+  new.
+- **The grammar document's gate** holds each of the four acts to a row of the `subordinate`
+  section's table.
+
+### In the code
+
+- `module/rules/parts.mjs` (new, pure): the four acts (`ACTS`, `readAct`), the record a row
+  leaves (`flags.starwrought.parts` on the user's own actor: the row, the Opportunity, the parts
+  with their states), and the reading of it: `partsLive`, `strikePart`, `movementPart` (with
+  `run`, the Move parts one drag may make), `startablePart`, `withPartMade`, `withPartBack`,
+  `stepYields`, `asPartMove`.
+- `module/documents/parts.mjs` (new): `writeParts`, the one writer of that record on a client
+  (one write at a time for an actor, each reading the record when its turn comes); `noteBlow` and
+  `liveBlowOf`, the Blow a part's Strike declared; `registerPartsChain`, which takes the chain of
+  parts up again when that attack is complete.
+- `module/rules/kinds/subordinate.mjs`: an act is stored as `to: { name, slug, type: "act", act,
+  strike? }`; the `use` hook answers one `perform` for each line.
+- `module/documents/item.mjs`: `#useWithRules` gathers every `perform`. One Maneuver under three
+  actions keeps `#performSubordinate`; everything else is `#performParts` (pay, count, apply,
+  record, card), `advanceParts` (start what can be started: the chooser, a Maneuver's use) and
+  `SwItem.continueParts` (the door for a drag or a Strike that has just made a part).
+- `module/documents/actor/attack.mjs`: a Strike of the kind the next Strike part names is that
+  part, free, by whichever door it is made, and is marked made where it would have been paid.
+- `module/documents/movement.mjs`, `module/rules/maneuver-move.mjs`, `module/rules/move-kinds.mjs`,
+  `module/canvas/ruler.mjs`: a part's drag is answered by `maneuverMoveOf`, the helper the charge
+  and the ruler already share, after a paid selection and before Move Together.
+- `module/rules/effects-state.mjs` (`endManeuverMoves`): the record is swept with the Maneuver's
+  Move, on every turn change, on a lone fighter's step and when the encounter ends.
+- `module/combat/attack-source.mjs`, `attack-workflow.mjs`, `attack-coordinator.mjs`: the attack's
+  record keeps the name of the Maneuver a free Strike is part of (`maneuver.partOf`, which
+  `describe` says) and which part of which use (`maneuver.part`), so `#refundStrike` can give the
+  part back.
+
+### What the review added
+
+One independent reader went over the finished change. It found the single-part road, the
+request for a part's check, the Prepared road, the sweep, the ruler and the build's rows sound,
+and eleven things to mend. All are mended but what is stated at the end.
+
+- **A row of two Strikes made one** (high). The chain opened the second Strike's chooser while
+  the first Blow was still unanswered, and the attack flow holds one Blow for an attacker: the
+  second replaced the first. Now a Blow in play holds the chain, the next part starts when that
+  attack is complete, and a second part's Strike tried meanwhile is refused and says so.
+- **A part's Strike that was cancelled was lost.** A free Strike had nothing to refund. Now the
+  part comes back when no die was thrown.
+- **A pending Step part refused every other movement**, and nothing gives parts up. Now it gives
+  way (ruling 603, above).
+- **A Maneuver part read `COST(0)`**, the nought it is charged, so a part with versions applied
+  nothing by degree. Now it is its cheapest version (ruling 607).
+- **Two marks in flight lost one.** Every mark of a part was a read and a write of the whole
+  list. Now one writer at a time (`writeParts`).
+- **Two free Strikes for one part** at no target (two weapons' roll windows open at once). Now
+  the second finds the part made and pays for itself.
+- **A quick second drag under "Move twice" paid for itself**, because the first drag's mark had
+  not landed. Now a part this client has seen dragged is read as made, and a charge that fails
+  gives the part back to its record.
+- **An unlinked adversary with several tokens in the fight, none holding the Opportunity**, wrote
+  its parts on the base actor, where every token read them and nothing swept them. Now the use
+  is refused before anything is paid, and says to use the row from the token's own sheet.
+- **Wording**: an adversary's Strike by hand says how many actions to give back; `3 moves` is no
+  longer told "twice"; the cap's refusal for a drag past two Move parts names how far they
+  carry; outside an encounter the row's card no longer speaks of an Opportunity ending.
+- **The self-test**: an order check that an index of −1 would have passed; the mark at the
+  declaration not pinned; one loop that tested a fixed piece whatever the message; no case with
+  two Strike parts. Each is closed.
+
+Stated and not changed: a rank on one line refuses the whole use below that rank; a Prepared row
+whose line waits on `IF: EFFECT(x, used)` is refused at Finish and can only be Abandoned; two
+clients can still write one record at one moment (the GM's client giving a part back while the
+player's marks another); a row clicked again after its last part is made is a new use, and pays.
+
+### Checked
+
+- 432 self-test checks (the parts section: the acts and their refusals, the hook, the record
+  with two Strike parts and a part given back, the drag with a Step part giving way, the census,
+  the hints and report rows, and the source pins).
+- `node --check` on every changed module, the style check, `build_all.mjs --check`, and a scratch
+  build of the committed data (only the Grammar journal moves).
+- Live in the test world on Foundry 14.371, as the GM and as a player, before the review and
+  again for its mends: Sudden Charge in two drags, in one drag, and in two quick drags (0 extra
+  actions each time, then a free Quick Strike named on the attack card); Finisher (its Effect
+  off, the chooser closed and reopened by the row at no cost); Opportunist and No Escape outside
+  the Opportunity with no request to the GM; Bull Rush (the drag, then Shove's request card at no
+  cost); a ❹ row Prepared and Finished into a free Focused Strike; a row of two Quick Strikes
+  (❷ paid once, the second chooser only after the first attack completed, a second Strike tried
+  early refused, the GM's Cancel giving the part back with its card, on the GM's screen and on
+  the player's); a Step part beside a 5 ft drag (an ordinary Move with its note), a 2 ft drag
+  (the Step) and a selected Rush (made, the Step still to make); a Move then Demoralize row
+  (Demoralize at no cost, its ❶ lines offered on the card); a second row replacing the first;
+  the record gone at the turn change; Move Together and Pay It Forward unchanged; an unlinked
+  adversary's row handed to its token; outside an encounter (nothing paid, the chooser opens).
+- The test world left as found (452 messages, your Combat active at round 4, the game paused),
+  and Foundry shut down again.
+- Not driven: a Cast (no spell ships enabled), two GMs, a table with no GM, an adversary with
+  several tokens of one actor.
+
+---
+
 ## 0.51.1 (2026-12-06): Torchbearer Human's card shows Rallying Word
 
 Built from **Player's Handbook v4.25**. A content release of one cell. No code, no rule and no

@@ -229,9 +229,14 @@ export function classifyMove(feet, { speed, move = null, step, crawl = 3 } = {},
   return { kind: "move", actions: moves, moves };
 }
 
-/** More than one Maneuver carries: a second Move, or a second Crawl. A selected Maneuver is one. */
+/**
+ * More than one Maneuver carries: a second Move, or a second Crawl. A selected Maneuver is one.
+ * A drag that makes the Move parts of a Maneuver (0.52.0; ./parts.mjs, `asPartMove`, which sets
+ * `parts`) carries as many Moves as it makes parts: "Move twice" is one drag of two Moves' length.
+ */
 export function moveCapped(move) {
-  return ((move?.kind === "move") || (move?.kind === "crawl")) && (move.moves > 1);
+  const carried = Math.max(1, Math.floor(Number(move?.parts) || 0));
+  return ((move?.kind === "move") || (move?.kind === "crawl")) && (move.moves > carried);
 }
 
 /* -------------------------------------------- */

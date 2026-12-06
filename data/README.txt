@@ -701,6 +701,31 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     trigger the use is refused; past the LIMIT it is said and goes on since 0.44.0 (HOW OFTEN,
     below), and the card's button is withheld. For this to work Aid's own row must carry
     its GIVE lines, or no Aid gives a result to use up.
+    A STRIKE OR A MOVE AS A PART, AND SEVERAL PARTS IN ORDER (0.52.0; rulings 596 to 607; Mike,
+    2026-12-06: "Build the word first"). In place of a Maneuver's name a SUBORDINATE line may name
+    one of four acts: Quick Strike, Focused Strike, Move, Step. One part to a line; a row that
+    Moves twice writes the line twice; several lines are the row's parts, in the order written:
+          [EFFECT SUBORDINATE: Move]
+          [EFFECT SUBORDINATE: Move]
+          [EFFECT SUBORDINATE: Quick Strike]         Sudden Charge, Cost 2
+          [EFFECT REMOVE: Panache]
+          [EFFECT SUBORDINATE: Quick Strike]         Finisher, Cost 1
+          [EFFECT SUBORDINATE: Quick Strike]         Opportunist, Cost ❶↺ (a Reaction row)
+          [EFFECT SUBORDINATE: Move]
+          [EFFECT SUBORDINATE: Shove]                Bull Rush, Cost 2
+    In Foundry such a row pays its printed cost when it is used, and nothing else is paid: the
+    weapon chooser opens for a Strike part (the Strike is free, and its card says whose part it
+    is), the next drag is a Move or Step part (already paid), a Maneuver part is used at no cost.
+    In order, never backwards; what is left is lost when the Opportunity ends; a row costing 3 or
+    more is Prepared and its parts are made at Finish. The row's own APPLY and REMOVE lines with
+    no IF: RESULT run when it is used. A Strike at a target holds the next part until its attack
+    is complete, so two Quick Strike lines make two Strikes; one cancelled before any die comes
+    back. A Step part is a Step: a longer drag, or a movement selected first, is an ordinary one
+    and leaves the Step to be made. A Maneuver that is one of several parts is its cheapest
+    version to its IF: COST(n) lines (Shove as a part of Bull Rush is Shove at Cost 1). NOT READ: what the part is like ("it is Off-Guard to this
+    Strike", "does not provoke", "toward that foe"), which stays in the Effect's prose; Strike
+    with no kind (name Quick or Focused); Committed Strike, Cast, Rush, Leap, Crawl and Sneak as
+    a part; Recenter, Raise a Shield, Reload, Gain Control and Pass as a part (the build warns).
   EFFECTS BY NAME (0.31.0; Mike, 2026-11-17: "REQUIRES should just look for a string in that
     Effects list"; the block he meant is written VISIBLE since 0.40.0, and the old word is read
     by nothing). A creature's Effects are its Conditions (prone, off-guard, and the Bind's

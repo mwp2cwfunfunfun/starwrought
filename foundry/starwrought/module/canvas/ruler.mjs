@@ -28,8 +28,10 @@
 import * as SW from "../config.mjs";
 import {
   movementNumbers, classifyMove, moveCapped, moveCapApplies, maneuverMoveOf,
-  selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle
+  selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle, isStepPart
 } from "../documents/movement.mjs";
+// 0.52.0: a Step that is a part of the mover's Maneuver gives way to a drag that is no Step.
+import { stepYields } from "../rules/parts.mjs";
 import { chosenMove, movesAs, NO_SPEED } from "../rules/move-kinds.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A Move made as part of a Maneuver (0.24.0): the ruler prices the drag as the charge will.
@@ -174,18 +176,25 @@ export function registerMoveRuler() {
       const facts = this.#factsFor(doc, actor);
       const lying = facts.lying;
       // A Move made as part of a Maneuver (0.24.0) is read as the charge will read it: a Move
-      // however short, and the user's first Move already paid. It wins over a selection.
-      const held = facts.held;
+      // however short, and the user's first Move already paid. It wins over a selection, but for
+      // a Step that is a part of the mover's own Maneuver (0.52.0, ruling 603), which gives way
+      // to a selection and to a drag that is no Step, as the hook reads it (`stepYields`).
+      const offered = facts.held;
+      const stepPart = isStepPart(offered);
       // By the kind a Condition's row knows the selection as, as the hook asks it (the review of
       // 0.49.1: a Sneak is a Move to whatever forbids movement, and the ruler asked for "sneak").
       const barred = !!facts.selection && (lying.legless || !!lying.cannot[movesAs(facts.selection.kind)]);
-      const selection = (held || barred) ? null : facts.selection;
+      const selection = ((offered && !stepPart) || barred) ? null : facts.selection;
       if (selection) {
         return { ...chosenMove(travelled, selection, numbers, { straight, distance }), feet: travelled, held: false };
       }
       if (travelled <= 0) return null;
       const classified = classifyMove(travelled, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });
-      const read = held ? asManeuverMove(classified, held, { cannot: lying.cannot }) : classified;
+      // The Step stays to be made, and this drag is read as if the row had not been used.
+      const stands = stepYields(offered, { selected: !!facts.selection, kind: classified.kind });
+      const held = stands ? null : offered;
+      const read = held ? asManeuverMove(classified, held, { cannot: lying.cannot })
+        : stands ? { ...classified, passed: "step" } : classified;
       // REFUSED ONLY WHERE THE HOOK WOULD REFUSE IT (`refusalBinds`). Anywhere else (a GM's free
       // drag, Unconstrained Movement, outside an encounter) the drop stands, so the path is read
       // by its length alone, as a round's worth of movement would look.
@@ -212,7 +221,8 @@ export function registerMoveRuler() {
       const held = maneuverMoveOf(doc);
       // Whether a refusal would bind is asked only of a mover that something forbids.
       const forbids = lying.legless || Object.values(lying.cannot).some(Boolean);
-      this.#facts = { lying, held, selection: held ? null : selectionOf(doc), binds: forbids && refusalBinds(doc) };
+      // A Step part does not set a selection aside (0.52.0): `selectionOf` reads through it.
+      this.#facts = { lying, held, selection: (held && !isStepPart(held)) ? null : selectionOf(doc), binds: forbids && refusalBinds(doc) };
       queueMicrotask(() => { this.#facts = null; });
       return this.#facts;
     }
@@ -346,6 +356,9 @@ function labelFor(move, refusal = null) {
   const glyph = move.moves > 1 ? `${g[1]}×${move.moves}` : g[1];
   const name = (move.kind === "crawl") ? ` ${L("STARWROUGHT.Actions.crawlTitle")}` : "";
   if (refusal === "cap") return `${glyph}${name} · ${L("STARWROUGHT.Actions.moveCapLabel")}`;
+  // A drag that is not the Step its Maneuver still names (0.52.0, ruling 603; rules/parts.mjs):
+  // it pays for itself and the Step stays to be made, said before the player lets go.
+  if (move.passed === "step") return `${glyph}${name} · ${L("STARWROUGHT.Parts.stepLabel")}`;
   return `${glyph}${name}${paid}`;
 }
 

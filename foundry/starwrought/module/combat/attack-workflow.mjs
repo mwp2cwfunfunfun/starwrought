@@ -174,6 +174,11 @@ export class AttackWorkflow {
         strike,
         glyph: maneuver?.glyph ?? SW.ACTION_GLYPHS[(kind ?? castKind)?.cost] ?? "",
         label: maneuver?.label ?? "",
+        // 0.52.0: the Maneuver this Strike is a part of, by name, for the card to say (rules/parts.mjs).
+        partOf: (typeof maneuver?.partOf === "string") ? maneuver.partOf.slice(0, 80) : "",
+        // Which part of which use, so a Blow cancelled before any die can give it back (the review).
+        part: (maneuver?.part && Number.isInteger(maneuver.part.index))
+          ? { nonce: String(maneuver.part.nonce ?? ""), index: maneuver.part.index } : null,
         thrown: maneuver?.thrown ?? null,
         prepared: !!maneuver?.prepared,
         free: !!maneuver?.free || (reaction === "riposte"),

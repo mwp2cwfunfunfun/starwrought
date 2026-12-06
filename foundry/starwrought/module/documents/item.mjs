@@ -33,6 +33,13 @@ import { actorFromUuid } from "../helpers/cards.mjs";
 // the Bind partner (rules/applied.mjs, `hasBindLine`); the Size notice is the Bind's own rule.
 import { hasBindLine } from "../rules/applied.mjs";
 import { sizeGap, isLarger } from "../combat/bind-rules.mjs";
+// 0.52.0: a row whose `SUBORDINATE` lines name a Strike, a Move or a Step, or more than one part
+// (rules/parts.mjs, pure: the record the row leaves and the reading of it).
+import {
+  PARTS_FLAG, partFrom, isLoneManeuver, partsRecord, partsLive, startablePart, withPartMade, pendingParts, partNames
+} from "../rules/parts.mjs";
+// One writer of that record at a time on this client, and the Blow a part's Strike declared.
+import { writeParts, liveBlowOf } from "./parts.mjs";
 
 // `paidElsewhere(item)`, which lived here through 0.36.0, is rules/cost.mjs's since 0.37.0: the
 // Maneuvers tab and the build ask the same question of a row.
@@ -66,6 +73,13 @@ function sneakNames() {
  * @type {Set<string>}
  */
 const USING = new Set();
+
+/**
+ * The actors whose Maneuver's parts are being gone on with, by uuid (0.52.0; `SwItem#advanceParts`):
+ * one chain at a time, so a second click while a weapon chooser stands open starts no second one.
+ * @type {Set<string>}
+ */
+const ADVANCING = new Set();
 
 /** The target's relation to the user's actor, for a `mark` (0.15.0): by the two tokens' dispositions. */
 function relationTo(actor, targetToken) {
@@ -294,7 +308,12 @@ export class SwItem extends Item {
     // waits on the cost paid reads. A subordinate's is its parent's wherever actions are counted.
     const counted = !!actor?.inEncounter && !!actor.system?.actions && setting("trackActions", true);
     const plan = (prepared || byRule) ? { n: 0, note: null, cancelled: false }
-      : partOf ? { n: this.#subordinateCost(actor, partOf), note: null, cancelled: false, picked: counted }
+      // `version` (0.52.0, ruling 607): one of several parts says which version of this Maneuver
+      // it is, for the lines that wait on `IF: COST(<n>)`; the charge stays the parent's.
+      : partOf ? {
+        n: this.#subordinateCost(actor, partOf), note: null, cancelled: false, picked: counted,
+        ...(Number.isInteger(partOf.listed) ? { version: partOf.listed } : {})
+      }
         : await this.#chargePlan(actor, elsewhere, sneaking ? { names: sneakNames() } : {});
     if (plan.cancelled) return null;
     // Which Sneak this is, Quick Sneak or Creep: the version paid for, what Finish says was
@@ -361,7 +380,9 @@ export class SwItem extends Item {
     // the answer is no, after the refusals, so a use the rules refuse outright (Pay It Forward
     // off-turn, which its trigger can never allow) no longer asks the GM for leave it cannot use.
     if (gated && !byRule && !(atRoll && actor.canActNow()) && !(await actor.mayActNow({ label }))) return null;
-    if (byRule) return this.#useWithRules(actor, { gate: gated, label, dialog: config.dialog, partOf, applyCost: applying ? applyCost : undefined });
+    // `prepared` (0.52.0): a row with parts that costs three or more is Prepared, and Finish comes
+    // back through here with the cost paid (`#performParts`).
+    if (byRule) return this.#useWithRules(actor, { gate: gated, label, dialog: config.dialog, partOf, prepared, applyCost: applying ? applyCost : undefined });
     if (this.system.reaction && actor && !elsewhere && !partOf) {
       // A Reaction with a cost of its own pays that one; otherwise the cost printed. One whose
       // rule pays from a card button is left to that button (0.23.0), or the row and the
@@ -696,6 +717,8 @@ export class SwItem extends Item {
    */
   async #applyCost(plan, paid) {
     if (Number.isInteger(paid) && (paid >= 0)) return paid;
+    // One of several parts of another Maneuver (0.52.0, ruling 607): the version its row named.
+    if (Number.isInteger(plan?.version)) return plan.version;
     // THE VERSION USED, never a raised price (0.37.0, ruling 380): `listed` is the row's own cost
     // for this use, `n` what a Condition made of it. A plan with no `listed` was never raised.
     if (plan?.picked || plan?.n) return Number.isInteger(plan.listed) ? plan.listed : plan.n;
@@ -845,6 +868,16 @@ export class SwItem extends Item {
     // Quiet (0.45.0): the subordinate's own use is the one a Condition's `MUST` is asked of.
     if (partOf?.parent) await actor.countUse?.(partOf.parent, { quiet: true });
     await this.#fileSubordinateMarks(actor, partOf);
+    // THE PARENT'S OWN APPLY AND REMOVE LINES (0.52.0, ruling 606): they land here, where the
+    // parent's use becomes final, and are said in a notice, since the parent posts no card.
+    if (typeof partOf?.own === "function") {
+      try {
+        const words = await partOf.own();
+        if (Array.isArray(words) && words.length) ui.notifications.info(words.join(" "));
+      } catch (error) {
+        console.error("STARWROUGHT | what the parent Maneuver applies could not be written:", error);
+      }
+    }
   }
 
   /* -------------------------------------------- */
@@ -920,9 +953,20 @@ export class SwItem extends Item {
    * @param {boolean} [options.dialog]      Handed on to a subordinate's roll (false on a Shift-click).
    * @param {object|null} [options.partOf]  This Item is being performed as part of another.
    */
-  async #useWithRules(actor, { gate = false, label = "", dialog = undefined, partOf = null, applyCost = undefined } = {}) {
+  async #useWithRules(actor, { gate = false, label = "", dialog = undefined, partOf = null, prepared = false, applyCost = undefined } = {}) {
     const { ruleUses } = await import("../rules/engine.mjs");
     const { encounterContext, sceneContextFor, writeRuleMarks } = await import("../rules/scene.mjs");
+    // A ROW IN THE MIDDLE OF ITS PARTS GOES ON (0.52.0, ruling 602; rules/parts.mjs): clicked
+    // again while the record it left is live, the row is not used a second time. What it names
+    // next is started (the Strike's chooser that was closed), nothing is paid and nothing counted.
+    if (!partOf && !prepared) {
+      const standing = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+      if (standing && (standing.itemUuid === this.uuid) && partsLive(standing, encounterContext())) {
+        // `asked`: the player clicked, so a chain held by a Blow still being answered says so.
+        this.advanceParts(actor, { dialog, asked: true }).catch(err => console.error(`STARWROUGHT | the parts of ${this.name} could not be gone on with`, err));
+        return null;
+      }
+    }
     const { forbiddenMoves } = await import("../rules/cannot.mjs");
     // WHAT EACH OF THE TWO CANNOT DO (0.45.0; the review): the kinds of movement a Condition
     // forbids, each with the Condition's name, as plain data. A kind's hook may say it (Move
@@ -953,7 +997,16 @@ export class SwItem extends Item {
     // any payment, since both belong to the subordinate's roll.
     if (uses.some(u => u.perform)) {
       if (partOf) return void ui.notifications.warn(game.i18n.format("STARWROUGHT.Subordinate.nested", { parent: partOf.label, name: SW.plainName(this.name) }));
-      return this.#performSubordinate(actor, uses, { gate, named, cost: n, dialog });
+      // THE ROW'S PARTS, in the order of its lines (0.52.0, ruling 597; rules/parts.mjs). One
+      // part that is a Maneuver is the road Pay It Forward has always taken: nothing is paid
+      // until that Maneuver's own roll is made. A Strike, a Move or a Step as a part, or more
+      // than one part, is paid at the click and performed part by part (`#performParts`).
+      const parts = uses.filter(u => u.perform).map(u => partFrom(u.perform));
+      // A row of three or more is Prepared (ruling 605), whatever its parts: through 0.51.1 such
+      // a row was refused. Its one Maneuver is then performed at Finish, the cost already paid.
+      const preparing = prepared || (!!actor?.inEncounter && setting("trackActions", true) && (n >= SW.PREPARED_THRESHOLD));
+      if (isLoneManeuver(parts) && !preparing) return this.#performSubordinate(actor, uses, { gate, named, cost: n, dialog, applyCost });
+      return this.#performParts(actor, uses, parts, { gate, named, cost: n, dialog, applyCost, prepared, encounter });
     }
     if (gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
 
@@ -983,6 +1036,16 @@ export class SwItem extends Item {
       if (partOf.parent) await actor.countUse?.(partOf.parent, { quiet: true });
       if (Array.isArray(partOf.marks)) marks.push(...partOf.marks);
       if (partOf.note) lines.push(String(partOf.note));
+      // What the parent does where its part stands (0.52.0): its own APPLY and REMOVE lines, or
+      // the mark that this part of it is made. Said on this card.
+      if (typeof partOf.own === "function") {
+        try {
+          const words = await partOf.own();
+          if (Array.isArray(words)) lines.push(...words);
+        } catch (error) {
+          console.error("STARWROUGHT | what the parent Maneuver does where its part stands could not be done:", error);
+        }
+      }
     }
     if (actor.isOwner || game.user.isGM) {
       if (Object.keys(update).length) await actor.update(update, { swAnnounced: true });
@@ -1004,10 +1067,14 @@ export class SwItem extends Item {
    * used Effect it spends) filed where that use stands. So for an Aid made as part of Pay It
    * Forward, a roll dialog that is closed has paid nothing and used nothing up.
    *
+   * THIS IS THE ROAD OF A ROW WITH ONE PART, AND THAT PART A MANEUVER, costing less than three
+   * (0.52.0; rules/parts.mjs, `isLoneManeuver`). A Strike, a Move or a Step as a part, more than
+   * one part, and a row of three or more are `#performParts`'.
+   *
    * What this version does not perform, each told so by name and nothing done: a built-in (Recenter,
-   * Raise a Shield: it pays and posts for itself), a row the system pays another way (a Strike, a
-   * Cast, a Move: the drag or the weapon pays), and a parent whose own cost is three or more (it
-   * would be Prepared, and Finish does not come back through here yet).
+   * Raise a Shield: it pays and posts for itself) and a row the system pays another way (the Cast
+   * row, the Rush row: the spell or the drag pays). A Strike, a Move and a Step are named as the
+   * acts they are (`SUBORDINATE: Quick Strike`), never by their rows.
    * @param {Actor} actor
    * @param {Array<object>} uses   `ruleUses`' answers for this use, none a refusal.
    * @param {object} options
@@ -1015,22 +1082,23 @@ export class SwItem extends Item {
    * @param {string} options.named   The parent as the gate and the spend name it ("Pay It Forward ⓿").
    * @param {number} options.cost    The parent's listed cost.
    * @param {boolean} [options.dialog]
+   * @param {number|null} [options.applyCost]  What the row's own `IF: COST(<n>)` lines read (0.52.0);
+   *        undefined when the row carries no APPLY or REMOVE line.
    */
-  async #performSubordinate(actor, uses, { gate, named, cost, dialog }) {
+  async #performSubordinate(actor, uses, { gate, named, cost, dialog, applyCost = undefined }) {
     const performs = uses.filter(u => u.perform);
     const perform = performs[0].perform;
     const F = (key, data) => game.i18n.format(key, data);
-    if (performs.length > 1) ui.notifications.warn(F("STARWROUGHT.Subordinate.oneOnly", { parent: named, name: perform.name }));
     const target = await findManeuver(actor, perform.slug);
     if (!target) return void ui.notifications.warn(F("STARWROUGHT.Subordinate.missing", { parent: named, name: perform.name }));
     const sub = SW.plainName(target.name);
-    const counted = !!actor?.inEncounter && setting("trackActions", true);
     // By the word the target row is run by, never by the name the line wrote (0.40.0; through
     // 0.39.0 this read the old table without asking whether the key was its own). A row the
     // system runs FOR ANYBODY is refused, as it always was: an adversary's Reload is a plain row
     // when used by itself, and is still not performed as part of another Maneuver.
+    // (A parent of three or more never comes here since 0.52.0: it is Prepared, `#performParts`.)
     const runsItself = typeof nativeOf(target, { actorType: actor?.type })?.resolver?.run === "function";
-    if (runsItself || paidElsewhere(target) || (counted && (cost >= SW.PREPARED_THRESHOLD))) {
+    if (runsItself || paidElsewhere(target)) {
       return void ui.notifications.warn(F("STARWROUGHT.Subordinate.notYet", { parent: named, name: sub }));
     }
     // What the kinds had to say goes to the user as notices: there is no card of this Item's own.
@@ -1055,8 +1123,325 @@ export class SwItem extends Item {
       // its own, so a creature immune to the parent's trait is immune to what it performs.
       // `parent` (0.44.0): this Item, counted against its own `[LIMIT ...]` where the subordinate's
       // use stands, since it pays nothing and posts no card of its own.
-      partOf: { label: named, cost, marks, gated: gate === true, note: F("STARWROUGHT.Subordinate.partOf", { parent: named }), traits: [...(this.system.traits ?? [])], parent: this }
+      // `own` (0.52.0): this row's own APPLY and REMOVE lines of no degree, which land where the
+      // subordinate's use stands, as the count and the marks do. Through 0.51.1 a row with a
+      // SUBORDINATE line never ran them.
+      partOf: {
+        label: named, cost, marks, gated: gate === true, note: F("STARWROUGHT.Subordinate.partOf", { parent: named }),
+        traits: [...(this.system.traits ?? [])], parent: this,
+        ...((applyCost !== undefined) ? { own: () => this.applyOnUse(actor, { cost: applyCost ?? (cost || null) }) } : {})
+      }
     });
+  }
+
+  /**
+   * PERFORM THE PARTS OF THIS MANEUVER (0.52.0; rulings 596 to 607; rules/parts.mjs; Mike,
+   * 2026-12-06: "Build the word first"). The row's `SUBORDINATE` lines name a Strike, a Move or a
+   * Step, or more than one part: "Move twice, then Quick Strike". The `subordinate` kind's `use`
+   * hook has answered one `perform` for each line, in order, and has not refused.
+   *
+   * THE ROW PAYS AT THE CLICK (ruling 599), as a Maneuver with no roll does, and its printed cost
+   * is the only one paid: the gate, the spend, the count against its `[LIMIT ...]`, its own APPLY
+   * and REMOVE lines, then its card, which lists the parts. Three or more is Prepared (ruling
+   * 605): the parts are performed when Finish brings the row back here with the cost paid.
+   *
+   * THE PARTS ARE A RECORD ON THE USER (`flags.starwrought.parts`), live for the Opportunity the
+   * row was used in. Each part is made by its usual door and finds the record there: a Strike in
+   * `SwActor#rollAttack`, a Move or a Step in the drag's own hook (documents/movement.mjs). This
+   * method only starts what can be started: the Strike's chooser, or a Maneuver's own use.
+   * Outside an encounter nothing is paid, counted or recorded: the Strikes and Maneuvers are
+   * simply started in order, and a Move or a Step is the table's.
+   * @param {Actor} actor
+   * @param {Array<object>} uses    `ruleUses`' answers for this use, none a refusal.
+   * @param {Array<object>} parts   `partFrom` of each `perform`, in order.
+   * @param {object} options
+   * @param {boolean} options.gate       Whether the row passes the Opportunity gate (never a Reaction).
+   * @param {string} options.named       The row as the gate and the spend name it ("Sudden Charge ❷").
+   * @param {number} options.cost        The row's listed cost.
+   * @param {boolean} [options.dialog]
+   * @param {number|null} [options.applyCost]  What the row's `IF: COST(<n>)` lines read; undefined with no such line.
+   * @param {boolean} [options.prepared]  Finish, coming back: the cost is paid and nothing is gated.
+   * @param {object|null} [options.encounter]  `encounterContext()` as the use began.
+   */
+  async #performParts(actor, uses, parts, { gate, named, cost, dialog, applyCost = undefined, prepared = false, encounter = null }) {
+    const F = (key, data) => game.i18n.format(key, data);
+    const plain = SW.plainName(this.name);
+    // AN UNLINKED TOKEN IS ITS OWN ACTOR (as for a selected movement, documents/actor/moving.mjs):
+    // used from the BASE actor's sheet, the row is handed whole to the token that fights, with
+    // that actor's own copy of it. The record must be on the actor whose Strike and whose drag
+    // look for it, and a flag written on the base cannot be taken off through a token's delta.
+    // Of several tokens, the one whose Opportunity is running; with none, the row goes on here.
+    if (!prepared && !actor.isToken && (actor.prototypeToken?.actorLink === false) && game.combat?.started) {
+      const mine = game.combat.getCombatantsByActor?.(actor) ?? [];
+      const now = game.combat.combatant?.id ?? null;
+      const one = (mine.length === 1) ? mine[0] : (mine.find(c => c.id === now) ?? null);
+      const fighter = one?.actor ?? null;
+      const own = (fighter && (fighter !== actor) && (this.parent === actor)) ? (fighter.items.get(this.id) ?? null) : null;
+      if (own && (own !== this)) return own.use({ actor: fighter, ...((dialog === undefined) ? {} : { dialog }) });
+      // SEVERAL TOKENS IN THE FIGHT, AND NONE HOLDS THE OPPORTUNITY (the review of 0.52.0): there
+      // is no saying whose parts these are, and a record on the base actor would be read by every
+      // one of them and swept by nobody. Refused before anything is paid.
+      if (!one && (mine.length > 1)) {
+        return void ui.notifications.warn(F("STARWROUGHT.Parts.whichToken", { name: actor.name, row: plain }));
+      }
+    }
+    // Every Maneuver among the parts must be one this version performs, asked BEFORE anything is
+    // paid: a row the system runs itself, or pays another way, is told so and nothing is spent.
+    for (const part of parts) {
+      if (part.act !== "maneuver") continue;
+      const target = await findManeuver(actor, part.slug);
+      if (!target) return void ui.notifications.warn(F("STARWROUGHT.Subordinate.missing", { parent: named, name: part.name }));
+      const runsItself = typeof nativeOf(target, { actorType: actor?.type })?.resolver?.run === "function";
+      if (runsItself || paidElsewhere(target)) {
+        return void ui.notifications.warn(F("STARWROUGHT.Subordinate.notYet", { parent: named, name: SW.plainName(target.name) }));
+      }
+    }
+    const counted = !!actor?.inEncounter && setting("trackActions", true);
+    // In the fight: a started Combat is viewed and the user is a fighter in it (as the hook reads it).
+    const inFight = !!encounter?.combat && !!encounter.combatant && (actor?.inEncounter !== false);
+
+    // THREE OR MORE IS PREPARED (ruling 605; PHB v4.24): two now, the rest reserved, and the parts
+    // wait for Finish at the next Opportunity. The gate is passed here, where the cost is paid.
+    if (counted && (cost >= SW.PREPARED_THRESHOLD) && !prepared) {
+      if (gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
+      return actor.prepare({
+        kind: "maneuver", label: plain, cost, itemUuid: this.uuid,
+        targetUuid: SwCheck.currentTarget()?.document?.uuid ?? ""
+      });
+    }
+    if (!prepared && gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
+
+    // The use stands from here: counted, paid and said. A Finish was said where it was Prepared.
+    await actor.countUse?.(this, { quiet: prepared === true });
+    const lines = [];
+    if (!prepared && cost && counted && (typeof actor.spendActions === "function")) {
+      await actor.spendActions(cost, { label: named, announce: false });
+      if (actor.announcesSpends) {
+        lines.push(`${F("STARWROUGHT.Actions.spent", { name: actor.name, spent: cost })} ${actor.actionsLeftLine?.() ?? ""}`.trim());
+      }
+    }
+    const update = {};
+    const warns = [];
+    const marks = [];
+    const said = new Set();
+    for (const u of uses) {
+      if (u.write) Object.assign(update, u.write);
+      if (u.warn?.length) warns.push(...u.warn);
+      if (u.marks?.length) marks.push(...u.marks);
+      // The hook says the same sentence for each line outside an encounter: once is enough.
+      if (u.say && !inFight) said.add(F("STARWROUGHT.Parts.outside", { name: plain }));
+      else if (u.say) said.add(u.say);
+    }
+    lines.push(...said);
+    if (actor.isOwner || game.user.isGM) {
+      if (Object.keys(update).length) await actor.update(update, { swAnnounced: true });
+      if (marks.length) {
+        const { writeRuleMarks } = await import("../rules/scene.mjs");
+        await writeRuleMarks(actor, marks, encounter);
+      }
+    }
+    // The row's own APPLY and REMOVE lines of no degree stand with the use (Finisher's Panache).
+    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (cost || null) })));
+    // A FINISH settles its preparation here, before a part is started (the caller settles again,
+    // which changes nothing): the Strike a ❹ row names is not made by a creature still Preparing.
+    if (prepared) {
+      lines.push(game.i18n.localize("STARWROUGHT.Cost.preparedPaid"));
+      await actor.settlePreparation?.();
+    }
+
+    // THE RECORD, in the fight: the parts, pending, for the Opportunity now running. One row's
+    // parts at a time (ruling 604): what was left of another row's is given up, and said.
+    if (inFight && (actor.isOwner || game.user.isGM)) {
+      const standing = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+      if (partsLive(standing, encounter)) {
+        warns.push(F("STARWROUGHT.Parts.replaced", { name: standing.name, left: partNames(pendingParts(standing)) }));
+      }
+      // The user's token: its own for a token's actor, else the one on the scene (a Reaction row
+      // is used in somebody else's Opportunity, so the fighter whose turn it is says nothing here).
+      const token = (actor.isToken && actor.token) ? actor.token : (actor.tokenOnScene?.() ?? null);
+      const fresh = partsRecord({
+        nonce: foundry.utils.randomID(), name: plain, itemUuid: this.uuid, tokenId: token?.id ?? null,
+        combat: encounter.combat, round: encounter.round ?? 0, during: encounter.combatant, parts
+      });
+      await writeParts(actor, () => fresh);
+    }
+    // Outside an encounter no Opportunity ends, and nothing is counted: the line says only the order.
+    lines.push(F(inFight ? "STARWROUGHT.Parts.listed" : "STARWROUGHT.Parts.listedOutside", { parts: partNames(parts) }));
+    const message = await this.toMessage({ actor, lines, warns });
+
+    // What can be started is started, and never awaited: a chooser left open must not hold the
+    // row's use (or a Finish, which settles the preparation once this returns).
+    if (inFight) {
+      this.advanceParts(actor, { dialog }).catch(err => console.error(`STARWROUGHT | the parts of ${this.name} could not be started`, err));
+    } else {
+      this.#partsOutside(actor, parts, { dialog }).catch(err => console.error(`STARWROUGHT | the parts of ${this.name} could not be started`, err));
+    }
+    return message;
+  }
+
+  /**
+   * Go on with the parts of a Maneuver (0.52.0; rules/parts.mjs): start what the live record on
+   * this actor names next, when it is something the system can start. A Strike opens the weapon
+   * chooser; the Strike it leads to finds the part and is free (`SwActor#rollAttack`). A Maneuver
+   * is used at no cost of its own, and is made as it is started. A Move or a Step is the mover's
+   * next drag, so the chain stops there and says so; the drag's own hook comes back here when it
+   * has been made (documents/movement.mjs). One chain at a time for an actor.
+   *
+   * A BLOW OF THE CREATURE'S THAT IS STILL BEING ANSWERED HOLDS THE CHAIN (the review of 0.52.0;
+   * documents/parts.mjs, `liveBlowOf`): a Strike that was declared waits for its defenders, and
+   * the attack's own hook brings the chain back when it is complete (`registerPartsChain`).
+   * @param {Actor} actor  The holder of the record.
+   * @param {object} [options]
+   * @param {boolean} [options.dialog]  Handed to each roll (false on a Shift-click).
+   * @param {boolean} [options.asked]   The player clicked the row: a held chain says why.
+   * @returns {Promise<null>}
+   */
+  async advanceParts(actor, { dialog = undefined, asked = false } = {}) {
+    const key = actor?.uuid ?? "";
+    if (!key || ADVANCING.has(key)) return null;
+    ADVANCING.add(key);
+    const F = (k, data) => game.i18n.format(k, data);
+    const may = () => actor.isOwner || game.user.isGM;
+    try {
+      for (let guard = 0; guard < 16; guard++) {
+        const record = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+        if (!partsLive(record, encounterContext())) return null;
+        // A BLOW OF THIS CREATURE'S IS STILL BEING ANSWERED (the review of 0.52.0): nothing more
+        // is started until it has resolved. The coordinator holds one Blow for an attacker, so a
+        // second Strike part started now would have REPLACED the first (a row of two Strikes made
+        // one), and a drag or a Maneuver asked for under an open Combat window is asked too soon.
+        // The chain comes back by itself when the attack is complete (`registerPartsChain`).
+        if (liveBlowOf(actor)) {
+          // Said only to a player who clicked the row; the chain's own return says nothing.
+          if (asked && (guard === 0)) ui.notifications.info(F("STARWROUGHT.Parts.strikeUnderWay", { name: actor.name, parent: record.name }));
+          return null;
+        }
+        const next = startablePart(record);
+        if (!next) {
+          const first = pendingParts(record)[0];
+          ui.notifications.info(F("STARWROUGHT.Parts.dragNext", { name: record.name, part: first?.name ?? "" }));
+          return null;
+        }
+        // The part is marked by the one writer, on the record as it stands when its turn comes.
+        const mark = () => writeParts(actor, now => (((now?.nonce === record.nonce) && (now.parts?.[next.index]?.state === "pending"))
+          ? withPartMade(now, next.index) : null));
+        if (next.part.act === "strike") {
+          // An adversary Strikes from an attack row, which this cannot open: said, and passed.
+          if ((actor.type !== "character") || (typeof actor.strikeWith !== "function")) {
+            if (!may()) return null;
+            await mark();
+            ui.notifications.info(F("STARWROUGHT.Parts.strikeByHand", {
+              name: record.name, part: next.part.name, n: SW.STRIKE_KINDS[next.part.strike]?.cost ?? 1
+            }));
+            continue;
+          }
+          await actor.strikeWith({ strike: next.part.strike, ...((dialog === undefined) ? {} : { dialog }) });
+          // A chooser or a question that was closed made nothing: the part stands, and the row's
+          // own click, or the weapon's Strike of that kind, goes on with it.
+          const after = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+          if ((after?.nonce !== record.nonce) || (after.parts?.[next.index]?.state === "pending")) return null;
+          // A Strike that was DECLARED waits for its defenders: the chain stops here and is taken
+          // up when the attack is complete. (One at no target, or at an empty square, has rolled.)
+          if (liveBlowOf(actor)) return null;
+          continue;
+        }
+        // A MANEUVER: used at no cost, and made where its own use stands (its roll, its card, the
+        // request it posts), never before: a roll window that is closed has made nothing, and the
+        // row's own click goes on with it.
+        if (!may()) return null;
+        const made = async () => {
+          await mark();
+          return [];
+        };
+        const target = await findManeuver(actor, next.part.slug);
+        if (!target) {
+          // Gone since the row was used: passed over, and said.
+          await made();
+          ui.notifications.warn(F("STARWROUGHT.Subordinate.missing", { parent: record.name, name: next.part.name }));
+          continue;
+        }
+        await target.use({
+          actor,
+          ...((dialog === undefined) ? {} : { dialog }),
+          // At no cost: the row paid at the click (`paid`). Not gated, not counted against the row again.
+          partOf: {
+            label: record.name, cost: 0, marks: [], gated: false, paid: true, parent: null, own: made,
+            // WHICH VERSION OF IT (ruling 607): its cheapest, for the lines that wait on `COST(<n>)`.
+            listed: SwItem.#cheapestVersion(target),
+            note: F("STARWROUGHT.Subordinate.partOf", { parent: record.name }), traits: [...(this.system.traits ?? [])]
+          }
+        });
+        const after = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+        if ((after?.nonce !== record.nonce) || (after.parts?.[next.index]?.state === "pending")) return null;
+      }
+    } finally {
+      ADVANCING.delete(key);
+    }
+    return null;
+  }
+
+  /**
+   * Go on with the parts of whatever Maneuver this actor is in the middle of (0.52.0): the door for
+   * a caller that holds no row, the drag that has just made a Move or a Step part.
+   * @param {Actor} actor
+   * @returns {Promise<null>}
+   */
+  static async continueParts(actor) {
+    const record = actor?.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+    if (!record?.itemUuid) return null;
+    let row = null;
+    try { row = await fromUuid(record.itemUuid); } catch { row = null; }
+    return (row && (typeof row.advanceParts === "function")) ? row.advanceParts(actor) : null;
+  }
+
+  /**
+   * WHICH VERSION OF A MANEUVER A PART IS (0.52.0, the review; ruling 607): its cheapest, the one
+   * its lines that wait on `IF: COST(<n>)` read. A row's cost pays for all of its parts together,
+   * so it says nothing of the version of any one of them, and Mike's own rows name the cheapest
+   * ("then Shove ❶", "the Demoralize ❶ Quick Demoralize Maneuver"). Through the first cut a part
+   * read `COST(0)`, the nought it is charged, so a part with versions applied nothing by degree.
+   * (A row whose ONE part is a Maneuver still reads the row's own cost, as since 0.32.0.)
+   * @param {Item} row  The Maneuver performed.
+   * @returns {number}
+   */
+  static #cheapestVersion(row) {
+    const options = SW.actionCostOptions(row?.system ?? {}).filter(n => Number.isInteger(n) && (n >= 0));
+    return options.length ? Math.min(...options) : 0;
+  }
+
+  /**
+   * The parts of a Maneuver used OUTSIDE an encounter (0.52.0): nothing is paid or recorded there,
+   * so the Strikes and the Maneuvers are started one after another, in order, and a Move or a Step
+   * is left to the table.
+   */
+  async #partsOutside(actor, parts, { dialog = undefined } = {}) {
+    const F = (k, data) => game.i18n.format(k, data);
+    const named = SW.plainName(this.name);
+    for (let index = 0; index < parts.length; index++) {
+      const part = parts[index];
+      if ((part.act === "strike") && (actor.type === "character") && (typeof actor.strikeWith === "function")) {
+        await actor.strikeWith({ strike: part.strike, ...((dialog === undefined) ? {} : { dialog }) });
+        // A STRIKE THAT WAS DECLARED WAITS FOR ITS DEFENDERS (the review of 0.52.0), and there is
+        // no record here to come back to: what is left is said, and made by hand. Started now, a
+        // second Strike would have replaced the first.
+        const left = parts.slice(index + 1).filter(p => p.act !== "move" && p.act !== "step");
+        if (liveBlowOf(actor) && left.length) {
+          ui.notifications.info(F("STARWROUGHT.Parts.restByHand", { name: named, parts: partNames(left) }));
+          return;
+        }
+      } else if (part.act === "maneuver") {
+        const target = await findManeuver(actor, part.slug);
+        if (!target) continue;
+        await target.use({
+          actor,
+          ...((dialog === undefined) ? {} : { dialog }),
+          partOf: {
+            label: named, cost: 0, marks: [], gated: false, paid: true, parent: null, listed: SwItem.#cheapestVersion(target),
+            note: F("STARWROUGHT.Subordinate.partOf", { parent: named }), traits: [...(this.system.traits ?? [])]
+          }
+        });
+      }
+    }
   }
 
   // `#findManeuver`, which lived here through 0.36.0, is `findManeuver` in helpers/content.mjs
@@ -1176,12 +1561,25 @@ export class SwItem extends Item {
     // A Maneuver performed as part of another hands over marks to file when the roll is made
     // (the parent's LIMIT, the Effect it spends): a roll that waits on another player's answer
     // is the most intricate road for those, and no row needs it yet.
-    if (how.partOf) {
+    // A PART OF A ROW THAT PAID AT ITS CLICK (0.52.0; `#performParts`, `partOf.paid`) has nothing
+    // left to file: the row was paid, counted and marked when it was used. So its request goes
+    // out as any Maneuver's does (Bull Rush's Shove is "vs Evade or Guard"), at no cost, and the
+    // part is made as the request is posted.
+    if (how.partOf && (how.partOf.paid !== true)) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.CheckRequest.notAsPart", { name: SW.plainName(this.name), parent: how.partOf.label ?? "" }));
       return null;
     }
     const { postCheckRequest } = await import("./cards/check-request.mjs");
+    const posted = await this.#postRequest(postCheckRequest, actor, how, { token, target, rolled, line });
+    if (how.partOf?.paid && posted) await this.#subordinateStood(actor, how.partOf);
+    return posted;
+  }
+
+  /** Post the request `#askTarget` asks for (split out in 0.52.0, so a paid part can act once it is out). */
+  async #postRequest(postCheckRequest, actor, how, { token, target = null, rolled, line }) {
     return postCheckRequest({
+      // The traits of the Maneuver this one is a part of (0.52.0), with its own, as a roll carries them.
+      ...(Array.isArray(how.config?.partOfTraits) ? { traits: how.config.partOfTraits } : {}),
       mode: "answer", user: actor, item: this, token, rolled, line,
       // The creature asked, where it is not the token's (0.46.0: a Bind partner with no token).
       ...(target ? { target } : {}),

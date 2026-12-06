@@ -91,7 +91,9 @@ import { askToNameLore } from "./module/apps/lore-name.mjs";
 import { loadChargenContent } from "./module/helpers/chargen-data.mjs";
 import { SwCheck } from "./module/dice/check.mjs";
 import { SwDamage } from "./module/dice/damage.mjs";
-import { AttackCoordinator } from "./module/combat/attack-coordinator.mjs";
+import { AttackCoordinator, HOOK as ATTACK_HOOK } from "./module/combat/attack-coordinator.mjs";
+// 0.52.0: a row's parts go on when a part's Strike has resolved.
+import { registerPartsChain } from "./module/documents/parts.mjs";
 import { SwCombatPrompt } from "./module/apps/combat-prompt.mjs";
 // THE CONTENT LOOP (0.8.0): the open world's compendia synced from the pack sources on disk, no
 // restart (content-loop brief; rulings 115 to 117). The window, and the two reads the load offer makes.
@@ -382,6 +384,7 @@ Hooks.once("ready", async () => {
   registerGiveCards();      // 0.22.0: a check card's Give button follows the give card that answers it.
   registerApplyCards();     // 0.32.0: a check card's Apply button follows the record card that answers it.
   registerRuleOfferCards(); // 0.25.0: a card's rule buttons follow the roller's used Effects and limits.
+  registerPartsChain(ATTACK_HOOK, actor => SwItem.continueParts(actor)); // 0.52.0: the next part, once a part's Strike has resolved.
   registerGainControlCards(); // 0.27.0: a Gain Control card's button follows the Bind, and a request its answer.
   registerCheckRequestCards(); // 0.34.0: a check's request follows the cards that answer it; the GM's client posts an adversary's result.
   registerAwarenessSettling(); // 0.48.0: the GM's client settles a Seek, a Hide and a Point Out against every creature concerned.

@@ -615,7 +615,8 @@ if (PY) LOG.python = PY.path;
  * code changes"). The cheapest honest check: AUTOMATION_GRAMMAR.md must contain a heading for each
  * registered kind (`### \`<kind>\``) and the name of each operator in operators.mjs. A kind or an
  * operator added without its paragraph fails the build here, before any step runs. Since 0.40.0
- * the same holds for every word a `[RESOLVE ...]` block may name (module/rules/native.mjs).
+ * the same holds for every word a `[RESOLVE ...]` block may name (module/rules/native.mjs), and
+ * since 0.52.0 for every act a `SUBORDINATE` line may name (module/rules/parts.mjs).
  * @returns {Promise<string[]>}  One line per problem.
  */
 async function grammarDocCheck() {
@@ -654,6 +655,14 @@ async function grammarDocCheck() {
       const written = native.writtenWord(word);
       if (!new RegExp(`^\\|.*\`\\[RESOLVE ${written}\\]\``, "m").test(doc)) {
         problems.push(`AUTOMATION_GRAMMAR.md does not list \`[RESOLVE ${written}]\` in a table row of its \`resolve\` section (4. The kinds).`);
+      }
+    }
+    // 0.52.0: every act a SUBORDINATE line may name beside a Maneuver (module/rules/parts.mjs)
+    // is in a row of the table of the `subordinate` section, written as a cell writes it.
+    const parts = await import(pathToFileURL(path.join(SYSTEM, "module", "rules", "parts.mjs")).href);
+    for (const act of Object.values(parts.ACTS)) {
+      if (!new RegExp(`^\\|.*\`\\[EFFECT SUBORDINATE: ${act.name}\\]\``, "m").test(doc)) {
+        problems.push(`AUTOMATION_GRAMMAR.md does not list \`[EFFECT SUBORDINATE: ${act.name}]\` in a table row of its \`subordinate\` section (4. The kinds).`);
       }
     }
   } catch (error) {

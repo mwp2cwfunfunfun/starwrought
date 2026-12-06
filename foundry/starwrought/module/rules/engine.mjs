@@ -1219,8 +1219,14 @@ export function ruleUses(actor, item, context = {}) {
       // 0.25.0: `perform`, the Maneuver this use performs as part of itself (the `subordinate`
       // kind; Mike's Subordinate Maneuver rule). The Item's own use then posts no card and pays
       // nothing itself: documents/item.mjs hands the cost and the marks to the subordinate's use.
+      // 0.52.0: a part may be one of the system's own acts, a Strike of a kind, a Move or a Step
+      // (rules/parts.mjs), and a row's answers are its parts in the order of its lines.
+      const act = ["strike", "move", "step"].includes(u.perform?.act) ? u.perform.act : null;
       const perform = (u.perform && (typeof u.perform === "object") && u.perform.slug)
-        ? { slug: String(u.perform.slug), name: String(u.perform.name ?? u.perform.slug) } : null;
+        ? {
+          slug: String(u.perform.slug), name: String(u.perform.name ?? u.perform.slug),
+          ...(act ? { act, strike: (act === "strike") ? String(u.perform.strike ?? "quick") : null } : {})
+        } : null;
       out.push({ item: u.item, write, say: u.say ? String(u.say) : "", refuse: u.refuse ? String(u.refuse) : "", warn, marks, perform });
     }
   }

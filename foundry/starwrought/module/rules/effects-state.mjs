@@ -32,6 +32,8 @@ import { settle, isGivenKey, givenFlagKey, usedEntry, usedLive, usedEffects, isU
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, recordLive } from "./maneuver-move.mjs";
 // A movement selected for the next drag (0.43.0) ends with its Opportunity, in the same sweep.
 import { CHOICE_FLAG, choiceLive } from "./move-kinds.mjs";
+// 0.52.0: the parts of a Maneuver end with the Opportunity the row was used in (`endManeuverMoves`).
+import { PARTS_FLAG, partsLive } from "./parts.mjs";
 // 0.44.0: the uses counted against a Maneuver's own `[LIMIT ...]` (pure), swept with the clock.
 import { USES_FLAG, allRecords, sweepUses } from "./limit.mjs";
 // The Bind's two windows (0.27.0), counted on the same change of Opportunity; pure.
@@ -793,6 +795,9 @@ async function sweepBindWindows(combat, change, over, own) {
  *
  * And since 0.43.0 a SELECTED MOVEMENT (./move-kinds.mjs; `flags.starwrought.movementChoice`): a
  * Rush, a Leap or a Squeeze selected for the next drag "in that Opportunity", which no drag used.
+ *
+ * And since 0.52.0 THE PARTS OF A MANEUVER (./parts.mjs; `flags.starwrought.parts`): the Strike or
+ * the Move a row named and its user did not make before that Opportunity ended.
  * @param {Combat} combat
  * @param {{current?: string|null, round?: number|null, ended?: boolean}} [now]
  */
@@ -811,6 +816,9 @@ export async function endManeuverMoves(combat, { current = null, round = null, e
       if (ended && (flags[MOVE_USED_FLAG] !== undefined)) update[`flags.${SYSTEM_ID}.-=${MOVE_USED_FLAG}`] = null;
       // 0.43.0: a movement selected for an Opportunity that is over goes too.
       if ((flags[CHOICE_FLAG] !== undefined) && !choiceLive(flags[CHOICE_FLAG], encounter)) update[`flags.${SYSTEM_ID}.-=${CHOICE_FLAG}`] = null;
+      // 0.52.0: what is left of a Maneuver's parts goes with the Opportunity the row was used in
+      // (ruling 601; ./parts.mjs), and so does a record whose parts are all made.
+      if ((flags[PARTS_FLAG] !== undefined) && !partsLive(flags[PARTS_FLAG], encounter)) update[`flags.${SYSTEM_ID}.-=${PARTS_FLAG}`] = null;
       // 0.25.0: a used Effect that is not of the Opportunity now running goes too.
       for (const record of usedEffects(actor)) {
         if (!usedLive(record, encounter)) update[`${USED_PATH}.-=${usedFlagKey(record.id)}`] = null;

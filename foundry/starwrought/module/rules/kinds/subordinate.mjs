@@ -53,17 +53,35 @@
  * dispatch uses the offering Item, which is the row's own path through the `use` hook above, so a
  * button that has gone stale can do nothing the row would refuse.
  *
+ * A STRIKE OR A MOVE AS A PART, AND SEVERAL PARTS IN ORDER (0.52.0; rulings 596 to 607; Mike,
+ * 2026-12-06: "Build the word first"). The descriptor may also be one of the system's own acts,
+ * read before any Maneuver's name (../parts.mjs, `readAct`): `Quick Strike`, `Focused Strike`,
+ * `Move`, `Step`. Such a rule is stored with `to.type: "act"`, `to.act` ("strike", "move" or
+ * "step") and, for a Strike, `to.strike` (the key of `SW.STRIKE_KINDS`). And a row may carry
+ * several `SUBORDINATE` lines: they are its parts, performed in the order written.
+ *
+ *   [EFFECT SUBORDINATE: Move]
+ *   [EFFECT SUBORDINATE: Move]
+ *   [EFFECT SUBORDINATE: Quick Strike]            Sudden Charge ❷
+ *
+ * This kind only says WHAT is performed: the `use` hook answers one `perform` for each line, in
+ * the order of the lines, and the Item's use does the rest (documents/item.mjs, `#performParts`).
+ * `Strike` with no kind and `Committed Strike` are refused here, each told what to write.
+ *
  * KEEP THIS MODULE FREE OF FOUNDRY GLOBALS AT MODULE SCOPE (the build imports it from Node). It
- * imports ../syntax.mjs, ../operators.mjs and ../given.mjs (all pure) and the config.
+ * imports ../syntax.mjs, ../operators.mjs, ../given.mjs and ../parts.mjs (all pure) and the config.
  */
 
 import { RuleSyntaxError } from "../syntax.mjs";
 import { rankMeets, refuseComponents, refuseOutcome, summarizeOperators, readTargetName } from "../operators.mjs";
 import { usedOf, usedLive } from "../given.mjs";
+import { readAct } from "../parts.mjs";
 import { plainName, slugify } from "../../config.mjs";
 
 const SHAPE = "SUBORDINATE: <Maneuver>";
 const EXAMPLE = "SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter";
+/** The acts a line may name in place of a Maneuver (0.52.0), for a message to show. */
+const ACTS_SAID = "`Quick Strike`, `Focused Strike`, `Move` or `Step`";
 
 /** The card kinds a roll that uses up a result may post: a check, a Strike or Cast, a Defense roll. */
 const ROLL_CARDS = Object.freeze(["check", "attack", "defense"]);
@@ -109,11 +127,21 @@ export default {
       if (w?.roll) throw new RuleSyntaxError("SUBORDINATE acts when the Maneuver is used, before any roll of its own: `IF: RANK(roll ...)` has no roll to read; name a Constellation, as in `IF: RANK(Origin >= expert)`");
     }
     if (e.descriptors.length !== 1) {
-      throw new RuleSyntaxError(`a subordinate Maneuver is written \`${SHAPE}\`, as in \`${EXAMPLE}\` (${e.descriptors.length} descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, which is not read yet)`);
+      throw new RuleSyntaxError(`a subordinate Maneuver is written \`${SHAPE}\`, as in \`${EXAMPLE}\` (${e.descriptors.length} descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, one part to a line)`);
     }
     const written = e.descriptors[0];
+    // One of the system's own acts (0.52.0), read before any Maneuver's name: `Move` and `Step`
+    // are rows too, and as a part each is the act itself, made by its usual door at no cost.
+    const act = readAct(written);
+    if (act?.refuse) throw new RuleSyntaxError(act.refuse);
+    if (act) {
+      return {
+        to: { name: act.name, slug: act.slug, type: "act", act: act.act, ...(act.strike ? { strike: act.strike } : {}) },
+        used: ops.used, limit: ops.limit, when: ops.when
+      };
+    }
     const read = readTargetName(written, context.resolve);
-    if (!read || !read.slug) throw new RuleSyntaxError(`"${written}" names no Maneuver: SUBORDINATE names the Maneuver performed, as in \`${EXAMPLE}\``);
+    if (!read || !read.slug) throw new RuleSyntaxError(`"${written}" names no Maneuver: SUBORDINATE names the Maneuver performed, as in \`${EXAMPLE}\`, or one of ${ACTS_SAID}`);
     if (read.type === "constellation") {
       throw new RuleSyntaxError(`"${read.name}" is a Constellation: SUBORDINATE names the Maneuver performed, as in \`${EXAMPLE}\``);
     }
@@ -127,7 +155,9 @@ export default {
   summary(rule) {
     const tail = summarizeOperators({ when: rule?.when, used: rule?.used });
     const limit = rule?.limit ? (rule.limit.per === "round" ? ", once a round" : ", once an encounter") : "";
-    return `performs ${rule?.to?.name ?? "a Maneuver"} as part of this Maneuver, at this Maneuver's own cost${tail ? `, ${tail}` : ""}${limit}`;
+    // An act (0.52.0) is made, a Maneuver performed: "makes a Quick Strike as part of this Maneuver".
+    const what = (rule?.to?.type === "act") ? `makes a ${rule.to.name}` : `performs ${rule?.to?.name ?? "a Maneuver"}`;
+    return `${what} as part of this Maneuver, at this Maneuver's own cost${tail ? `, ${tail}` : ""}${limit}`;
   },
 
   hooks: {
@@ -150,7 +180,11 @@ export default {
 
         const name = plainName(carrier.name ?? "");
         const owner = actor?.name ?? "The owner";
-        const perform = { slug: rule.to.slug, name: rule.to.name ?? rule.to.slug };
+        // What is performed: a Maneuver by its name, or one of the system's own acts (0.52.0).
+        const perform = {
+          slug: rule.to.slug, name: rule.to.name ?? rule.to.slug,
+          ...((rule.to.type === "act") ? { act: rule.to.act, strike: rule.to.strike ?? null } : {})
+        };
         // A rank the owner has not reached: refused, saying so. With no answer the use would fall
         // through to a plain one, paying the row's cost for a card that performs nothing (the
         // review of 2026-11-15).

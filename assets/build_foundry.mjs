@@ -90,6 +90,8 @@ import { MOVEMENT_ROWS } from "../foundry/starwrought/module/rules/move-kinds.mj
 import { costCensus, builtInTraitNotes, nativeOf } from "../foundry/starwrought/module/rules/cost.mjs";
 // 0.40.0: which rows the system's own code runs, and how it knows each (rulings 407 and 416).
 import { nativeCensus } from "./lib/native_census.mjs";
+// 0.52.0: what a row's SUBORDINATE lines name, held to the rows as they ship.
+import { partsCensus } from "./lib/parts_build.mjs";
 import { readActionRow } from "./lib/activity_build.mjs";
 import { readRowLimit } from "./lib/limit_build.mjs";
 
@@ -2187,6 +2189,11 @@ if (automationTally.traitsAsked.size || automationTally.immuneAsked.size) {
 // the build before it, so a row renamed or switched off since would leave the creature able to
 // use nothing but Pass, with nothing said.
 for (const warning of mustCensus({ asked: automationTally.mustAsked, actions: sheetActions })) console.warn(`  WARNING: ${warning}`);
+
+// The parts census (0.52.0): a SUBORDINATE line whose Maneuver cannot be performed as a part (its
+// row is not enabled, the system runs it itself or pays for it another way, or it has a part of
+// its own). The line reads; used in play, the row would be refused with a notice.
+for (const warning of partsCensus({ rows: packs.actions ?? [], all: sheetActions })) console.warn(`  WARNING: ${warning}`);
 
 // The Effects census (0.32.0): a named Effect a line reads that no Maneuver applies, and an APPLY
 // or REMOVE on a row the system runs another way (a built-in, or one another act pays for), whose

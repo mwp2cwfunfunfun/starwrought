@@ -968,6 +968,159 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.52.0 (Mike, 2026-12-06; rulings 596 to 607): a row performs a Strike or a Move, and several
+parts in order.** Mike asked for the Callings pass; six Calling Maneuvers Strike or Move as part of
+themselves; asked how to write them: **"Build the word first"** (596; and his word of 3 December,
+"step, then strike, then step again ... I don't want to hard-code all of those"). Planned first
+(`dazzling-floating-simon.md`, Part 1; **Part 2 of that plan, the Callings pass, waits for his
+"go" and holds the Talent-by-Talent tables**). **No kind, tag, component or hook point is new.**
+**THE WORDS**: a `SUBORDINATE` line may name one of FOUR ACTS in place of a Maneuver, read before
+any Maneuver's name: `Quick Strike`, `Focused Strike`, `Move`, `Step` (`ACTS`, `readAct` in
+`module/rules/parts.mjs`; stored `to: { name, slug, type: "act", act: "strike" | "move" | "step",
+strike?: "quick" | "deliberate" }`); **several `SUBORDINATE` lines on one row are its PARTS, in
+the order written** (597); `Strike` alone, `Deliberate Strike`, `Committed Strike` and a count
+beside an act (`Move twice`) are refused, each told a line that reads. **THE PURE HALF IS
+`module/rules/parts.mjs`** (imports nothing; the self-test drives it; the `subordinate` kind
+imports `readAct` from it): `PARTS_FLAG = "parts"`, `partFrom(perform)`, `isLoneManeuver(parts)`,
+`partsRecord`, `partsLive(record, encounter)` (the Combat, the round and the Opportunity it was
+written in, AND a part still pending), `strikePart(record, { strike, encounter })`,
+`movementPart(record, { tokenId, encounter })` (with `run`: the Move parts that follow one
+another, which ONE drag may make; always 1 for a Step), `startablePart`, `withPartMade`,
+`withPartsMade`, `withPartBack(record, index)` (a part that is done is pending again),
+`stepYields(held, { selected, kind })`, `pendingParts`, `partNames`, `asPartMove(move, held, {
+cannot })`. **FORWARD ONLY
+(598)**: an act is the first pending part of its kind, and every pending part before it becomes
+`skipped`. **THE RECORD** is `flags.starwrought.parts = { nonce, name, itemUuid, tokenId, combat,
+round, during, parts: [{ act, strike, slug, name, state }] }` on the USER'S OWN ACTOR (an unlinked
+token is its own actor: `#performParts` hands a use from the BASE actor's sheet whole to the
+token that fights, with that actor's own copy of the row), swept by `endManeuverMoves`
+(`module/rules/effects-state.mjs`) with the Move Together record, on every turn change, a lone
+fighter's step and the encounter's end (601). **THE USE (`module/documents/item.mjs`)**: the
+`use` hook answers one `perform` for each line (`module/rules/engine.mjs` keeps `act` and
+`strike`); `#useWithRules` gathers them (`partFrom`) and ROUTES: **one part that is a Maneuver,
+on a row under three actions, keeps `#performSubordinate`** (nothing paid until that Maneuver's
+roll: Pay It Forward, Battle Cry, Lost in the Dark and the other nine shipped rows are
+unchanged); **anything else is `#performParts`**: the Maneuver parts asked first (a row the
+system runs itself or pays elsewhere is refused before anything is paid), three or more is
+PREPARED through `actor.prepare` (605; Finish comes back with `prepared: true`, which
+`#useManeuver` now hands to `#useWithRules`, and `#performParts` settles the preparation itself
+before a part is started), then **AT THE CLICK, IN THIS ORDER (599): the gate, `countUse`, the
+spend (`announce: false`, said on the row's card), the hooks' writes and marks, the row's own
+APPLY and REMOVE lines (`applyOnUse`), the record, the card (`Parts.listed`), then
+`advanceParts`, NEVER AWAITED.** **`advanceParts(actor, { dialog })`** (public; one chain at a
+time for an actor, `ADVANCING`) starts what the record names next: a Strike part opens
+`actor.strikeWith({ strike })`; a Maneuver part is `target.use({ partOf: { cost: 0, marks: [],
+gated: false, paid: true, parent: null, own: made, ... } })`, made where its own use stands and
+never before; a Move or a Step says "drag the token" and stops; a part that was not made (a
+closed chooser or roll window) stops the chain. **`static SwItem.continueParts(actor)`** is the
+door for a caller that holds no row: the drag that has just made a part
+(`chargeMovement`) and the Strike that has (`#partMade`). **A row clicked again while its
+record is live goes on with its parts and pays nothing (602)**, checked first thing in
+`#useWithRules`. One row's parts at a time: a second row replaces the first's and its card says
+what was given up (604). **`partOf.own`** is a callback a parent hands its subordinate, run
+where the subordinate's use stands (`#subordinateStood`, and the `partOf` block of
+`#useWithRules`): the lone road's own APPLY and REMOVE lines (606; **in the 0.32.0 paragraph
+below read "a row with a `SUBORDINATE` line applies none of its own APPLY lines" as "applies its
+lines of no degree about the user"**), or the mark that a Maneuver part is made. **`partOf.paid`**
+lets a part's check wait on its target (`#askTarget` posts the request for a paid part and marks
+it made as it is posted; an unpaid subordinate is still told `CheckRequest.notAsPart`), so Bull
+Rush's Shove, "vs Evade or Guard", asks. **`#subordinateStood` has SIX call sites** (the
+self-test counts them). **THE STRIKE (`module/documents/actor/attack.mjs`)**: in `#rollAttack`,
+`part = (!blind && !reactionStrike && !prepared && !askedFree) ? this.#strikePartFor(strike) :
+null`; a part makes the Strike `free` (the door a Riposte uses: no gate, no spend), by WHICHEVER
+door it is made (the chooser, the weapon's own pill, the Strike row); `markPart()` is called as
+the Strike is declared and, at no target, in `beforeRoll` (a FOURTH `await sayStrike()`);
+`AttackCoordinator.declare({ partOf })`, `maneuverFrom` (kept only for a free Strike, markup out,
+80 characters), `AttackWorkflow.create` (`maneuver.partOf`) and `describe()` say it: "Quick
+Strike ❶ (Shortsword), as part of Sudden Charge" (`Parts.strikeOf`), on the attack card and in
+the Combat window. **An adversary has no weapon Items**: its Strike part is marked made and said
+to be by hand (`Parts.strikeByHand`). **THE DRAG (`module/documents/movement.mjs`)**:
+`maneuverMoveOf` answers `partMoveOf(token, actor)` (`role: "part"`, with `index`, `part`, `run`)
+AFTER a paid selection and BEFORE Move Together, so the off-turn branch, the charge and the ruler
+follow from the one helper; `asManeuverMove` hands a part to `asPartMove`; a Move part is a Move
+however short (it can provoke an Intercept), a Crawl stays a Crawl, `prepaid = min(run,
+actions)` and `parts` is how many parts the drag makes; **`moveCapped(move)`
+(`module/rules/move-kinds.mjs`) lets `parts` Moves through** ("Move twice" is one drag of two
+Moves' length, or two drags), and the chain note is said only for a capped drag; **A STEP PART IS A
+STEP, AND GIVES WAY TO ANYTHING ELSE (603, as the review changed it; THE PLAN HE APPROVED SAID
+"REFUSED")**: `stepYields` answers true for a drag that is no Step and for a selected movement,
+and `onTokenMoves` then sets `held` to null BEFORE the Opportunity is asked about (`offered`,
+`stepStands`), so that drag is an ordinary one in every way (it asks the GM off-turn, pays for
+itself, is capped) and the Step stays to be made; the move's card says `Parts.stepStands` and the
+ruler `Parts.stepLabel` (`passed: "step"`, never `broke`); `selectionOf` reads through a Step
+part (`isStepPart`, exported); refused, a mover with a Step still to make could make no other
+movement, since nothing gives parts up. `begun` holds one key for EACH part a drag makes
+(`<nonce>:<token>:<index>`), `partMoveOf` READS ON past parts this client has seen dragged
+(their mark lands after the drop), and a charge that throws takes its keys back;
+`markManeuverMove` writes `withPartsMade`; `maneuverNotes` says `Parts.moveNote`; the cap's
+refusal for a run of Move parts is `Parts.movesCapped`. **A Reaction
+row's parts pass off-turn with no request** (the Strike is free; the drag is `held`). **A new
+door through which a Strike or a movement is made needs nothing: the record is read in
+`#rollAttack` and `maneuverMoveOf`. A new KIND of part (a Cast, a Rush) needs its act in `ACTS`,
+its reader at its door, and its start in `advanceParts`.** **The build**:
+`assets/lib/parts_build.mjs`, `partsCensus({ rows, all })`, three warnings (the Maneuver named is
+on no shipping row; the system runs it itself or pays for it another way; it performs a part of
+its own), printed by `build_foundry.mjs`; **none of SUBORDINATE's messages had a `RULES` row or a
+red-cell hint before 0.52.0**, and all have now; the grammar document's gate (`build_all.mjs`)
+holds each act to a table row of the `subordinate` section. **Lang**: `STARWROUGHT.Parts.listed|
+listedOutside|outside|replaced|dragNext|strikeByHand|moveNote|stepStands|stepLabel|movesCapped|
+whichToken|strikeUnderWay|strikeBack|strikeBackTitle|restByHand|strikeOf`; `Subordinate.oneOnly`
+and `Parts.stepRefused` are gone. **WHAT THE REVIEW OF 0.52.0 ADDED (one reader; one high
+finding, two medium, the rest low; all mended but what is stated), and a later change must
+keep**: **ONE WRITER OF THE RECORD ON A CLIENT, `writeParts(actor, change)` in
+`module/documents/parts.mjs`** (a chain for each actor; `change(now)` answers the record to
+write or null; every mark is a read-then-write of the whole list, so two in flight lost one):
+`#partMade`, `markManeuverMove`, `advanceParts`' `mark`, the fresh record in `#performParts` and
+the coordinator's give-back all go through it, and **nothing else calls `setFlag` on
+`PARTS_FLAG`** (the self-test holds `item.mjs`, `attack.mjs` and `movement.mjs` to that). **ONE
+BLOW AT A TIME (the high finding: a row of two Strikes made one, because the coordinator
+REPLACES an attacker's unanswered Blow)**: `liveBlowOf(actor)` (the registry's live non-reaction
+Blow of this attacker, else one `noteBlow` noted in the last five seconds, `{ id, pending: true
+}`, since a declaration's reply reaches the declaring client before the attack's state does);
+`advanceParts` returns while one is live (before any part is started, and after a Strike is
+declared; `asked: true` from a click on the row says why); `#rollAttack` REFUSES a Strike that
+would be a part while a part's Blow is live (`Parts.strikeUnderWay`); `noteBlow(this, pub)` is
+called in `declareStrike` BEFORE `markPart()`, since the mark starts the next part;
+**`registerPartsChain(ATTACK_HOOK, actor => SwItem.continueParts(actor))`** (`starwrought.mjs`,
+at ready) takes the chain up when any non-reaction Blow this user declared is `complete`, never
+for `cancelled`. **A PART GIVEN BACK (600)**: the declaration carries `part: { nonce, index }`
+(`declare`, `maneuverFrom` only beside `partOf`, `AttackWorkflow.create`: `maneuver.part`), and
+`#refundStrike` writes `withPartBack` when no die was thrown, the nonce is the record's and the
+part is `done`, with a "Part given back" card (`Parts.strikeBack`, `strikeBackTitle`); a record
+replaced since (another nonce) gets nothing back. **A MANEUVER THAT IS ONE OF SEVERAL PARTS IS
+ITS CHEAPEST VERSION (607; his rows say "Shove ❶", "Demoralize ❶ Quick Demoralize")**:
+`partOf.listed = SwItem.#cheapestVersion(target)` (the least of `SW.actionCostOptions`), carried
+as `plan.version`, which `#applyCost` answers first; `partOf.cost` stays 0; **THE LONE ROAD
+STILL READS THE PARENT'S COST** (No Quarter ⓿ reads Demoralize's `COST(0)` lines; bringing it
+into line is an open decision). `markPart()` answers whether THIS Strike marked the part, and at
+no target a Strike that found it already made pays for itself. An unlinked base actor with
+several tokens in the fight and none holding the Opportunity is refused before anything is paid
+(`Parts.whichToken`). `#partsOutside` stops after a declared Strike and says what is left
+(`Parts.restByHand`). **Once every part is made the record is no longer live, so the row
+clicked again is a NEW use and pays** (found in the second live pass; correct, and stated).
+**Stated and not changed**: a rank on one line refuses the whole use; a Prepared row with `IF:
+EFFECT(x, used)` is refused at Finish and can only be Abandoned; two clients can write one
+record at one moment (the GM's give-back and the player's mark). **Not built, each refused or left to the table**: what a part
+CHANGES ("It is Off-Guard to this Strike", "does not provoke", "toward that foe", a bonus on that
+one Strike); a Committed Strike, a Cast, a Rush, a Leap, a Crawl or a Sneak as a part; Recenter,
+Raise a Shield, Reload, Gain Control and Pass as a part; a part at a higher rank only (a rank on
+one line refuses the whole use); a choice between parts; another creature's part; a part within a
+part. **Live-drive facts**: an attack is cancelled with `game.starwrought.attacks.request("cancel", {
+workflowId, expectedRevision })` and rolled with `rollFor(workflowId, "t1", { dialog: false })`;
+the GM answers for an adversary in `.application.sw-combat-prompt` (a radio
+`input[type="radio"][value="evade"]`, then the button whose text says Commit); two drags with no
+wait between them are `tok.update(...)` twice without `await`; deleting a Combat sweeps its
+fighters' parts; an owned action Item is made with `createEmbeddedDocuments` and its
+cell set by an UPDATE (`system.automation`, and `system.reaction: true` for a `❶↺` row); the
+weapon chooser is a DialogV2 titled "Strike with what? (Quick ❶)" with buttons
+`button[data-action="weapon-<id>"]`; a request card's buttons are
+`button[data-defense="guard"]` and then one whose text begins "Roll"; `ui.notifications.warn`
+and `.info` are wrapped to read what was said (the DOM list loses them); a player tab is fronted
+with `tabs_select` before it opens a dialog; the game is unpaused for a player's drag and paused
+again afterwards. **The release carries the code and the records**: no shipped row carries a
+part, and his workbooks were not written. Rulings 597 to 607 are Claude's readings and his to
+overrule.
+
 **0.51.1 (Mike, 2026-12-06; no ruling): Torchbearer Human's marker.** A content release of one
 cell: `@Maneuver[Rallying Word]` appended to Torchbearer Human's Effect (`data/talents_ancestries
 .xlsx`, Human tab), at his word ("you change them to use the @Maneuver"), through Excel, the file
@@ -4660,6 +4813,31 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **0.52.0 leaves to the table or to Mike** (a row performs a Strike or a Move): **nothing
+  waits for him to type**: no shipped row carries a part, and the rows that will are Part 2 of
+  the plan, the Callings pass, which waits for his "go". Rulings 597 to 607 are Claude's
+  readings and his to overrule (`assets/open_decisions.json`, `0.52.0-claudes-readings`); the
+  three to know are **603, which differs from the plan he approved** (a drag longer than a Step
+  under a Step part is an ordinary drag that pays for itself, where the plan refused it), 598
+  (no going back to a part passed over) and 607 (a Maneuver that is one of several parts is its
+  cheapest version, while a row whose one part is a Maneuver still reads the row's own cost).
+  Not built: what a part changes ("It is Off-Guard to this Strike", "does not provoke"); a
+  Committed Strike, a Cast, a Rush, a Leap, a Crawl or a Sneak as a part; Recenter, Raise a
+  Shield, Reload, Gain Control and Pass as a part; a choice between parts; another creature's
+  part; a part within a part; a way to give a row's parts up before the Opportunity ends.
+  Stated by the review and not changed: a rank on one line refuses the whole use; a Prepared
+  row whose line waits on `IF: EFFECT(x, used)` is refused at Finish and can only be Abandoned;
+  the GM's client giving a part back and the player's client marking another at one moment can
+  lose one write; an adversary's Strike part is made by hand and its attack row pays again. Not
+  driven live: a Cast, two GMs, a table with no GM, an adversary with several tokens of one
+  actor. The test world was driven on 0.52.0 with a GM tab and a player tab (**Foundry was
+  started for it and shut down again**) and left as found (452 messages, his Combat with
+  testpc8 active at round 4 and the game paused, every token where it was, the Bandit Prone),
+  **its pending "Sync content" offer closed and NOT applied**, and no fixture added: the ten
+  rows the drive made on Tess and the one on the Bandit were deleted. To try 0.52.0 there:
+  make an action Item on Tess named Sudden Charge, Cost 2, with three lines in its Automation
+  box (`[EFFECT SUBORDINATE: Move]` twice, then `[EFFECT SUBORDINATE: Quick Strike]`), start a
+  Combat with Tess and the Bandit, target the Bandit, use the row, and drag her twice.
 - **0.51.0 leaves to the table or to Mike** (three rulings, the four Ancestries): **two tracked
   deletions wait in the handbook** for him to accept or reject (Chapter 4, for ruling 589); when
   he saves the file the build reports it changed, and it is recorded again with `--check
@@ -6260,6 +6438,34 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-06 (a row performs a Strike or a Move, system 0.52.0; rulings 596 to 607 in the
+0.52.0 changelog entry; planned in `dazzling-floating-simon.md`, Part 1, Mike's "Build the word
+first"): a Maneuver that says to Strike or to Move as part of itself paying twice, once for the
+row and once for the Strike or the drag, now paying its printed cost alone, with each part made
+by its usual door at no cost; `SUBORDINATE` naming one Maneuver and no more, now also naming a
+Quick Strike, a Focused Strike, a Move or a Step, and written several times on a row for its
+parts in the order written, forward only; a row of three or more refused, now Prepared; a row
+with a `SUBORDINATE` line applying none of its own `APPLY` and `REMOVE` lines, now applying
+those of no degree; a part's check that asks its target refused, now asked. No kind, tag,
+component or hook point is new. Checked by 432 self-test checks, `node --check` on every
+changed module, the style check, `build_all.mjs --check`, a scratch build of the committed data
+(only the Grammar journal moves), live in the test world on Foundry 14.371 as the GM and as a
+player (the 0.52.0 changelog entry lists what), one independent review of the finished change
+(one high finding: a row of two Strikes made one, because the attack flow replaces an
+attacker's unanswered Blow; two medium: a pending Step part refused every other movement, and
+a Maneuver part read `COST(0)`; eight low; all mended but what is stated) and a second live
+pass for the mends. One ruling differs from the plan he approved and is flagged to him: 603, a
+drag longer than a Step under a Step part is an ordinary drag, where the plan refused it. Not
+built, and said so: what a part changes, a Committed Strike, a Cast or a Rush as a part, a
+choice between parts. The release carries the code and the records: no shipped row carries a
+part, and his workbooks were not converted, built, staged or written (his saves of
+`data/talents_ancestries.xlsx` and `data/talents_callings.xlsx` stay out of the commit).
+`data/SYNC.json` is untouched. The commit was proven in a scratch checkout (the self-test, the
+style check, `build_all.mjs --check` and a build of the pack sources, which changes nothing
+there). Committed on 2026-12-06 at his word and tagged `v0.52.0`: the code, the records and
+the build report. Left out: his saves of the two workbooks, and the two dated copies of the
+build report he keeps. Not pushed until he says. Part 2, the Callings pass, waits for his "go".
 
 Cleared 2026-12-06 (three rulings and the four Ancestries, system 0.51.0; rulings 588 to 595 in
 the 0.51.0 changelog entry and `v4.25-sync-report.md`; planned in `dazzling-floating-simon.md`,

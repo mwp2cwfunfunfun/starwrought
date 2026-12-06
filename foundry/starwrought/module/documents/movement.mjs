@@ -61,6 +61,10 @@ import { ruleModifiers } from "../rules/engine.mjs";
 import { sceneContextFor, encounterContext, writeRuleMarks } from "../rules/scene.mjs";
 // A Move made as part of a Maneuver (0.24.0): the record a `PERMIT` leaves, read here and by the ruler.
 import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, moveRoleFor, asManeuverMove, withUsed } from "../rules/maneuver-move.mjs";
+// THE PARTS OF A MANEUVER (0.52.0), pure: a Move or a Step a row's SUBORDINATE line names is the next drag.
+import { PARTS_FLAG, movementPart, withPartMade, withPartsMade, stepYields } from "../rules/parts.mjs";
+// One writer of that record at a time on this client (the review of 0.52.0).
+import { writeParts } from "./parts.mjs";
 // The Bind (0.27.0, ruling 269): a fighter's own movement ends it, but for a Close and the larger of two far apart.
 import { movementBindPlan, sizeGap, isLarger } from "../combat/bind-rules.mjs";
 import { resolveActor as resolveBindPartner } from "./bind.mjs";
@@ -163,6 +167,12 @@ export function maneuverMoveOf(token) {
   if (combat.scene && (combat.scene.id !== token.parent?.id)) return null;
   if (!combatantOf(token)) return null;
   if (paidChoice(token)) return null;
+  // A MOVE OR A STEP THAT IS A PART OF THE MOVER'S OWN MANEUVER (0.52.0; ../rules/parts.mjs): a row
+  // whose `SUBORDINATE` line names a Move or a Step was used in the Opportunity now running, and
+  // paid for it. The record is on the mover's own actor; its first pending movement part is this
+  // drag. Asked before another fighter's Move Together, since it is the mover's own Maneuver.
+  const part = partMoveOf(token, actor);
+  if (part) return part;
   const records = [];
   const holders = [];
   for (const combatant of combat.combatants) {
@@ -176,6 +186,47 @@ export function maneuverMoveOf(token) {
   const held = moveRoleFor(token.id, { records, used, encounter: encounterContext() });
   if (!held || begun.has(`${held.record.nonce}:${token.id}`)) return null;
   return { ...held, holder: holders[records.indexOf(held.record)] };
+}
+
+/**
+ * The drag as a part of the mover's own Maneuver (0.52.0; ../rules/parts.mjs, `movementPart`), in
+ * the shape `maneuverMoveOf` answers: `role: "part"`, the record and its holder, the part and its
+ * place in the record. Null with no live record, with no Move or Step still to make, and for a
+ * part this client has already seen dragged (`begun`, by the part's own place: a row may name two
+ * Moves, and the second is another drag).
+ * @param {TokenDocument} token
+ * @param {Actor} actor  The token's own actor, which holds the record.
+ * @returns {{role: "part", record: object, holder: Actor, index: number, part: object}|null}
+ */
+function partMoveOf(token, actor) {
+  const record = actor.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+  if (!record) return null;
+  const encounter = encounterContext();
+  // A PART THIS CLIENT HAS SEEN DRAGGED IS READ AS MADE (the review of 0.52.0): its mark is
+  // written after the drop, so until it lands the record still calls the part pending. Through
+  // the first cut the drag after it was then nobody's part: under "Move twice" a quick second
+  // drag paid for itself. Read on as the record will stand, to the next part not yet dragged.
+  let standing = record;
+  for (let guard = 0; guard < 32; guard++) {
+    const at = movementPart(standing, { tokenId: token.id, encounter });
+    if (!at) return null;
+    if (!begun.has(`${record.nonce}:${token.id}:${at.index}`)) {
+      // `run`: the Move parts that follow one another from here, which one drag may make together.
+      return { role: "part", record, holder: actor, index: at.index, part: at.part, run: at.run };
+    }
+    standing = withPartMade(standing, at.index);
+  }
+  return null;
+}
+
+/** Is this held Move a Step that is a part of the mover's own Maneuver (0.52.0)? The ruler asks too. */
+export function isStepPart(held) {
+  return (held?.role === "part") && (held.part?.act === "step");
+}
+
+/** The key a held Move is remembered under once its drag has begun on this client. */
+function heldKey(held, tokenId) {
+  return (held.role === "part") ? `${held.record.nonce}:${tokenId}:${held.index}` : `${held.record.nonce}:${tokenId}`;
 }
 
 /**
@@ -291,7 +342,11 @@ export function forbiddenWords(name, by, kind) {
 export function selectionOf(token) {
   const actor = token?.actor;
   if (!actor || !combatantOf(token)) return null;
-  if (maneuverMoveOf(token) || !dragIsRead(token)) return null;
+  // A Maneuver's Move wins over a selection (ruling 465), but for a STEP that is a part of the
+  // mover's own Maneuver (0.52.0, the review; ruling 603): that gives way to a movement the mover
+  // selected, since nothing else says "this drag is something else".
+  const held = maneuverMoveOf(token);
+  if ((held && !isStepPart(held)) || !dragIsRead(token)) return null;
   return selectionFrom({
     tokenId: token.id,
     record: actor.getFlag?.(SW.SYSTEM_ID, CHOICE_FLAG) ?? null,
@@ -443,7 +498,33 @@ function onTokenMoves(token, movement, options) {
 
   // A Move made as part of a Maneuver (0.24.0; ../rules/maneuver-move.mjs): the user's own, paid
   // for when Move Together was used, or the ally's, permitted by it.
-  const held = maneuverMoveOf(token);
+  const offered = maneuverMoveOf(token);
+  // What the path is, read once, and only when something asks.
+  let pathFacts = null;
+  const pathRead = () => {
+    if (!pathFacts) {
+      const measuredFeet = pathFeet(movement);
+      pathFacts = {
+        feet: measuredFeet, lying: lyingFor(actor), numbers: movementNumbers(actor),
+        terrain: measuredFeet.cost > measuredFeet.distance + 0.01
+      };
+    }
+    return pathFacts;
+  };
+  // A STEP THAT IS A PART OF A MANEUVER GIVES WAY (0.52.0, the review; ruling 603;
+  // ../rules/parts.mjs, `stepYields`): to a movement the mover selected, and to a drag that is no
+  // Step. Such a drag is read from here on exactly as if the row had not been used (it asks the
+  // GM outside the Opportunity, it pays for itself, the cap binds it), and the Step stays to be
+  // made, which the move's card says. Through the first cut it was refused, and since nothing
+  // gives a row's parts up, a mover with a Step still to make could make no other movement.
+  let stepStands = null;
+  if (isStepPart(offered)) {
+    const p = pathRead();
+    const plain = (p.feet.cost >= 0.5)
+      ? classifyMove(p.feet.cost, p.numbers, { terrain: p.terrain, cannot: p.lying.cannot, legless: p.lying.legless }) : null;
+    if (stepYields(offered, { selected: !!selectionOf(token), kind: plain?.kind ?? "" })) stepStands = offered;
+  }
+  const held = stepStands ? null : offered;
 
   // Only a Move at your own Opportunity is a Maneuver. Anything else (the GM repositioning a
   // token, a Step handed out by a Defense result, forced movement) costs nothing here. Since
@@ -480,8 +561,7 @@ function onTokenMoves(token, movement, options) {
   // Prepared Leap whose time has come. Nothing for a Move made as part of a Maneuver, which wins
   // (ruling 465), and nothing for a drag that is about to ask the GM.
   const selection = (held || asking) ? null : selectionOf(token);
-  const feet = pathFeet(movement);
-  const lying = lyingFor(actor);
+  const { feet, lying, numbers, terrain } = pathRead();
   // WHAT THE MOVER CANNOT DO BEATS A SELECTION (ruling 461, the Prone row: "The only Move action
   // you may take is Crawl"; since 0.45.0 any Condition's `CANNOT` or `MUST`): a selection of a
   // kind the mover cannot make is set aside and the drag is read with nothing selected, a Crawl
@@ -505,9 +585,7 @@ function onTokenMoves(token, movement, options) {
   // what the mover cannot do (../rules/move-kinds.mjs). As the Maneuver's Move it is a Move
   // however short (a Step only with the alteration; a Crawl stays a Crawl), and the user's is
   // one Move's worth cheaper.
-  const numbers = movementNumbers(actor);
   const straight = isStraight(token, movement, feet.distance);
-  const terrain = feet.cost > feet.distance + 0.01;
   const capOn = setting("capMoves", true);
   let move = null;
   if (moved && chosen) {
@@ -557,12 +635,23 @@ function onTokenMoves(token, movement, options) {
       return false;
     }
   } else {
+    // (A STEP THAT IS A PART OF A MANEUVER IS A STEP, 0.52.0, ruling 603: a drag that is anything
+    // more was refused here through the first cut. It gives way above instead, `stepStands`.)
     // One Maneuver per Opportunity: a drag is one Step, one Move or one Crawl. A second Move's
     // worth is refused before the token lands (the ruler painted those squares red on the way),
     // and the mover is told how far one Move carries them, and that a longer straight line is a
     // Rush to select first. The world setting `capMoves` switches the refusal off and restores
     // the 0.5.2 card that counted the Moves for the table.
     if (moveCapped(move) && capOn) {
+      // The Move parts of a Maneuver that follow one another are one drag's worth together
+      // (0.52.0): the refusal names how far they carry, where it said one Move's Speed.
+      const run = ((held?.role === "part") && (move.kind === "move")) ? Math.max(1, Math.floor(Number(move.parts) || 1)) : 1;
+      if (run > 1) {
+        ui.notifications.warn(format("STARWROUGHT.Parts.movesCapped", {
+          name: actor.name, from: held.record.name, n: run, reach: numbers.speed * run, feet: Math.round(feet.cost)
+        }));
+        return false;
+      }
       const key = (move.kind === "crawl") ? "STARWROUGHT.Actions.crawlCapped" : "STARWROUGHT.Actions.moveCapped";
       ui.notifications.warn(format(key, {
         name: actor.name, feet: Math.round(feet.cost), speed: numbers.speed, crawl: numbers.crawl, rush: numbers.rush
@@ -578,10 +667,18 @@ function onTokenMoves(token, movement, options) {
     actor.mayActNow({ label: localize("STARWROUGHT.Opportunity.aMove") })
       .catch(err => console.error("STARWROUGHT | the move's permit could not be spent", err));
   }
-  if (held) {
-    begun.add(`${held.record.nonce}:${token.id}`);
-    if (begun.size > 500) begun.clear();
+  // Every part this drag makes is begun on this client now (0.52.0: "Move twice" in one drag is
+  // two), so the next drag reads on past them before their mark has landed (`partMoveOf`).
+  const beganKeys = [];
+  if (held?.role === "part") {
+    for (let i = 0; i < Math.max(0, Math.floor(Number(move.parts) || 0)); i++) {
+      beganKeys.push(`${held.record.nonce}:${token.id}:${held.index + i}`);
+    }
+  } else if (held) {
+    beganKeys.push(heldKey(held, token.id));
   }
+  for (const key of beganKeys) begun.add(key);
+  if (begun.size > 500) begun.clear();
   // The selection is used by this drag, and this client says so at once: the flag comes off, and
   // a Prepared Leap is settled, only after the drop. A Prepared Leap the mover could not make is
   // not used.
@@ -590,8 +687,11 @@ function onTokenMoves(token, movement, options) {
     consumed.add(selectionKey(token.id, used));
     if (consumed.size > 500) consumed.clear();
   }
-  chargeMovement({ token, movement, actor, combatant, move, feet, length, numbers, held, selection: chosen, dropped }).catch(err => {
+  chargeMovement({ token, movement, actor, combatant, move, feet, length, numbers, held, selection: chosen, dropped, stepStands }).catch(err => {
     console.error("STARWROUGHT | could not charge a move", err);
+    // A part whose charge failed is read from its record again (the review of 0.52.0): the key
+    // said "made" on this client alone, and would have kept the part from every later drag.
+    if (held?.role === "part") for (const key of beganKeys) begun.delete(key);
   }).finally(() => {
     // A Prepared Leap's key names no one use of it (a preparation carries no nonce), so it never
     // outlives the charge, however that ended (the review of 0.43.0): left behind by a throw, it
@@ -712,7 +812,7 @@ async function useRow(actor, move, selection) {
 }
 
 /** Spend the actions a move costs, use its row, say so, and offer the Intercepts it provokes. */
-async function chargeMovement({ token, movement, actor, combatant, move, feet, length = null, numbers, held = null, selection = null, dropped = null }) {
+async function chargeMovement({ token, movement, actor, combatant, move, feet, length = null, numbers, held = null, selection = null, dropped = null, stepStands = null }) {
   const tracking = setting("trackActions", true);
   const measured = Number.isFinite(length) ? length : feet.cost;
 
@@ -776,7 +876,11 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
 
   if (tracking) {
     game.combat?.registerAction?.(combatant);
-    const said = maneuverNotes(token, movement, held);
+    // A Step its Maneuver still names, which this drag was not (0.52.0, ruling 603): said, so
+    // the table knows the Step is still to make and that this movement paid for itself.
+    const said = maneuverNotes(token, movement, held, move) ?? (stepStands ? {
+      notes: [format("STARWROUGHT.Parts.stepStands", { from: escapeHTML(stepStands.record?.name ?? "") })], paid: false
+    } : null);
     // What the move ended (the Bind, 0.27.0; what lasted until movement, 0.47.0).
     const more = [...(bound?.note ? [bound.note] : []), ...(onMoveCard ? ended.map(text => escapeHTML(text)) : [])];
     const notes = more.length ? { notes: [...(said?.notes ?? []), ...more], paid: said?.paid === true } : said;
@@ -792,7 +896,7 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
   // The Maneuver's Move has been made (0.24.0): said on the record, whatever the tracking setting,
   // or a table that counts by hand would be given the same Move again.
   if (held) {
-    await markManeuverMove(actor, held).catch(err => console.error("STARWROUGHT | the Maneuver's Move could not be marked as made", err));
+    await markManeuverMove(actor, held, move).catch(err => console.error("STARWROUGHT | the Maneuver's Move could not be marked as made", err));
   }
 
   // A FIRST or ONCE `Speed` rule that lengthened this Move is remembered now (0.15.0, ruling 181):
@@ -811,6 +915,16 @@ async function chargeMovement({ token, movement, actor, combatant, move, feet, l
   // and settles it once for the whole move. After the Intercepts are offered, which go by what
   // each foe knew as the move began. Never awaited, and whatever the tracking setting says.
   tellOfMove({ token, movement, selection });
+
+  // THE NEXT PART OF THE MANEUVER (0.52.0; rulings 597 and 599): this drag was a Move or a Step
+  // its row named, and what the row names next is started on this client, the one that dragged:
+  // a Strike's chooser, or a Maneuver's own use. Last, and never awaited: a chooser left open
+  // must hold up neither the Intercept above nor the next drag.
+  if ((held?.role === "part") && (move.parts > 0)) {
+    import("./item.mjs")
+      .then(({ SwItem }) => SwItem.continueParts(held.holder ?? actor))
+      .catch(err => console.error("STARWROUGHT | the next part of a Maneuver could not be started", err));
+  }
 }
 
 /**
@@ -900,7 +1014,19 @@ async function settleBindOnMove({ token, movement, actor, move, announce = false
  * which is the one thing the ally's client may write. The mover's client writes when it may: the
  * mover's owner, or the GM who dragged the token.
  */
-async function markManeuverMove(actor, held) {
+async function markManeuverMove(actor, held, move = null) {
+  // A PART OF THE MOVER'S OWN MANEUVER (0.52.0; ../rules/parts.mjs): made on the record, with
+  // every part before it that was passed over. Read again as it is written, since a Strike may
+  // have moved the record meanwhile; a drag that was not the part after all marks nothing.
+  if (held.role === "part") {
+    if (!(move?.parts > 0)) return;
+    const holder = held.holder ?? actor;
+    // As many parts as the drag was Moves long: "Move twice" in one drag makes both. Through the
+    // one writer (./parts.mjs), on the record as it stands when its turn comes.
+    await writeParts(holder, now => ((now && (now.nonce === held.record.nonce) && (now.parts?.[held.index]?.state === "pending"))
+      ? withPartsMade(now, held.index, move.parts) : null));
+    return;
+  }
   if (held.role === "user") {
     const holder = held.holder ?? actor;
     if (!(holder.isOwner || game.user.isGM)) return;
@@ -919,8 +1045,19 @@ async function markManeuverMove(actor, held) {
  * the document still holds the origin while this hook runs.
  * @returns {{notes: string[], paid: boolean}|null}
  */
-function maneuverNotes(token, movement, held) {
+function maneuverNotes(token, movement, held, move = null) {
   if (!held) return null;
+  // A part of the mover's own Maneuver (0.52.0): whose part it is, and that the row's use paid.
+  if (held.role === "part") {
+    if (!(move?.parts > 0)) return null;
+    return {
+      notes: [format("STARWROUGHT.Parts.moveNote", {
+        from: escapeHTML(held.record.name ?? ""),
+        part: `${escapeHTML(held.part?.name ?? "")}${(move.parts > 1) ? ` ×${move.parts}` : ""}`
+      })],
+      paid: true
+    };
+  }
   const from = escapeHTML(held.record.from || localize("STARWROUGHT.Opportunity.aManeuver"));
   const user = escapeHTML(held.holder?.name ?? "");
   const notes = [];
@@ -1030,7 +1167,8 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
         : localize("STARWROUGHT.Actions.crawlTitle");
       text = format("STARWROUGHT.Actions.crawlText", { name, feet: rounded, crawl: numbers.crawl, cost });
       notes.push(localize("STARWROUGHT.Actions.crawlNote"));
-      if (move.moves > 1) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
+      // Said of a drag that is more than one Maneuver; one that makes two Move parts of a Maneuver is not (0.52.0).
+      if (moveCapped(move)) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
       break;
     case "step":
       glyph = g[1];
@@ -1088,7 +1226,8 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
       if (Number.isFinite(numbers.move) && (numbers.move !== numbers.speed)) {
         notes.push(format("STARWROUGHT.Actions.moveReachNote", { move: numbers.move, speed: numbers.speed, bonus: numbers.move - numbers.speed > 0 ? `+${numbers.move - numbers.speed}` : String(numbers.move - numbers.speed) }));
       }
-      if (move.moves > 1) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
+      // Said of a drag that is more than one Maneuver; one that makes two Move parts of a Maneuver is not (0.52.0).
+      if (moveCapped(move)) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
       break;
   }
   // A selected drag that broke its limits, charged all the same with "Cap moves" off (ruling 462).

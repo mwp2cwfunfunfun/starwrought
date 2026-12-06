@@ -20,6 +20,11 @@ import { endEventWindows } from "../../rules/effects-state.mjs";
 import { isUnseen } from "../../combat/awareness-rules.mjs";
 import { stateBetween, othersOf } from "../../helpers/awareness.mjs";
 import { shownName } from "../cards/unseen.mjs";
+// THE PARTS OF A MANEUVER (0.52.0), pure: a Strike of the kind the next pending part names IS that part.
+import { PARTS_FLAG, strikePart, withPartMade } from "../../rules/parts.mjs";
+// One writer of that record at a time, and the Blow a part's Strike declared (the review of 0.52.0).
+import { writeParts, noteBlow, liveBlowOf } from "../parts.mjs";
+import { encounterContext } from "../../rules/scene.mjs";
 
 /**
  * The Strikes in the middle of being declared or rolled, as "<actor uuid>|<weapon id>" (0.29.0; the
@@ -113,7 +118,40 @@ export const AttackMixin = Base => class extends Base {
     // the book.)
     const reactionStrike = ["intercept", "riposte"].includes(asReaction) ? asReaction : null;
     const strike = reactionStrike ? "quick" : (SW.STRIKE_KINDS[askedStrike] ? askedStrike : SW.DEFAULT_STRIKE);
-    const free = askedFree || (reactionStrike === "riposte");
+    // A PART OF A MANEUVER (0.52.0; rulings 596, 599 and 600; rules/parts.mjs). A row whose
+    // `SUBORDINATE` line names this kind of Strike was used in this Opportunity and paid for it:
+    // this Strike is that part, by whichever door it is made (the chooser the row opened, a weapon's
+    // own pill, the Strike row). It costs nothing and asks the gate nothing, as a Riposte does,
+    // and everything else about it is a Strike's: the flow, the shot, what it ends. The part is
+    // marked made where the Strike would have been paid, so a chooser or a square question that
+    // is closed has used nothing. Never for the flow's blind dice, a Reaction's Strike, a finished
+    // preparation or a Strike a caller already made free.
+    const part = (!blind && !reactionStrike && !prepared && !askedFree) ? this.#strikePartFor(strike) : null;
+    // ONE PART'S BLOW AT A TIME (the review of 0.52.0): the coordinator holds one Blow for an
+    // attacker and REPLACES one that nobody has answered, so a second part's Strike declared over
+    // the first's would have made two parts and one Strike. Refused, and said: the first resolves
+    // (or the GM cancels it, which gives its part back), and then the next is made.
+    if (part) {
+      const standing = liveBlowOf(this);
+      if (standing && (standing.pending || standing.maneuver?.partOf)) {
+        ui.notifications.warn(game.i18n.format("STARWROUGHT.Parts.strikeUnderWay", { name: this.name, parent: part.record?.name ?? "" }));
+        return null;
+      }
+    }
+    // Whether this Strike is the one that made the part: null until it has been asked. False when
+    // another Strike made it first (two weapons' roll windows open at once), and this one then
+    // pays for itself (`beforeRoll`, below). A write that fails is not charged for.
+    let partMade = null;
+    const markPart = async () => {
+      if (!part) return false;
+      if (partMade !== null) return partMade;
+      partMade = await this.#partMade(part).catch(err => {
+        console.error(`STARWROUGHT | ${this.name}'s Strike could not be marked as a part of ${part.record?.name ?? "its Maneuver"}`, err);
+        return true;
+      });
+      return partMade;
+    };
+    const free = askedFree || (reactionStrike === "riposte") || !!part;
     // The flow's blind roll is the second step of a Strike that paid when it declared (0.5.3).
     const paid = !!(prepared || free || blind);
 
@@ -257,10 +295,19 @@ export const AttackMixin = Base => class extends Base {
     };
     const declareStrike = async (kindKey, square = null) => {
       const pub = await AttackCoordinator.declare({
-        attacker: this, weaponId, strike: kindKey, targets, prepared, free, thrown, reaction: reactionStrike, square
+        attacker: this, weaponId, strike: kindKey, targets, prepared, free, thrown, reaction: reactionStrike, square,
+        // The Maneuver this Strike is a part of (0.52.0), for the attack's own card to name, and
+        // which part of which use, so a Blow cancelled before any die can give the part back.
+        partOf: part?.record?.name ?? "",
+        part: part ? { nonce: String(part.record?.nonce ?? ""), index: part.index } : null
       });
       if (!pub) return pub;
+      // A part's Blow is in play from here (the review of 0.52.0): noted BEFORE the part is
+      // marked, since the mark is what starts the next part, and that must find the Blow.
+      if (part && !pub.missed) noteBlow(this, pub);
       await sayStrike();
+      // The part is made as the Strike is declared (0.52.0), at something or at an empty square.
+      await markPart();
       // A SQUARE WITH NOTHING IN IT (0.48.0; ruling 554): the Strike is spent on nothing. There
       // is no record behind it, so this client pays, takes the shot and ends what an attack
       // ends, as for a Strike at no target, and says what happened.
@@ -409,7 +456,11 @@ export const AttackMixin = Base => class extends Base {
     const reactionLabel = reactionStrike
       ? ` · ${game.i18n.localize(SW.REACTIONS[reactionStrike]?.label ?? "STARWROUGHT.Reaction.label")}`
       : "";
-    const subtitleFor = key => `${kindLabel(key)}${reactionLabel} · ${
+    // A part of a Maneuver says whose (0.52.0): "Quick Strike ❶ · As part of Finisher · Melee Strike".
+    const partLabel = part
+      ? ` · ${game.i18n.format("STARWROUGHT.Subordinate.partOf", { parent: part.record?.name ?? "" })}`
+      : "";
+    const subtitleFor = key => `${kindLabel(key)}${reactionLabel}${partLabel} · ${
       game.i18n.localize(ranged ? "STARWROUGHT.Roll.rangedStrike" : "STARWROUGHT.Roll.meleeStrike")}`;
 
     const config = foundry.utils.mergeObject({
@@ -488,6 +539,17 @@ export const AttackMixin = Base => class extends Base {
           await this.spendActions(kind.cost, { label: `${kindLabel(cfg.strike)}: ${weapon.name}` });
           await sayStrike();
         }
+        // A part of a Maneuver made at no target (0.52.0) is made here, where a Strike with no
+        // declaration behind it is certain; said as any Strike is, since its row's use paid for it.
+        if (part && !blind) {
+          await sayStrike();
+          // MADE BY ANOTHER STRIKE WHILE THIS WINDOW STOOD OPEN (the review of 0.52.0: two
+          // weapons' roll windows, each read as the part when it opened): this one is no part
+          // after all, and pays for itself, where through the first cut both were free.
+          if (!(await markPart())) {
+            await this.spendActions(kind.cost, { label: `${kindLabel(cfg.strike)}: ${weapon.name}` });
+          }
+        }
         // A Strike with no declaration behind it is certain here (0.29.0): its shot leaves the
         // weapon. The flow's blind dice belong to a declared attack, whose shot left as it declared.
         if (!blind) await settleShot();
@@ -529,6 +591,43 @@ export const AttackMixin = Base => class extends Base {
   }
 
   /**
+   * The Strike part of a Maneuver this creature is in the middle of (0.52.0; rules/parts.mjs): the
+   * first pending part that is a Strike of this kind, of a record made in the Opportunity now
+   * running. Null with none. The record is on this actor: a row with parts writes it on the actor
+   * that used it.
+   * @param {string} strike  quick | deliberate
+   * @returns {{index: number, part: object, record: object}|null}
+   */
+  #strikePartFor(strike) {
+    const record = this.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+    const at = strikePart(record, { strike, encounter: encounterContext() });
+    return at ? { ...at, record } : null;
+  }
+
+  /**
+   * The part has been made: marked on the record, with every part before it that was passed over.
+   * Read again as it is written, since a drag or another Strike may have moved it meanwhile; a
+   * record that is no longer this one, or a part no longer pending, is left alone.
+   * @param {{index: number, record: object}} part
+   * @returns {Promise<boolean>}  Whether THIS call marked the part: false when it was no longer
+   *   pending (another Strike made it meanwhile), or this client may not write the actor.
+   */
+  async #partMade(part) {
+    // Through the one writer (documents/parts.mjs): on the record as it stands when its turn comes.
+    const written = await writeParts(this, now => ((now && (now.nonce === part.record?.nonce) && (now.parts?.[part.index]?.state === "pending"))
+      ? withPartMade(now, part.index) : null));
+    if (!written) return false;
+    // What the row names next is started (a Maneuver's own use; a second Strike's chooser), as it
+    // is after a part's drag. Never awaited, and a chain already running does nothing more: the
+    // row's own chain made this Strike and goes on by itself (`SwItem#advanceParts`). A Strike
+    // that was declared holds the chain until its attack is complete (`liveBlowOf`).
+    import("../item.mjs")
+      .then(({ SwItem }) => SwItem.continueParts(this))
+      .catch(err => console.error("STARWROUGHT | the next part of a Maneuver could not be started", err));
+    return true;
+  }
+
+  /**
    * STRIKE, FROM THE MANEUVER (0.29.0, ruling 295; Mike: "There should be 1/2/3 action buttons on
    * the Strike row on the Maneuvers tab... when you click on it, you can choose what you want to
    * Strike with (eg unarmed, the weapon in your left hand, the weapon in your right hand, etc.)").
@@ -536,6 +635,7 @@ export const AttackMixin = Base => class extends Base {
    * the row's name, its three buttons and a macro are doors to one thing: choose what to Strike
    * with (apps/strike-picker.mjs: the weapons in hand, the Unarmed Strike last; one choice asks
    * nothing), then the weapon row's own Strike, `rollAttack`, which gates, declares and pays.
+   * A row whose part is a Strike opens this too (0.52.0): the Strike it leads to finds the part.
    * @param {object} [options]
    * @param {string} [options.strike]    quick | deliberate | committed. Default SW.DEFAULT_STRIKE.
    * @param {string} [options.weaponId]  The weapon, when the caller already knows.
