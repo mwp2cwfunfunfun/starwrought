@@ -123,17 +123,17 @@
       <li class="sw-item-row {{#if effect.disabled}}sw-disabled{{/if}}" data-effect-id="{{effect.id}}">
         <img src="{{effect.img}}" alt="{{effect.name}}">
         {{!-- A Condition's Description, from its row of the Conditions workbook (0.33.0), is the name's tooltip. --}}
-        <a class="sw-item-name" data-action="effectEdit" {{#if effect.condition.description}}data-tooltip="{{effect.condition.description}}"{{/if}}>{{effect.name}}</a>
+        <a class="sw-item-name" data-action="effectEdit" {{#if effect.condition.description}}data-tooltip-html="{{effect.condition.description}}"{{/if}}>{{effect.name}}</a>
         {{!-- How a line of Automation reads this effect (0.31.0): a Condition by its name, any other
               by EFFECT(<its name>); a name no line can read is marked. --}}
         {{#if effect.readAs}}
-        <span class="sw-item-tag sw-effect-readas {{#if effect.readAs.unread}}sw-effect-unread{{/if}}" data-tooltip="{{effect.readAs.tip}}">
+        <span class="sw-item-tag sw-effect-readas {{#if effect.readAs.unread}}sw-effect-unread{{/if}}" data-tooltip-html="{{effect.readAs.tip}}">
           {{#if effect.readAs.unread}}<i class="fa-solid fa-triangle-exclamation"></i> {{localize "STARWROUGHT.Effects.unread"}}{{else}}{{effect.readAs.words}}{{/if}}
         </span>
         {{/if}}
         {{!-- An Effect a Maneuver applied (0.32.0): who put it there, with what, and until when. --}}
         {{#if effect.applied}}
-        <span class="sw-item-tag sw-effect-applied" data-tooltip="{{effect.applied.tip}}">
+        <span class="sw-item-tag sw-effect-applied" data-tooltip-html="{{effect.applied.tip}}">
           <i class="fa-solid fa-person-rays"></i> {{effect.applied.words}}
         </span>
         {{/if}}

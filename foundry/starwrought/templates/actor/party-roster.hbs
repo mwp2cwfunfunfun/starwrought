@@ -106,7 +106,7 @@
             </span>
             {{/if}}
             {{!-- Load Strain with the Wind tooltip the character sheet builds (windTip), HTML. --}}
-            <span class="sw-roster-stat {{#if row.loadStrain}}sw-alert{{/if}}" data-tooltip="{{row.loadStrainTip}}" data-tooltip-class="sw-tooltip-rich">
+            <span class="sw-roster-stat {{#if row.loadStrain}}sw-alert{{/if}}" data-tooltip-html="{{row.loadStrainTip}}" data-tooltip-class="sw-tooltip-rich">
               <span class="sw-counter-label">{{localize "STARWROUGHT.Field.loadStrain"}}</span>
               <strong>{{row.loadStrain}}</strong>
             </span>

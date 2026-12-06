@@ -121,14 +121,20 @@ Every block the cell reads, one example each. Case never matters.
 - A line is one or more blocks in square brackets. A cell may hold any number of lines; a
   `[EFFECT ...]` block is best on a line of its own, for reading.
 - A blank line is nothing. A line beginning with `#` is a comment.
-- **What a row still does by hand** goes in a comment that begins `# Not automated:` (the skill
-  sheets, 2026-12-05). It is the mark for an Effect, or a part of one, that no word says yet,
-  and it is skipped like any comment.
-- **`N/A` means the row needs no automation** (0.26.1). Type it alone in the cell of a Talent or a
-  Maneuver you have looked at and decided needs none. It is no rule and no error: the pipeline
+- **`N/A` means the row has been looked at and gets no line** (0.26.1). Type it alone in the cell
+  of a Talent or a Maneuver that needs no automation, and, since the evening of 2026-12-05, of
+  one whose Effect no word of this document can say yet. It is no rule and no error: the pipeline
   treats the cell as empty, the Foundry Item's Automation box stays empty, and the red-cell tool
   never paints it and counts it apart, so a blank cell is one you have not reached yet and an
-  `N/A` cell is one you have. `n/a`, `NA`, `N.A.`, `None` and a lone dash read the same, with or
+  `N/A` cell is one you have.
+- **What a row still does by hand is listed in a report, never in the cell** (2026-12-05). A row
+  that can be said in part carries the lines that read and nothing else; a row that cannot be
+  said at all carries `N/A`. `skill-fields-report.md`, `human-fields-report.md` and
+  `ancestry-fields-report.md` in the project root list, row by row, what stays with the table
+  and the word each row would need. (The skills
+  pass first wrote that in the cell, as a comment beginning `# Not automated:`; those comments
+  were taken out the same day. A `#` line is still skipped like any comment.)
+- `n/a`, `NA`, `N.A.`, `None` and a lone dash read the same as `N/A`, with or
   without brackets (`[N/A]`). It is the whole line: `N/A` inside a block (`[EFFECT N/A]`) is a
   mistyped effect and is still refused. A cell that says `N/A` and also carries rules is warned
   about, and the rules are what the build uses. On a Condition's row its own `[RESOLVE ...]`
@@ -193,7 +199,7 @@ Each block is one rule.
 | `[LANGUAGE Common, Serrovine]` | languages known, comma separated | `language` |
 | `[Acrobatics trained]` | a Trained Root in that Constellation at creation, FG's own form for a proficiency: one directed Talent Point that buys the Root (a Background's, a Calling's). `[Lore trained]` lets the player name the Lore. Only `trained` reads: nothing grants a higher rank at creation | `grant` |
 | `[POINT Skill]` | a Talent Point at creation, by scope: `Opening` (a Root of a Constellation not yet opened), `Calling`, `Skill` (a Lore included), `Lore`, `Defense`, `Combat Style`, `Comet` (anywhere you qualify); `[POINT 2 Skill different]` is two points in different Constellations | `grant` |
-| `[MANEUVER Steady the Line]` | the Maneuver of that name, a row of `data/actions_maneuvers.xlsx`, is the character's: copied onto the sheet when the Talent lands, listed under "From your Talents", used from there, gone with the Talent. The row's own Cost and Automation are the Maneuver's | `maneuver` |
+| `[MANEUVER Steady the Line]` | the Maneuver of that name, a row of a sheet of actions (a `data/actions_*.xlsx` workbook), is the character's: copied onto the sheet when the Talent lands, listed under "From your Talents", used from there, gone with the Talent. The row's own Cost and Automation are the Maneuver's | `maneuver` |
 | `[TALENT Weapon Familiarity]` | a Talent handed over free, no point spent (the Free Talent column's successor) | `talent` |
 | `[CHOICE Weapon Group]` | a build-time pick the Talent demands (the Choice column's successor) | `choice` |
 | `[AURA 15 allies]` | the ring on the map: range in feet, whom it is about (`allies`, `enemies`, `all`). Every ring is preview-only until its owner shows it from the Auras window (0.17.0; the old `visible` word is refused) | `aura` |
@@ -586,6 +592,14 @@ Using the Talent or Maneuver names one creature. Made by `[EFFECT MARK: ...]`. T
 The card of a matching roll offers to throw the die again, at the cost in the carrier's name. Made
 by `[EFFECT REROLL: ...]`. Takes `IF: RANK(...)` and `IF: RESULT(...)`.
 
+A reroll that may be used only so often goes on a Maneuver's row, beside a `[LIMIT ...]` block:
+the row's use is counted when the button is pressed, and a press past the limit is said and goes
+on. On a Talent's own cell nothing counts it, and the button stays on every matching card. The
+Halfling's Fortunate is a row for that reason: `[EFFECT REROLL: checks; IF: RESULT(failure)]`, the
+same for a Critical Failure, and `[LIMIT 1 day]`, granted by `[MANEUVER Fortunate]` on Halfling
+Fortune. `checks`, or no descriptor, is every `check` card: a Wind check, a Recovery check and a
+Defense rolled against an adversary's Maneuver are such cards too.
+
 ### `ignore`
 Difficult terrain of named kinds costs nothing. Made by `[EFFECT IGNORE: ...]`. Takes `IF: RANK(...)` alone.
 
@@ -828,7 +842,7 @@ Approve gives a player off-turn, and this is the same thing given by a Maneuver.
 - **One descriptor**, what is permitted: `move`, the one word in this version.
 - **`FOR:`** is required and says who may be permitted and how near, in the words the grammar
   already has: `allies`, `enemies` or `all`, with a range in feet. `FOR: allies 0` is an adjacent
-  ally, as Steady the Line writes it. `self` and `self+allies` are refused: nobody needs leave at
+  ally. `self` and `self+allies` are refused: nobody needs leave at
   their own Opportunity.
 - **`LIMIT: round`** (or `encounter`) is the Maneuver's Frequency. Since 0.44.0 it is read as the
   ROW's limit (see `limit`): counted on the user, from the use, and never refused. The block
@@ -1039,8 +1053,8 @@ In play:
   effect is SWITCHED OFF on the Effects tab is not on: an APPLY switches it on again and it
   becomes the line's.
 - **Of two APPLYs of one Effect, the later one's window stands** (ruling 314).
-- **An `IMMUNE` line still stops it.** Stubborn Footing refuses the Prone from a Trip, with its own
-  card, as it refuses one from the token palette. The exception is your own act with no check
+- **An `IMMUNE` line still stops it.** A Talent that carries `[EFFECT IMMUNE: prone]` refuses the
+  Prone from a Trip, with its own card, as it refuses one from the token palette. The exception is your own act with no check
   (ruling 315): Dropping Prone by choice is not stopped by an `IMMUNE` line and does not use it up.
 - **A window is counted in an encounter** (ruling 316): a started Combat that the creature using
   the Maneuver, or the one the Effect goes on, is a fighter in, whatever Combat or scene the
@@ -2189,28 +2203,114 @@ creature in it Hidden to both. Any other sense is listed on the sheet and read b
 
 ## 5. The book, written in the grammar
 
-### The level-1 Human
+### The Human
+
+The Human tab of `data/talents_ancestries.xlsx` as it stands since 2026-12-05: thirty-eight
+Talents. Nine carry lines of their own:
 
 ```
-Humanity            [TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8]
-                    [EFFECT CHECK: 1 condition, aid; IF: RANK(Origin >= trained)]
-Driven              [POINT Calling]
-Quick Study         [POINT Skill]
-Stubborn Footing    [EFFECT IMMUNE: prone; LIMIT: encounter]
-Close Ranks         [EFFECT DEF: 1 situation, guard; IFT: BLOW; FOR: self+allies 0; IF: ALLIES(>=1, 0)]
-Versatile Human     [POINT Opening]
-Jack of All Trades  [EFFECT SKILL: 1 situation; IF: RANK(roll = untrained)]
-Torchbearer Human   [AURA 15 allies; DEF: 1 situation; IF: SEEN; IFT: TRAIT(Fear); LIMIT: round]
-Steady the Line     [MANEUVER Steady the Line]          Effect: @Maneuver[Steady the Line]
+Humanity              [TRAIT Human][SIZE Medium][SPEED 6][VIGOR 8][REACH 2]
+                      [EFFECT CHECK: 1 condition, aid]
+Cooperative Instinct  [EFFECT USE: Presence, Origin, aid]
+Patient Assistance    [EFFECT ALTER: Aid.beneficial-duration; VALUE: recipient opportunity 2]
+Sure Assistance       [EFFECT ALTER: Aid.critical-failure; VALUE: nothing]
+Coordinated Footwork  [EFFECT ALTER: Move Together.movement; VALUE: step]
+Reciprocal Effort     [EFFECT ALTER: Pay It Forward.limit; VALUE: round]
+Versatile Human       [POINT Opening]
+Quick Study           [POINT Skill]
+Jack of All Trades    [EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)]
 ```
 
-Close Ranks in words: `FOR: self+allies 0` is who gets the bonus; `IF: ALLIES(>=1, 0)` is the
-owner's condition. An ally receives it only while within 0 ft of the owner, which is the same
-adjacency, so one line serves both halves of "both of you". Torchbearer Human is the Rally Aura
-(Mike's text of 2026-11-05: "The first time each round an ally within 15 feet who can see you
-defends against an Attack with the Fear trait, they gain a +1 Situation bonus to that Defense
-check"): one block draws the ring and gives every Defense of an ally within it who can see the
-owner a +1 against an attack carrying Fear, once a round per ally.
+Nineteen grant a Maneuver. Eighteen do it with a Talent of the Maneuver's own name:
+
+```
+Move Together         [MANEUVER Move Together]            Effect: ... @Maneuver[Move Together]
+Torchbearer Human     [MANEUVER Rallying Word]
+```
+
+and so, each for its own name, do Pay It Forward, Common Purpose, Timely Aid, Shared
+Demonstration, Cover Their Opening, United Effort, Reform the Line, Back on Track, One for All,
+Steady the Line, Lead the Charge, Rally the Company, Unbroken Courage, We Stand Together, Try
+Another Way, Resourceful Adjustment and Impossible Improvisation. Torchbearer Human is a
+Bloodline's Root and grants Rallying Word with the block alone: an `@Maneuver[...]` marker in a
+Bloodline Root's Effect is printed as typed on the Bloodline's card, so its Effect carries none.
+
+Ten carry `N/A`, because no word says their Effect yet: Carry the Plan, Lead by Example,
+Heartening Words, Far Reaching Voice, Shared Resolve, Working Knowledge, Fast Learner, Borrowed
+Technique, Seasoned Generalist and Practical Repertoire.
+
+Three of the lines in words. Humanity's bonus to Aid carries no rank condition. Quick Study's
+point is handed out by the creation wizard; taken later, it is spent by hand. Jack of All Trades reaches every Skill check rolled at Untrained,
+an Initiative rolled with an untrained Skill among them, which its Effect leaves out.
+
+### The Human's Maneuvers (the Ancestry Actions tab of `data/actions_origin.xlsx`)
+
+```
+Move Together             ❶    [VISIBLE ally adjacent]
+                               [EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]
+Pay It Forward            ⓿    [EFFECT SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter]
+Common Purpose            ❷    [VISIBLE ally within 15]
+                               [EFFECT SUBORDINATE: Aid]
+Timely Aid                ❶↺   [VISIBLE ally within 15]
+                               [EFFECT SUBORDINATE: Aid]
+                               [LIMIT 1 round]
+Shared Demonstration      ❷    [VISIBLE ally in sight]
+                               [EFFECT SUBORDINATE: Aid]
+Cover Their Opening       ❶↺   [VISIBLE melee weapon or shield]
+                               [VISIBLE ally adjacent with exposed]
+                               [LIMIT 1 round]
+United Effort             ❷    [VISIBLE ally within 15]
+                               [EFFECT SUBORDINATE: Aid]
+Reform the Line           ❷    N/A
+Back on Track             ❶↺   [VISIBLE ally within 15]
+                               [LIMIT 1 encounter]
+One for All               ❷    [VISIBLE encounter]
+                               [VISIBLE ally within 30]
+                               [LIMIT 1 day]
+Rallying Word             ❶    [VISIBLE ally within 30]
+Steady the Line           ❶↺   [VISIBLE ally within 30]
+                               [LIMIT 1 round]
+Lead the Charge           ❷    [EFFECT SUBORDINATE: Rallying Word]
+Rally the Company         ❷    [VISIBLE ally within 30]
+                               [EFFECT SUBORDINATE: Rallying Word]
+Unbroken Courage          ❶    [VISIBLE ally within 30]
+                               [LIMIT 1 encounter]
+We Stand Together         ❷    [VISIBLE encounter]
+                               [EFFECT REMOVE: frightened]
+                               [LIMIT 1 day]
+Try Another Way           ❶↺   [EFFECT REROLL: checks; IF: RESULT(failure)]
+                               [EFFECT REROLL: checks; IF: RESULT(critical failure)]
+                               [LIMIT 1 encounter]
+Resourceful Adjustment    ⓿    [LIMIT 1 encounter]
+Impossible Improvisation  ⓿    [LIMIT 1 day]
+```
+
+Every row is typed `Talent Maneuver`, names its granting Talent under Prerequisites, and is
+granted by that Talent's `[MANEUVER ...]` block. A Reaction's Cost cell is `❶↺`: a plain `1`
+beside the Reaction trait is charged and gated as an ordinary Maneuver.
+
+What the lines do, and what they leave to the table:
+
+- **The rows that perform Aid** (`SUBORDINATE: Aid`) open Aid's own roll at the row's cost, so
+  Aid's five `GIVE` lines give the result. By hand: the second and third allies of Common
+  Purpose and United Effort, that Timely Aid comes before the ally's roll, and the Maneuver
+  Shared Demonstration shows, which charges its own action when it is used.
+- **Cover Their Opening carries no `IMMUNE: expose` line.** That line would put a button on the
+  attack card that closes the Zone with no check, and this Maneuver asks for an Aid check first.
+  The row is listed while an adjacent ally has an Exposed Zone; the check and the Zone are by hand.
+- **The Torchbearer's rows are listed out to 30 feet**, the reach Far Reaching Voice gives them,
+  since no line can say "30 feet with that Talent, 15 without". Rallying Word's Steady and
+  Bolster, the Frightened that Steady the Line lowers and Unbroken Courage ends, and what each
+  ally chooses in Rally the Company are by hand. Lead the Charge performs Rallying Word; its Move
+  is dragged, and the drag charges its own action.
+- **Try Another Way** puts a reroll button on every failed check card of its owner. "Not an
+  Attack" and "at your own Opportunity" are the table's.
+- **We Stand Together** takes Frightened off its user. The allies, the Temporary Vigor and the
+  Stand are by hand.
+- **Reform the Line, Back on Track, One for All, Resourceful Adjustment and Impossible
+  Improvisation** are listed, limited and paid for; what they do is by hand.
+
+`human-fields-report.md` in the project root lists each row with the word it would need.
 
 ### The two Cultures
 
@@ -2226,8 +2326,8 @@ Reacher             [LANGUAGE Common, Reachspeak]
 Quick Tongue        [MANEUVER Quick Tongue]              Effect: @Maneuver[Quick Tongue]
 Riverfoot           [EFFECT IGNORE: terrain, mud, decking, loose stone, shallow water]
                     [EFFECT SPEED: 1 situation; LIMIT: encounter]
-Broker's Eye        [EFFECT CHECK: 2 situation, diplomacy; IF: CLAIM(when trading)]
-                    [EFFECT CHECK: 2 situation, guile; IF: CLAIM(when trading)]
+Broker's Eye        [EFFECT CHECK: 2 condition, diplomacy; IF: CLAIM(when trading)]
+                    [EFFECT CHECK: 2 condition, guile; IF: CLAIM(when trading)]
 ```
 
 ### The Backgrounds and the Callings
@@ -2241,20 +2341,33 @@ Berserker Calling      [Athletics trained][VIGOR opening 12]
 (every other Calling Root: its Trained Skill and its Opening Vigor the same way)
 ```
 
-### The Talent Maneuvers (the "Talent Maneuvers" sheet of `data/actions_maneuvers.xlsx`)
+### The Cultures' Maneuvers (the Culture Actions tab of `data/actions_origin.xlsx`)
 
 ```
-Steady the Line  ❶↺   [EFFECT IMMUNE: expose; FOR: allies 0]
 Oathbound        ❶    [EFFECT MARK: enemies]
                       [EFFECT ATK: 1 condition; IFT: MARKED]
                       [EFFECT DEF: 1 condition; IFT: MARKED]
 Quick Tongue     ❶↺   [EFFECT REROLL: diplomacy; IF: RESULT(critical failure)]
+Rescue Haul      ❷    [VISIBLE free hand]
+                      [VISIBLE creature adjacent]
+                      [CHECK Athletics vs 15]
+                      [EFFECT APPLY: prone; IF: RESULT(critical failure)]
 ```
+
+Oathbound and Quick Tongue are typed `Talent Maneuver` and granted by the Talents of their
+names. Rescue Haul names a Talent of its own under Prerequisites, and no Talent on the Cairnward
+tab grants it yet, so it is a basic Maneuver until one does. Its 15 is what the roll window
+opens on ("typically 15": the roll may change it); the movement of its Success and Critical
+Success is dragged by hand, and that drag is charged as a Step or a Move of its own. (An
+`IMMUNE: expose` line with `FOR: allies 0` on a `❶↺` row is the
+form for a Reaction that keeps an adjacent ally from becoming Exposed with no check, as the
+Human's first Steady the Line was written; no row carries it today.)
 
 ### Aid, and two Talents that change it (0.22.0)
 
 ```
-Aid  ❶                [EFFECT GIVE: 2 situation, chosen; IF: RESULT(critical success); IF: RANK(roll <= expert)]
+Aid  ❶                [CHECK relevant vs 15]
+                      [EFFECT GIVE: 2 situation, chosen; IF: RESULT(critical success); IF: RANK(roll <= expert)]
                       [EFFECT GIVE: 3 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = master)]
                       [EFFECT GIVE: 4 situation, chosen; IF: RESULT(critical success); IF: RANK(roll = legendary)]
                       [EFFECT GIVE: 1 situation, chosen; IF: RESULT(success)]
@@ -2263,11 +2376,10 @@ Patient Assistance    [EFFECT ALTER: Aid.beneficial-duration; VALUE: recipient o
 Sure Assistance       [EFFECT ALTER: Aid.critical-failure; VALUE: nothing]
 ```
 
-The five lines are Aid's row on the Basic Actions sheet of `data/actions_maneuvers.xlsx`; the two Talents
-are the Human's. These cells are Mike's to paste: the 0.22.0 release carries the kinds, and both
-workbooks were in his hands when it was cut. What the system does not read of Aid, and the table
-does: its Threshold ("typically 15") and whether the help makes sense. (Its ❶ is paid when the roll
-is made since 0.23.0.)
+The six lines are Aid's row on the General Maneuvers tab of `data/actions_basic.xlsx`; the two
+Talents are the Human's. All three cells are in the sheets as printed. What the system does not
+read of Aid, and the table does: whether the help makes sense. Its Threshold ("typically 15")
+is what the roll window opens on. (Its ❶ is paid when the roll is made since 0.23.0.)
 
 ### Move Together, and the Talent that changes it (0.24.0)
 
@@ -2276,9 +2388,9 @@ Move Together  ❶      [EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]
 Coordinated Footwork  [EFFECT ALTER: Move Together.movement; VALUE: step]
 ```
 
-The first line is Move Together's row on the Ancestry Actions sheet of `data/actions_maneuvers.xlsx`; the
-second is the Human Talent's cell. Both are Mike's to paste: the 0.24.0 release carries the kind,
-and both workbooks were in his hands when it was cut. What the system does not read of Move
+The first line is on Move Together's row on the Ancestry Actions tab of `data/actions_origin.xlsx`,
+beside its `[VISIBLE ally adjacent]`; the second is the Human Talent's cell. Both are in the
+sheets as printed. What the system does not read of Move
 Together, and the table does: that both routes are declared before either moves, that you move
 first, that the ally can perceive your cue, and that the ally is willing.
 
@@ -2289,11 +2401,10 @@ Pay It Forward  ⓿     [EFFECT SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: 
 Reciprocal Effort     [EFFECT ALTER: Pay It Forward.limit; VALUE: round]
 ```
 
-The first line is Pay It Forward's row, which is not yet on the Ancestry Actions sheet of
-`data/actions_maneuvers.xlsx` (its text is in Mike's draft workbook); the second is the Human Talent's
-cell. Both are Mike's to add: the 0.25.0 release carries the kind, and both workbooks were in his
-hands when it was cut. Pay It Forward needs Aid's own five `GIVE` lines above to be on Aid's row,
-since without them no Aid gives a result to use up. What the system does not read of Pay It
+The first line is Pay It Forward's row on the Ancestry Actions tab of `data/actions_origin.xlsx`;
+the second is the Human Talent's cell. Both are in the sheets as printed. Pay It Forward needs
+Aid's own five `GIVE` lines above to be on Aid's row, as they are, since without them no Aid
+gives a result to use up. What the system does not read of Pay It
 Forward, and the table does: that the ally is willing, and that Aid's own requirements are met.
 
 What the system does not read, and the table does: whom Oathbound may name ("a creature that has
@@ -2494,9 +2605,9 @@ it), and a degree raised by an Exposed Zone (Trip's Special).
 
 Since 2026-12-05 the Skill rows carry their cells in `data/actions_skill.xlsx` itself, and the
 sheet is the word where it differs from the block above: Grapple's Tackle (the target knocked
-Prone or Supine, the user's choice) is a note there, Demoralize has lines for its ❷ version and
-for No Quarter's free use, and each row says what it still does by hand in a comment line that
-begins `# Not automated:`.
+Prone or Supine, the user's choice) is by hand there, and Demoralize has lines for its ❷ version
+and for No Quarter's free use. What each row still does by hand is listed in
+`skill-fields-report.md` in the project root, not in the cell (section 1).
 
 ### The Conditions (0.33.0)
 

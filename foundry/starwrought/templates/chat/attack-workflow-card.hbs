@@ -43,7 +43,7 @@
       </div>
       {{!-- The cover this defender has against this attack (0.47.0): found by the system or set
            by the GM, and made better by Taking Cover. --}}
-      {{#if t.cover}}<p class="sw-card-note sw-attack-cover{{#if t.cover.total}} sw-warn{{/if}}"{{#if t.cover.tip}} data-tooltip="{{t.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{t.cover.label}}</p>{{/if}}
+      {{#if t.cover}}<p class="sw-card-note sw-attack-cover{{#if t.cover.total}} sw-warn{{/if}}"{{#if t.cover.tip}} data-tooltip-html="{{t.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{t.cover.label}}</p>{{/if}}
       {{!-- AWARENESS (0.48.0): the defender cannot see the attacker, so a basic Defense alone
            answers. For the defender's owner and the GM only (data-owner-uuid): whether a Hide
            worked is the GM's to know. A guess at a square that found something is for everyone. --}}

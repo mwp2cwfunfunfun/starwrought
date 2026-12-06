@@ -190,6 +190,7 @@ import {
   wrongFootedBetween, creatureInSquare
 } from "../foundry/starwrought/module/helpers/awareness.mjs";
 import { applyAwareness, awarenessSettled } from "../foundry/starwrought/module/documents/awareness.mjs";
+import { MASKED_ATTRIBUTES, maskPatterns, maskText } from "../foundry/starwrought/module/documents/cards/unseen.mjs";
 // The pair at a roll: the reader the engine is handed, and the carriers it makes of the answer.
 import { setPairReader, pairAwareness, pairCarriers, otherActorUuid } from "../foundry/starwrought/module/rules/engine.mjs";
 // The review of 0.48.0: which rules ask who is Hidden to whom, and a line that is the GM's alone.
@@ -9083,7 +9084,7 @@ check("forbid: what Node cannot drive is held to its source, and every string ex
   // The review: a selected row is always listed, so one that has become forbidden says so.
   must(/forbidden: status\.reasons\.some\(reason => reason\?\.code === "forbidden"\),/.test(situationSource)
     && /forbiddenNote: \(selected && status\.forbidden\) \? \(status\.reasons\[0\] \?\? ""\) : "",/.test(code(text("module/apps/actor-sheet.mjs")))
-    && /\{\{#if forbiddenNote\}\}\s*<span class="sw-item-tag sw-why" data-tooltip="\{\{reasonTip\}\}"><i class="fa-solid fa-ban"><\/i> \{\{forbiddenNote\}\}<\/span>/.test(text("templates/actor/maneuver-row.hbs")),
+    && /\{\{#if forbiddenNote\}\}\s*<span class="sw-item-tag sw-why" data-tooltip-html="\{\{reasonTip\}\}"><i class="fa-solid fa-ban"><\/i> \{\{forbiddenNote\}\}<\/span>/.test(text("templates/actor/maneuver-row.hbs")),
     "a selected Rush, Leap or Squeeze that became forbidden stays listed and says why");
   // A line that did not read: red under its Condition.
   const effects = code(text("module/helpers/effects.mjs"));
@@ -11989,6 +11990,100 @@ check("speed 0: every reader says it in its own words, and is held to its source
     ["{name} has no Speed and cannot move.", "Speed 0: cannot move", "at Speed 0", "Speed 0", "Cannot move"], "the words");
   must((typeof lang["STARWROUGHT.Field.cannotMoveHint"] === "string") && /Speed 0 means no movement at all/.test(lang["STARWROUGHT.Field.cannotMoveHint"]), "and the hint is Mike's sentence");
   must(/the only movement is a Crawl/.test(lang["STARWROUGHT.Movement.noSpeed"]), "the Legs' own words stand for the creature that still Crawls");
+});
+
+/* -------------------------------------------- */
+/*  Tooltips that carry HTML (0.49.2)           */
+/* -------------------------------------------- */
+
+check("tooltips that carry HTML say so: `data-tooltip-html`, never the plain attribute (0.49.2)", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const read = url => readFileSync(fileURLToPath(url), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]));
+  const under = (folder, ext) => walk(new URL(`${folder}/`, root)).filter(url => url.pathname.endsWith(ext))
+    .map(url => ({ path: decodeURIComponent(url.pathname).split(`/foundry/starwrought/${folder}/`)[1], text: read(url) }));
+
+  // THE RULE: a tooltip whose value is BUILT AS HTML (it has markup, or its text is escaped for
+  // HTML, or it is HTML with its tags stripped) is written under `data-tooltip-html`; a plain
+  // sentence or a bare language key stays under `data-tooltip`. Foundry draws the plain attribute
+  // as HTML too in 14.367, and says not to rely on it. Every HTML tooltip of the templates is
+  // listed here, by its template and the expression it prints, as often as it is printed: a new
+  // one joins the list on purpose.
+  const HTML_TOOLTIPS = {
+    "actor/constellations.hbs": ["talent.tip"],
+    "actor/header.hbs": ["lockedTips.ancestry", "lockedTips.bloodline", "lockedTips.culture", "lockedTips.background", "lockedTips.calling"],
+    "actor/overview.hbs": ["lockedTips.ancestryVigor", "lockedTips.callingVigor", "lockedTips.ancestrySpeed", "loadStrainTip", "movement.speedTip"],
+    "actor/party-roster.hbs": ["row.loadStrainTip"],
+    "actor/maneuver-row.hbs": ["reasonTip", "reasonTip", "hint"],
+    "actor/effects.hbs": ["effect.condition.description", "effect.readAs.tip", "effect.applied.tip"],
+    "actor/glance.hbs": ["c.description"],
+    "actor/npc-statblock.hbs": ["def.inEffectHint", "c.inEffectHint", "atk.inEffectHint"],
+    "actor/npc-header.hbs": ["speedInEffect.hint"],
+    "apps/combat-prompt.hbs": ["task.cover.tip", "c.tip", "a.hint"],
+    "chat/attack-workflow-card.hbs": ["t.cover.tip"]
+  };
+  const want = Object.entries(HTML_TOOLTIPS).flatMap(([path, list]) => list.map(expr => `${path}: ${expr}`)).sort();
+  const templates = under("templates", ".hbs");
+  const written = { html: [], plain: [] };
+  let attributes = 0;
+  for (const { path, text } of templates) {
+    attributes += (text.match(/data-tooltip-html=/g) ?? []).length;
+    for (const m of text.matchAll(/data-tooltip(-html)?="\{\{\s*([^}"]+?)\s*\}\}"/g)) {
+      if (m[1]) written.html.push(`${path}: ${m[2]}`);
+      else if ((HTML_TOOLTIPS[path] ?? []).includes(m[2])) written.plain.push(`${path}: ${m[2]}`);
+    }
+  }
+  same(written.html.sort(), want, "the tooltips written under `data-tooltip-html` are the listed ones, each as often as listed");
+  same(written.plain, [], "and none of them is also written under the plain attribute");
+  same([want.length, attributes], [27, 27], "twenty-seven in the templates, each a single expression");
+
+  // The class that styles a tooltip's markup is only ever beside an HTML tooltip.
+  const count = pattern => templates.reduce((n, t) => n + (t.text.match(pattern) ?? []).length, 0);
+  same([count(/data-tooltip-class="sw-tooltip-rich"/g), count(/data-tooltip-html="\{\{[^"]+\}\}" data-tooltip-class="sw-tooltip-rich"/g)], [11, 11],
+    "every rich tooltip is an HTML tooltip");
+
+  // THE ONE EXCEPTION, with its reason: the GM's row of cover buttons holds buttons with tooltips
+  // of their own, and on leaving one of them Foundry 14.367 goes back to a parent's tooltip only
+  // where the parent carries `data-tooltip` (`closest("[data-tooltip]")` in its tooltip manager).
+  const prompt = templates.find(t => t.path === "apps/combat-prompt.hbs")?.text ?? "";
+  must(/<div class="sw-prompt-cover-buttons" data-tooltip="\{\{c\.hint\}\}">[\s\S]{0,500}?data-tooltip="\{\{g\.tip\}\}"/.test(prompt),
+    "the cover buttons' row keeps the plain attribute, because its buttons carry tooltips of their own");
+  must(/name: foundry\.utils\.escapeHTML\(String\(target\.name \?\? ""\)\)/.test(code(read(new URL("module/apps/combat-prompt.mjs", root)))), "and its hint is still escaped text");
+
+  // The modules: nothing sets markup, or text escaped for HTML, as a plain tooltip.
+  const modules = [...under("module", ".mjs"), { path: "starwrought.mjs", text: read(new URL("starwrought.mjs", root)) }];
+  const marked = [];
+  for (const { path, text } of modules) {
+    for (const m of code(text).matchAll(/\.dataset\.tooltip\s*=(?!=)([\s\S]*?);/g)) {
+      if (/<\/?[a-zA-Z]|escapeHTML\(|\bescape\(|\besc\(/.test(m[1])) marked.push(path);
+    }
+  }
+  same(marked, [], "no module sets markup or escaped text through `dataset.tooltip`");
+  must(/span\.dataset\.tooltipHtml = `<strong>\$\{escape\(title\)\}<\/strong><br>/.test(code(read(new URL("module/apps/combat-tracker.mjs", root)))),
+    "the tracker's Effects badge, the one tooltip a module builds as markup, is set as HTML");
+
+  // THE MASK for a creature the viewer does not know of reads all three attributes, and finds a
+  // name in a tooltip drawn as HTML in its ESCAPED form too (through 0.49.1 it looked for the name
+  // as typed alone; no card printed an unseen name in such a tooltip, so nothing leaked).
+  same(Object.entries(MASKED_ATTRIBUTES), [["data-tooltip", "markup"], ["data-tooltip-html", "markup"], ["data-tooltip-text", "text"], ["title", "text"], ["alt", "text"], ["aria-label", "text"]],
+    "the attributes a name may stand in, and how each is drawn");
+  const TABLE = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#x27;" }; // Foundry's `escapeHTML`.
+  const escape = text => String(text).replace(/[&<>"']/g, c => TABLE[c]);
+  const found = maskPatterns(["Wren", "Bob's Dog", "Tom & Jerry", "", "Wren"], escape);
+  same([found.text.length, found.markup.length], [3, 5], "three names, two of them with an escaped form of their own");
+  const mask = "an unseen creature";
+  same(maskText("Behind Bob&#x27;s Dog and Tom &amp; Jerry. Wren stands by a Wrench.", found.markup, mask),
+    "Behind an unseen creature and an unseen creature. An unseen creature stands by a Wrench.", "a name is found in a tooltip that is HTML, escaped as it was written there");
+  same(maskText("Behind Bob&#x27;s Dog.", found.text, mask), "Behind Bob&#x27;s Dog.", "which the name as typed alone never found");
+  same(maskText("Behind Bob's Dog.", found.markup, mask), "Behind an unseen creature.", "and a name written unescaped (an older card) is still found");
+  same(maskText("Bob&#x27;s Dog", found.text, mask), "Bob&#x27;s Dog", "a plain attribute is read as plain text");
+  same(maskPatterns(["Wren"], escape).markup.length, 1, "a name the escape leaves alone is looked for once");
+  const unseenSource = code(read(new URL("module/documents/cards/unseen.mjs", root)));
+  must(/const found = maskPatterns\(unseen\.map\(u => u\.name\), foundry\.utils\.escapeHTML\);/.test(unseenSource)
+    && /const next = maskText\(value, found\[read\], mask\);/.test(unseenSource)
+    && /html\.querySelectorAll\(attributes\.map\(\(\[attr\]\) => `\[\$\{attr\}\]`\)\.join\(", "\)\)/.test(unseenSource),
+    "the mask asks with Foundry's own escape and reads each attribute its own way");
 });
 
 /* -------------------------------------------- */

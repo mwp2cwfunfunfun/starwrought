@@ -143,17 +143,17 @@
       </label>
       {{!-- Ancestry Vigor, Calling Vigor and Ancestry Speed are set at creation (0.5.1, T8): the
             player reads them, the GM types them. --}}
-      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#unless isGM}}data-tooltip="{{lockedTips.ancestryVigor}}" data-tooltip-class="sw-tooltip-rich"{{/unless}}>
+      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#unless isGM}}data-tooltip-html="{{lockedTips.ancestryVigor}}" data-tooltip-class="sw-tooltip-rich"{{/unless}}>
         <span>{{localize "STARWROUGHT.Field.ancestryVigor"}}</span>
         {{#if isGM}}<input type="number" name="system.details.ancestry.vigor" value="{{system.details.ancestry.vigor}}" min="0">
         {{else}}<strong class="sw-locked-value">{{system.details.ancestry.vigor}}</strong>{{/if}}
       </label>
-      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#unless isGM}}data-tooltip="{{lockedTips.callingVigor}}" data-tooltip-class="sw-tooltip-rich"{{/unless}}>
+      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#unless isGM}}data-tooltip-html="{{lockedTips.callingVigor}}" data-tooltip-class="sw-tooltip-rich"{{/unless}}>
         <span>{{localize "STARWROUGHT.Field.callingVigor"}}</span>
         {{#if isGM}}<input type="number" name="system.details.calling.vigor" value="{{system.details.calling.vigor}}" min="0">
         {{else}}<strong class="sw-locked-value">{{system.details.calling.vigor}}</strong>{{/if}}
       </label>
-      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#if isGM}}data-tooltip="STARWROUGHT.Field.speedHint"{{else}}data-tooltip="{{lockedTips.ancestrySpeed}}" data-tooltip-class="sw-tooltip-rich"{{/if}}>
+      <label class="sw-field {{#unless isGM}}sw-locked{{/unless}}" {{#if isGM}}data-tooltip="STARWROUGHT.Field.speedHint"{{else}}data-tooltip-html="{{lockedTips.ancestrySpeed}}" data-tooltip-class="sw-tooltip-rich"{{/if}}>
         <span>{{localize "STARWROUGHT.Field.ancestrySpeed"}}</span>
         {{#if isGM}}<input type="number" name="system.details.ancestry.speed" value="{{system.details.ancestry.speed}}" min="0">
         {{else}}<strong class="sw-locked-value">{{system.details.ancestry.speed}} ft</strong>{{/if}}
@@ -176,7 +176,7 @@
             and whether this fighter is exempt, for the GM and the player alike (windTip in
             actor-sheet.mjs), rendered as HTML by Foundry's tooltip. --}}
       <div class="sw-field sw-readonly {{#if system.loadStrain}}sw-alert{{/if}}"
-           data-tooltip="{{loadStrainTip}}" data-tooltip-class="sw-tooltip-rich">
+           data-tooltip-html="{{loadStrainTip}}" data-tooltip-class="sw-tooltip-rich">
         <span>{{localize "STARWROUGHT.Field.loadStrain"}}</span>
         <strong>{{system.loadStrain}}</strong>
       </div>
@@ -204,7 +204,7 @@
           and one and a half times your Speed, less Load Strain. Rush and Leap are selected before
           the drag (0.43.0). --}}
     <div class="sw-movement">
-      <div class="sw-move {{#if movement.speedMoved}}sw-move-moved{{/if}}" data-tooltip="{{movement.speedTip}}">
+      <div class="sw-move {{#if movement.speedMoved}}sw-move-moved{{/if}}" data-tooltip-html="{{movement.speedTip}}">
         <span class="sw-move-label">{{swActionGlyph 1}} {{localize "STARWROUGHT.Field.speed"}}</span>
         <strong>{{movement.speed}} ft</strong>
       </div>

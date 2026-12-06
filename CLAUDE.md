@@ -959,6 +959,60 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.49.2 (Mike, 2026-12-06; no ruling): tooltips that carry HTML say so.** Mike, about to update
+Foundry from 14.367 to 14.371, asked what the update could break; one thing could not be told by
+reading, how 14.371 draws a tooltip; asked whether to move the HTML tooltips first: "Yes, plan it"
+(`dazzling-floating-simon.md`). **No rule, kind, word or hook point is new, and no cell changes.**
+**THE RULE, STANDING: A TOOLTIP WHOSE VALUE IS BUILT AS HTML (it has markup, or the code escapes
+names for HTML, or it is HTML with its tags stripped) IS WRITTEN UNDER `data-tooltip-html` (in a
+module, `dataset.tooltipHtml`); a plain sentence and a bare language key stay under
+`data-tooltip`.** Foundry 14.367 draws both through `cleanHTML`
+(`client/helpers/interaction/tooltip-manager.mjs`, lines 251 and 264; a value under `data-tooltip`
+is first asked of `game.i18n.has`, and a bare key is localized), and its own doc comment says not
+to rely on the plain attribute for HTML. **28 places moved**: 27 in eleven templates
+(`constellations`, `header`, `overview`, `party-roster`, `maneuver-row`, `effects`, `glance`,
+`npc-statblock`, `npc-header`, `apps/combat-prompt`, `chat/attack-workflow-card`) and the Effects
+badge of `module/apps/combat-tracker.mjs`; the values and the code that builds them were not
+touched. **THE ONE EXCEPTION: `sw-prompt-cover-buttons` in `templates/apps/combat-prompt.hbs` keeps
+`data-tooltip`**, though its hint is escaped text: it holds buttons with tooltips of their own, and
+on `pointerleave` 14.367 goes back to a parent's tooltip only through `closest("[data-tooltip]")`
+(line 174). **AN ELEMENT WITH TOOLTIPPED DESCENDANTS MUST CARRY THE PLAIN ATTRIBUTE, or its tooltip
+stops coming back; and an empty `data-tooltip=""` beside `data-tooltip-html` blocks the tooltip
+altogether (line 139), so the two are never written together.** **The self-test's check "tooltips
+that carry HTML say so" holds the templates to a LIST** (`HTML_TOOLTIPS`: each template and the
+expression it prints, as often as it is printed, 27 in all): **a new HTML tooltip joins the list,
+and a tooltip moved without joining it fails**; it holds `data-tooltip-class="sw-tooltip-rich"` to
+an HTML tooltip directly before it, pins the exception with its reason, and fails on a module line
+that assigns markup or an escaped string to `dataset.tooltip`. It was broken on purpose five ways
+and failed each time. **The mask** (`module/documents/cards/unseen.mjs`): `MASKED_ATTRIBUTES` (the
+six attributes a name may stand in, each `markup` or `text`), `maskPatterns(names, escape)` (pure:
+the escaped forms first, then the names as typed) and `maskText`, now exported. **A new attribute a
+card may print a name in joins `MASKED_ATTRIBUTES`.** Nothing leaked before: `givesCover`
+(`module/canvas/perception.mjs`) never lets a creature the attacker or the defender cannot locate
+give cover, so no card printed an unseen creature's own name in an HTML tooltip (the plan said one
+did, and was wrong). **Found and not changed**: the cover line's tooltip names the creature giving
+cover to every reader of the card, a third player included, since the mask hides only the
+creatures a card's flags name and a cover source is `{ kind, name }` with no token (a row in the
+decisions list). **About 320 plain tooltips stay on `data-tooltip`** (119 of them bare keys, which
+rely on its localization): a `data-tooltip-text` sweep is his to ask for. **Live-drive facts**:
+`game.tooltip.activate(el)` sets the tooltip's `innerHTML` at once, so a tooltip is read with no
+pointer (`game.tooltip.tooltip.innerHTML`, then `deactivate()`), and a twin `<span>` with the same
+value under another attribute compares the two; `new PointerEvent("pointerleave", { bubbles:
+false })` dispatched on a child drives Foundry's return to the parent's tooltip; the hover card
+needs `token.hover = true` before `Hooks.callAll("hoverToken", token, true)`; the Combat window
+lists a Defense's Reactions and Postures only once a Defense radio is picked (`checked` and a
+bubbling `change`); **`game.shutDown()` from the GM tab does nothing while the shared session
+cookie is the player's (the last `/join` wins it): close the player tab, rejoin the GM tab
+through `/join`, then call it**; with another user active it first asks in a "Return to Setup"
+dialog (`button[data-action="yes"]`); Foundry quits cleanly on `CloseMainWindow()` of its process
+that has a window; `http://localhost:30000/api/status` answers `{ active, version, world,
+systemVersion, users }` with no login. **Mike closed Foundry a minute after he had opened it, just
+as the first recording was to be made**: the planned before-and-after recording became one pass
+after the change, each value drawn under both attributes side by side, and Foundry was started for
+it only once no installer, download or backup could be seen. **The repository's built files were
+not rebuilt.** His workbooks in progress, the Conditions sheet and the handbook among them, were
+not converted, built, staged or written.
+
 **0.49.1 (Mike, 2026-12-05; rulings 572 and 574 to 577): Speed 0 means no movement at all.** Mike,
 at the 0.49.0 commit: "Speed 0 means no movement at all"; planned first
 (`dazzling-floating-simon.md`; his decision by question, of a creature the final Legs Wound has put
@@ -4238,8 +4292,10 @@ content build writes them again.
   `build_foundry.mjs`, which fail on a line they do not know; **`N/A` alone in the cell is Mike's
   mark that the row needs no automation** (0.26.1: skipped by the grammar, an empty cell to the
   build, never red, counted apart by the red-cell tool; a blank cell is a row not reached yet;
-  a comment line that begins `# Not automated:` says what a row still does by hand, the skill
-  sheets' convention since 2026-12-05); **on a Maneuver's row the
+  **and since the evening of 2026-12-05 it is also his mark for a row that cannot be automated
+  yet**: he took the `# Not automated:` notes of the skills pass out of both skill workbooks and
+  chose `N/A` for the Human pass, with what stays by hand listed in a report file and never in
+  the cell); **on a Maneuver's row the
   cell also declares the check it rolls, `[CHECK Athletics vs Evade or Guard]`** (0.34.0;
   a row with no block rolls what the build guesses from its Constellation column and Effect),
   **and how often it may be used, `[LIMIT 1 round]`** (0.44.0; a row's Frequency cell is still
@@ -4541,6 +4597,255 @@ content build writes them again.
   cannot read); not driven inside Foundry, where the journal arrives only through Sync content.
   Seen and left, his to ask for: the converter has no nested lists, so the six sub-bullets of
   section 11 ("a Condition's value that drops") are drawn level with the bullet above them.
+- **29 new Skill actions (2026-12-05; no release, no code, no ruling).** Mike: "some of the skills
+  have only a few (or none, for Society) actions... come up with some good ones", then, shown the
+  proposals, "Add all 29". **Claude appended 29 rows to `data/actions_skill.xlsx` at his word,
+  through Excel, with the file closed**, each below its tab's last row; the file as he saved it
+  at 18:06 is in `backup/pre-0.49.2/`, every old cell was compared with it afterwards (960 cells:
+  no value, bold or italic run, style, width or row height changed), and each new row equals its
+  row in `skill-action-proposals.xlsx` (project root, NOT in `data/`, read by no build; its
+  Summary tab says what the system does for each row and what stays by hand). The rows: Society
+  4 (Pass Unremarked, Ask Around, Read Standing, Draw Up Papers), Insight 3 (Read Resolve, Weigh
+  the Words, Read the Company), Survival 4 (Follow the Trail, Pick the Route, Make Camp, Lay a
+  Snare), Lore 2 (Brief the Party, Search the Record), Performance 3 (Goad, Keep the Beat,
+  Marching Cadence), Thievery 3 (Lift, Sleight, Case the Place), Diplomacy 3 (Make a Request,
+  Call for Surrender, Win Them Over), Guile 3 (Sell the Lie, Draw the Eye, Assume a Role),
+  Intimidation 1 (Lean On), Crafting 2 (Repair, Fit Armor), Stealth 1 (Stash): 12 Maneuvers, 14
+  Activities, 3 Endeavors, every one basic. **`Enabled?` reads Yes on all 29 since 19:58 the same
+  day: Claude typed it at his word ("Enable all 29"), through Excel, with the file closed**; the
+  file as it stood after the append (18:48) is
+  `backup/pre-0.49.2/actions_skill.20261205-1848.xlsx`, 1,395 cells were compared with it
+  afterwards, and nothing but the 29 cells changed, each now as his older Yes cells are (at the
+  top of the cell); all 74 rows of the workbook read Yes. Every Automation cell reads (the
+  system's grammar and `readActionRow`), and in a scratch copy of the workbook as it stands the
+  content build makes all 29 documents (111 of 111 actions enabled) with no warning that names
+  one (until 20:23 that evening, only with Convalescent Care's cell mended in the copy: below).
+  **Automatic as written**: Goad (Heedless on the target, by degree,
+  with its window), Keep the Beat (`GIVE` to Endure with `UNTIL: 1 round`, which the Wind check
+  at the round's end takes: the default window would end at the giver's next Opportunity, before
+  it), Lift's Off-Guard on a Critical Failure, Call for Surrender listed only while a creature
+  within 30 feet is Spent, Frightened or Wounded, six Activities' Travel Speeds and four
+  Initiative offers (Society, Insight, Survival, Guile). The rest roll the right check and leave
+  the result to the table. **Four readings are Claude's and his to overrule** (a row in
+  `assets/open_decisions.json`): the social asks go against Guard, as Talk Them Down and
+  Demoralize do; Read Resolve and Weigh the Words go against the target's Guile, typed in the
+  roll window as for Anticipate; Fit Armor gives the Fitted trait's "adjusted to you" to
+  Crafting; and **Draw the Eye fights the automated Hide**, which still finds no cover, so the GM
+  sets Hidden in the Awareness window (automatic needs a word). Facts the rows lean on: an
+  Endeavor's row may carry no `CHECK` block and an Activity's names one Constellation with no
+  `vs` (0.41.0), a Lore cannot be named in `CHECK` (so `[CHECK relevant]`), Recall Knowledge
+  already answers a creature's Thresholds (so Read Standing and Read Resolve give who leads and
+  what it intends), and Repair is the "proper repair" Field Patch and Pick Lock already name.
+  **Found beside it, in his sheet as saved at 18:06**: Convalescent Care, an Endeavor, carried
+  `[CHECK Medicine]`, on which the content build stopped ("a CHECK block is written on an
+  Endeavor's row"), **and at his word ("Yes, set N/A") Claude set that one cell to `N/A` at
+  20:23, through Excel** (the file before it:
+  `backup/pre-0.49.2/actions_skill.20261205-1958.xlsx`; 1,423 cells compared afterwards, that
+  cell alone changed, its style and its row's height kept); and the `# Not automated:` notes of
+  the skills pass are gone from both skill workbooks but for Tumble Through's, so the new cells
+  carry none. **With that, the content loop run in a scratch copy of the tree as it stands goes
+  through `build_foundry` (111 of 111 actions enabled, the sources and the index written, no
+  line naming Convalescent Care or any of the 29 rows) and stops only at its last step, the
+  style check, on the em-dash in Dwarf Lore B13 and its copies** (his cell, known since
+  2026-12-04); 8 lines on 7 cells of his other workbooks are listed as unread, as before. Not
+  built in the repository: `sync_content.cmd` and Sync content are his.
+- **The Human pass (2026-12-05; no release, no code, no ruling).** Mike, with a draft workbook
+  attached (`C:\Users\Dad\Downloads\StarWrought_Human_Talents (2).xlsx`, saved 2026-11-20, the
+  newer of his drafts): "go through talent_ancestries.xlsx and actions_origin.xlsx, and ONLY FOR
+  THE HUMAN, put in what could be automated and what can't be, add missing content, fix errors";
+  planned first (`dazzling-floating-simon.md`; his decisions by question: **a cell that cannot be
+  automated says `N/A`**, as his skill sheets read since he took the `# Not automated:` notes out
+  of them, and **the 18 Maneuvers his Talents named with no row are added, enabled**). **Claude
+  wrote both workbooks at his word, through Excel, with the files closed.** On the Ancestry
+  Actions tab of `data/actions_origin.xlsx`: 18 rows below Move Together (the text of his draft's
+  Talent Maneuvers tab, column for column; Constellation Human, typed `Talent Maneuver`,
+  Prerequisites the granting Talent, Cost a number or `❶↺`, Enabled? Yes; Range and Target
+  blank) and two cells of Move Together (`[REQUIRES` to `[VISIBLE`, typed `Talent Maneuver`). On
+  the Human tab of `data/talents_ancestries.xlsx`: 56 cells (31 Automation, 24 Effect, and
+  Impossible Improvisation's Prerequisites, whose semicolon read as no requirement). The files as
+  he saved them are `backup/pre-0.49.2/talents_ancestries.xlsx` and `actions_origin.xlsx`;
+  compared afterwards, 1,086 cells are unchanged, 58 changed as planned, and the 18 rows equal
+  the rows prepared. `human-fields-report.md` (project root) lists every cell old and new,
+  fifteen calls that are his to change, and what each row still does by hand with the word it
+  would need. **The Maneuvers' cells**: `[EFFECT SUBORDINATE: Aid]` on Common Purpose, United
+  Effort and Shared Demonstration (cost 2) and on Timely Aid (`❶↺`, with `[LIMIT 1 round]`);
+  `[EFFECT SUBORDINATE: Rallying Word]` on Lead the Charge and Rally the Company; Pay It
+  Forward's own line (0.25.0); Try Another Way `[EFFECT REROLL: checks; IF: RESULT(failure)]`,
+  the same for a Critical Failure, and `[LIMIT 1 encounter]`; We Stand Together `[VISIBLE
+  encounter]`, `[EFFECT REMOVE: frightened]`, `[LIMIT 1 day]`; Cover Their Opening `[VISIBLE
+  melee weapon or shield]`, `[VISIBLE ally adjacent with exposed]`, `[LIMIT 1 round]`; `[VISIBLE
+  ...]` and `[LIMIT ...]` blocks alone on Rallying Word, Steady the Line, Unbroken Courage, Back
+  on Track, One for All, Resourceful Adjustment and Impossible Improvisation; Reform the Line
+  `N/A`. **The Talents' cells**: `[MANEUVER X]` on the 18 that grant one (17 with `@Maneuver[X]`
+  back at the end of the Effect; Torchbearer Human, which grants Rallying Word, without);
+  Reciprocal Effort `[EFFECT ALTER: Pay It Forward.limit; VALUE: round]`; Quick Study `[POINT
+  Skill]`; Jack of All Trades `[EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)]` (a
+  Condition bonus, as its Effect says); `N/A` on Carry the Plan, Lead by Example, Heartening
+  Words, Far Reaching Voice, Shared Resolve, Working Knowledge, Fast Learner, Borrowed Technique,
+  Seasoned Generalist and Practical Repertoire; seven Effect cells given back the line breaks
+  his draft has (no word changed). No `# PROPOSED H1` line is left on the tab; each is in the
+  report. **What a second reader and the code settled, and a later cell must keep**: (1) **a
+  `SUBORDINATE` on a Reaction row is not gated off-turn and pays its Reaction cost at the
+  subordinate's roll** (`gated = !this.system.reaction` and `partOf.gated` in
+  `documents/item.mjs`), and a Reaction whose Cost cell is `1` with the trait is gated and
+  charged as a plain row, so a Reaction's Cost is `❶↺`; (2) a subordinate that rolls no check
+  (Rallying Word) is performed: its card is posted "as part of", the parent's cost is paid once,
+  and the parent's own card is not posted; (3) **`[EFFECT IMMUNE: expose; FOR: allies 0]` on a
+  `❶↺` row puts a button on the attack card that closes the Zone with no check**
+  (`preventExposeFromCard`), so it is wrong for a Maneuver whose Effect asks for a check first
+  (Cover Their Opening: left off); (4) **a `@Maneuver[X]` marker in a BLOODLINE Root's Effect
+  prints raw on the Bloodline's chassis card**: the converter copies that Effect into
+  `ancestry.bloodlines`, `assets/parse_rules.mjs` expands markers in tree nodes and Backgrounds
+  alone, and `assets/build_foundry.mjs` builds `specialAbility` from the copy (a Culture Root's
+  is read after the expansion); not mended, which is why Torchbearer Human has no marker; (5)
+  `REROLL` reads `checks`, or nothing, for any check, is offered on every check card of the
+  owner that shows the degree, and is not withheld once the row is used up; (6) the four rows
+  Far Reaching Voice doubles are listed out to 30 feet, since no line can say "30 with that
+  Talent" and a row wrongly hidden is worse than one wrongly listed; (7) a Traits cell that
+  holds a sentence builds as one trait (Shared Demonstration's sentence went to the end of its
+  Effect); (8) the web app keeps the text as written under `effectSource`, so a search for a raw
+  marker reads `effect`. **Proven in a scratch copy** (`build_all.mjs --content`): 129 of 129
+  actions, the 19 Human Maneuvers built and none basic, 19 Talents granting, 33 markers
+  expanded and none printed raw, unread lines 7 on 6 cells (8 on 7 before: Move Together's is
+  mended), and the loop still stopping only at the style check on Dwarf Lore B13. **Outside the
+  plan, and told to him**: the Trigger and Requirements columns of Ancestry Actions were given
+  the widths his Culture Actions tab has (they were sized for Move Together, which has neither,
+  and Back on Track's Trigger was cut off at Excel's tallest row; the file before it is
+  `backup/pre-0.49.2/actions_origin.20261205-2134.xlsx`), the 32 Human rows changed were sized to
+  their text again, and his yellow highlight was left on every cell changed. **This closes, of
+  the "Mike's Human sheet is in progress" bullet below**: the semicolon, the Talents that named
+  Maneuvers with no row, the `# PROPOSED` comments, Pay It Forward's row and Reciprocal Effort's
+  cell; and of this list's first bullet, the old keyword in `data/actions_origin.xlsx`, which is
+  now on Rescue Haul alone (Culture Actions, two blocks, not touched: his word was the Human
+  only). **Not done, and his**: the Bloodline marker defect. (The grammar document, the five
+  unread lines on the Dwarf, Elf and Halfling tabs, Dwarf Lore B13 and Rescue Haul's cell were
+  done later the same evening: the next bullet.) Not built in the repository, not committed, not
+  driven in Foundry: `sync_content.cmd` and Sync content are his.
+- **The other four Ancestries, the Culture Actions tab and the grammar document (2026-12-05; no
+  release, no code, no ruling).** Mike, quoting the Human pass's "not touched" list: "fix these:
+  Dwarf, Elf, Gnome and Halfling tabs, including the Dwarf Lore dash that stops the style check.
+  The Culture Actions tab. Rescue Haul there still has two `[REQUIRES ...]` lines that do not
+  read. The grammar document's Human examples, which still show the Human from before your
+  redesign." No plan round trip: the decisions were the Human pass's own (`N/A` for what cannot
+  be said; missing Maneuver rows added from his own text). **Claude wrote both workbooks at his
+  word, through Excel, with the files closed**; the files as they stood are
+  `backup/pre-0.49.2/talents_ancestries.20261205-2134.xlsx`, `actions_origin.20261205-2137.xlsx`
+  and `actions_origin.20261205-2211.xlsx`; compared afterwards, 1,405 cells are unchanged, 27
+  single cells changed as planned and the 2 new rows equal the rows prepared.
+  `ancestry-fields-report.md` (project root) lists every cell old and new, eleven calls that are
+  his to change, and what each row still does by hand with the word it would need. **In
+  `data/talents_ancestries.xlsx`, 23 cells**: `N/A` on Hold Your Ground, Dwarven Resolve,
+  Forge-Blood Dwarf, Stone Listener, Delver's Frame, Light Recovery, Watchful Reverie, Unclouded
+  Mind, Shaped Glimmer, Glimmer Dance, Tunnel Runner, Hearty Appetite, Shared Fortune, Find Your
+  Courage and Riverkin Halfling (four of them had held a line that did not read, or his own
+  note); Quench the Ember `[MANEUVER Quench the Ember]` with `@Maneuver[Quench the Ember]` back
+  at the end of its Effect; Glimmerblood Gnome `[MANEUVER Glimmer]` (a Bloodline's Root: no
+  marker); Greenblood Elf `[EFFECT IGNORE: terrain, undergrowth]` (`roots` and `low branches`
+  are no terrain kinds; the Undergrowth kind's own words cover roots); Small Ingenuity `[EFFECT
+  CHECK: 1 condition, crafting; IF: CLAIM(when repairing a hand-held object or a small
+  mechanical component)]`; Small Opening `[EFFECT CHECK: 1 condition, escape; IF: CLAIM(when
+  escaping a creature larger than you)]`; Steady Hands `[EFFECT SKILL: 1 condition; IF:
+  EFFECT(frightened)]`; and Dwarf Lore B13's long dash, now a comma. **In
+  `data/actions_origin.xlsx`**: on Culture Actions, Rescue Haul `[VISIBLE free hand]`, `[VISIBLE
+  creature adjacent]`, `[CHECK Athletics vs 15]`, `[EFFECT APPLY: prone; IF: RESULT(critical
+  failure)]`, Quick Tongue's Cost `❶↺` and its type and Oathbound's `Talent Maneuver`; on
+  Ancestry Actions, two rows below Impossible Improvisation, Quench the Ember (Dwarf, Cost 1,
+  `[LIMIT 1 encounter]`) and Glimmer (Gnome, Cost 2, `N/A`), word for word from
+  `HEAD:data/actions_maneuvers.xlsx`, typed `Talent Maneuver`, Enabled? Yes. **What the second
+  reader, the code and the build settled, and a later cell must keep**: (1) **a `REROLL` line on
+  a TALENT is never counted and never limited** (`countUse` returns for anything but an action
+  Item; a Talent's cost is passive), its button is offered on every `check` card that failed
+  (a Wind check, a Recovery, a Defense rolled against an adversary's Maneuver and Gain Control's
+  Melee check are `check` cards too) and again on the rerolled card, so the lines were not
+  written on Halfling Fortune; **asked, Mike said "Yes, make the row"**: Fortunate is row 23 of
+  Ancestry Actions (Halfling, Cost 0, `Talent Maneuver`, Frequency "Once per day", Trigger "You
+  fail or critically fail a Skill check.", its Effect the Root's own words, `[EFFECT REROLL:
+  checks; IF: RESULT(failure)]`, the same for a Critical Failure, `[LIMIT 1 day]`, Enabled? Yes;
+  its Description is Claude's), granted by `[MANEUVER Fortunate]` added to Halfling Fortune's
+  cell; a row's use is counted when the button is pressed (`rerollByRule` calls `countUse`), a
+  `day` limit counts outside an encounter, and a press past it is said and goes on; the Root's
+  Effect keeps its prose (a marker is safe on an Ancestry's Root, whose Effect no chassis card
+  prints; not added); the files before it are `talents_ancestries.20261205-2211.xlsx` and
+  `actions_origin.20261205-2215.xlsx`; (2) **`IGNORE: terrain,
+  <kind>` ignores the kind at any difficulty and on every movement, and lets a short drag be a
+  Step** (`ignoresTerrain` takes no difficulty and no movement kind), so the "no Step into it"
+  and "Greater Difficult Terrain still counts" sentences of Greenblood Elf and Marsh Walker are
+  by hand; (3) `SKILL` reaches an Initiative rolled with a Skill and every `check` card,
+  Attack-trait rows and Gain Control's Melee check among them; (4) a claim's text is printed
+  after "+1 Condition bonus", so it begins "when ..." or "toward ..."; (5) **a `[MANEUVER X]` on
+  a DISABLED Talent whose row is not enabled is a WARNING on every build** (an error on an
+  enabled Talent), which is why the two rows are enabled though all 44 Talents of the four tabs
+  read No: the two Maneuvers ship with no Talent that grants them yet; (6) `[CHECK Athletics vs
+  15]` opens the roll window on 15 and the number can be changed; (7) **a cell that mixes bold
+  and plain text is written through Excel by setting the value and putting the bold back**
+  (`Characters(start, length).Font.Bold`, which works past 255 characters; the script scans the
+  bold flags first, allows one splice, and checks them again), as Dwarf Lore B13 and Quench the
+  Ember's Effect were. **The grammar document** (`AUTOMATION_GRAMMAR.md`; no word changed):
+  section 1 says `N/A` is the mark for a row that needs no line AND for one no word can say
+  yet, and that what stays by hand is listed in a report (`skill-fields-report.md`,
+  `human-fields-report.md`, `ancestry-fields-report.md`), never in the cell; section 5's "The
+  level-1 Human" is "The Human" (the nine Talents with lines, the nineteen that grant a
+  Maneuver, the ten `N/A`) and "The Human's Maneuvers" (the nineteen rows of Ancestry Actions,
+  with what each leaves to the table); "The Talent Maneuvers" is "The Cultures' Maneuvers"
+  (Oathbound, Quick Tongue, Rescue Haul); the Aid, Move Together and Pay It Forward paragraphs
+  say the cells are in the sheets; Broker's Eye is printed as the sheet has it; the Grammar
+  journal's source was rebuilt from the document in a scratch root and brought across (four of
+  its twelve pages changed). **Proven in a scratch copy** (`build_all.mjs --content`): **the
+  content loop runs to its end, exit 0, for the first time since the Dwarf Lore dash**: 132 of
+  132 actions (with the Fortunate row), no unread line in any workbook (7 on 6 cells before), 34 markers expanded and
+  none printed raw, no warning that names one of these rows; the self-test passes (422 checks)
+  and `build_all.mjs --check` reports handbook drift alone. **This closes, of this list's first
+  bullet**: the old keyword in `data/actions_origin.xlsx` (no workbook holds it now), and Dwarf
+  Lore B13. **Found beside it and left, his**: Dwarven Resolve and Find Your Courage still say
+  "at the end of a round" and "the normal end-of-round reduction" (0.39.0 has no round's end);
+  Delver's Frame and Tunnel Runner say "instead of the normal 3 feet" where the Squeeze row
+  says half your Speed; Glimmer's Description is Shaped Glimmer's (his old row had it so); no
+  Talent on the Cairnward tab grants Rescue Haul, so it is basic; Shared Burden, Shelterwise, A
+  Face for the Occasion and Crowdwise (`data/talents_cultures.xlsx`, not in his ask) have empty
+  cells; five cells keep the red-cell tool's red until the tool runs again. Not built in the
+  repository, not committed, not driven in Foundry: `sync_content.cmd` and Sync content are his.
+- **Foundry 14.367 to 14.371, read against the code (2026-12-05; nothing changed, nothing
+  updated).** Mike: "I need to update Foundry... look at all of the changes between the current
+  version I have installed, and this one ... for anything that might break this module, OR for
+  anything that might constitute an improvement". Installed: Version 14 Build 367 (the app at
+  `D:\FoundryVTT\Foundry Virtual Tabletop`, its data at `D:\FoundryVTT\Data`, where
+  `systems\starwrought` is a JUNCTION into this repository: the system is never uninstalled or
+  updated from Foundry's Setup screen). The notes of 14.368, 14.369, 14.370 and 14.371 were read
+  whole (329 items) and each item that names an API was searched for in `module/`, the
+  templates and the manifest; four were read in 14.367's own source
+  (`resources\app\client\...`). **Nothing breaks by reading.** (1) 14.371 forbids creating a
+  document with `keepId: true` under an id that exists (and adds
+  `Document.createOrReplaceDocuments`): the system's creates with a kept id all make sure the id
+  is free first (the attack card, `module/combat/attack-card.mjs`; a Condition's effect,
+  `module/documents/actor/conditions.mjs`, inside a try; the 0.33.0 migration, which deletes
+  first; Sync content, `module/helpers/content-sync.mjs`, which creates only what the pack lacks
+  and deletes a journal before creating it again). (2) No `Combat#previous`, `DialogV2.query`,
+  calendar, `changeTab`, `getDependentTokens`, Macro creation or token release is in the code,
+  so the fixes there touch nothing of ours. (3) **The in-memory round bump of 0.44.0 is Foundry's
+  bug and 14.370 fixes it**: `Combatant._preDeleteOperation` is static and read `this.turn`, so it
+  found no surviving fighter (its issue 14912). **Not known until it is run on 14.371**: whether
+  the new limit on socket message sizes lets Sync content write the Grammar journal (about 480 KB
+  in one write; the Talents pack is 265 KB in one write on a first sync); how a tooltip is drawn
+  (14.367 draws `data-tooltip` AND an `aria-label` fallback as cleaned HTML; 14.371 changed the
+  `aria-label` case; since 0.49.2 the 28 tooltips that carry HTML use `data-tooltip-html`, about
+  320 plain ones and one HTML one, the Combat window's row of cover buttons, stay on
+  `data-tooltip`, and the system never relies on `aria-label`); the five pack macros on a player's hotbar (a macro's author is no longer its
+  owner, and a Player's script macro waits for the GM's approval before others may run it); the
+  turn events when the fighter whose Opportunity is running is removed (they follow the fixed
+  code). **14.371 is a full reinstall** (Electron 45), not an in-app update. **To try after the
+  update**: Sync content; remove the current fighter, last in the order; hover a Talent's name,
+  and the row of cover buttons in the Combat window;
+  hide a token from the player who owns Tess and Wren (14.370 fixes a core leak for a player with
+  two owned tokens); drag a pack macro to a player's hotbar. **Improvements on offer**:
+  `data-tooltip-html`, which 14.367 already reads, for the tooltips that carry HTML (**done as
+  0.49.2**); `CONFIG.Region.templateModeConfig` and its `gridBased` (14.370) when a
+  spell's own area is built; the Region layer's "Draw Grid Spaces" tool (14.370) for Difficult
+  terrain and Concealment; token-attached Regions, whose hidden state is its own since 14.371,
+  for an area that follows a creature. **For Claude's own live drives**: 14.369 ends a user's
+  first session when the same user logs in again, and 14.371 drops sockets whose session is gone
+  and blocks some setup actions while a world is active, so the two-tab GM and player routine
+  and the `launchWorld` POST may need changing. The row `foundry-14.371-update` in
+  `assets/open_decisions.json` carries the test list.
 - Open rules question: halfling luck converts a critical failure into a failure, which removes the
   crit that would have Flared the Origin. Undecided whether a Flare triggers on the die or on the
   final result. (Halflings are not in the current data, so this is dormant until they return.)
@@ -4804,6 +5109,19 @@ content build writes them again.
   his: a `### Kestrel Reach` heading twice was not rechecked; "One activity per day" beside
   "Endeavor". Building Chapter 6 and the Maneuver reference from the sheets is a later task he
   named; `assets/build_phb.js` is the nearest generator.
+- **0.49.2 leaves to the table or to Mike** (tooltips that carry HTML): **nothing waits for him
+  to type**, and nothing changes that he can see on 14.367. After the reinstall of 14.371: hover
+  a Talent's name on the Constellations tab, and the row of cover buttons in the Combat window
+  under Attacks in progress (if 14.371 goes back to a parent that carries `data-tooltip-html`,
+  the one exception can move too). Open for him (`assets/open_decisions.json`): the sweep of the
+  about 320 plain tooltips to `data-tooltip-text`, whose upside is that a name with `<` or `&`
+  in it would show as typed in every tooltip; and the cover line's tooltip naming the creature
+  that gives cover to a third player whose creatures do not know of it. Not driven: Foundry
+  14.371, a table with no GM. The test world was driven on 0.49.2 with a GM tab and a player tab
+  (**Foundry was started for it and shut down again**) and left as found (452 messages, his
+  Combat with testpc8 active at round 4 and the game paused, every token where it was, the
+  Bandit Prone), **its pending "Sync content" offer closed and NOT applied**, and no fixture
+  added; the world's own version stamp reads 0.49.2 now.
 - **0.49.1 leaves to the table or to Mike** (Speed 0 means no movement at all): **nothing waits
   for him to type.** Rulings 575 to 577 are Claude's readings and his to overrule
   (`assets/open_decisions.json`, `0.49.1-speed-0-readings`); the one to know is 577: outside an
@@ -5739,6 +6057,37 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-06 (tooltips that carry HTML say so, system 0.49.2; no ruling; planned in
+`dazzling-floating-simon.md`, Mike's "Yes, plan it" to moving the HTML tooltips before the Foundry
+update): 28 tooltips whose value is built as HTML, written under the plain `data-tooltip`, which
+Foundry 14.367 draws as HTML and says not to rely on, now under `data-tooltip-html` (27 in eleven
+templates and the tracker's Effects badge), with one left on purpose, the Combat window's row of
+cover buttons, whose own tooltip would stop coming back; the mask for an unseen creature's name,
+which read `data-tooltip` alone and the name as typed alone, now reading all three tooltip
+attributes and the escaped form of a name inside an HTML tooltip (nothing leaked before); the
+rule written down and held by a self-test check with a list of the 27 expressions. Checked by 423
+self-test checks, the new check broken on purpose five ways, `node --check` on the changed
+modules, `build_all.mjs --check` (handbook drift alone), a reading of Foundry 14.367's tooltip
+manager, and live in the test world with a GM tab and a player tab: every HTML tooltip on screen
+drawn through Foundry's own tooltip and again under the plain attribute, all identical (160 as
+the GM, the five Reaction and Posture options, 132 as the player), every one of the 28 places on
+screen, the exception coming back as designed, and the mask on a real attack card as the player
+(the 0.49.2 changelog entry lists what). One claim of the plan was wrong and was corrected in the
+records: no card printed an unseen creature's name in an HTML tooltip. No independent review: a
+change of an attribute's name at 28 places, proven by the side-by-side comparison. Not driven:
+Foundry 14.371. The release carries the code and the records: no cell waits, and his workbooks in
+progress, the Conditions sheet and the handbook among them, were not converted, built, staged or
+written. `data/SYNC.json` is untouched. Committed on 2026-12-06 at his word and tagged `v0.49.2`,
+in one commit with the records made since 0.49.1: the grammar document as the Human pass and the
+ancestry pass left it, the Grammar journal's source built from it, `human-fields-report.md`,
+`ancestry-fields-report.md` and `skill-action-proposals.xlsx`. Left out of the commit: his
+workbooks in progress (the three new actions workbooks, `talents_ancestries`, `talents_callings`,
+`talents_cultures`, `talents_skills`), the deletion of the three old actions workbooks, the
+handbook and his deletion of the older editions, and the built files his own content runs left
+(the web app, the viewer, `trees.json`, `roster.json`, `actions.json`, the pack sources but the
+Grammar journal, the system's content files, the plates, the build reports,
+`automation-cells-report.md` and `build/report-seen.json`). Not pushed until he says.
 
 Cleared 2026-12-05 (Speed 0 means no movement at all, system 0.49.1; rulings 572 and 574 to 577 in
 the 0.49.1 changelog entry; planned in `dazzling-floating-simon.md`, Mike's decision by question:

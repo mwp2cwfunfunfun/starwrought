@@ -16,7 +16,7 @@
   <span class="sw-action-glyph" data-tooltip="{{costLabel}}" aria-label="{{costLabel}}">{{swCostPips glyph}}</span>
   {{!-- A Condition raises the cost (0.37.0; Heedless: Concentrate takes 1 extra action). --}}
   {{#if raise}}<span class="sw-cost-raise" data-tooltip="{{raiseTip}}" aria-label="{{raiseTip}}">+{{raise}}</span>{{/if}}
-  <a class="sw-item-name" data-action="{{#if isBasic}}basicUse{{else}}itemUse{{/if}}"{{#if isBasic}} data-tooltip="{{hint}}"{{/if}}>{{swPlainName name}}</a>
+  <a class="sw-item-name" data-action="{{#if isBasic}}basicUse{{else}}itemUse{{/if}}"{{#if isBasic}} data-tooltip-html="{{hint}}"{{/if}}>{{swPlainName name}}</a>
   {{!-- SELECTED MOVEMENT (0.43.0): this Rush, Leap or Squeeze is what the next drag will be. --}}
   {{#if selected}}<span class="sw-item-tag sw-move-selected-tag" data-tooltip="{{selectedTip}}"><i class="fa-solid fa-person-running"></i> {{selectedTag}}</span>{{/if}}
   {{#if tag}}<span class="sw-item-tag"{{#if tagTip}} data-tooltip="{{tagTip}}"{{/if}}>{{tag}}</span>{{/if}}
@@ -26,12 +26,12 @@
   {{/if}}{{/if}}
   {{!-- Why it does not apply now: the first reason on the row, every reason on hover. --}}
   {{#unless applicable}}
-  <span class="sw-item-tag sw-why" data-tooltip="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{reason}}</span>
+  <span class="sw-item-tag sw-why" data-tooltip-html="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{reason}}</span>
   {{/unless}}
   {{!-- A selected row a Condition now forbids (0.45.0): listed, since it is where the selection
         is cancelled, and saying why its drag will be refused. --}}
   {{#if forbiddenNote}}
-  <span class="sw-item-tag sw-why" data-tooltip="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{forbiddenNote}}</span>
+  <span class="sw-item-tag sw-why" data-tooltip-html="{{reasonTip}}"><i class="fa-solid fa-ban"></i> {{forbiddenNote}}</span>
   {{/if}}
   {{!-- AURAS (0.5.1): the ring, on a Maneuver that carries one; lit when Visible. --}}
   {{#if aura}}

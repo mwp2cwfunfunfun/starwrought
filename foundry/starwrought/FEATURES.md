@@ -13,12 +13,12 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 392, the 0.39.0 entry 393 to 402, the 0.40.0 entry 403 to 419, the 0.40.1 entry 420 to
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
 469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
-515, the 0.47.0 entry 516 to 532, the 0.48.0 entry 533 to 560 and the 0.49.0 entry 561 to
-570). Since
+515, the 0.47.0 entry 516 to 532, the 0.48.0 entry 533 to 560, the 0.49.0 entry 561 to
+573 and the 0.49.1 entry 572 and 574 to 577). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.49.0**.
+too (section 5). System version **0.49.2**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -2038,7 +2038,10 @@ changed.
 
 **Names on cards.** A creature Undetected to the viewer is "an unseen creature" on the cards
 that are about it (the attack card, the result and damage cards, an adversary's request), and
-on no other card: a second creature of the same name, in plain view, keeps its name.
+on no other card: a second creature of the same name, in plain view, keeps its name. The name is
+masked in the card's text and in its tooltips, whichever attribute a tooltip is written under;
+since 0.49.2 the mask also knows a name as it stands escaped inside a tooltip that is HTML (a
+name with an apostrophe, an `&` or a `<` in it).
 
 ### Exposed on the token
 

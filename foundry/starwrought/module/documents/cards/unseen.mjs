@@ -110,8 +110,45 @@ export function shownName(tokenUuid, name, { capital = false } = {}) {
   return capital ? (mask.charAt(0).toUpperCase() + mask.slice(1)) : mask;
 }
 
+/** A name matched whole: "Wren" is not masked inside "Wrench". */
+const wholeName = name => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "gu");
+
+/**
+ * The attributes of a card a name may stand in, and how each is read (0.49.2). A tooltip may be
+ * under any of Foundry's three attributes: `data-tooltip` and `data-tooltip-html` are drawn as
+ * HTML (`markup`), `data-tooltip-text` and the rest as plain text (`text`).
+ */
+export const MASKED_ATTRIBUTES = Object.freeze({
+  "data-tooltip": "markup",
+  "data-tooltip-html": "markup",
+  "data-tooltip-text": "text",
+  title: "text",
+  alt: "text",
+  "aria-label": "text"
+});
+
+/**
+ * The patterns that find the unseen names, the longest first: `text` for what a card prints and
+ * for a plain attribute; `markup` for a tooltip that is drawn as HTML, where a name is written
+ * ESCAPED on its way in ("Tom &amp; Jerry", "Bob&#x27;s Dog": `tipName` in helpers/cover.mjs).
+ * Through 0.49.1 only the name as typed was looked for, so a name with an apostrophe, an `&` or a
+ * `<` in it would not have been found in such a tooltip (no card printed an unseen creature's
+ * name in one, so nothing leaked). `markup` holds the escaped forms, then `text`'s.
+ * Pure: the escape is handed in (Foundry's `escapeHTML` on a client).
+ * @param {string[]} names
+ * @param {(text: string) => string} [escape]
+ * @returns {{text: RegExp[], markup: RegExp[]}}
+ */
+export function maskPatterns(names, escape = text => text) {
+  const longestFirst = (a, b) => b.length - a.length;
+  const typed = [...new Set((names ?? []).map(name => String(name ?? "")).filter(Boolean))].sort(longestFirst);
+  const escaped = [...new Set(typed.map(name => String(escape(name))))].filter(name => !typed.includes(name)).sort(longestFirst);
+  const text = typed.map(wholeName);
+  return { text, markup: [...escaped.map(wholeName), ...text] };
+}
+
 /** A text with every unseen name replaced; the mask takes a capital where it begins a sentence. */
-function maskText(text, patterns, mask) {
+export function maskText(text, patterns, mask) {
   let out = String(text ?? "");
   for (const pattern of patterns) {
     out = out.replace(pattern, (match, offset, whole) => {
@@ -135,10 +172,9 @@ export function maskUnseenNames(message, html, flags) {
   const unseen = aboutCard(unseenCreatures(), flags);
   if (!unseen.length) return;
   const mask = game.i18n.localize("STARWROUGHT.Awareness.unseenName");
-  // A name is matched whole: "Wren" is not masked inside "Wrench".
-  const patterns = unseen.filter(u => u.name)
-    .sort((a, b) => b.name.length - a.name.length)
-    .map(u => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(u.name)}(?![\\p{L}\\p{N}])`, "gu"));
+  // A name is matched whole, and in a tooltip drawn as HTML in its escaped form too (0.49.2).
+  const found = maskPatterns(unseen.map(u => u.name), foundry.utils.escapeHTML);
+  const patterns = found.text;
   const images = new Set(unseen.flatMap(u => u.images));
 
   if (patterns.length) {
@@ -149,11 +185,12 @@ export function maskUnseenNames(message, html, flags) {
       const next = maskText(node.nodeValue, patterns, mask);
       if (next !== node.nodeValue) node.nodeValue = next;
     }
-    for (const el of html.querySelectorAll("[data-tooltip], [title], [alt], [aria-label]")) {
-      for (const attr of ["data-tooltip", "title", "alt", "aria-label"]) {
+    const attributes = Object.entries(MASKED_ATTRIBUTES);
+    for (const el of html.querySelectorAll(attributes.map(([attr]) => `[${attr}]`).join(", "))) {
+      for (const [attr, read] of attributes) {
         if (!el.hasAttribute(attr)) continue;
         const value = el.getAttribute(attr);
-        const next = maskText(value, patterns, mask);
+        const next = maskText(value, found[read], mask);
         if (next !== value) el.setAttribute(attr, next);
       }
     }

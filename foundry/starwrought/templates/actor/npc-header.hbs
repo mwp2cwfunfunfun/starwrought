@@ -27,7 +27,7 @@
         <span>{{localize "STARWROUGHT.Field.speed"}}</span>
         {{!-- The field is the Speed as TYPED; what its Conditions leave of it (0.49.0: Slowed) is beside it. --}}
         <input type="number" name="system.speed" value="{{system.speed}}" min="0">
-        {{#if speedInEffect}}<span class="sw-in-effect" data-tooltip="{{speedInEffect.hint}}">{{speedInEffect.text}}</span>{{/if}}
+        {{#if speedInEffect}}<span class="sw-in-effect" data-tooltip-html="{{speedInEffect.hint}}">{{speedInEffect.text}}</span>{{/if}}
       </label>
       <label class="sw-field" data-tooltip="STARWROUGHT.Actions.perRoundHint">
         <span>{{localize "STARWROUGHT.Actions.perRound"}}</span>

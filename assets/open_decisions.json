@@ -1,5 +1,65 @@
 [
   {
+    "id": "foundry-14.371-update",
+    "since": "2026-12-05",
+    "status": "open",
+    "category": "Decision",
+    "where": "Foundry VTT 14.367 (installed, D:/FoundryVTT) to 14.371; foundryvtt.com/releases/14.368 to 14.371; module/helpers/content-sync.mjs, module/documents/combat.mjs, the templates' data-tooltip attributes",
+    "question": "Mike asked what the Foundry update from 14.367 to 14.371 could break. Read against the code, nothing in the four releases breaks the system by reading. 14.371 forbids creating a document under an id that already exists (keepId): the system's four such creates all make sure the id is free first (Sync content deletes a journal before it creates it again). Not known until it is run: whether 14.371's new limit on socket message sizes lets Sync content write the Grammar journal (about 480 KB in one write); how 14.371 draws a tooltip (since 0.49.2 the 28 tooltips that carry HTML are written under data-tooltip-html, which is safe on both versions; about 320 plain ones and one HTML one, the Combat window's row of cover buttons, stay on data-tooltip); whether a player can still use one of the five pack macros dragged to the hotbar (a macro's author is no longer its owner, and a Player's script macro now waits for the GM's approval before others may run it). 14.371 is a full reinstall, not an in-app update.",
+    "recommendation": "Back up D:/FoundryVTT/Data, reinstall, then try five things: Sync content; remove the fighter whose Opportunity is running; hover a Talent's name on the Constellations tab, and the row of cover buttons in the Combat window under Attacks in progress; hide a token from a player who owns two; drag a pack macro to a player's hotbar. Never uninstall or update the starwrought system from Foundry's Setup screen: its folder there is a junction into this repository. The HTML tooltips were moved to data-tooltip-html in 0.49.2 (Mike: 'Yes, plan it'). The row of cover buttons kept data-tooltip because 14.367 returns to a parent's tooltip only where the parent carries that attribute: if 14.371 returns to a parent with data-tooltip-html too, move it and take it off the self-test's exception. Worth a look when spell areas are built: CONFIG.Region.templateModeConfig (14.370).",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.49.2-plain-tooltips-to-data-tooltip-text",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Decision",
+    "where": "foundry/starwrought/templates (about 310 data-tooltip attributes, 119 of them bare language keys), module/apps/combat-tracker.mjs, module/apps/token-hud.mjs, module/documents/cards/*.mjs",
+    "question": "0.49.2 moved the tooltips that carry HTML to data-tooltip-html and left the plain ones on data-tooltip, which Foundry draws as HTML too. So a name with < or & in it, printed in a plain tooltip (a Talent's name in a hint, a creature's name in the tracker), is read as markup there, as it always was. Foundry's own code recommends data-tooltip-text for plain text.",
+    "recommendation": "Leave it until a name shows up wrong, or do it as one sweep: each plain value to data-tooltip-text, and each of the 119 bare keys wrapped in localize, since only data-tooltip localizes a key by itself. The two tooltips that strip tags from HTML (a Basic Maneuver's name, a Posture's option) must stay HTML. The self-test's list would then hold every tooltip to one of the two explicit attributes.",
+    "decidedBy": ""
+  },
+  {
+    "id": "cover-tooltip-names-the-covering-creature",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Decision",
+    "where": "module/helpers/cover.mjs (reasons), module/canvas/perception.mjs (coverSourcesBetween: a source is { kind, name }), module/documents/cards/unseen.mjs (aboutCard), templates/chat/attack-workflow-card.hbs",
+    "question": "Found while moving the tooltips (0.49.2), not changed. The attack card's cover line says in its tooltip which creature stands in the line. That creature is always one the attacker and the defender can both locate, but the card is read by everyone: a third player whose own creatures do not know of it reads its name there. The mask for unseen creatures hides only the creatures a card's flags name (its attacker and its defenders), and a cover source carries a name and no token.",
+    "recommendation": "Small, and the same kind of edge as ruling 553's (a card outside the attack flow still names a creature its reader cannot see). If it matters: keep the source's token uuid on the cover record, so the mask finds it, or have the tooltip say 'a creature stands in the line' to a viewer who does not know of it.",
+    "decidedBy": ""
+  },
+  {
+    "id": "ancestry-pass-2026-12-05",
+    "since": "2026-12-05",
+    "status": "open",
+    "category": "Data",
+    "where": "data/talents_ancestries.xlsx (Dwarf, Elf, Gnome, Halfling, Dwarf Lore); data/actions_origin.xlsx (Culture Actions; two rows on Ancestry Actions); ancestry-fields-report.md, Read these first",
+    "question": "At Mike's word ('fix these') Claude wrote 24 cells on the four other Ancestry tabs, 4 cells on Culture Actions and three Maneuver rows. Five calls in it are Claude's. Fortunate is a Maneuver row (Mike, 2026-12-05: 'Yes, make the row'), Cost 0, once a day, granted by [MANEUVER Fortunate] on Halfling Fortune: a reroll line on the Talent itself could not be limited. Its button also shows on Wind and Recovery checks and on a Defense rolled against an adversary's Maneuver, and its Description is Claude's. Quench the Ember and Glimmer are enabled though their Ancestries are switched off, because a Talent that grants a row that is not enabled is warned of on every build; the two Maneuvers ship with no Talent that grants them yet. Greenblood Elf names Undergrowth alone, and ignoring a kind ignores it at any difficulty and allows a Step into it, as for Marsh Walker and Riverfoot. Steady Hands also reaches an Initiative rolled with a Skill and Attack-trait checks. Rescue Haul rolls Athletics against a 15 the roll may change. Left as written, and stale: Dwarven Resolve and Find Your Courage say 'at the end of a round'; Delver's Frame and Tunnel Runner say 'the normal 3 feet' where Squeeze says half your Speed; Glimmer's Description is Shaped Glimmer's.",
+    "recommendation": "Read the eleven points at the top of ancestry-fields-report.md and say which to change. Switch the two rows to No if nothing of the Dwarf or the Gnome should ship yet (the build then warns each run).",
+    "decidedBy": ""
+  },
+  {
+    "id": "human-pass-2026-12-05",
+    "since": "2026-12-05",
+    "status": "open",
+    "category": "Data",
+    "where": "data/talents_ancestries.xlsx, Human; data/actions_origin.xlsx, Ancestry Actions; human-fields-report.md, Read these first",
+    "question": "The Human pass wrote 56 cells on the Human tab and 18 Maneuver rows (enabled) on Ancestry Actions at Mike's word. Six calls in it are Claude's. Cover Their Opening has no button: the grammar's Expose button would close the Zone with no Aid check. The four Torchbearer rows are listed out to 30 feet, since Far Reaching Voice doubles their 15 and no line can say so. Lead the Charge and Shared Demonstration take one action more than their row says, because the Move and the demonstrated Maneuver each charge their own. Try Another Way's reroll button is offered on any failed check of the owner. Torchbearer Human has no @Maneuver marker, because a marker in a Bloodline Root's Effect prints raw on the Bloodline's card. Jack of All Trades also reaches an Initiative rolled with an untrained Skill. Two column widths on Ancestry Actions were changed, outside the plan.",
+    "recommendation": "Read the fifteen points at the top of human-fields-report.md and say which to change. The Bloodline marker is a small fix in assets/build_foundry.mjs and assets/parse_rules.mjs, to plan with Claude. The report's 'Still by hand' table is the list of words the Human still wants, to pick from one at a time.",
+    "decidedBy": ""
+  },
+  {
+    "id": "new-skill-actions-2026-12-05",
+    "since": "2026-12-05",
+    "status": "open",
+    "category": "Data",
+    "where": "data/actions_skill.xlsx, the 29 rows added on 2026-12-05 (eleven tabs); skill-action-proposals.xlsx, Summary tab",
+    "question": "29 new Skill actions were added to data/actions_skill.xlsx at Mike's word and enabled at his word the same day (Enabled? reads Yes on all 29), so they ship at his next content build (Convalescent Care's CHECK block, on which that build stopped, was set to N/A at his word the same evening). Four readings in them are Claude's. The social asks (Make a Request, Call for Surrender, Win Them Over, Lean On) go against Guard, as Talk Them Down and Demoralize do. Read Resolve and Weigh the Words go against the target's Guile, typed in the roll window as for Anticipate. Fit Armor gives the Fitted trait's 'adjusted to you' to Crafting, which no text says. Draw the Eye lets a creature Hide or Sneak in open ground, which the system's Hide does not know: it still finds no cover, so the GM sets Hidden in the Awareness window.",
+    "recommendation": "Keep the four readings unless play says otherwise, and blank the Enabled? cell of any row that should not ship. If Draw the Eye is kept, a word that tells Hide about it is a small step to plan with Claude.",
+    "decidedBy": ""
+  },
+  {
     "id": "speed-0-no-movement",
     "since": "2026-12-05",
     "status": "decided",
@@ -73,7 +133,7 @@
     "status": "open",
     "category": "Automation",
     "where": "data/actions_skill.xlsx and data/talents_skills.xlsx, the Automation column; skill-fields-report.md",
-    "question": "65 lines in the two skill workbooks begin '# Not automated:' and say what a row still does by hand (39 on actions, 26 on Talents). On the Talents they group by the word each waits for: a Maneuver's result changed by a Talent (9), more targets, more range or a bigger Size (6), a cost made cheaper (4), a penalty on another creature's roll (3), something set off by a Strike (2), movement that draws no Reaction (1), a bonus handed on after an Activity (1). On the actions the commonest are a bonus or penalty to one creature's next roll against another (Rally, Bolster, Talk Them Down, Anticipate), movement made as part of the row, and several targets from one roll.",
+    "question": "The skills pass wrote 65 lines that begin '# Not automated:' and say what a row still does by hand (39 on actions, 26 on Talents); skill-fields-report.md lists them all. As Mike saved the two workbooks at 18:06 and 18:14 on 2026-12-05 the lines are gone but for Tumble Through's, so the list below is of the words to build, not of cells in the sheets. On the Talents they group by the word each waits for: a Maneuver's result changed by a Talent (9), more targets, more range or a bigger Size (6), a cost made cheaper (4), a penalty on another creature's roll (3), something set off by a Strike (2), movement that draws no Reaction (1), a bonus handed on after an Activity (1). On the actions the commonest are a bonus or penalty to one creature's next roll against another (Rally, Bolster, Talk Them Down, Anticipate), movement made as part of the row, and several targets from one roll.",
     "recommendation": "Pick the next word from that list with Claude, one at a time. The two that would clear the most Talent notes are a Talent changing a Maneuver's result and a cost made cheaper.",
     "decidedBy": ""
   },
@@ -394,7 +454,7 @@
     "category": "Decision",
     "where": "Foundry v14's own Combat#setupTurns (scripts/foundry.mjs); module/documents/combat.mjs; found by the live drive of 0.44.0",
     "question": "Older than 0.44.0 and Foundry's own. When the fighter whose Opportunity is running is removed from the tracker and was last in the order, every client moves the round on in memory only (this.round++ in setupTurns) and the server keeps the old round. The system then starts the new round as usual (fresh actions, the round's sweeps). The next write to the Combat brings the server level, but a round-ending write that comes first is swallowed: a lone fighter's Pass right after such a removal ends nothing once, and uses or durations stamped in that gap carry a round number one too high.",
-    "recommendation": "Leave it unless it bites at the table: it needs the GM to remove the current fighter when it is last in the order. The mend would be for the GM's client to write the round it shows after a fighter is removed, which wants a short plan of its own since it touches the turn events.",
+    "recommendation": "Leave it unless it bites at the table: it needs the GM to remove the current fighter when it is last in the order. The mend would be for the GM's client to write the round it shows after a fighter is removed, which wants a short plan of its own since it touches the turn events. FOUND 2026-12-05, reading Foundry 14.367's source for the 14.371 review: the cause is Combatant._preDeleteOperation, a static method that reads this.turn (the class's, so undefined), finds no surviving fighter and leaves the turn index where it was. Foundry 14.370 fixes it (its issue 14912). After the update to 14.371, remove the fighter whose Opportunity is running, last in the order, and see that the round no longer jumps; then delete this row.",
     "decidedBy": ""
   },
   {
@@ -530,12 +590,12 @@
   {
     "id": "0.40.0-visible-find-replace",
     "since": "2026-12-02",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
-    "where": "data/actions_origin.xlsx (3 blocks on 2 rows); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
-    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). data/actions_basic.xlsx is done as saved at 21:12 on 2026-12-04: no block in the old keyword is left, and Gain Control, Reload, Raise a Shield and Recenter read. data/actions_skill.xlsx is done too (2026-12-05, the skills pass: its 21 rows read). One workbook still holds the old keyword, and each such cell shows red: data/actions_origin.xlsx (3 blocks on 2 rows: Move Together, Rescue Haul).",
-    "recommendation": "In Excel, in data/actions_origin.xlsx: Find [REQUIRES and Replace All with [VISIBLE.",
-    "decidedBy": ""
+    "where": "data/actions_origin.xlsx (2 blocks on 1 row); foundry/starwrought/CHANGELOG.md (0.40.0), What to type",
+    "question": "The keyword that says when a Maneuver is listed is VISIBLE since 0.40.0, and the old keyword is read by nothing (ruling 409). data/actions_basic.xlsx is done as saved at 21:12 on 2026-12-04: no block in the old keyword is left, and Gain Control, Reload, Raise a Shield and Recenter read. data/actions_skill.xlsx is done too (2026-12-05, the skills pass: its 21 rows read). One workbook still holds the old keyword, and each such cell shows red: data/actions_origin.xlsx (2 blocks on 1 row: Rescue Haul, on the Culture Actions tab; Move Together's was mended on 2026-12-05, the Human pass, which touched the Human alone).",
+    "recommendation": "On Rescue Haul's row, write [VISIBLE free hand] and [VISIBLE creature adjacent] (Find [REQUIRES and Replace All with [VISIBLE does it).",
+    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Rescue Haul's two blocks are VISIBLE blocks now; no workbook holds the old keyword."
   },
   {
     "id": "0.40.0-resolve-cells",
@@ -662,9 +722,9 @@
     "since": "2026-11-19",
     "status": "open",
     "category": "Data",
-    "where": "data/talents_cultures.xlsx, Serrovane (Contract Literate); data/talents_ancestries.xlsx, Human (Jack of All Trades); printed in foundry/starwrought/CHANGELOG.md (0.36.0)",
-    "question": "Since 0.36.0 a bare CHECK reaches every roll and Threshold, and SKILL is the word for checks that are no attack and no Defense. Frightened is done: its row is the one line [EFFECT CHECK: -N condition; UNTIL: each round -1]. Contract Literate's cell still says CHECK, and the content runs since have parsed it again: in the built files (the content run of 21:12 on 2026-12-04 among them) its claimed +2 is now a bonus to EVERY roll, so once that content is synced the claim is offered on attack and Defense rolls and can be spent by a foe's attack. Jack of All Trades' cell is still a # PROPOSED comment, which reads as nothing.",
-    "recommendation": "Contract Literate: write [EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)] and run the content build again before the next Sync content. Jack of All Trades: when its cell is written, [EFFECT SKILL: 1 situation; IF: RANK(roll = untrained)].",
+    "where": "data/talents_cultures.xlsx, Serrovane (Contract Literate); printed in foundry/starwrought/CHANGELOG.md (0.36.0)",
+    "question": "Since 0.36.0 a bare CHECK reaches every roll and Threshold, and SKILL is the word for checks that are no attack and no Defense. Frightened is done: its row is the one line [EFFECT CHECK: -N condition; UNTIL: each round -1]. Contract Literate's cell still says CHECK, and the content runs since have parsed it again: in the built files (the content run of 21:12 on 2026-12-04 among them) its claimed +2 is now a bonus to EVERY roll, so once that content is synced the claim is offered on attack and Defense rolls and can be spent by a foe's attack. Jack of All Trades is done (2026-12-05, the Human pass): [EFFECT SKILL: 1 condition; IF: RANK(roll = untrained)], a Condition bonus as its Effect says.",
+    "recommendation": "Contract Literate: write [EFFECT SKILL: 2 condition; IF: CLAIM(noticing hidden clauses, traps or altered terms in an agreement)] and run the content build again before the next Sync content.",
     "decidedBy": ""
   },
   {
@@ -902,9 +962,9 @@
     "since": "2026-11-10",
     "status": "open",
     "category": "Automation cell",
-    "where": "data/talents_ancestries.xlsx, the Human sheet in progress (Mike's, uncommitted)",
-    "question": "16 Automation cells on the Human sheet hold only '# PROPOSED' notes naming tags the grammar does not have (ALTER, PREPARE, CONDITION and extra IF conditions), Jack of All Trades' and Quick Study's among them, so those Talents automate nothing once the sheet builds; and Torchbearer Human's cell no longer carries the Rally Aura. Which comes first?",
-    "recommendation": "Pick the next kind from them with Claude, one at a time (ruling 119), from the Talent that wants it most; the others stay '#' notes, which the grammar reads as comments, until their kind exists. Cells that can be written today are printed in the 0.22.0, 0.24.0 and 0.25.0 changelog entries and in AUTOMATION_GRAMMAR.md section 5. Four are already on the saved sheets (Patient Assistance, Sure Assistance, Coordinated Footwork, Move Together's row). Three things wait: Aid's five GIVE lines on its row (0.22.0; its Automation cell is still empty, so no Aid gives a result), a ROW for Pay It Forward on the Ancestry Actions sheet (Cost 0, Frequency 'Once per encounter', text from the draft workbook) with '[EFFECT SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter]', and '[EFFECT ALTER: Pay It Forward.limit; VALUE: round]' on Reciprocal Effort (0.25.0).",
+    "where": "data/talents_ancestries.xlsx, Human (Mike's, uncommitted); human-fields-report.md, Still by hand",
+    "question": "No '# PROPOSED' note is left on the Human sheet (2026-12-05, the Human pass): every cell the grammar can say is written, Jack of All Trades', Quick Study's and Reciprocal Effort's among them, the 19 Human Maneuvers have rows, and ten Talents and one Maneuver are N/A because no word says them (Carry the Plan, Lead by Example, Heartening Words, Far Reaching Voice, Shared Resolve, Working Knowledge, Fast Learner, Borrowed Technique, Seasoned Generalist, Practical Repertoire; Reform the Line). Which word comes first?",
+    "recommendation": "Pick the next word with Claude, one at a time (ruling 119), from the Talent that wants it most. The 'Still by hand' table of human-fields-report.md says what each would need. The commonest wants: a Condition's value lowered on a target with no check (Rallying Word, Unbroken Courage, We Stand Together), one Maneuver or one result for several creatures (Rally the Company, Common Purpose, United Effort, One for All), and Temporary Vigor.",
     "decidedBy": ""
   },
   {
@@ -920,21 +980,21 @@
   {
     "id": "granted-rows-typed-maneuver",
     "since": "2026-11-08",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
-    "where": "data/actions_origin.xlsx, 3 rows",
-    "question": "Move Together, Quick Tongue and Oathbound are typed 'Maneuver' though a Talent grants each. The twelve such rows of data/actions_skill.xlsx were retyped 'Talent Maneuver' on 2026-12-05 (the skills pass). Steady the Line, Quench the Ember and Glimmer are on no sheet now.",
+    "where": "data/actions_origin.xlsx, Culture Actions, 2 rows",
+    "question": "Quick Tongue and Oathbound are typed 'Maneuver' though a Talent grants each. Move Together was retyped 'Talent Maneuver' on 2026-12-05 (the Human pass, which also added Steady the Line and 17 more Human rows so typed), and the twelve such rows of data/actions_skill.xlsx the same day (the skills pass). Quench the Ember and Glimmer are on no sheet now.",
     "recommendation": "Retype them 'Talent Maneuver'. The build reads them as granted meanwhile (ruling 207), so nothing ships wrong; the retype just silences the build line.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Quick Tongue and Oathbound are typed Talent Maneuver; Quench the Ember and Glimmer are back on Ancestry Actions, so typed."
   },
   {
     "id": "rescue-haul-ungranted",
     "since": "2026-11-08",
     "status": "open",
     "category": "Data",
-    "where": "data/actions_maneuvers.xlsx Culture Actions / Rescue Haul; data/talents_cultures.xlsx Cairnward",
-    "question": "Rescue Haul is a Cairnward Maneuver, but no Cairnward Talent's Automation carries [MANEUVER Rescue Haul] or its Effect @Maneuver[Rescue Haul], so it is basic and on every character's Actions tab.",
-    "recommendation": "Add [MANEUVER Rescue Haul] to the Cairnward Talent that grants it and @Maneuver[Rescue Haul] to its Effect, as Steady the Line's and Oathbound's do.",
+    "where": "data/actions_origin.xlsx, Culture Actions / Rescue Haul; data/talents_cultures.xlsx, Cairnward",
+    "question": "Rescue Haul is a Cairnward Maneuver whose Prerequisites cell names a Talent 'Rescue Haul', but the Cairnward tab has no such Talent (its three are Cairnwarder, Shared Burden and Shelterwise), so the Maneuver is basic and on every character's Maneuvers tab. Its own cell reads since 2026-12-05: it is listed with a free hand and an adjacent creature, rolls Athletics (the window opens on 15) and puts Prone on its user on a Critical Failure.",
+    "recommendation": "Add the Talent to the Cairnward tab, with [MANEUVER Rescue Haul] in its Automation cell and @Maneuver[Rescue Haul] at the end of its Effect, as Quick Tongue's and Oathbound's Talents have. Say the word and Claude writes it.",
     "decidedBy": ""
   },
   {
@@ -960,12 +1020,12 @@
   {
     "id": "red-cells-want-kinds",
     "since": "2026-11-08",
-    "status": "open",
+    "status": "decided",
     "category": "Automation cell",
     "where": "talents_ancestries.xlsx (Dwarf, Elf, Gnome, Halfling), actions_maneuvers.xlsx Ancestry Actions",
     "question": "Eight Automation lines want something the grammar has no kind for: a forced-movement cap (Hold Your Ground), a degree-of-success downgrade (Unclouded Mind), a Size condition (Small Opening), a Swim Speed (Riverkin), ending Persistent damage (Quench the Ember), a terrain kind 'roots' (Greenblood), a check target 'repair' (Small Ingenuity), a bare REROLL with a CLAIM (Halfling Fortune). In release mode parse_rules stops on the first of them.",
     "recommendation": "Pick the next kind to author with Claude, one at a time (ruling 119), from the Talent that wants it most; rewrite the others as prose (or blank the cell) until their kind exists, so the release pipeline passes. Greenblood's 'roots' is a terrainKinds row in assets/roster.json, no code.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. No line on the Dwarf, Elf, Gnome or Halfling tab is unread: each is N/A or rewritten in words that read. The words those rows still want are listed in ancestry-fields-report.md."
   },
   {
     "id": "caster-callings-disabled",
@@ -1020,12 +1080,12 @@
   {
     "id": "trigger-rows-without-the-reaction-trait",
     "since": "2026-11-14",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/actions_origin.xlsx Cost cell: Quick Tongue",
     "question": "Quick Tongue has a Trigger and no Reaction glyph in its Cost, so the system reads it as a plain Maneuver (it pays from its card button). The six such rows of data/actions_skill.xlsx carry the glyph since 2026-12-05 (the skills pass): Grab an Edge and No Quarter ⓿↺; Sure Seat, Reliable Anchor, Battle Cry and Lost in the Dark ❶↺. Steady the Line is on no sheet now. The same is true of any row whose empty Cost cell reads as one action.",
     "recommendation": "Write Quick Tongue's cost with its Reaction glyph. A Reaction is paid the moment it is used and never waits for the GM.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-05 ('fix these'): written by Claude through Excel. Quick Tongue's Cost cell holds its Reaction glyph; nothing a player pays changed."
   },
   {
     "id": "cost-with-a-reaction-half",

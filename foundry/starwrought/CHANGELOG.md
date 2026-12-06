@@ -7,6 +7,163 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.49.2 (2026-12-06): tooltips that carry HTML say so
+
+Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the
+handbook sync waits until the module is finalized, so `build_all.mjs --check` reports handbook
+drift and nothing else.
+
+Mike, about to update Foundry from 14.367 to 14.371, asked what the update could break. One
+thing could not be told by reading: how 14.371 draws a tooltip. The system wrote HTML into
+some tooltips through the plain `data-tooltip` attribute, which Foundry 14.367 draws as HTML
+and whose own code says not to rely on ("It is not recommended to use `data-tooltip` for plain
+text and HTML ... Instead use `data-tooltip-text` and `data-tooltip-html`"). Asked whether to
+move them before the update: **"Yes, plan it."** Planned first (`dazzling-floating-simon.md`).
+
+**No rule, no kind, no word and no hook point is new, no cell changes, and there is no
+ruling.** His workbooks in progress were not converted, built, staged or written, and none of
+the repository's built files moved for this release.
+
+**Restart Foundry after updating**, for the new version.
+
+### What changes at the table
+
+**On Foundry 14.367, nothing you can see.** Every tooltip reads as it did. Two things are
+different underneath:
+
+- **28 tooltips say they are HTML.** They are written under `data-tooltip-html`, the attribute
+  Foundry keeps for HTML, and no longer under `data-tooltip`. In 14.367 both end at the same
+  call (`cleanHTML`), so each is drawn exactly as before.
+- **The mask for a creature a player cannot see reads the new attribute.** Such a creature is
+  "an unseen creature" on the attack flow's cards, in their tooltips too. Inside a tooltip that
+  is HTML a name is written escaped ("Bob&#x27;s Dog"), so the mask now looks for that form
+  there as well as for the name as typed. **Nothing was leaking before**: no card printed an
+  unseen creature's own name in such a tooltip (a creature the attacker or the defender cannot
+  locate never gives cover). The mask is now right for the next tooltip that does.
+
+### The rule, from here on
+
+**A tooltip whose value is built as HTML uses `data-tooltip-html`.** "Built as HTML" means it
+has markup, or the code escapes names for HTML, or it is HTML with its tags stripped. **A plain
+sentence, and a bare language key, stay on `data-tooltip`.** In a module the same holds for
+`dataset.tooltipHtml` and `dataset.tooltip`.
+
+### What moved
+
+| What is hovered | Where | Places |
+|---|---|---|
+| A Talent's name on the Constellations tab (its Effect) | `templates/actor/constellations.hbs` | 1 |
+| The locked Ancestry, Bloodline, Culture, Background and Calling fields, as a player sees them | `templates/actor/header.hbs` | 5 |
+| The locked Ancestry Vigor, Calling Vigor and Speed fields; Load Strain with the Wind numbers; the Speed when a Condition moves it | `templates/actor/overview.hbs` | 5 |
+| Load Strain on the party's roster | `templates/actor/party-roster.hbs` | 1 |
+| Why a Maneuver is dimmed (two places); a Basic Maneuver's name (its description) | `templates/actor/maneuver-row.hbs` | 3 |
+| A Condition's name on the Effects tab; the "read as" tag; the Applied tag | `templates/actor/effects.hbs` | 3 |
+| A Condition on the hover card and on the limited sheet | `templates/actor/glance.hbs` | 1 |
+| "N in effect" beside an adversary's Defenses, Checks and attacks | `templates/actor/npc-statblock.hbs` | 3 |
+| "N in effect" beside an adversary's Speed | `templates/actor/npc-header.hbs` | 1 |
+| The cover lines in the Combat window (two); a Reaction's or Posture's option there | `templates/apps/combat-prompt.hbs` | 3 |
+| The cover line on the attack card | `templates/chat/attack-workflow-card.hbs` | 1 |
+| The Effects badge in the Combat Tracker | `module/apps/combat-tracker.mjs` | 1 |
+
+The values, and the code that builds them, were not touched: only the attribute's name.
+
+### The one that stays
+
+**The GM's row of cover buttons in the Combat window keeps `data-tooltip`.** Its hint is
+escaped text, so by the rule it would move. But the row holds buttons with tooltips of their
+own, and when the pointer leaves one of them Foundry 14.367 goes back to a parent's tooltip
+only where the parent carries `data-tooltip` (`closest("[data-tooltip]")` in its tooltip
+manager). Moved, the row's hint would stop coming back. It is the HTML tooltip least at risk
+(no markup, only an escaped name), and it is to be looked at again on 14.371.
+
+### What was found
+
+- **356 tooltip attributes in 38 templates, and 14 more set from modules.** 29 carry HTML: the
+  28 above and the one that stays. About 320 are plain sentences, 119 of them bare language
+  keys that Foundry localizes. Two already used `data-tooltip-text` (an unread line's reason
+  on the Effects tab, and a rule's line in the Item window).
+- **No stylesheet selects on the attribute, and no language string holds a tag**: every piece
+  of tooltip markup is built in a module.
+
+### How it is built
+
+- **The templates and the tracker**: the attribute alone.
+- **The mask** (`module/documents/cards/unseen.mjs`): `MASKED_ATTRIBUTES` lists the six
+  attributes a name may stand in and how each is drawn (`data-tooltip` and
+  `data-tooltip-html` as HTML, `data-tooltip-text`, `title`, `alt` and `aria-label` as plain
+  text); `maskPatterns(names, escape)` answers the patterns for each, the escaped forms first;
+  `maskText` is exported. Both are pure, so the self-test drives them.
+- **The self-test** has one new check, "tooltips that carry HTML say so". It holds the
+  templates to a list of the 27 expressions, each as often as it is written; holds the class
+  that styles a tooltip's markup (`sw-tooltip-rich`) to an HTML tooltip beside it; pins the
+  one exception with its reason; finds any module line that sets markup or escaped text
+  through `dataset.tooltip`; and drives the mask. One older check that pins the dimmed row's
+  template line was brought level.
+
+### Found beside it, and not changed
+
+- **The cover line's tooltip names the creature that gives cover to everyone who reads the
+  card.** That creature is always one the attacker and the defender can both locate. A third
+  player whose own creatures do not know of it still reads its name there: the mask hides only
+  the creatures a card is about (its attacker and its defenders), and a creature giving cover
+  is named on the card without its token. It is the same kind of edge as ruling 553's. His to
+  decide (a row in the decisions list).
+
+### What it leaves to the table or to Mike
+
+- **Plain tooltips stay on `data-tooltip`.** Foundry would prefer `data-tooltip-text` for
+  those. Until then a name with `<` or `&` in it, printed in a plain tooltip, is still read as
+  markup there, as it always was. That sweep is larger (about 320 places, and the 119 bare
+  keys would each need a `localize`), and is his to ask for.
+- **The row of cover buttons** is to be looked at on 14.371.
+- **Cards already in the chat log** keep the attribute they were posted with. Both work.
+- **14.371 itself is not checked here.** After the reinstall, hover a Talent's name on the
+  Constellations tab and the cover buttons' row in the Combat window.
+
+### Checked
+
+- **The self-test**: 423 checks pass. The new check was broken on purpose five ways (a rich
+  tooltip put back on the plain attribute, an escaped-text one put back, markup set through
+  `dataset.tooltip`, the exception moved, a tooltip that is not listed moved) and failed each
+  time; each file was restored byte for byte.
+- **The gates**: `node --check` on the changed modules; `build_all.mjs --check` (handbook
+  drift alone: the stamps, the barrel and the grammar document's gate pass).
+- **By reading Foundry 14.367's own tooltip manager**
+  (`client/helpers/interaction/tooltip-manager.mjs`): a value under `data-tooltip-html` is set
+  with `cleanHTML` (line 251), and a value under `data-tooltip` that is no language key is set
+  with the same call (line 264); an element is taken for a tooltip when any of the three
+  attributes holds a value (line 138); an empty one activates nothing, as before.
+- **Live, in the test world on Foundry 14.367, with a GM tab and a player tab** (Foundry was
+  started for it and shut down again). Every HTML tooltip on screen was drawn through Foundry's
+  own tooltip, and the same value was drawn again under the plain attribute: **all identical**,
+  160 as the GM, then the five Reaction and Posture options once a Defense was picked, and 132
+  as the player. None was a language key. Every one of the 28 places was on screen for it:
+  - Tess's sheet, with Frightened, Slowed and three effects on her (a name no line can read,
+    and one applied by a Maneuver, with `<`, `&` and an apostrophe in its names) and every
+    Maneuver shown; then a selected Rush that became forbidden when she was Grabbed.
+  - The Bandit's sheet, Prone, Frightened and Slowed: its Defenses, Checks, attack and Speed
+    in effect, and its Conditions.
+  - A party's roster, the hover card, and the tracker's Effects badge.
+  - An attack by Tess on the Bandit with a creature named "Bob's Dog & Co" standing in the
+    line: the cover line on the attack card and both cover lines in the Combat window (the
+    stored value is `Bob&#x27;s Dog &amp; Co stands in the line.`, drawn as the name).
+  - As the player: the eight locked fields of Tess's header and Overview.
+  **The row of cover buttons** brought its own hint back when the pointer left a button. A
+  copy of the pair with the row on `data-tooltip-html` did not, which is why it stays.
+  **The mask, on the real attack card, as the player**: with the defender unseen and under the
+  name of the creature giving cover, the player's card drew "An unseen creature stands in the
+  line." where the stored card holds the escaped name.
+  The world was left as found: 452 messages, his Combat with testpc8 active at round 4 and the
+  game paused, every token where it was, the Bandit Prone, the pending "Sync content" offer
+  closed and not applied, and no fixture added.
+- **How it was run.** The plan was to record every tooltip before the change and again after.
+  Foundry was closed (by Mike, it seems, a minute after he opened it) just as the first
+  recording was to be made, so the comparison was made in one pass after the change instead:
+  each value under both attributes, side by side, in the same Foundry.
+- Not driven: Foundry 14.371.
+
+---
+
 ## 0.49.1 (2026-12-05): Speed 0 means no movement at all
 
 Built from **Player's Handbook v4.25**, which is not synced by this release: by Mike's word the

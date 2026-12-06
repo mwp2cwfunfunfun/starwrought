@@ -120,7 +120,7 @@
                data-action="itemEdit" data-tooltip="STARWROUGHT.Sheet.view">
           <span class="sw-tier sw-tier-{{talent.tier}}">{{talent.tier}}</span>
           <span class="sw-talent-label">
-            <a class="sw-talent-name" data-action="itemEdit" data-tooltip="{{talent.tip}}" data-tooltip-class="sw-tooltip-rich" data-tooltip-direction="RIGHT">{{swPlainName talent.name}}</a>
+            <a class="sw-talent-name" data-action="itemEdit" data-tooltip-html="{{talent.tip}}" data-tooltip-class="sw-tooltip-rich" data-tooltip-direction="RIGHT">{{swPlainName talent.name}}</a>
             {{#if talent.root}}<em class="sw-root-mark" data-tooltip="STARWROUGHT.Field.rootHint">✧</em>{{/if}}
             {{#if talent.glyph}}<span class="sw-action-glyph">{{swCostPips talent.glyph}}</span>{{/if}}
           </span>

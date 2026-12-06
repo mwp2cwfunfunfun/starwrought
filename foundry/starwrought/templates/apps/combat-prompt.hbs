@@ -58,7 +58,7 @@
       <div class="sw-prompt-options">
         {{#each task.answers as |a|}}
         <label class="sw-prompt-option {{#if a.active}}sw-active{{/if}} {{#if a.reaction}}sw-prompt-reaction{{/if}} {{#if a.posture}}sw-prompt-posture{{/if}}"
-               {{#if a.hint}}data-tooltip="{{a.hint}}"{{/if}}>
+               {{#if a.hint}}data-tooltip-html="{{a.hint}}"{{/if}}>
           <input type="radio" name="answer-{{task.index}}" data-field="answer" value="{{a.value}}" {{#if a.active}}checked{{/if}}>
           <span>{{{a.label}}}</span>
         </label>
@@ -92,7 +92,7 @@
     {{#if task.cover}}
     {{!-- The cover the defender has against this attack (0.47.0): found by the system or set by
           the GM, made better by Taking Cover. The numbers beside the Defenses include it. --}}
-    <p class="sw-note sw-prompt-cover-note{{#if task.cover.total}} sw-warn{{/if}}"{{#if task.cover.tip}} data-tooltip="{{task.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{task.cover.label}}</p>
+    <p class="sw-note sw-prompt-cover-note{{#if task.cover.total}} sw-warn{{/if}}"{{#if task.cover.tip}} data-tooltip-html="{{task.cover.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> {{task.cover.label}}</p>
     {{/if}}
 
     {{#if task.preview}}
@@ -177,7 +177,11 @@
           covers or uncovers one; Auto goes back to what the system finds. --}}
     {{#each row.covers as |c|}}
     <div class="sw-prompt-cover" data-target-id="{{c.targetId}}">
-      <p class="sw-prompt-cover-line"{{#if c.tip}} data-tooltip="{{c.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> <strong>{{c.name}}</strong> {{c.line}}</p>
+      <p class="sw-prompt-cover-line"{{#if c.tip}} data-tooltip-html="{{c.tip}}"{{/if}}><i class="fa-solid fa-chess-rook"></i> <strong>{{c.name}}</strong> {{c.line}}</p>
+      {{!-- THE ONE HTML TOOLTIP LEFT ON THE PLAIN ATTRIBUTE (0.49.2). The hint is escaped text, so
+            by the rule it would be `data-tooltip-html`; but this row holds buttons with tooltips of
+            their own, and when the pointer leaves one of them Foundry 14.367 goes back to a
+            parent's tooltip only where the parent carries `data-tooltip`. --}}
       <div class="sw-prompt-cover-buttons" data-tooltip="{{c.hint}}">
         {{#each c.controls.grades as |g|}}
         <button type="button" class="sw-cover-button{{#if g.active}} sw-active{{/if}}" data-action="setCover" data-workflow-id="{{row.workflowId}}"

@@ -172,8 +172,9 @@ function effectsReadout(actor) {
   span.className = "sw-tracker-effects";
   const title = badge.count === 1 ? localize("STARWROUGHT.Effects.badgeOne") : format("STARWROUGHT.Effects.badge", { n: badge.count });
   const escape = foundry.utils.escapeHTML;
-  // The tooltip is HTML (the Wind tooltip's precedent): one line per effect.
-  span.dataset.tooltip = `<strong>${escape(title)}</strong><br>${badge.lines.map(l => escape(l)).join("<br>")}`;
+  // The tooltip is HTML (the Wind tooltip's precedent): one line per effect. A tooltip that
+  // is HTML says so (0.49.2): `data-tooltip-html`, never the plain attribute.
+  span.dataset.tooltipHtml = `<strong>${escape(title)}</strong><br>${badge.lines.map(l => escape(l)).join("<br>")}`;
   const icon = document.createElement("i");
   icon.className = "fa-solid fa-wand-sparkles";
   span.append(icon, ` ${badge.count}`);
