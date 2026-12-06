@@ -557,6 +557,22 @@ for (const [treeName, tree] of Object.entries(trees.data)) {
 }
 for (const background of backgrounds.data) expandMarkers(background, `Backgrounds / ${background.name}`);
 
+// A BLOODLINE'S CARD PRINTS ITS ROOT'S EFFECT (0.51.0). The roster's `ancestries[].bloodlines` is
+// the converter's copy of each Bloodline Root's Effect, taken as written, before any marker is
+// expanded; the Bloodline chassis in Foundry, the web app and the compendium docx print that
+// copy. So a `@Maneuver[...]` marker on a Bloodline's Root was printed raw there, while the
+// Talent itself showed the Maneuver's block. Glimmerblood Gnome was the first Root to carry one
+// (Mike's sheet, 2026-12-06). The expanded text is carried across here, after the expansion.
+for (const record of roster.data.ancestries ?? []) {
+  if (!record || (typeof record !== "object") || !Array.isArray(record.bloodlines)) continue;
+  const nodes = trees.data[record.tree ?? record.name]?.nodes ?? [];
+  for (const pair of record.bloodlines) {
+    if (!Array.isArray(pair)) continue;
+    const node = nodes.find(n => n.name === pair[0]);
+    if (node && node.effectSource && (typeof node.effect === "string")) pair[1] = node.effect;
+  }
+}
+
 /* -------------------------------------------- */
 /*  The verdict                                 */
 /* -------------------------------------------- */

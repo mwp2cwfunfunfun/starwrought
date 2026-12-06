@@ -968,6 +968,81 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.51.0 (Mike, 2026-12-06; rulings 588 to 595): three rulings, and the four Ancestries back.**
+Asked which decisions were pressing, Mike answered four at once: "I Enabled some more things";
+"the Wound lands"; "any critical hit"; "it should reveal the user". Planned first
+(`dazzling-floating-simon.md`). **No kind, word or hook point is new, and no cell changes.**
+**(1) A WOUND LANDS ON A CREATURE THAT IS ALREADY DYING (ruling 588)**: `module/dice/damage.mjs`
+no longer returns after `increaseDying`; **Dying rises first and only death returns** (ruling
+591), then the ordinary Wound triggers and `applyWound` run. `beginDying`
+(`module/documents/actor/wounds.mjs`) keeps the higher value, so **one hit raises Dying once**
+(592), and the Head's last Wound puts Unconscious on a fighter that was Dying on its feet.
+**(2) ANY CRITICAL HIT WOUNDS AN EXPOSED ZONE (ruling 589; RULING 583 IS WITHDRAWN)**: the flag
+`woundsExposed` is gone from `STRIKE_KINDS` (`module/config/exchange.mjs`), and `damage.mjs` asks
+no Strike, for the Wound and for where the damage card opens. The one new case is an Agile
+weapon's Quick Strike that Critically Hits. **In the 0.50.0 paragraph below read "the Strike
+table's flag is `woundsExposed`" as "there is no such flag".** **(3) A MANEUVER WHOSE CHECK IS
+READ AGAINST A CREATURE'S DEFENSE REVEALS ITS USER TO THAT CREATURE (rulings 590, 593, 594)**: for
+who perceives whom it is an attack on that creature, "Revealed unless covered" (ruling 535).
+**WHAT ACTING REVEALS IS ONE FUNCTION, `actingReveals(acting, observer, { read })` in
+`module/canvas/perception.mjs`**: for an observer that did not KNOW where the acting creature was,
+`atLeast hidden` with its place, then `reveal` unless `staysUnseen` (its own shield left out);
+`read` false leaves it Hidden and says `unjudged`. The attack flow's `#settleAwareness`
+(`module/combat/attack-coordinator.mjs`) and the new `settleManeuverReveal`
+(`module/documents/awareness-settle.mjs`) both ask it. **A new thing that counts as an attack for
+awareness asks `actingReveals` and writes through the one writer.** **The mark** is
+`flags.starwrought.reveals = { tokenUuid, to }` on the check card: `SwItem#rollPlanned` puts it on
+(`#revealMark`, `module/documents/item.mjs`) **only where a Defense of the target was READ** (never
+a fixed or a typed number, never a Seek, Hide, Sneak or Point Out); `postManeuverResult`
+(`module/documents/cards/check-request.mjs`) puts it on an adversary's result card, never for a
+reroll; `cardFlags` (`module/dice/check/card.mjs`) copies it; `module/documents/cards/reroll.mjs`
+copies none. The one writer settles it in the `createChatMessage` hook of
+`registerAwarenessSettling`, keyed `maneuver:<card id>`, only for a check card its roller's own
+owner (or a GM) posted, and posts the GM's card ("Tess acted from hiding: Demoralize") only when
+something changed. **Not changed (595)**: a Maneuver can still be aimed at a creature its user
+cannot see, and the card that asks the target to pick a Defense names the user before the roll.
+**What the review added (one reader; one high, two medium, nine low), and a later change must
+keep**: **THE REVEAL IS HELD OFF A SEEK, A HIDE, A SNEAK AND A POINT OUT BY THE ROW'S OWN WORD**,
+`nativeOf(this, { actorType })?.awareness`, in `#rollPlanned` and in `postManeuverResult`, and
+never by what a use handed on: outside an encounter a Sneak is a PLAIN row, Stealth read against
+one creature's Awareness, and the first cut (which asked `how.awareness`, a key `#rollPlanned` is
+never handed: `#startCheck` passes it under `extra`) revealed the sneaker. **`applyWound` returns
+null for a creature ALREADY DYING when nothing lands** (a full Torso or Head struck again: no
+Wound card, no empty "Wound:" line, nothing Prepared abandoned; a full Head struck again still
+puts Unconscious on a creature that had woken), since with ruling 588 that is every Hit on the
+Zone that made it Dying. **`damage.mjs` returns for the dead before anything else**, and the
+Exposed Wound still wants a Strike (`&& kind`: `strike: null`, a fall or Persistent Damage,
+never Wounds through an Exposed Zone). `abilityHtml` (`assets/build_foundry.mjs`) writes a
+chassis card's Special Ability with a Maneuver's block outside the paragraph. **Stated and not
+changed**: Persistent Damage on a Dying creature follows the rule for any Spent creature (it
+Wounds the Torso while the Torso has room); nonlethal damage on a Dying creature knocks it out;
+a base actor with several unlinked tokens, outside its Opportunity, marks its first token, and a
+roller whose client is not showing the scene marks nothing; the system's own Gain Control
+reveals nothing; with no GM connected the act is never revealed.
+**THE BLOODLINE'S CARD**: `assets/parse_rules.mjs` carries a Bloodline Root's expanded Effect into
+the roster's `ancestries[].bloodlines` pair once the markers are expanded (the converter copies
+the Effect as written), so a `@Maneuver[...]` marker on a Bloodline's Root prints the Maneuver's
+block on the chassis card in Foundry, in the web app and in the docx. **The note of 2026-12-05
+that such a marker "prints raw on the Bloodline's chassis card" is mended.** **THE HANDBOOK**: two
+tracked deletions in v4.25 (`PROPOSALS["exposed-wound"]`, the file before them in
+`backup/pre-0.51.0/`), stamped with `--check --accept-phb`. **WORD KEEPS EACH STYLED TERM IN A RUN
+OF ITS OWN, AND A `replace` MUST SIT INSIDE ONE RUN**: a sentence that holds styled terms
+("Focused Strike", "Exposed") is struck piece by piece, the words between the terms and then each
+term; print the paragraph's runs with python-docx before writing the entry. **THE CONTENT**: he
+enabled Dwarf, Elf, Gnome and Halfling (47 of 65 Constellations, 206 of 335 Talents); his other
+saves that day change nothing that ships but the Unarmed Strike's description (the Weapons sheet
+lost its Notes column). **A CONTENT RELEASE WAITS FOR HIS SHEETS TO BE CLOSED**: he was still
+saving while the plan was written (a lock file `~$...xlsx` in `data/`); check for one, and for a
+running Excel, before the release build. **Live-drive facts**: damage is applied from a script
+with `game.starwrought.SwDamage.apply(actor, { base, zone, critical, graze, strike })`; a record
+is set with `game.starwrought.awareness.set(scene, [{ subject, observer, op: "set", state }], {
+key })` and taken off with `op: "clear"`; a Maneuver with `IF: COST(n)` lines opens the cost
+picker even outside an encounter (`.sw-cost-picker button[data-action="cost1"]`) before the roll
+window; an adversary's Maneuver on a character posts a request card whose buttons are
+`button[data-sw-action="checkDefend"][data-defense="guard"]`; the test scene has Token Vision
+off, so light caps nothing there; **a GM-only card reaches every client's `game.messages` with
+`visible: false`** (it is not drawn in the player's log: drawn, not secured).
+
 **0.50.0 (Mike, 2026-12-06; rulings 578 to 587): the content release, and the handbook synced
 again.** Mike asked what "your workbooks in progress" in the 0.49.2 commit meant, then "Yes, plan
 it" (`dazzling-floating-simon.md`; his decisions: the five Constellations his sheets mark as not
@@ -4570,6 +4645,17 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **0.51.0 leaves to the table or to Mike** (three rulings, the four Ancestries): **two tracked
+  deletions wait in the handbook** for him to accept or reject (Chapter 4, for ruling 589); when
+  he saves the file the build reports it changed, and it is recorded again with `--check
+  --accept-phb`. Rulings 591 to 595 are Claude's readings and his to overrule
+  (`assets/open_decisions.json`, `0.51.0-claudes-readings`); the one to know is 595: a Maneuver
+  can still be aimed at a creature its user cannot see. Not built: a targeted Maneuver refused
+  or dropped for an unseen target; the request card masked for an unseen user; a reveal for a
+  row read against a typed number. Still not shipping: nine of the ten Callings, eight Combat
+  Styles, and Ranged (while every bow and crossbow ships). Not driven live: a reroll of a
+  Maneuver's card, a Prepared Maneuver's Finish, two GMs, a table with no GM, the character
+  wizard picking one of the four Ancestries (they are in the chassis compendium it reads).
 - **Since 0.50.0 (2026-12-06) every workbook is built and committed, and the handbook is synced.**
   The bullets below that say a cell waits to be built, that a sheet is not built or not
   committed, or that the handbook sync is deferred, describe the time before it; `git status`
@@ -6159,6 +6245,33 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-06 (three rulings and the four Ancestries, system 0.51.0; rulings 588 to 595 in
+the 0.51.0 changelog entry and `v4.25-sync-report.md`; planned in `dazzling-floating-simon.md`,
+Mike's four answers): damage on a Dying creature raising its Dying value and nothing more, now
+also Wounding the Zone it lands on, so a fighter Dying on its feet can be knocked out by a Head
+Wound; a Critical Hit Wounding an Exposed Zone only with a Focused or Committed Strike (ruling
+583, mine), now with any Strike, with Chapter 4's two sentences marked as tracked deletions in
+the handbook; a Maneuver aimed at a creature revealing nothing, now revealing its user to that
+creature as a Strike does, for a character's Maneuver and an adversary's; what an attack reveals
+written out in the coordinator, now one function both ask; a `@Maneuver[...]` marker on a
+Bloodline's Root printed raw on the Bloodline's card, now printed as the Maneuver's block; Dwarf,
+Elf, Gnome and Halfling, which stopped shipping with 0.50.0, enabled by him and shipping again.
+Checked by 425 self-test checks, `node --check` on every changed module, the full pipeline in
+the project folder twice (every step clean; 0 of 414 cells unread), the smoke test, the style
+check, `build_all.mjs --check` (exit 0 with the redlined edition stamped), the redline compared
+with its backup (two paragraphs, no table), the commit proven in a scratch checkout (the staged tree is the working tree itself (64 files added, 62 changed against 0.50.0); the full pipeline exits 0 there and changes only the four dated documents and the build report),
+live in the test world on Foundry 14.371 with a GM tab and, for one pass, a player tab (the
+0.51.0 changelog entry lists what), one independent review (one high finding: a plain Sneak
+used outside an encounter revealed the sneaker; two medium; nine low; all mended but what is
+stated) and a second live pass for the mends. Not driven: a reroll of a Maneuver's card, a
+Prepared Maneuver's Finish, two GMs, a table with no GM, the character wizard with one of the
+four Ancestries. Not built, and said so: a targeted Maneuver refused for an unseen target, the
+request card masked for an unseen user. The handbook carries two tracked deletions of Claude's
+for him to accept or reject; `data/SYNC.json` is stamped on that file. Committed on 2026-12-06
+at his word (the plan he approved) and tagged `v0.51.0`: the workbooks as he saved them,
+everything the build wrote, the redlined handbook, the code and the records. Left out: the two
+dated copies of the build report he keeps. Not pushed until he says.
 
 Cleared 2026-12-06 (the content release, and the handbook synced again, system 0.50.0; rulings
 578 to 587 in `v4.25-sync-report.md` and the 0.50.0 changelog entry; planned in

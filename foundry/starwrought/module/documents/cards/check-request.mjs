@@ -39,6 +39,8 @@ import { sameBody } from "./give.mjs";
 import { SwCheck } from "../../dice/check.mjs";
 import { ruleApplies } from "../../rules/engine.mjs";
 import { immunityRecord } from "../../rules/prevent.mjs";
+// 0.51.0: a Seek, a Hide, a Sneak or a Point Out reveals nothing by being used (its own word).
+import { nativeOf } from "../../rules/cost.mjs";
 import { momentIn } from "../../rules/scene.mjs";
 import { CHECK_REQUEST, CHECK_ANSWER, usableDefenses, validRequest, standingAnswer, requestState, userDegree, bindCheckNumber } from "../../rules/check-request.mjs";
 // 0.46.0: a row that sets the Bind. Its card carries the Bind (rules/applied.mjs), and an
@@ -681,6 +683,12 @@ export async function postManeuverResult(rollCard) {
       // The request's traits (0.35.0), for the result card's own note and for its Apply to ask
       // with: the Maneuver's own and those of one it was performed as part of.
       ...(Array.isArray(request.traits) ? { itemTraits: [...request.traits] } : {}),
+      // WHAT THE MANEUVER REVEALS (0.51.0; ruling 590): this is the adversary's own result of a
+      // Maneuver read against the character's Defense, so it reveals the adversary to that
+      // character as an attack would (documents/awareness-settle.mjs). Once: never for a reroll.
+      ...((!previous && userToken?.parent && targetToken?.parent && (userToken.parent === targetToken.parent)
+        && !(item && nativeOf(item, { actorType: user.type })?.awareness))
+        ? { reveals: { tokenUuid: userToken.uuid, to: targetToken.uuid } } : {}),
       ...(previous ? { rerollOf: previous.id, rerollReason: flags.rerollReason ?? "" } : {})
     };
     const result = {

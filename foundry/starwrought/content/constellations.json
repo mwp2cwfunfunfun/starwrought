@@ -187,7 +187,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/dwarf.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "elementalism",
@@ -207,7 +207,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/elf.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "emotions",
@@ -277,7 +277,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/gnome.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "great-weapon-fighting",
@@ -317,7 +317,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/halfling.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "human",

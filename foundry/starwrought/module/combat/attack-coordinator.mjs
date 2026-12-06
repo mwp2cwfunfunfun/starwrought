@@ -36,11 +36,11 @@ import { isLegalAnswer, refusedDefense, postureName, postureBonus, postureZone, 
 import { gapBetween } from "../canvas/geometry.mjs";
 // COVER (0.47.0; walls since 0.48.0): what the system finds between two creatures, one finder for
 // an attack and for hiding.
-import { coverSourcesBetween, coverGradeBetween, viewing } from "../canvas/perception.mjs";
+import { coverSourcesBetween, actingReveals, viewing } from "../canvas/perception.mjs";
 // AWARENESS (0.48.0): who the attacker is unseen by as the attack is declared, and what the
 // attack reveals once it has resolved.
-import { isUnseen, staysUnseen } from "./awareness-rules.mjs";
-import { stateBetween, knownBetween, capBetween, creatureInSquare } from "../helpers/awareness.mjs";
+import { isUnseen } from "./awareness-rules.mjs";
+import { stateBetween, creatureInSquare } from "../helpers/awareness.mjs";
 import { requestAwareness, hasAwarenessWriter } from "../documents/awareness.mjs";
 import { postAwarenessCard } from "../documents/cards/awareness.mjs";
 // 0.47.0: cover. The arithmetic is cover-rules.mjs's; the grades a Condition adds are read by
@@ -2038,15 +2038,12 @@ export class AttackCoordinator {
       for (const target of workflow.targets ?? []) {
         const defenderToken = resolveTokenDoc(target.tokenUuid);
         if (!defenderToken || (defenderToken.parent !== scene) || (defenderToken.id === attackerToken.id)) continue;
-        if (!isUnseen(knownBetween(attackerToken, defenderToken))) continue;
-        operations.push({ subject: attackerToken.id, observer: defenderToken.id, op: "atLeast", state: "hidden" });
-        if (!read) {
-          unjudged.push(defenderToken.name);
-          continue;
-        }
-        const cover = coverGradeBetween(defenderToken, attackerToken, { shield: false });
-        const stays = staysUnseen({ cap: capBetween(attackerToken, defenderToken), cover, sight: cover !== "total" });
-        if (!stays) operations.push({ subject: attackerToken.id, observer: defenderToken.id, op: "reveal" });
+        // One reading, shared with a Maneuver read against a creature's Defense (0.51.0;
+        // canvas/perception.mjs, `actingReveals`).
+        const told = actingReveals(attackerToken, defenderToken, { read });
+        if (!told) continue;
+        operations.push(...told.operations);
+        if (told.unjudged) unjudged.push(defenderToken.name);
       }
       if (!operations.length) return;
       const escape = value => foundry.utils.escapeHTML(String(value ?? ""));

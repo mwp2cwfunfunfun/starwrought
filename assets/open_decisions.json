@@ -1,12 +1,32 @@
 [
   {
+    "id": "0.51.0-claudes-readings",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Rules decision",
+    "where": "foundry/starwrought/CHANGELOG.md, 0.51.0 (rulings 591 to 595)",
+    "question": "Readings 0.51.0 made under your three rulings. 591: Dying rises first, and a hit that brings it to 5 kills and records no Wound. 592: one hit raises Dying once, so a Wound that fills the Torso or Head of a creature already Dying adds nothing more. 593: a Maneuver reveals its user only when its check is read against a creature's Defense; a row read against a fixed or typed number (Anticipate, Read Resolve, Stabilize) and Aid do not. 594: it is revealed as a Strike is, to that one creature, as the die is thrown. 595: a Maneuver can still be aimed at a creature its user cannot see, and the card that asks the target to pick a Defense names the user before the roll. Also, found by the review and left as it was: Persistent Damage on a Dying creature follows the rule for any Spent creature, so a bleed Wounds the Torso while the Torso has room and only raises Dying once it is full.",
+    "recommendation": "Say which to overrule. The one most likely to matter is 595: refusing a Maneuver aimed at an unseen creature is a small change.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.51.0-handbook-tracked-changes",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Handbook",
+    "where": "Starwrought_Players_Handbook_v4.25.docx, Chapter 4 (two sentences)",
+    "question": "Two tracked deletions by Claude wait in the handbook, for ruling 589: 'with a Focused Strike or Committed Strike' in the sentence about a Zone already Exposed when struck, and 'with a Focused or Committed Strike' and '; a Quick Strike is a probe and cannot Wound this way' in the Wounds paragraph. The file as you saved it is in backup/pre-0.51.0/.",
+    "recommendation": "Accept or reject them in Word and save. The next build reports the file changed; tell Claude and it is recorded again.",
+    "decidedBy": ""
+  },
+  {
     "id": "0.50.0-not-shipping",
     "since": "2026-12-06",
     "status": "open",
     "category": "Decision",
     "where": "data/talents_ancestries.xlsx (Dwarf, Elf, Gnome, Halfling tabs), data/talents_callings.xlsx (Ambusher); foundry/starwrought/packs/_source",
-    "question": "Since 0.50.0 the compendia hold your sheets as they stand (your answer: release as the sheets say). Five Constellations stopped shipping because their rows are not enabled: the Dwarf, Elf, Gnome and Halfling Ancestries with their Bloodlines, and the Ambusher Calling (49 Talents). Close Ranks and Driven left the Human with your redesign. A character that already owns any of these keeps its copy. The Maneuvers Quench the Ember, Glimmer and Fortunate ship with no Talent that grants them.",
-    "recommendation": "Set Enabled? to Yes on the rows you want back, then ask for a content release. Nothing is deleted from the sheets.",
+    "question": "Since 0.51.0 Dwarf, Elf, Gnome and Halfling ship again (you enabled them). Still not shipping, because their rows are not enabled: nine of the ten Callings (only the Weaponmaster ships), eight Combat Styles, and Ranged, while every bow and crossbow ships with its ammunition and all 15 Magic Constellations ship with no caster Calling. Close Ranks and Driven left the Human with your redesign. The Maneuvers Quench the Ember, Glimmer and Fortunate are granted again.",
+    "recommendation": "Set Enabled? to Yes on the rows you want, then ask for a content release. Nothing is deleted from the sheets.",
     "decidedBy": ""
   },
   {
@@ -15,8 +35,8 @@
     "status": "open",
     "category": "Decision",
     "where": "Starwrought_Players_Handbook_v4.25.docx as saved on 2026-11-20; v4.25-sync-report.md, the second sync (rulings 581 to 586)",
-    "question": "The second sync of v4.25 made six readings that are Claude's. The two to know: (1) Key Terms now says any Critical Hit Wounds an Exposed Zone, while Chapter 4 still says so only 'with a Focused or Committed Strike' in three places; the system builds Chapter 4, so a Critical Hit from an Agile weapon's Quick Strike Wounds nothing. (2) A Dying creature that is conscious is a full fighter: it takes its Opportunities, gives Support and cover, can be Intercepted and rolls its Wind check, and it stays Spent at 0 Vigor when a Recovery check ends its Dying. Only the Head's final Wound makes it unconscious. (3) Damage on a creature that is already Dying raises its Dying value and lands no further Wound, as the system has always read it; the book does not say. So a Torso-Dying fighter who is hit in the Head does not become unconscious by a Head Wound.",
-    "recommendation": "Say which to overrule. If Chapter 4 is right, the Key Terms line wants the words 'with a Focused or Committed Strike'. If a Wound should still land on a Dying creature, say so and it is a small change.",
+    "question": "The second sync of v4.25 made readings that are Claude's. Two were answered on 2026-12-06 and built in 0.51.0: any Critical Hit Wounds an Exposed Zone (ruling 589), and a Wound lands on a creature already Dying (ruling 588). Still Claude's: a Dying creature that is conscious is a full fighter (it takes its Opportunities, gives Support and cover, can be Intercepted and rolls its Wind check), and it stays Spent at 0 Vigor when a Recovery check ends its Dying.",
+    "recommendation": "Say if a conscious Dying creature should be limited in any way. Nothing limits it today.",
     "decidedBy": ""
   },
   {
@@ -215,16 +235,6 @@
     "where": "module/combat/awareness-rules.mjs; module/documents/awareness-settle.mjs; foundry/starwrought/CHANGELOG.md (0.48.0)",
     "question": "Not built by 0.48.0: an area attack against creatures the caster cannot see (the GM adds the target); hearing, scent and touch as senses of their own (Stone Listener, Sensitive Hearing); Killing Stillness's degree, Knife in the Dark, Blindsight, the Hunter Calling's sense, Hunter's Aim, Look Harmless's results; hidden objects and traps (Seek keeps the Threshold the GM types); the light a hidden creature carries still shows; scenes with several Levels; X counts as on other rows (Grabbed and Grabbing); RESOLVE words for Avoid Notice and Search, which go by the Activity's name; an adversary's Avoid Notice; a Cast at a square; a bonus line that asks for 'none of the three' (EFFECT(observed) is refused); names masked on cards outside the attack flow. It is drawn, not secured: the data still reaches every client. Stated by the reviews of 0.48.0 and not changed: a hand-made socket message from a creature's own owner can ask for a Point Out with no use paid, name an old unused Sneak card, or give a move's end where the GM's copy has not caught up (the GM gets a card each time); an attack whose stored coordinator is a player while a GM has since joined reveals nothing; a Point Out row whose whole use is a MARK, PERMIT or SUBORDINATE line settles nothing; with two GMs connected, Reveal all pressed on the second GM's screen says that it revealed without the list; 'Bandit King' is still masked on a card that is about an unseen 'Bandit'.",
     "recommendation": "One step at a time, from the row or the Talent that wants it. The likeliest next are X counts as for Grabbed and Grabbing, and the senses Talents.",
-    "decidedBy": ""
-  },
-  {
-    "id": "0.48.0-targeted-maneuvers-unseen",
-    "since": "2026-12-04",
-    "status": "open",
-    "category": "Rules decision",
-    "where": "module/documents/item.mjs (a Maneuver's check against a target); module/documents/actor/attack.mjs (seenTargets); module/documents/cards/unseen.mjs (MASKED_KINDS); foundry/starwrought/CHANGELOG.md (0.48.0), What it leaves to the table or to Mike",
-    "question": "Two points the reviews of 0.48.0 left open. (1) Targeted Maneuvers (Trip, Grapple, Feint, Demoralize, Shove, Disarm) do not drop a target their user cannot see, do not reveal their user, and their request and result cards are not masked. Only Strikes and Casts do: rulings 535 and 553 were answered for attacks. So a character can Trip a creature that is Hidden to it by targeting it, at no penalty, and a Hidden creature that Trips somebody stays Hidden. (2) What a line that waits on a result ([EFFECT APPLY: ...; IF: RESULT(success)]) should do on a Seek, Hide or Sneak row. Their one roll is read against many creatures and has no single degree, so today such a line lands only by a Threshold typed in the roll window (a Seek), and otherwise never.",
-    "recommendation": "(1) Treat a Maneuver with the Attack trait as an attack: drop an unseen target for a player (told, nothing spent), and reveal the user when the Maneuver resolves, unless covered. Leave Maneuvers without the trait (Feint, Demoralize) alone, and leave their cards unmasked, since their user is known to the target by then. (2) Refuse a result line on those three rows at the build, with a message, until a row wants one; a line with no result (an APPLY about the user) is fine.",
     "decidedBy": ""
   },
   {

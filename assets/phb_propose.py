@@ -689,6 +689,33 @@ PROPOSALS["bind"] = {
     "insert_after": [],
 }
 
+PROPOSALS["exposed-wound"] = {
+    # Any Critical Hit Wounds an Exposed Zone (Mike, 2026-12-06: "any critical hit"; system 0.51.0,
+    # ruling 589). His Key Terms line already says so ("Any damage ignores its Protection, and
+    # Wounds it on a Critical Hit"); two sentences of Chapter 4 still kept it to a Focused or
+    # Committed Strike. Written with --in-place into the v4.25 edition, each a tracked deletion
+    # for him to accept or reject. A general rule: nothing here names a Talent or a Maneuver.
+    "from": "4.25",
+    # Word holds each styled term in a run of its own, and a replace must sit inside one run, so
+    # each sentence is struck piece by piece: the words between the terms, then each term.
+    "replace": [
+        ("If the Zone was already Exposed when struck", " with a ", ""),
+        ("If the Zone was already Exposed when struck", "Focused Strike", ""),
+        ("If the Zone was already Exposed when struck", " or ", ""),
+        ("If the Zone was already Exposed when struck", "Committed Strike", ""),
+        ("The attacker found the gap and drove through it", " with a ", ""),
+        ("The attacker found the gap and drove through it", "Focused", ""),
+        ("The attacker found the gap and drove through it", " or Committed Strike", ""),
+        ("The attacker found the gap and drove through it", "; a Quick Strike is a probe and cannot Wound this way", ""),
+    ],
+    "rewrite": [],
+    "cell": [],
+    "row": [],
+    "insert": [],
+    "append": [],
+    "insert_after": [],
+}
+
 # No "reload" proposal (system 0.29.0): the Reload [N] row of Chapter 5's Weapon Traits table looks
 # empty to a reader of the cell's own paragraphs (python-docx's `cell.text`), but the cell nests a
 # one-cell table that says "After firing, you must spend N Interact actions before the weapon can

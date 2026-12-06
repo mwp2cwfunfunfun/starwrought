@@ -33,7 +33,7 @@
 
 import * as SW from "../config.mjs";
 import { setting } from "../helpers/settings.mjs";
-import { OBSERVED, senseKeysOf, wallGrade, canLocate, knowsOf, isUnseen, lightLevel, linePoints } from "../combat/awareness-rules.mjs";
+import { OBSERVED, senseKeysOf, wallGrade, canLocate, knowsOf, isUnseen, staysUnseen, lightLevel, linePoints } from "../combat/awareness-rules.mjs";
 import { strongestSource } from "../combat/cover-rules.mjs";
 import {
   CONCEALMENT_TYPE, docOf, knownBetween, stateBetween, capBetween, setEnvironmentReader, othersOf
@@ -274,6 +274,37 @@ export function wallCoverBetween(observerThing, subjectThing) {
     return none;
   }
   return { blocked, total: points.length, grade: wallGrade(blocked, points.length), sight: blocked < points.length, read: true };
+}
+
+/**
+ * WHAT ACTING AGAINST A CREATURE REVEALS (ruling 535, Mike: "Revealed unless covered"). One
+ * reading for an attack (0.48.0; combat/attack-coordinator.mjs, `#settleAwareness`) and for a
+ * Maneuver whose check is read against a creature's Defense (0.51.0; ruling 590, Mike: "it
+ * should reveal the user"; documents/awareness-settle.mjs, `settleManeuverReveal`).
+ *
+ * For an observer that did not know where the acting creature was (Hidden or Undetected to it,
+ * by what it KNOWS: a record, or the status on the acting creature's token):
+ *  - it now knows something is there, and where it came from (at least Hidden, with the place);
+ *  - and "Staying hidden" decides the rest: with no concealment and no cover from that observer
+ *    the acting creature is Observed by it. Its own shield is nothing to hide behind (ruling 549).
+ * A creature the observer could not see only because of the dark has nothing stored to change.
+ *
+ * The map is read on this client: `read` false (this screen is not showing the scene) leaves the
+ * creature Hidden and says so with `unjudged`.
+ * @param {TokenDocument} acting
+ * @param {TokenDocument} observer
+ * @param {{read?: boolean}} [options]
+ * @returns {{operations: object[], unjudged: boolean}|null}  Null when nothing is to be written.
+ */
+export function actingReveals(acting, observer, { read = true } = {}) {
+  if (!acting || !observer || (acting.id === observer.id) || !acting.parent || (acting.parent !== observer.parent)) return null;
+  if (!isUnseen(knownBetween(acting, observer))) return null;
+  const operations = [{ subject: acting.id, observer: observer.id, op: "atLeast", state: "hidden" }];
+  if (!read) return { operations, unjudged: true };
+  const cover = coverGradeBetween(observer, acting, { shield: false });
+  const stays = staysUnseen({ cap: capBetween(acting, observer), cover, sight: cover !== "total" });
+  if (!stays) operations.push({ subject: acting.id, observer: observer.id, op: "reveal" });
+  return { operations, unjudged: false };
 }
 
 /**

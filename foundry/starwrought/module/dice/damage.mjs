@@ -163,8 +163,9 @@ export class SwDamage {
     if (held.offered.join() !== offered.join()) zoneNote = "";
     offered = held.offered;
     if (held.covered.length) zoneLocked = offered.length <= 1;
-    // A Critical Hit with a full Strike on an Exposed Zone Wounds it, so that is where it opens.
-    const wanted = (critical && kind.woundsExposed && exposedZones.length)
+    // A Critical Hit on an Exposed Zone Wounds it, whatever the Strike (0.51.0; ruling 589), so
+    // that is where the card opens.
+    const wanted = (critical && exposedZones.length)
       ? exposedZones[0]
       : SW.DEFAULT_ZONE;
     const defaultZone = offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
@@ -351,9 +352,9 @@ export class SwDamage {
    * @param {string} [config.zone]          Which Zone the blow landed on.
    * @param {boolean} [config.critical]     Double the total, and apply the Zone's critical effect.
    * @param {boolean} [config.graze]        A Graze: Protection applies, minimum 1, and never a Wound.
-   * @param {string} [config.strike]        quick | deliberate | committed. Decides whether a
-   *                                        Critical Hit Wounds an Exposed Zone (its Protection is 0
-   *                                        whatever the Strike since 0.50.0).
+   * @param {string} [config.strike]        quick | deliberate | committed. Kept on the card; it
+   *                                        decides neither an Exposed Zone's Protection (0 against
+   *                                        any damage, 0.50.0) nor its Wound (any Critical Hit, 0.51.0).
    * @param {number} [config.armorPiercing] Protection the attacker ignores.
    * @param {boolean} [config.massive]      The Massive trait: any Critical Hit Wounds.
    * @param {boolean} [config.nonlethal]    Nonlethal: a Wound on a Spent creature knocks it out instead.
@@ -377,10 +378,11 @@ export class SwDamage {
     const sys = actor.system;
     const steps = [];
     // `strike: null` is damage that is not a Strike at all (a fall, Persistent Damage): it never
-    // Wounds through an Exposed Zone. An unknown kind is read as Focused (the key `deliberate`), and
-    // a damage card that stores no Strike is applied as one, which is how a spell's Critical Hit
-    // Wounds an Exposed Zone. PROTECTION no longer asks the kind at all (0.50.0): an Exposed Zone
-    // counts as 0 against any damage.
+    // Wounds through an Exposed Zone, which is the one thing `kind` still decides (0.51.0: any
+    // Strike's Critical Hit Wounds one, ruling 589). An unknown kind is read as Focused (the key
+    // `deliberate`), and a damage card that stores no Strike is applied as one, which is how a
+    // spell's Critical Hit Wounds an Exposed Zone. PROTECTION no longer asks the kind at all
+    // (0.50.0): an Exposed Zone counts as 0 against any damage.
     const kind = (strike === null) ? null : (SW.STRIKE_KINDS[strike] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE]);
     if (!(zone in SW.ZONES)) zone = SW.DEFAULT_ZONE;
     const pervasive = delivery === "pervasive";
@@ -515,33 +517,41 @@ export class SwDamage {
       }
     }
 
-    // Damage while Dying raises the value by 1, or by 2 from a Critical Hit. A Dying body is past
-    // counting Wounds. That reading is older than 0.50.0, when Dying always meant unconscious; the
-    // book says only that the value rises, so whether a Wound also lands on a Dying creature that
-    // is still on its feet (a second Zone, the Head) is an open point of the v4.25 sync report.
-    if ((sys.dying ?? 0) > 0) {
-      if (total > 0) {
-        await actor.increaseDying(critical ? 2 : 1);
-        result.dyingIncreased = critical ? 2 : 1;
-        result.dying = actor.system.dying;
-      }
-      return result;
+    // Damage while Dying raises the value by 1, or by 2 from a Critical Hit.
+    //
+    // AND THE WOUND LANDS (0.51.0; ruling 588, Mike: "the Wound lands"). Through 0.50.0 this
+    // returned here ("a Dying body is past counting Wounds"), which was written when Dying meant
+    // unconscious. A Dying fighter may be on its feet since 0.50.0, and nothing in the book's
+    // Dying text switches off "every Hit on a Spent creature Wounds": so a Torso-Dying fighter
+    // hit in the Head takes a Head Wound, and the Head's last one knocks it out.
+    //  - DYING RISES FIRST. If that reaches the maximum the creature is dead and nothing more is
+    //    recorded.
+    //  - ONE HIT RAISES DYING ONCE. A Wound that fills the Torso or the Head of a creature
+    //    already Dying keeps the value just given (`beginDying` keeps the higher of the two).
+    // THE DEAD TAKE NOTHING MORE (the review of 0.51.0): with no early return for the Dying, a
+    // dead body struck for nothing (all of it resisted) would otherwise reach the Wound rules.
+    if (((sys.dying ?? 0) >= SW.DYING_MAX) || actor.statuses?.has("dead")) return result;
+    if (((sys.dying ?? 0) > 0) && (total > 0)) {
+      await actor.increaseDying(critical ? 2 : 1);
+      result.dyingIncreased = critical ? 2 : 1;
+      result.dying = actor.system.dying;
+      if (((actor.system.dying ?? 0) >= SW.DYING_MAX) || actor.statuses?.has("dead")) return result;
     }
 
     // Wounds (PHB v4.10). Two triggers, and each fires on its own:
     //  - Any Hit that lands while you are Spent Wounds the Zone struck; a Critical Hit inflicts
     //    two. A Graze never Wounds. The blow that empties your Vigor makes you Spent; the Wounds
     //    start with the next one.
-    //  - A Critical Hit with a Focused or Committed Strike on an Exposed Zone Wounds it; a Quick
-    //    Strike is a probe and cannot (`woundsExposed`). An attack with the Massive trait Wounds on
-    //    any Critical Hit.
+    //  - A Critical Hit on a Zone that was already Exposed Wounds it, whatever the Strike
+    //    (0.51.0; ruling 589: through 0.50.0 only a Focused or Committed one). An attack with the
+    //    Massive trait Wounds on any Critical Hit.
     let wounds = 0;
     const reasons = [];
     if (!graze && result.spentBefore && total > 0) {
       wounds += critical ? 2 : 1;
       reasons.push("STARWROUGHT.Wound.reasonSpent");
     }
-    if (critical && !graze && kind?.woundsExposed && exposed) {
+    if (critical && !graze && exposed && kind) {
       wounds += 1;
       reasons.push("STARWROUGHT.Wound.reasonExposed");
     }

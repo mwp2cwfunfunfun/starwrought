@@ -81,7 +81,7 @@
   },
   {
    "name": "Dwarf",
-   "enabled": false,
+   "enabled": true,
    "vigor": 9,
    "hp": 9,
    "size": "Medium",
@@ -160,7 +160,7 @@
   },
   {
    "name": "Elf",
-   "enabled": false,
+   "enabled": true,
    "vigor": 7,
    "hp": 7,
    "size": "Medium",
@@ -239,7 +239,7 @@
   },
   {
    "name": "Gnome",
-   "enabled": false,
+   "enabled": true,
    "vigor": 7,
    "hp": 7,
    "size": "Small",
@@ -250,7 +250,7 @@
    "bloodlines": [
     [
      "Glimmerblood Gnome",
-     "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver."
+     "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Glimmer ❷</strong></p><p>Create either a stationary visual image no larger than a 1-foot cube, or a stationary mote that sheds bright light for 15 feet and dim light for 15 feet beyond that. You must have line of effect to its location. The image is visibly illusory, has no substance or sound, cannot create readable text, and cannot provide Cover or Concealment. You can Sustain one Glimmer; creating another ends the first. It ends if you become unconscious.</p></div>"
     ],
     [
      "Burrowkin Gnome",
@@ -318,7 +318,7 @@
   },
   {
    "name": "Halfling",
-   "enabled": false,
+   "enabled": true,
    "vigor": 8,
    "hp": 8,
    "size": "Small",
@@ -1936,22 +1936,22 @@
   [
    "Torso",
    "The target is Off-Guard until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Arms",
    "The target takes a −2 Situation penalty to attack rolls until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Legs",
    "The target's Speed is halved until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Head",
    "The target cannot use Reactions until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ]
  ],
  "detection": [
@@ -2061,7 +2061,7 @@
   ],
   [
    "4",
-   "An Exposed Zone's Protection counts as 0, subject to any exception in the Attack's description; a Critical Hit against it with a Focused or Committed Strike inflicts a Wound."
+   "An Exposed Zone's Protection counts as 0, subject to any exception in the Attack's description; a Critical Hit against it inflicts a Wound."
   ]
  ],
  "recovery": [

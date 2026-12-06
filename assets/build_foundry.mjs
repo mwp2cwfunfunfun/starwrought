@@ -722,6 +722,20 @@ for (const [name, tree] of Object.entries(trees)) {
 /*  Backgrounds, Callings                       */
 /* -------------------------------------------- */
 
+/**
+ * A chassis card's Special Ability: the Effect as one paragraph. Where the Effect ends in a
+ * Maneuver's block (an expanded `@Maneuver[...]` marker, a `<div>`), the block is left outside
+ * the paragraph, since a block may not sit inside one (0.51.0: a Bloodline's Root was the first
+ * chassis Effect to carry a block). An Effect with no block is written exactly as before.
+ */
+function abilityHtml(effect) {
+  const html = String(effect ?? "");
+  const at = html.indexOf('<div class="sw-maneuver-block"');
+  if (at < 0) return `<p>${html}</p>`;
+  const lead = html.slice(0, at).replace(/(?:\s*<br\s*\/?>\s*)+$/, "");
+  return `${lead ? `<p>${lead}</p>` : ""}${html.slice(at)}`;
+}
+
 const chassisFolders = {
   ancestry: folder("chassis", "Ancestries", { sort: 0 }),
   bloodline: folder("chassis", "Bloodlines", { sort: 1 }),
@@ -799,7 +813,7 @@ for (const ancestry of roster.ancestries ?? []) {
         kind: "bloodline",
         constellation: treeSlug,
         attribute: String(trees[ancestry.tree]?.feeds || "Presence").toLowerCase(),
-        specialAbility: `<p>${effect}</p>`,
+        specialAbility: abilityHtml(effect),
         description: `<p>A bloodline of the ${ancestry.name} ancestry. Its Root Talent is granted free by the character-creation choice.</p>`,
         traits: [],
         source: "STARWROUGHT Playtest v4.24"
@@ -832,7 +846,7 @@ for (const culture of roster.cultures ?? []) {
       description: culture.blurb ? `<p>${culture.blurb}</p>` : "",
       // The "<Culture> Lore" sheet, mapped as the Ancestry's is: one paragraph per section.
       lore: (culture.lore ?? []).map(({ label, text }) => ({ label, text: `<p>${text}</p>` })),
-      specialAbility: root ? `<p>${root.effect}</p>` : "",
+      specialAbility: root ? abilityHtml(root.effect) : "",
       traits: Array.isArray(culture.traits) ? culture.traits.map(String) : [],
       source: "STARWROUGHT Playtest v4.24"
     }
@@ -870,7 +884,7 @@ for (const background of backgrounds) {
       kind: "background",
       attribute: "wits",
       grants: backgroundGrants(background),
-      specialAbility: `<p>${background.effect ?? ""}</p>`,
+      specialAbility: abilityHtml(background.effect),
       description: `<p>${background.desc ?? ""}</p>`,
       traits: background.rarity ? [background.rarity] : [],
       source: "STARWROUGHT Playtest v4.24"
@@ -1626,7 +1640,7 @@ const exposedPage = [
   "<ul>",
   "<li>Its Protection counts as 0, subject to any exception in the Attack's description.</li>",
   "<li>It remains Exposed until you Recenter ❶, unless the effect that Exposed it specifies another duration.</li>",
-  "<li>A Critical Hit against it with a Focused or Committed Strike inflicts a Wound.</li>",
+  "<li>A Critical Hit against it inflicts a Wound.</li>",
   "<li>Exposure caused by a Posture lasts until the end of the round and cannot be cleared by Recenter; Exposure caused by Control ends when that Control ends.</li>",
   "</ul>",
   "<p>When a Zone is Exposed, the following condition is placed on you: Exposed [Zone Name]. Zones become Exposed when your Focused or Committed Strike Misses, when a Committed Strike Grazes, when you take a Posture that says so, when a foe Controls your weapon in a Bind, when a Focused or Committed Strike of yours lands and you choose to open the Zone it struck, and through certain Talents and critical effects.</p>",

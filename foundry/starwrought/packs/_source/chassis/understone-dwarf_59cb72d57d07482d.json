@@ -1,0 +1,30 @@
+{
+  "_id": "59cb72d57d07482d",
+  "name": "Understone Dwarf",
+  "type": "chassis",
+  "img": "systems/starwrought/assets/icons/chassis.svg",
+  "system": {
+    "kind": "bloodline",
+    "constellation": "dwarf",
+    "attribute": "might",
+    "specialAbility": "<p>You belong to the Understone Dwarf Bloodline.<br><br><b>Low-Light Vision. </b>Dim light does not make creatures or objects Concealed to you. Darkness, cover, mist, and other obstructions affect you normally.</p>",
+    "description": "<p>A bloodline of the Dwarf ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "581566cb83a944ca",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8e283d837011f316"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!59cb72d57d07482d"
+}

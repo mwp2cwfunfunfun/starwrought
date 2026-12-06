@@ -104,7 +104,7 @@
   {
     "name": "Dwarf",
     "img": "systems/starwrought/assets/constellations/dwarf.png",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "ancestry",
       "constellation": "dwarf",
@@ -178,7 +178,7 @@
   {
     "name": "Forge-Blood Dwarf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "dwarf",
@@ -192,7 +192,7 @@
   {
     "name": "Understone Dwarf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "dwarf",
@@ -206,7 +206,7 @@
   {
     "name": "Elf",
     "img": "systems/starwrought/assets/constellations/elf.png",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "ancestry",
       "constellation": "elf",
@@ -280,7 +280,7 @@
   {
     "name": "Starlit Elf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "elf",
@@ -294,7 +294,7 @@
   {
     "name": "Greenblood Elf",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "elf",
@@ -308,7 +308,7 @@
   {
     "name": "Gnome",
     "img": "systems/starwrought/assets/constellations/gnome.png",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "ancestry",
       "constellation": "gnome",
@@ -382,12 +382,12 @@
   {
     "name": "Glimmerblood Gnome",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "gnome",
       "attribute": "wits",
-      "specialAbility": "<p>You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.</p>",
+      "specialAbility": "<p>You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.</p><div class=\"sw-maneuver-block\"><p><strong>Glimmer ❷</strong></p><p>Create either a stationary visual image no larger than a 1-foot cube, or a stationary mote that sheds bright light for 15 feet and dim light for 15 feet beyond that. You must have line of effect to its location. The image is visibly illusory, has no substance or sound, cannot create readable text, and cannot provide Cover or Concealment. You can Sustain one Glimmer; creating another ends the first. It ends if you become unconscious.</p></div>",
       "description": "<p>A bloodline of the Gnome ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
       "traits": [],
       "source": "STARWROUGHT Playtest v4.24"
@@ -396,7 +396,7 @@
   {
     "name": "Burrowkin Gnome",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "gnome",
@@ -410,7 +410,7 @@
   {
     "name": "Halfling",
     "img": "systems/starwrought/assets/constellations/halfling.png",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "ancestry",
       "constellation": "halfling",
@@ -484,7 +484,7 @@
   {
     "name": "Braveheart Halfling",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "halfling",
@@ -498,7 +498,7 @@
   {
     "name": "Riverkin Halfling",
     "img": "systems/starwrought/assets/icons/chassis.svg",
-    "enabled": false,
+    "enabled": true,
     "system": {
       "kind": "bloodline",
       "constellation": "halfling",

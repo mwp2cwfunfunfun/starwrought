@@ -1,0 +1,30 @@
+{
+  "_id": "8f9000470e93b641",
+  "name": "Glimmerblood Gnome",
+  "type": "chassis",
+  "img": "systems/starwrought/assets/icons/chassis.svg",
+  "system": {
+    "kind": "bloodline",
+    "constellation": "gnome",
+    "attribute": "wits",
+    "specialAbility": "<p>You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.</p><div class=\"sw-maneuver-block\"><p><strong>Glimmer ❷</strong></p><p>Create either a stationary visual image no larger than a 1-foot cube, or a stationary mote that sheds bright light for 15 feet and dim light for 15 feet beyond that. You must have line of effect to its location. The image is visibly illusory, has no substance or sound, cannot create readable text, and cannot provide Cover or Concealment. You can Sustain one Glimmer; creating another ends the first. It ends if you become unconscious.</p></div>",
+    "description": "<p>A bloodline of the Gnome ancestry. Its Root Talent is granted free by the character-creation choice.</p>",
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "581566cb83a944ca",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "94c2a2f04a46144c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8f9000470e93b641"
+}

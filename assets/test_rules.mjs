@@ -10693,10 +10693,16 @@ check("awareness: the attack flow's half is held to its source (what is refused,
   must((finish > 0) && (complete > finish), "written before the attack is complete");
   same([...coordinator.matchAll(/AttackCoordinator\.#settleAwareness\(/g)].length, 1, "and from one place: a cancelled or replaced declaration writes nothing");
   must(/if \(!attackerToken \|\| !scene \|\| !game\.user\.isGM \|\| !hasAwarenessWriter\(\)\) return;/.test(coordinator), "only the GM's client, with a writer");
-  must(/if \(!isUnseen\(knownBetween\(attackerToken, defenderToken\)\)\) continue;/.test(coordinator), "only for a defender that did not know where the attacker was, by what it KNOWS");
-  must(/operations\.push\(\{ subject: attackerToken\.id, observer: defenderToken\.id, op: "atLeast", state: "hidden" \}\);/.test(coordinator), "it knows something is there now, and where");
-  must(/const cover = coverGradeBetween\(defenderToken, attackerToken, \{ shield: false \}\);\s*const stays = staysUnseen\(\{ cap: capBetween\(attackerToken, defenderToken\), cover, sight: cover !== "total" \}\);\s*if \(!stays\) operations\.push\(\{ subject: attackerToken\.id, observer: defenderToken\.id, op: "reveal" \}\);/.test(coordinator), "Staying hidden decides the rest, and the attacker's own shield is no cover");
-  must(/if \(!read\) \{\s*unjudged\.push\(defenderToken\.name\);\s*continue;\s*\}/.test(coordinator), "off the scene shown the attacker is left Hidden and the GM told");
+  // One reading since 0.51.0, shared with a Maneuver read against a creature's Defense
+  // (canvas/perception.mjs, `actingReveals`): the coordinator asks it for each defender.
+  const acting = code(text("module/canvas/perception.mjs"));
+  const reveals = acting.slice(acting.indexOf("export function actingReveals("), acting.indexOf("export function givesCover("));
+  must(/const told = actingReveals\(attackerToken, defenderToken, \{ read \}\);\s*if \(!told\) continue;\s*operations\.push\(\.\.\.told\.operations\);\s*if \(told\.unjudged\) unjudged\.push\(defenderToken\.name\);/.test(coordinator),
+    "the coordinator asks the one reading for each defender");
+  must(/if \(!isUnseen\(knownBetween\(acting, observer\)\)\) return null;/.test(reveals), "only for a defender that did not know where the attacker was, by what it KNOWS");
+  must(/const operations = \[\{ subject: acting\.id, observer: observer\.id, op: "atLeast", state: "hidden" \}\];/.test(reveals), "it knows something is there now, and where");
+  must(/const cover = coverGradeBetween\(observer, acting, \{ shield: false \}\);\s*const stays = staysUnseen\(\{ cap: capBetween\(acting, observer\), cover, sight: cover !== "total" \}\);\s*if \(!stays\) operations\.push\(\{ subject: acting\.id, observer: observer\.id, op: "reveal" \}\);/.test(reveals), "Staying hidden decides the rest, and the attacker's own shield is no cover");
+  must(/if \(!read\) return \{ operations, unjudged: true \};/.test(reveals), "off the scene shown the attacker is left Hidden and the GM told");
   must(/requestAwareness\(scene, operations, \{\s*key: `attack:\$\{workflow\.id\}`,/.test(coordinator), "one keyed request, so a repeat changes nothing");
 
   // Strike at a square.
@@ -12115,8 +12121,8 @@ check("the handbook as edited (0.50.0): Focused Strike is a label, an Exposed Zo
   must(lang["STARWROUGHT.Cast.focused"] === "Focused Cast", "the three-action Cast keeps its own name under its own key");
 
   // B2. AN EXPOSED ZONE'S PROTECTION COUNTS AS 0 AGAINST ANY DAMAGE. `zoneProtection` reads the Zone
-  // and no Strike's flag; what is left of the old flag says whether a Critical Hit Wounds the Zone.
-  same(Object.values(SW.STRIKE_KINDS).map(k => k.woundsExposed), [false, true, true], "a Critical Hit Wounds an Exposed Zone with a Focused or Committed Strike, never a Quick one");
+  // and no Strike's flag. (Which Critical Hit Wounds the Zone was a flag of the Strike's in
+  // 0.50.0, ruling 583; since 0.51.0 any does, ruling 589, and the check after this one holds it.)
   must(Object.values(SW.STRIKE_KINDS).every(k => !("ignoresExposedProtection" in k)), "the flag that also decided Protection is gone");
   must(modules.every(m => !/ignoresExposedProtection/.test(m.text)), "and no module reads it");
   const actorModel = modules.find(m => m.path === "data/actor.mjs").text;
@@ -12125,7 +12131,6 @@ check("the handbook as edited (0.50.0): Focused Strike is a label, an Exposed Zo
     "an Exposed Zone answers 0 before anything else is read");
   must(!/STRIKE_KINDS|kind\b/.test(protection), "and the kind of Strike is not asked");
   const damage = modules.find(m => m.path === "dice/damage.mjs").text;
-  must(/if \(critical && !graze && kind\?\.woundsExposed && exposed\) \{/.test(damage), "the Exposed Wound asks the Strike's own flag");
   must(!("STARWROUGHT.Protection.quickOnExposed" in lang), "the string that said a Quick Strike meets full Protection is gone");
   must(!/in full/.test(lang["STARWROUGHT.Strike.quickHint"]) && !/in full/.test(lang["STARWROUGHT.Damage.zoneQuick"]), "and the Quick Strike's own strings no longer say so");
   must(/any damage ignores its Protection/.test(lang["STARWROUGHT.Condition.exposedHint"]), "the Exposed hint says what the book says");
@@ -12182,6 +12187,79 @@ check("the handbook as edited (0.50.0): Focused Strike is a label, an Exposed Zo
   must(/const staleCopies = plan\.copies\?\.count \?\? 0;/.test(offer) && /if \(!packWork && !staleCopies\) \{/.test(offer),
     "the build is recorded in silence only when no pack and no owned copy has work");
   must(/STARWROUGHT\.Content\.offerCopies/.test(offer) && (typeof lang["STARWROUGHT.Content.offerCopies"] === "string"), "and the question for copies alone has its own words");
+});
+
+/* -------------------------------------------- */
+/*  0.51.0: a Wound on the Dying, any Critical Hit, a Maneuver reveals its user */
+/* -------------------------------------------- */
+
+check("rulings 588 to 590 (0.51.0): a Wound lands on a creature already Dying, any Critical Hit Wounds an Exposed Zone, and a Maneuver read against a creature's Defense reveals its user", () => {
+  const root = new URL("../foundry/starwrought/", import.meta.url);
+  const read = rel => readFileSync(fileURLToPath(new URL(rel, root)), "utf8");
+  const code = source => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const lang = JSON.parse(read("lang/en.json"));
+  const damage = code(read("module/dice/damage.mjs"));
+  const wounds = code(read("module/documents/actor/wounds.mjs"));
+
+  // 588 (Mike: "the Wound lands"). Damage on a Dying creature raises Dying and then goes on to
+  // the Wound rules; only a creature that the rise killed stops there.
+  must(/if \(\(\(sys\.dying \?\? 0\) > 0\) && \(total > 0\)\) \{\s*await actor\.increaseDying\(critical \? 2 : 1\);\s*result\.dyingIncreased = critical \? 2 : 1;\s*result\.dying = actor\.system\.dying;\s*if \(\(\(actor\.system\.dying \?\? 0\) >= SW\.DYING_MAX\) \|\| actor\.statuses\?\.has\("dead"\)\) return result;\s*\}/.test(damage),
+    "Dying rises first, and only death stops the Wound");
+  const after = damage.slice(damage.indexOf("await actor.increaseDying(critical ? 2 : 1);"));
+  must(/result\.wound = await actor\.applyWound\(zone, wounds, \{ critical, reasons \}\);/.test(after), "the Wound rules follow the rise, in the same pass");
+  must(!/if \(\(sys\.dying \?\? 0\) > 0\) \{[^}]*return result;\s*\}\s*\n\s*let wounds = 0;/.test(damage), "no early return for the Dying is left");
+  // One hit raises Dying once: a Wound that fills the Torso or the Head again keeps the higher value.
+  must(/const dying = Math\.min\(SW\.DYING_MAX, Math\.max\(this\.system\.dying \?\? 0, start\)\);/.test(wounds), "beginDying keeps the value the damage just gave");
+  must(/a Hit still Wounds the Zone it lands on/.test(lang["STARWROUGHT.Condition.dyingHint"]), "the Dying hint says so");
+
+  // 589 (Mike: "any critical hit"). No Strike is asked; the flag is gone from the table.
+  must(Object.values(SW.STRIKE_KINDS).every(k => !("woundsExposed" in k)), "the Strike table has no flag for the Exposed Wound");
+  must(/if \(critical && !graze && exposed && kind\) \{\s*wounds \+= 1;\s*reasons\.push\("STARWROUGHT\.Wound\.reasonExposed"\);/.test(damage), "any Strike's Critical Hit on an Exposed Zone Wounds it; a Graze never, and damage that is no Strike never");
+  must(/if \(\(\(sys\.dying \?\? 0\) >= SW\.DYING_MAX\) \|\| actor\.statuses\?\.has\("dead"\)\) return result;\s*if \(\(\(sys\.dying \?\? 0\) > 0\) && \(total > 0\)\) \{/.test(damage), "the dead take nothing more");
+  must(/if \(!landed\.length && \(\(this\.system\.dying \?\? 0\) > 0\)\) \{\s*if \(dyingHead && !this\.statuses\?\.has\("unconscious"\)\) await this\.beginDying\(\{ critical: false, unconscious: true \}\);\s*return null;\s*\}/.test(wounds),
+    "a full Torso or Head struck again on a creature already Dying posts no Wound card and abandons nothing");
+  must(/const wanted = \(critical && exposedZones\.length\)/.test(damage), "and the damage card opens on the Exposed Zone for any Critical Hit");
+  must(!/woundsExposed/.test(damage) && !/woundsExposed/.test(code(read("module/config/exchange.mjs"))), "nothing reads the old flag");
+  for (const key of ["STARWROUGHT.ZoneCrit.exposedWound", "STARWROUGHT.Hint.wounds", "STARWROUGHT.Wound.reasonExposed"]) {
+    must(!/Focused or Committed/.test(lang[key]), `${key} no longer keeps it to a Focused or Committed Strike`);
+  }
+  const roster = readFileSync(fileURLToPath(new URL("../assets/roster.json", import.meta.url)), "utf8");
+  must(!/Focused or Committed Strike Critically Hit it/.test(roster) && !/with a Focused or Committed Strike inflicts a Wound/.test(roster), "nor do the roster's rows the app and the docx print");
+
+  // 590 (Mike: "it should reveal the user"). The mark is put on by the Maneuver's one roll
+  // function, only where a Defense of the target was READ, and by the adversary's result card;
+  // the one writer settles it as the card arrives, once, with the attack's own reading.
+  const item = code(read("module/documents/item.mjs"));
+  must(/\.\.\.\(\(read && facedActor && how\.token && !nativeOf\(this, \{ actorType: actor\.type \}\)\?\.awareness\) \? this\.#revealMark\(actor, how\.token\) : \{\}\),/.test(item),
+    "a Maneuver marks its card only when a Defense of the target was read, and never a Seek, a Hide, a Sneak or a Point Out, by the row's own word");
+  must(!/how\.token && !how\.awareness\)/.test(item), "and it does not ask a key the roll function is never handed (the review of 0.51.0)");
+  must(/return \{ reveals: \{ tokenUuid: token\.uuid, to: targetToken\.uuid \} \};/.test(item) && /\(token\.parent !== targetToken\.parent\) \|\| \(token\.id === targetToken\.id\)\) return \{\};/.test(item),
+    "the mark is the user's token and the target's, on one scene");
+  const card = code(read("module/dice/check/card.mjs"));
+  must(/flags\.reveals = \{ tokenUuid: String\(cfg\.reveals\.tokenUuid\), to: String\(cfg\.reveals\.to\) \};/.test(card), "the check card carries it");
+  must(!/reveals/.test(code(read("module/documents/cards/reroll.mjs"))), "a reroll copies no such mark");
+  const request = code(read("module/documents/cards/check-request.mjs"));
+  must(/\.\.\.\(\(!previous && userToken\?\.parent && targetToken\?\.parent && \(userToken\.parent === targetToken\.parent\)\s*&& !\(item && nativeOf\(item, \{ actorType: user\.type \}\)\?\.awareness\)\)\s*\? \{ reveals: \{ tokenUuid: userToken\.uuid, to: targetToken\.uuid \} \} : \{\}\),/.test(request),
+    "an adversary's result card carries it, never for a reroll");
+  const settle = code(read("module/documents/awareness-settle.mjs"));
+  const own = settle.slice(settle.indexOf("export async function settleManeuverReveal("), settle.indexOf("export function registerAwarenessSettling("));
+  must(/if \(!isAwarenessWriter\(\) \|\| \(own\?\.kind !== "check"\) \|\| !mark \|\| own\.rerollOf\) return null;/.test(own), "only the one writer, only a check card, never a reroll");
+  must(/if \(!author \|\| !\(author\.isGM \|\| actor\.testUserPermission\(author, "OWNER"\)\)\) return null;/.test(own) && /if \(!rolledBy \|\| !sameBody\(rolledBy, actor\)\) return null;/.test(own),
+    "only a card the acting creature's own owner (or a GM) posted, about that creature");
+  must(/const key = `maneuver:\$\{message\.id\}`;/.test(own) && /const told = actingReveals\(token, other, \{ read: viewing\(scene\) \}\);/.test(own) && /await applyAwareness\(scene, told\.operations, \{ key \}\);/.test(own),
+    "once for a card, by the attack's own reading, through the one writer");
+  must(/if \(!changes\.length && !notes\.length\) return null;/.test(own), "and the GM is told only when something changed");
+  must(/if \(own\?\.reveals && \(own\.kind === "check"\)\) \{\s*settleManeuverReveal\(message\)/.test(settle), "settled as the card arrives");
+  must(typeof lang["STARWROUGHT.Awareness.maneuverTitle"] === "string", "with a title of its own");
+
+  // The Bloodline's card (the pipeline). The roster's copy of a Bloodline Root's Effect takes the
+  // expanded text, so a marker is never printed raw on the chassis card.
+  const parse = readFileSync(fileURLToPath(new URL("./parse_rules.mjs", import.meta.url)), "utf8");
+  must(/for \(const pair of record\.bloodlines\) \{\s*if \(!Array\.isArray\(pair\)\) continue;\s*const node = nodes\.find\(n => n\.name === pair\[0\]\);\s*if \(node && node\.effectSource && \(typeof node\.effect === "string"\)\) pair\[1\] = node\.effect;/.test(parse),
+    "parse_rules carries a Bloodline Root's expanded Effect into the roster");
+  const built = JSON.parse(roster);
+  const raw = (built.ancestries ?? []).flatMap(a => (a.bloodlines ?? []).filter(pair => /@Maneuver\[/.test(String(pair?.[1] ?? ""))).map(pair => `${a.name} / ${pair[0]}`));
+  same(raw, [], "no Bloodline of the built roster prints a raw marker");
 });
 
 /* -------------------------------------------- */

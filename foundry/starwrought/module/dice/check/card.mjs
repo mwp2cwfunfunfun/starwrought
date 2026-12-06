@@ -372,6 +372,12 @@ export function cardFlags(result, position) {
         ...((cfg.awareness.word === "sneak") ? { creep: cfg.awareness.creep === true } : {})
       };
     }
+    // A Maneuver read against a creature's Defense (0.51.0; ruling 590): its user's token and the
+    // target's, which the one writer of awareness settles as the card arrives. A reroll's card
+    // carries none (documents/cards/reroll.mjs copies no such mark): the act was revealed once.
+    if (cfg.reveals && (typeof cfg.reveals === "object") && cfg.reveals.tokenUuid && cfg.reveals.to) {
+      flags.reveals = { tokenUuid: String(cfg.reveals.tokenUuid), to: String(cfg.reveals.to) };
+    }
     if (cfg.withholdThreshold === true) flags.withheldThreshold = true;
     if (cfg.targetDefenseKey) flags.targetDefense = cfg.targetDefenseKey;
     if (cfg.rerollOf) flags.rerollRule = cfg.rerollRule ?? null;

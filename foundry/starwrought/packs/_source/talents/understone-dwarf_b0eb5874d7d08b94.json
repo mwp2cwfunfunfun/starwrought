@@ -1,0 +1,63 @@
+{
+  "_id": "b0eb5874d7d08b94",
+  "name": "Understone Dwarf",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "dwarf",
+    "constellationName": "Dwarf",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": true,
+    "capstone": false,
+    "requires": [
+      "Dwarven Endurance"
+    ],
+    "prerequisites": "",
+    "attribute": "wits",
+    "effect": "You belong to the Understone Dwarf Bloodline.<br><br><b>Low-Light Vision. </b>Dim light does not make creatures or objects Concealed to you. Darkness, cover, mist, and other obstructions affect you normally.",
+    "description": "<p><i>Broad pupils, sensitive hearing, and a muted cast to your coloring mark generations spent away from the open sky.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[SENSES low-light vision]",
+    "rules": [
+      {
+        "name": "low-light vision",
+        "kind": "sense",
+        "line": 1,
+        "text": "[SENSES low-light vision]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "1942abeabd3197fa",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "750a140591ed030e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b0eb5874d7d08b94"
+}

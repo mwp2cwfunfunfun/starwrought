@@ -38,9 +38,10 @@ export const THREATS = Object.freeze({
  *
  * AN EXPOSED ZONE'S PROTECTION COUNTS AS 0 AGAINST ANY DAMAGE (0.50.0; the book as edited: "Any
  * damage ignores its Protection"): `zoneProtection` reads the Zone alone and no Strike's flag.
- * `woundsExposed` is what is left of the flag that decided both through 0.49.2: whether a
- * Critical Hit with this Strike Wounds an Exposed Zone (Focused and Committed; never Quick, as
- * Chapter 4 still says in three places).
+ * ANY CRITICAL HIT WOUNDS AN EXPOSED ZONE (0.51.0; ruling 589, Mike: "any critical hit", the
+ * Key Terms line as he edited it). Through 0.50.0 a flag here, `woundsExposed`, kept that to a
+ * Focused or Committed Strike, as Chapter 4 said; it is gone, and no Strike is asked. The one
+ * case it changed is a Quick Strike that Critically Hits, which only an Agile weapon can.
  */
 export const STRIKE_KINDS = Object.freeze({
   // PHB v4.21 (Reading the Result, Table 9): a Quick Strike's Miss costs "Nothing"; a Focused
@@ -48,17 +49,17 @@ export const STRIKE_KINDS = Object.freeze({
   // and the system followed them (ruling 51); v4.21 says it one way.
   quick: {
     label: "STARWROUGHT.Strike.quick", cost: 1, full: false, canCrit: false, agileCanCrit: true,
-    placeOnExposed: false, woundsExposed: false, exposeOnMiss: false, weighted: false,
+    placeOnExposed: false, exposeOnMiss: false, weighted: false,
     prepared: false, controllable: false
   },
   deliberate: {
     label: "STARWROUGHT.Strike.deliberate", cost: 2, full: true, canCrit: true, agileCanCrit: true,
-    placeOnExposed: true, woundsExposed: true, exposeOnMiss: true, weighted: false,
+    placeOnExposed: true, exposeOnMiss: true, weighted: false,
     prepared: false, controllable: true
   },
   committed: {
     label: "STARWROUGHT.Strike.committed", cost: 3, full: true, canCrit: true, agileCanCrit: true,
-    placeOnExposed: true, woundsExposed: true, exposeOnMiss: true, weighted: true,
+    placeOnExposed: true, exposeOnMiss: true, weighted: true,
     prepared: true, controllable: true
   }
 });

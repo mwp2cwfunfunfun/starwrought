@@ -1123,7 +1123,7 @@ let TREES = {
  },
  "Dwarf": {
   "category": "Ancestry",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Might",
   "lore": [
    {
@@ -1186,7 +1186,7 @@ let TREES = {
     "name": "Dwarven Endurance",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 9 Vigor per level. Your Speed is 5 feet. Your Size is Medium. You gain the Dwarf trait.",
     "automation": "[TRAIT Dwarf]\n[SIZE Medium]\n[SPEED 5]\n[VIGOR 9]\n[REACH 2]",
     "desc": "<i>Dwarves are compact and powerfully built.</i>",
@@ -1231,7 +1231,7 @@ let TREES = {
     "name": "Healthy Frame",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Endure checks against poison and disease, including recovery checks against those effects.",
     "automation": "[EFFECT DEF: 1 condition, endure; IFT: TRAIT(Poison)]\n[EFFECT DEF: 1 condition, endure; IFT: TRAIT(Disease)]",
     "desc": "<i>Your body throws off corruption with the same steady effort it brings to hard work.</i>",
@@ -1295,7 +1295,7 @@ let TREES = {
     "name": "Strong Foundation",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "<b>Stability. </b>Gain a +1 Condition bonus to Endure checks against effects that would forcibly move you or knock you Prone.",
     "automation": "[EFFECT CHECK: 1 condition, endure; IF: CLAIM(would forcibly move or knock Prone)]",
     "desc": "<i>Dwarves can carry weight readily and resist being shifted against their will.</i>",
@@ -1331,7 +1331,7 @@ let TREES = {
     "name": "Hold Your Ground",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, reduce one forced movement against you by up to 3 feet, to a minimum of 0 feet. Decide when its distance is determined. This does not change the Attack’s Result, prevent damage or conditions, or stop movement caused by a fall.",
     "desc": "<i>You give ground by inches when an impact should have driven you much farther.</i>",
     "requires": [
@@ -1342,7 +1342,7 @@ let TREES = {
     "name": "Dwarven Resolve",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, at the end of a round in which you are Frightened, reduce your Frightened value by 1 additional point. This is in addition to the normal end-of-round reduction.",
     "desc": "<i>You hold to a deliberate breath when fear tries to make every choice for you.</i>",
     "requires": [
@@ -1353,7 +1353,7 @@ let TREES = {
     "name": "Forge-Blood Dwarf",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Forge-Blood Dwarf Bloodline.<br><br><b>Forge Resistance.</b> You gain Resistance 2 to fire damage. It becomes Resistance 4 at Expert Origin rank, 6 at Master, and 8 at Legendary. This reduces damage only; it does not make smoke safe to breathe or automatically prevent other effects of heat.",
     "desc": "<i>A lasting warmth beneath your skin and metallic tones in your hair mark a lineage altered by ancient forge fires.</i>",
     "hroot": true,
@@ -1365,7 +1365,7 @@ let TREES = {
     "name": "Forged Lungs",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Endure checks against smoke inhalation, inhaled poisons, and environmental heat. This does not provide air where none exists or increase your fire Resistance.",
     "automation": "[EFFECT CHECK: 1 condition, endure; IF: CLAIM(smoke inhalation, inhaled poisons, and environmental heat)]",
     "desc": "<i>Heat and smoke trouble your breathing less readily than they trouble most lungs.</i>",
@@ -1401,7 +1401,7 @@ let TREES = {
     "name": "Quench the Ember",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You gain the <b>Quench the Ember </b>Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Quench the Ember ❶</strong></p><p><strong>Requirements</strong> You are taking persistent fire damage.</p><p>End one instance of persistent fire damage on yourself. This does not remove its source, prevent a new application, or extinguish an independently burning object.</p></div>",
     "automation": "[MANEUVER Quench the Ember]",
     "desc": "<i>You can draw the heat of a lingering flame inward until its last trace gutters out.</i>",
@@ -1424,7 +1424,7 @@ let TREES = {
     "name": "Understone Dwarf",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Understone Dwarf Bloodline.<br><br><b>Low-Light Vision. </b>Dim light does not make creatures or objects Concealed to you. Darkness, cover, mist, and other obstructions affect you normally.",
     "automation": "[SENSES low-light vision]",
     "desc": "<i>Broad pupils, sensitive hearing, and a muted cast to your coloring mark generations spent away from the open sky.</i>",
@@ -1446,7 +1446,7 @@ let TREES = {
     "name": "Stone Listener",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When you Seek while touching a continuous stone surface, you may use vibrations to detect a creature moving on that same surface within 10 feet. Use the ordinary Awareness check and detection rules. This sense can locate a creature only as Hidden, never Observed, and cannot detect a motionless or airborne creature. It does not convey speech, appearance, or identity.",
     "desc": "<i>With a hand against the floor, you can feel the approach that the air refuses to reveal.</i>",
     "feeds": "Wits",
@@ -1458,7 +1458,7 @@ let TREES = {
     "name": "Delver’s Frame",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When you Squeeze, you may move up to your Speed instead of the normal 3 feet. All other Squeeze limits remain, including the minimum opening, being Off-Guard, losing access to Evade, and restrictions on weapons.",
     "desc": "<i>Your shoulders and joints turn through close passages with less wasted movement.</i>",
     "requires": [
@@ -1469,7 +1469,7 @@ let TREES = {
  },
  "Elf": {
   "category": "Ancestry",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Wits",
   "lore": [
    {
@@ -1532,7 +1532,7 @@ let TREES = {
     "name": "Elvendom",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 7 Vigor per level. Your Speed is 7 feet. Your Size is Medium. You gain the Elf trait.<br><br><b>Low-Light Vision. </b>Dim light does not make creatures or objects Concealed to you. Darkness, cover, mist, and other obstructions affect you normally.",
     "automation": "[TRAIT Elf]\n[SIZE Medium]\n[SPEED 7]\n[VIGOR 7]\n[REACH 2]\n[SENSES low-light vision]",
     "desc": "<i>Elves are long-lived and keen-sensed, carrying themselves with a lightness that makes an awkward path seem briefly effortless.</i>",
@@ -1583,7 +1583,7 @@ let TREES = {
     "name": "Long Memory",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You gain 1 Lore Talent Point.",
     "automation": "[POINT Lore]",
     "desc": "<i>A long life leaves room for a subject you have returned to again and again.</i>",
@@ -1606,7 +1606,7 @@ let TREES = {
     "name": "Elven Poise",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Acrobatics checks to Balance or Tumble Through.",
     "automation": "[EFFECT CHECK: 1 condition, balance]\n[EFFECT CHECK: 1 condition, tumble through]",
     "desc": "<i>You make small adjustments before a narrow footing or crowded passage can disturb your balance.</i>",
@@ -1661,7 +1661,7 @@ let TREES = {
     "name": "Light Recovery",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, when you Stand, you may immediately Step up to 1 foot as part of the same Maneuver. You must end in a legal space and obey the normal Step restrictions.",
     "desc": "<i>You rise from a fall without surrendering the space you need to move.</i>",
     "feeds": "Agility",
@@ -1673,7 +1673,7 @@ let TREES = {
     "name": "Watchful Reverie",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Four hours of uninterrupted reverie provides the benefits of a full night’s rest. You remain conscious, though resting, and can notice events through your ordinary senses. Acting or undertaking another Activity interrupts the reverie. This does not shorten the time required to heal a Wound or to perform downtime Endeavors.",
     "desc": "<i>Your rest settles into a quiet reverie from which the world is never entirely absent.</i>",
     "requires": [
@@ -1684,7 +1684,7 @@ let TREES = {
     "name": "Starlit Elf",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Starlit Elf Bloodline.<br><br><b>Starlit Composure. </b>Gain a +1 Condition bonus to Awareness and Guard checks vs. Beguilements.",
     "automation": "[EFFECT DEF: 1 condition, guard; IFT: BEGUILEMENT]\n[EFFECT DEF: 1 condition, awareness; IFT: BEGUILEMENT]",
     "desc": "<i>Pale flecks in your eyes and a faint sheen beneath your skin mark a lineage shaped by generations of starlit magic.</i>",
@@ -1749,7 +1749,7 @@ let TREES = {
     "name": "Lucent Gaze",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +2 Condition bonus to Awareness checks made specifically to detect or see through a visual illusion. This does not automatically expose an illusion or reveal something you could not otherwise perceive. It does not apply to a Defense merely because the Attack is magical.",
     "automation": "[EFFECT CHECK: 2 condition, awareness; IF: CLAIM(detect or see through an illusion)]",
     "desc": "<i>A false image never quite settles into the light as your eyes expect it to.</i>",
@@ -1785,7 +1785,7 @@ let TREES = {
     "name": "Unclouded Mind",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, when your Defense against an Attack with the Beguilement Threat would result in a Critical Hit against you, treat that Result as a Hit instead. Apply this after the roll and any reroll, before resolving the Attack’s effects. This changes only the Result against you.",
     "desc": "<i>When an enchantment catches your thoughts, something in you holds to the shape they had before it.</i>",
     "requires": [
@@ -1796,7 +1796,7 @@ let TREES = {
     "name": "Greenblood Elf",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Greenblood Elf Bloodline.<br><br><b>Woodland Passage.</b> Your Moves ignore Difficult Terrain caused by nonmagical undergrowth, roots, and low branches. This does not permit a Step into Difficult Terrain or ignore Greater Difficult Terrain, a solid barrier, or damage from a hazard.",
     "automation": "[EFFECT IGNORE: terrain, undergrowth]",
     "desc": "<i>Leaflike markings and a body responsive to the living world reveal a lineage long shaped by woodland magic.</i>",
@@ -1822,7 +1822,7 @@ let TREES = {
     "name": "Living Camouflage",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Stealth checks while vegetation provides you with Cover or Concealment. This does not create Cover or Concealment.",
     "automation": "[EFFECT CHECK: 1 condition, stealth; IF: CLAIM(Cover or Concealment provided by vegetation)]",
     "desc": "<i>Your coloring settles into the greens and browns around you when you become still.</i>",
@@ -1859,7 +1859,7 @@ let TREES = {
     "name": "Bough Runner",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to checks to Climb trees and to checks to Balance on branches or fallen trunks. You still need a physically possible route.",
     "automation": "[EFFECT CHECK: 1 condition, climb; IF: CLAIM(Climbing trees)]\n[EFFECT CHECK: 1 condition, balance; IF: CLAIM(Balancing on branches or fallen trunks)]",
     "desc": "<i>Your hands and feet find purchase in living wood with an instinctive certainty.</i>",
@@ -1918,7 +1918,7 @@ let TREES = {
  },
  "Gnome": {
   "category": "Ancestry",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Wits",
   "lore": [
    {
@@ -1981,7 +1981,7 @@ let TREES = {
     "name": "Gnomish Spark",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 7 Vigor per level. Your Speed is 5 feet. Your Size is Small. You gain the Gnome trait.<br><br><b>Fey Resilience.</b> Gain a +1 Condition bonus to Awareness and Guard checks vs. Beguilements.",
     "automation": "[TRAIT Gnome]\n[SIZE Small]\n[SPEED 5]\n[VIGOR 7]\n[REACH 1]\n[EFFECT DEF: 1 condition, guard; IFT: BEGUILEMENT]\n[EFFECT DEF: 1 condition, awareness; IFT: BEGUILEMENT]",
     "desc": "<i>Gnomes are small, perceptive people whose minds retain an unusual resilience against influences that would reshape their thoughts.</i>",
@@ -2076,7 +2076,7 @@ let TREES = {
     "name": "Restless Learning",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You gain 1 Skill Talent Point.",
     "automation": "[POINT Skill]",
     "desc": "<i>You return to a new interest often enough that it becomes another useful part of your life.</i>",
@@ -2099,7 +2099,7 @@ let TREES = {
     "name": "Minute Details",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to checks to Seek hidden objects, concealed mechanisms, or small physical alterations. This does not apply to detecting creatures or to Defenses.",
     "automation": "[EFFECT CHECK: 1 condition, seek; IF: CLAIM(hidden objects, concealed mechanisms, or small physical alterations)]",
     "desc": "<i>Your eyes linger on the small seam or uneven mark that a hurried glance passes over.</i>",
@@ -2135,7 +2135,7 @@ let TREES = {
     "name": "Small Ingenuity",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Crafting checks to repair hand-held objects or small mechanical components. This does not provide tools, parts, magic-item creation, or knowledge you have not acquired.",
     "automation": "[EFFECT CHECK: 1 condition, crafting; IF: CLAIM(when repairing a hand-held object or a small mechanical component)]",
     "desc": "<i>You can hold the whole arrangement of a small mechanism in your head while your hands set it right.</i>",
@@ -2171,7 +2171,7 @@ let TREES = {
     "name": "Borrowed Voice",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Guile checks to imitate a voice you have heard clearly for at least 1 minute. A listener who knows the speaker may still notice inconsistencies; this does not change your appearance or grant a language.",
     "automation": "[EFFECT CHECK: 1 condition, guile; IF: CLAIM(imitate a voice you have heard clearly for at least 1 minute)]",
     "desc": "<i>Your voice can reproduce a remembered cadence with unsettling precision.</i>",
@@ -2208,8 +2208,8 @@ let TREES = {
     "name": "Glimmerblood Gnome",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.",
+    "enabled": true,
+    "effect": "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Glimmer ❷</strong></p><p>Create either a stationary visual image no larger than a 1-foot cube, or a stationary mote that sheds bright light for 15 feet and dim light for 15 feet beyond that. You must have line of effect to its location. The image is visibly illusory, has no substance or sound, cannot create readable text, and cannot provide Cover or Concealment. You can Sustain one Glimmer; creating another ends the first. It ends if you become unconscious.</p></div>",
     "automation": "[MANEUVER Glimmer]",
     "desc": "<i>Faint lights in your eyes and a pearly sheen beneath your skin reveal a lineage touched by persistent fey magic.</i>",
     "feeds": "Presence",
@@ -2226,13 +2226,14 @@ let TREES = {
       "line": 1,
       "text": "[MANEUVER Glimmer]"
      }
-    ]
+    ],
+    "effectSource": "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.<br><br>@Maneuver[Glimmer]"
    },
    {
     "name": "Shaped Glimmer",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Your Glimmer image can fill a 3-foot cube instead of a 1-foot cube. It remains stationary and visibly illusory, with no substance, sound, readable text, Cover, or Concealment.",
     "desc": "<i>The small image you hold in the air unfolds into a fuller display.</i>",
     "feeds": "Presence",
@@ -2244,7 +2245,7 @@ let TREES = {
     "name": "Glimmer Dance",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When you Sustain Glimmer, you may move the image or mote up to 10 feet.",
     "desc": "<i>You can hold color and light together without letting either slip from your attention.</i>",
     "feeds": "Presence",
@@ -2256,7 +2257,7 @@ let TREES = {
     "name": "Burrowkin Gnome",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Burrowkin Gnome Bloodline.<br><br><b>Darkvision. </b>You can see in nonmagical darkness as though it were bright light, but only in shades of gray. This does not let you see through Cover, fog, smoke, an opaque barrier, or magical darkness.",
     "automation": "[SENSES darkvision]",
     "desc": "<i>Wide pupils, sensitive ears, and strong hands mark a lineage adapted to life in close earthen places.</i>",
@@ -2277,7 +2278,7 @@ let TREES = {
     "name": "Tunnel Runner",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When you Squeeze, you may move up to your Speed instead of the normal 3 feet. All other Squeeze limits remain, including the minimum opening, being Off-Guard, losing access to Evade, and restrictions on weapons.",
     "desc": "<i>You turn through a narrow opening with the easy certainty of a creature finding its own den.</i>",
     "feeds": "Agility",
@@ -2289,7 +2290,7 @@ let TREES = {
     "name": "Sensitive Hearing",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to Awareness checks to Seek a creature using hearing. Sound alone can locate it only as Hidden, never Observed. This does not allow you to hear through an airtight or soundproof barrier, or automatically locate a silent creature.",
     "automation": "[EFFECT CHECK: 1 condition, seek; IF: CLAIM(using hearing)]",
     "desc": "<i>A slight scrape or breath remains distinct beneath the noise around it.</i>",
@@ -2325,7 +2326,7 @@ let TREES = {
  },
  "Halfling": {
   "category": "Ancestry",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Agility",
   "lore": [
    {
@@ -2388,8 +2389,8 @@ let TREES = {
     "name": "Halfling Fortune",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 8 Vigor per level. Your Speed is 6 feet. Your Size is Small. You gain the Halfling trait.<br><br><b>Fortunate. </b>Once per day, after you fail or critically fail a Skill check, you may reroll it and use the second result. This does not apply to Attacks, Defenses, or Initiative.",
+    "enabled": true,
+    "effect": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 8 Vigor per level. Your Speed is 6 feet. Your Size is Small. You gain the Halfling trait.<br><br>You gain the <b>Fortunate</b> Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Fortunate ⓿</strong></p><p><strong>Trigger</strong> You fail or critically fail a Skill check.</p><p>Reroll the triggering check, using the second result. This does not apply to Attacks, Defenses, or Initiative.</p></div>",
     "automation": "[TRAIT Halfling]\n[SIZE Small]\n[SPEED 6]\n[VIGOR 8]\n[REACH 1]\n[MANEUVER Fortunate]",
     "desc": "<i>Halflings are small, sure-handed people whose knack for finding a second chance often matters more than their size.</i>",
     "root": true,
@@ -2435,14 +2436,15 @@ let TREES = {
       "line": 6,
       "text": "[MANEUVER Fortunate]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in this Ancestry. Use your Origin Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to your Origin Constellation’s Proficiency Rank.<br><br>You gain 8 Vigor per level. Your Speed is 6 feet. Your Size is Small. You gain the Halfling trait.<br><br>You gain the <b>Fortunate</b> Maneuver.<br><br>@Maneuver[Fortunate]"
    },
    {
     "name": "Small Opening",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Gain a +1 Condition bonus to Acrobatics or Athletics checks to Escape a creature larger than you.",
+    "enabled": true,
+    "effect": "You gain a +1 Condition bonus to Acrobatics or Athletics checks to Escape a creature larger than you.",
     "automation": "[EFFECT CHECK: 1 condition, escape; IF: CLAIM(when escaping a creature larger than you)]",
     "desc": "<i>A larger opponent’s hold leaves small spaces that your body knows how to use.</i>",
     "requires": [
@@ -2477,8 +2479,8 @@ let TREES = {
     "name": "Light Fingers",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Gain a +1 Condition bonus to Thievery checks to palm, conceal, or discreetly transfer a hand-held object.",
+    "enabled": true,
+    "effect": "You gain a +1 Condition bonus to Thievery checks to palm, conceal, or discreetly transfer a hand-held object.",
     "automation": "[EFFECT CHECK: 1 condition, thievery; IF: CLAIM(palming, concealing, or discreetly transferring a hand-held object)]",
     "desc": "<i>A small adjustment of your hands is often enough to keep a small object out of sight.</i>",
     "requires": [
@@ -2513,7 +2515,7 @@ let TREES = {
     "name": "Hearty Appetite",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per day, when you finish a 10-minute rest and eat a normal meal or ration, recover additional Vigor equal to your level. This adds to the rest’s normal recovery, cannot exceed your maximum Vigor, and heals no Wounds. You cannot gain the benefit while Dying or unable to eat.",
     "desc": "<i>A proper meal helps you find the strength that an empty stomach had hidden.</i>",
     "feeds": "Presence",
@@ -2525,7 +2527,7 @@ let TREES = {
     "name": "Shared Fortune",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You may use Fortunate on a willing ally within 15 feet whose failed Skill check you can perceive, instead of on your own check. That ally rerolls and uses the second result. This expends your same once-per-day Fortunate use and obeys all its restrictions. The ally must actually have made a roll.",
     "desc": "<i>A companion’s close call sometimes finds the same fortunate turn that so often finds you.</i>",
     "feeds": "Presence",
@@ -2537,7 +2539,7 @@ let TREES = {
     "name": "Braveheart Halfling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Braveheart Halfling Bloodline.<br><br><b>Steady Heart. </b>Gain a +1 Condition bonus to Defenses against Attacks with the Fear trait.",
     "automation": "[EFFECT DEF: 1 condition; IFT: TRAIT(Fear)]",
     "desc": "<i>A steady pulse and unusually even response to sudden stress mark a lineage slow to yield to panic.</i>",
@@ -2578,7 +2580,7 @@ let TREES = {
     "name": "Find Your Courage",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, at the end of a round in which you are Frightened, reduce your Frightened value by 1 additional point. This is in addition to the normal end-of-round reduction.",
     "desc": "<i>You acknowledge the fear, steady your breathing, and give it less room to stay.</i>",
     "feeds": "Presence",
@@ -2590,7 +2592,7 @@ let TREES = {
     "name": "Steady Hands",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Treat the penalty from Frightened as 1 lower, to a minimum of 0, for your Skill checks that are not Attacks, Defenses, or Initiative. The Frightened value itself does not change. This benefit does not stack with another reduction of that same penalty.",
     "automation": "[EFFECT SKILL: 1 condition; IF: EFFECT(frightened)]",
     "desc": "<i>Even with fear close behind you, your hands remember the work in front of them.</i>",
@@ -2632,7 +2634,7 @@ let TREES = {
     "name": "Riverkin Halfling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You belong to the Riverkin Halfling Bloodline.<br><br><b>River Swimmer. </b>You gain a Swim Speed equal to half your land Speed, rounded down to a whole foot. A Swim ❶ moves you up to that Swim Speed without a check in ordinary water. Dangerous currents or a specific hazard can still require checks. You must still breathe air.",
     "desc": "<i>Broad feet, slight webbing between the toes, and an easy buoyancy reveal a lineage at home in moving water.</i>",
     "hroot": true,
@@ -2644,7 +2646,7 @@ let TREES = {
     "name": "Marsh Walker",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Your Moves ignore ordinary Difficult Terrain caused by mud or shallow water. This does not permit a Step into Difficult Terrain or ignore Greater Difficult Terrain, a solid barrier, or damage from a hazard.",
     "automation": "[EFFECT IGNORE: terrain, mud, shallow water]",
     "desc": "<i>Your broad feet spread your weight across mud and find purchase in the shallows.</i>",
@@ -2669,7 +2671,7 @@ let TREES = {
     "name": "Waterwise Balance",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Gain a +1 Condition bonus to checks to Balance on wet surfaces or aboard a boat, and to Swim against currents.",
     "automation": "[EFFECT CHECK: 1 condition, balance; IF: CLAIM(Wet surface or aboard a boat)]\n[EFFECT CHECK: 1 condition, swim; IF: CLAIM(against currents)]",
     "desc": "<i>You adjust to a wet surface before the shift reaches the rest of your body.</i>",
@@ -7272,7 +7274,7 @@ let R = {
   },
   {
    "name": "Dwarf",
-   "enabled": false,
+   "enabled": true,
    "vigor": 9,
    "hp": 9,
    "size": "Medium",
@@ -7351,7 +7353,7 @@ let R = {
   },
   {
    "name": "Elf",
-   "enabled": false,
+   "enabled": true,
    "vigor": 7,
    "hp": 7,
    "size": "Medium",
@@ -7430,7 +7432,7 @@ let R = {
   },
   {
    "name": "Gnome",
-   "enabled": false,
+   "enabled": true,
    "vigor": 7,
    "hp": 7,
    "size": "Small",
@@ -7441,7 +7443,7 @@ let R = {
    "bloodlines": [
     [
      "Glimmerblood Gnome",
-     "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver."
+     "You belong to the Glimmerblood Gnome Bloodline.<br><br>You gain the <b>Glimmer</b> Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Glimmer ❷</strong></p><p>Create either a stationary visual image no larger than a 1-foot cube, or a stationary mote that sheds bright light for 15 feet and dim light for 15 feet beyond that. You must have line of effect to its location. The image is visibly illusory, has no substance or sound, cannot create readable text, and cannot provide Cover or Concealment. You can Sustain one Glimmer; creating another ends the first. It ends if you become unconscious.</p></div>"
     ],
     [
      "Burrowkin Gnome",
@@ -7509,7 +7511,7 @@ let R = {
   },
   {
    "name": "Halfling",
-   "enabled": false,
+   "enabled": true,
    "vigor": 8,
    "hp": 8,
    "size": "Small",
@@ -9127,22 +9129,22 @@ let R = {
   [
    "Torso",
    "The target is Off-Guard until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Arms",
    "The target takes a −2 Situation penalty to attack rolls until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Legs",
    "The target's Speed is halved until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ],
   [
    "Head",
    "The target cannot use Reactions until it Recenters.",
-   "If the Zone was already Exposed when a Focused or Committed Strike Critically Hit it, the Zone is also Wounded (see Vigor & Wounds)."
+   "If the Zone was already Exposed when the Critical Hit struck it, the Zone is also Wounded (see Vigor & Wounds)."
   ]
  ],
  "detection": [
@@ -9252,7 +9254,7 @@ let R = {
   ],
   [
    "4",
-   "An Exposed Zone's Protection counts as 0, subject to any exception in the Attack's description; a Critical Hit against it with a Focused or Committed Strike inflicts a Wound."
+   "An Exposed Zone's Protection counts as 0, subject to any exception in the Attack's description; a Critical Hit against it inflicts a Wound."
   ]
  ],
  "recovery": [
@@ -22736,7 +22738,7 @@ function vWiki(){
     <h3>Reaching 0 Vigor: Spent</h3>
     ${P("When damage reduces you to 0 Vigor, you are <b>Spent</b>. You are still on your feet and still fighting, but there is nothing left between the blows and your body. Damage beyond what it took to empty your Vigor is simply lost; you cannot go below 0. While you are Spent, <b>every Hit that lands on you inflicts a Wound</b> on the Zone it struck, and a Critical Hit inflicts two. A Graze does not inflict a Wound. Nonlethal damage that would Wound a Spent creature knocks it unconscious instead; it wakes in ten minutes, or sooner if someone rouses it, with 1 Vigor.")}
     <h3>Wounds</h3>
-    ${P("A Wound is a real injury, and is applied to a Zone. You take a Wound on two triggers: <b>a Critical Hit with a Focused or Committed Strike lands on an Exposed Zone</b> (the attacker found the gap and drove through it; a Quick Strike is a probe and cannot Wound this way; an attack with the Massive trait Wounds on any Critical Hit), or <b>any Hit lands while you are Spent</b> (a Critical Hit while Spent inflicts two). The Wound goes to the Zone struck, and that Zone carries the condition Wounded [Zone]. Its effect is the Zone's critical effect made lasting: it does not clear when you Recenter, only when the Wound is treated.")}
+    ${P("A Wound is a real injury, and is applied to a Zone. You take a Wound on two triggers: <b>a Critical Hit lands on a Zone that was already Exposed</b> (the attacker found the gap and drove through it; an attack with the Massive trait Wounds on any Critical Hit), or <b>any Hit lands while you are Spent</b> (a Critical Hit while Spent inflicts two). The Wound goes to the Zone struck, and that Zone carries the condition Wounded [Zone]. Its effect is the Zone's critical effect made lasting: it does not clear when you Recenter, only when the Wound is treated.")}
     ${tbl(["Zone","First Wound","Final Wound"],["Arms","Legs","Torso","Head"].map(z=>[`<b>${z}</b>`,WOUNDFX[z][0],WOUNDFX[z][1]]))}
     ${P("<b>Wound capacity.</b> A Medium or smaller creature's Zone carries two Wounds: the first has the first-Wound effect, the second the final effect. Larger creatures carry more before the final effect: Large 3, Huge 4, Gargantuan 5. Each Wound between the first and the last repeats the first-Wound effect (a second Torso Wound on a Large creature adds another 1d4 of persistent bleed; a second Legs Wound halves what Speed it had left). Creature templates such as Elite or Boss may add capacity. A further Wound to a useless Arm or Leg goes to the Torso instead.")}
     ${P("<b>Treating Wounds.</b> Vigor comes back with sleep; Wounds do not. An ally may spend ten minutes treating one of your Wounds and roll Endure against a Threshold of <b>10 + the number of Wounds you carry</b>. On a success the Wound is bound: its effect ends, but it still counts as a Wound for Recovery checks and for treating the others until it heals. A Wound heals after one week of Downtime rest, or through effects that specifically heal Wounds. Restoring Vigor never heals a Wound.")}

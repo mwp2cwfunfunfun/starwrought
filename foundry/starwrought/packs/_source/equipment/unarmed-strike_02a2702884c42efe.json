@@ -21,7 +21,7 @@
     "quantity": 1,
     "load": 0,
     "state": "carried",
-    "description": "<p>The book prints damage and traits as 'Varies; typically ...'; these are the typical values.</p>",
+    "description": "",
     "source": "data/equipment.xlsx"
   },
   "folder": "74c9731f26c4ec6b",
@@ -31,7 +31,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "8dd5a2753f9d72aa"
+      "contentHash": "45e9003fd7ce53da"
     }
   },
   "effects": [],

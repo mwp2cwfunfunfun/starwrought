@@ -18,7 +18,7 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.50.0**.
+too (section 5). System version **0.51.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -516,7 +516,8 @@ came before Resistance and the doubling before Protection.
 - **Where it lands.** A Quick Strike lands on the Torso and the picker is locked. A Focused or
   Committed Hit lands on the Torso or on an Exposed Zone of the attacker's choice. A Graze goes
   where the defender says. A Critical Hit goes where the attacker chooses, and the picker opens on
-  an Exposed Zone when the Strike was Focused or Committed, because that is where it Wounds.
+  an Exposed Zone, because that is where it Wounds (0.51.0: whatever the Strike; through 0.50.0
+  only when the Strike was Focused or Committed).
 - **Zone critical effects, tracked until a Recenter** (0.26.0; rulings 258 to 260; Mike: "why not?
   let's do it!"). A Critical Hit that does damage sets the struck Zone's Critical Hit effect, a
   mark on the Zone (`system.zones.<zone>.critical`), and the system holds it from there: the
@@ -538,11 +539,18 @@ came before Resistance and the doubling before Protection.
   "Critically Hit:".
 - **Wounds and Spent**, after the Vigor is spent: the blow that empties your Vigor makes you
   **Spent** (a token status), not Dying. Then, each trigger firing on its own: any Hit that lands
-  while you were already Spent Wounds the Zone struck (two Wounds from a Critical Hit); a Critical
-  Hit with a Focused or Committed Strike on an Exposed Zone Wounds it; an attack with the
-  Massive trait Wounds on any Critical Hit. A Graze never Wounds. Nonlethal damage that would Wound
-  a Spent creature knocks it unconscious instead. Damage while Dying raises Dying by 1 (2 from a
-  Critical Hit) and never Wounds.
+  while you were already Spent Wounds the Zone struck (two Wounds from a Critical Hit); any
+  Critical Hit on a Zone that was already Exposed Wounds it (0.51.0, ruling 589; through 0.50.0
+  only a Focused or Committed Strike's, so the one new case is an Agile weapon's Quick Strike);
+  an attack with the Massive trait Wounds on any Critical Hit. A Graze never Wounds. Nonlethal
+  damage that would Wound a Spent creature knocks it unconscious instead. Damage while Dying
+  raises Dying by 1 (2 from a Critical Hit), **and the Wound lands too** (0.51.0, ruling 588;
+  through 0.50.0 a Dying creature took no further Wound): Dying rises first, and a hit that brings
+  it to 5 kills and records no Wound; a Wound that fills the Torso or the Head of a creature
+  already Dying does not raise Dying a second time; the Head's last Wound knocks it out. A Hit
+  on a Zone that is already full (the Torso of a creature Dying from its Torso) lands nothing:
+  Dying rises, no Wound card is posted, and nothing Prepared is abandoned. Damage that is no
+  Strike (a fall, Persistent Damage) never Wounds through an Exposed Zone, as before.
 - **Healing** restores Vigor, clears Spent the moment there is Vigor again, and ends Dying at once
   if any was restored: conscious, with that Vigor, Wounds untouched.
 
@@ -587,7 +595,8 @@ through 0.49.2 a Critical success gave 1 Vigor and a success left the creature u
 stable). Failure raises it by 1; critical failure by 2. An adjacent ally's ❶ of
 help is the +2 Situation typed into the dialog. Any Vigor restored ends Dying at once, a rest's
 included (0.50.0: either rest that gives a Dying creature Vigor back ends its Dying and says so).
-Damage on a Dying creature raises its Dying value and lands no further Wound. World setting
+Damage on a Dying creature raises its Dying value, and the Hit still Wounds the Zone it lands on
+(0.51.0). World setting
 `autoRecovery` turns the cards off; the Recovery button on the sheet and the macro remain.
 
 **Treating a Wound** is the Treat link beside a Wounded Zone: ten minutes and an Endure check by the
@@ -2012,6 +2021,20 @@ failed Sneak"), seen with a line of sight to that place, Hidden there within 30 
 and unchanged further off. An attack, in or out of an encounter, tells each defender that could
 not see the attacker where it came from, and with no concealment and no cover the attacker is
 Observed (Mike: "Revealed unless covered").
+
+**A Maneuver read against a creature's Defense reveals its user too** (0.51.0, ruling 590; Mike:
+"it should reveal the user"). For who perceives whom it is an attack on that creature: Trip,
+Shove, Disarm, Grapple, Reposition, Feint, Demoralize, Goad, Talk Them Down, Tumble Through, and
+any row whose cell says `[CHECK ... vs <a Defense>]` when it is used on a target; an adversary's
+Maneuver used on a character too, where the player rolls. As the die is thrown, a target that
+did not know where the user was learns it, and the user is Observed by it unless it still has
+concealment or cover from it, in which case it stays Hidden with its place known. Only that
+creature learns anything, the GM alone is told, and only when something changed. A closed roll
+window reveals nothing and a reroll nothing more. **Not revealing**: a row read against a fixed
+or a typed number (Anticipate, Read Resolve, Stabilize), Aid, and Seek, Hide, Sneak and Point
+Out, which have rules of their own. **Not changed**: a Maneuver can still be aimed at a creature
+its user cannot see, and the card that asks the target to pick a Defense names the user before
+the roll. With no GM connected nothing is written.
 
 **Attacks.**
 

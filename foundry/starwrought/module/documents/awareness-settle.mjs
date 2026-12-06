@@ -61,7 +61,7 @@ import {
 } from "../combat/awareness-rules.mjs";
 import { awarenessOf, creatureInSquare, isCreatureToken, knownBetween, othersOf, stateBetween } from "../helpers/awareness.mjs";
 import { addAwarenessHandler, applyAwareness, awarenessSettled, isAwarenessWriter, setWrongFooted } from "./awareness.mjs";
-import { hidingFacts, perceivedAt, viewing } from "../canvas/perception.mjs";
+import { hidingFacts, perceivedAt, viewing, actingReveals } from "../canvas/perception.mjs";
 import { gapBetween } from "../canvas/geometry.mjs";
 import { postAwarenessCard, stateName } from "./cards/awareness.mjs";
 import { postEncounterEnd } from "./cards/awareness-end.mjs";
@@ -1079,14 +1079,76 @@ async function sweepStillHidden(combat, turn, { over = false } = {}) {
 
 let registered = false;
 
+/**
+ * WHAT A MANEUVER REVEALS (0.51.0; ruling 590, Mike: "it should reveal the user"). A Maneuver
+ * whose check was read against a creature's Defense counts as an attack on that creature for who
+ * perceives whom: if the creature did not know where the user was, it knows now, and the user is
+ * Observed by it unless it still has concealment or cover from it ("Revealed unless covered",
+ * ruling 535; canvas/perception.mjs, `actingReveals`, the attack flow's own reading).
+ *
+ * The check card carries the mark (`flags.starwrought.reveals`: the user's token and the
+ * target's), put there by the Maneuver's one roll function (documents/item.mjs) and, for an
+ * adversary's Maneuver a player rolled against, on the adversary's result card
+ * (cards/check-request.mjs). Settled HERE, on the one writer's client, as the card arrives:
+ * once for a card, never for a reroll (the act was revealed by the first die), only for a card
+ * its roller's own owner (or a GM) posted. Only that one creature learns anything. The GM alone
+ * is told (ruling 538), and only when something changed. With no GM connected nothing is written
+ * (ruling 552). Never throws into the roll.
+ * @param {ChatMessage} message
+ */
+export async function settleManeuverReveal(message) {
+  const own = message?.flags?.[SYS];
+  const mark = own?.reveals;
+  if (!isAwarenessWriter() || (own?.kind !== "check") || !mark || own.rerollOf) return null;
+  const token = resolveTokenDoc(mark.tokenUuid);
+  const other = resolveTokenDoc(mark.to);
+  const actor = token?.actor ?? null;
+  const scene = token?.parent ?? null;
+  if (!token || !other || !actor || !scene || (other.parent !== scene) || (other.id === token.id)) return null;
+  if (!isCreatureToken(token) || !isCreatureToken(other)) return null;
+  // The card is the acting creature's own: posted by one of its owners (or a GM), about it.
+  const author = message.author ?? null;
+  if (!author || !(author.isGM || actor.testUserPermission(author, "OWNER"))) return null;
+  const rolledBy = resolveActor(own.actorUuid);
+  if (!rolledBy || !sameBody(rolledBy, actor)) return null;
+  const key = `maneuver:${message.id}`;
+  return once(key, async () => {
+    if (settledCard(key)) return null;
+    const told = actingReveals(token, other, { read: viewing(scene) });
+    if (!told) return null;
+    const result = await applyAwareness(scene, told.operations, { key });
+    if (result?.repeated) return null;
+    const changes = result?.changes ?? [];
+    const notes = told.unjudged ? [esc(F("STARWROUGHT.Awareness.notJudged", { name: token.name, observers: other.name }))] : [];
+    if (!changes.length && !notes.length) return null;
+    let maneuver = "";
+    try { maneuver = SW.plainName(fromUuidSync(own.itemUuid)?.name ?? ""); } catch { maneuver = ""; }
+    const undo = changes.map(c => ({ subject: c.subject, observer: c.observer, to: c.to, was: c.was ?? null }));
+    return postAwarenessCard({
+      scene,
+      // A Maneuver used straight from the compendium may give no name here (its index not read).
+      title: maneuver
+        ? F("STARWROUGHT.Awareness.maneuverTitle", { name: token.name, maneuver })
+        : F("STARWROUGHT.Awareness.actedTitle", { name: token.name }),
+      changes, notes, actor,
+      flags: { settles: key, from: message.id, undo }
+    });
+  });
+}
+
 /** Hear the cards arrive, serve a Point Out, and join the clock. Idempotent; called once at ready. */
 export function registerAwarenessSettling() {
   if (registered) return;
   registered = true;
   Hooks.on("createChatMessage", message => {
     if (!isAwarenessWriter()) return;
-    const mark = message?.flags?.[SYS]?.awareness;
-    if (!mark || (message.flags[SYS].kind !== "check")) return;
+    const own = message?.flags?.[SYS];
+    // A Maneuver read against a creature's Defense reveals its user to that creature (0.51.0).
+    if (own?.reveals && (own.kind === "check")) {
+      settleManeuverReveal(message).catch(err => console.error("STARWROUGHT | what a Maneuver revealed could not be settled", err));
+    }
+    const mark = own?.awareness;
+    if (!mark || (own.kind !== "check")) return;
     // A Sneak's own roll is read when its move is made (`settleMove`), never as it arrives; one
     // thrown again after that move is only said.
     if (!mark.from && (mark.word === "sneak")) {

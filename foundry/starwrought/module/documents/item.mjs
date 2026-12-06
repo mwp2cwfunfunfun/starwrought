@@ -560,6 +560,25 @@ export class SwItem extends Item {
   }
 
   /**
+   * A MANEUVER READ AGAINST A CREATURE'S DEFENSE REVEALS ITS USER TO THAT CREATURE (0.51.0; ruling
+   * 590, Mike: "it should reveal the user"). The check card carries this mark, the user's token
+   * and the target's, and the one writer of awareness settles it as the card arrives
+   * (documents/awareness-settle.mjs, `settleManeuverReveal`): for who perceives whom the
+   * Maneuver is an attack on that creature, "Revealed unless covered" (ruling 535).
+   * Of a base actor's tokens, the one whose Opportunity is running, else the one on the scene.
+   * @param {Actor} actor              The user.
+   * @param {TokenDocument} targetToken
+   * @returns {{reveals?: {tokenUuid: string, to: string}}}  Empty where the two share no scene.
+   */
+  #revealMark(actor, targetToken) {
+    const turn = game.combat?.started ? (game.combat.combatant?.tokenId ?? null) : null;
+    const fighting = (!actor.isToken && turn) ? ((actor.getActiveTokens?.(false, true) ?? []).find(t => t.id === turn) ?? null) : null;
+    const token = (actor.isToken && actor.token) ? actor.token : (fighting ?? actor.tokenOnScene?.() ?? null);
+    if (!token?.parent || !targetToken?.parent || (token.parent !== targetToken.parent) || (token.id === targetToken.id)) return {};
+    return { reveals: { tokenUuid: token.uuid, to: targetToken.uuid } };
+  }
+
+  /**
    * What a Point Out points at (0.48.0), asked before the gate and the payment: the one creature
    * targeted, else a square clicked on the map (canvas/pick.mjs). The writer says what stands
    * there. A pick that is backed out of ends the use and spends nothing.
@@ -1270,6 +1289,14 @@ export class SwItem extends Item {
       // The one creature this is used on (the token targeted), whether or not a Defense of its is
       // read or a line of the row names it: the card asks that creature's immunity (0.35.0).
       ...(facedActor ? { usedOn: { uuid: how.token?.uuid ?? facedActor.uuid, name: how.token?.name ?? facedActor.name } } : {}),
+      // What the Maneuver reveals (0.51.0; ruling 590): only where a Defense of that creature
+      // was READ (never a fixed or a typed number), and never a Seek, a Hide, a Sneak or a Point
+      // Out, which settle who perceives whom by rules of their own. THE ROW'S OWN WORD IS ASKED
+      // (`nativeOf`), never what this use happened to do with it: outside an encounter a Sneak is
+      // used as a plain row, Stealth read against one creature's Awareness, and the first cut
+      // (which asked a key this function is never handed) revealed the sneaker by sneaking
+      // (the review of 0.51.0).
+      ...((read && facedActor && how.token && !nativeOf(this, { actorType: actor.type })?.awareness) ? this.#revealMark(actor, how.token) : {}),
       // With a parent's traits beside its own, the card is told the whole list (it would read the
       // Item's alone); a Maneuver used by itself needs nothing said.
       ...((traits.length > (this.system.traits ?? []).length) ? { itemTraits: traits } : {}),

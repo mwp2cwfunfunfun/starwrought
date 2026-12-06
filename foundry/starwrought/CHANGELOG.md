@@ -7,6 +7,188 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.51.0 (2026-12-06): three rulings, and the four Ancestries back
+
+Built from **Player's Handbook v4.25**, with two sentences of Chapter 4 marked as tracked changes
+for Mike to accept or reject (below). Asked whether any decision was pressing, Mike answered four
+at once: "I Enabled some more things"; of a Wound on a creature already Dying, "the Wound
+lands"; of which Critical Hit Wounds an Exposed Zone, "any critical hit"; of a Maneuver aimed at
+a creature its user cannot see, "it should reveal the user". Planned first
+(`dazzling-floating-simon.md`), then built. **No kind, word or hook point is new, and no cell
+changes.**
+
+### What changes at the table
+
+- **A Wound lands on a creature that is already Dying** (ruling 588, Mike). Through 0.50.0 damage
+  on a Dying creature raised its Dying value and did nothing else. Now the Hit also Wounds the
+  Zone it lands on, by the usual rules. A fighter Dying from a Torso Wound who is hit in the
+  Head takes a Head Wound, and the Head's last Wound knocks it out; a hit to the Legs Wounds
+  them.
+- **Any Critical Hit Wounds an Exposed Zone** (ruling 589, Mike; it replaces ruling 583). Through
+  0.50.0 only a Focused or Committed Strike's did. The one new case is a Quick Strike that
+  Critically Hits, which only an Agile weapon can: its damage card now opens on the Exposed
+  Zone, and the Zone is Wounded.
+- **A Maneuver read against a creature's Defense reveals its user to that creature** (ruling 590,
+  Mike). Trip, Shove, Disarm, Grapple, Reposition, Feint, Demoralize, Goad, Talk Them Down and
+  Tumble Through, and an adversary's Maneuver used on a character. It is revealed as a Strike
+  is: Observed, unless the user still has concealment or cover from that creature, and then
+  Hidden with its place known.
+- **Dwarf, Elf, Gnome and Halfling ship again**, with all 44 of their Talents: 47 of 65
+  Constellations and 206 of 335 Talents (43 and 162 in 0.50.0).
+- **A Bloodline's card prints the Maneuver it grants.** Glimmerblood Gnome's card showed a raw
+  `@Maneuver[Glimmer]`.
+
+### The rulings
+
+- **588 (Mike).** "The Wound lands."
+- **589 (Mike).** "Any critical hit." Ruling 583 (Chapter 4's "with a Focused or Committed
+  Strike") is withdrawn.
+- **590 (Mike).** "It should reveal the user."
+- **591 (Claude).** Dying rises first, by 1 or by 2 on a Critical Hit. A hit that brings it to 5
+  kills, and no Wound is recorded for it.
+- **592 (Claude).** One hit raises Dying once. A Wound that fills the Torso or the Head of a
+  creature already Dying keeps the value the damage just gave.
+- **593 (Claude).** Which Maneuvers reveal: one whose check is read against a creature's
+  Defense. A row read against a fixed or a typed number does not (Anticipate, Read Resolve,
+  Stabilize), nor does Aid; Seek, Hide, Sneak and Point Out keep their own rules.
+- **594 (Claude).** It is revealed as an attack is, by his rule "Revealed unless covered"
+  (ruling 535), to that one creature, as the die is thrown; a closed roll window reveals
+  nothing and a reroll nothing more; the GM alone is told, and only when something changed.
+- **595 (Claude).** Not changed: a Maneuver can still be aimed at a creature its user cannot
+  see, and the card that asks the target to pick a Defense names the user before the roll.
+
+### The handbook
+
+Two sentences of Chapter 4 said what ruling 589 withdraws. Both are marked in
+`Starwrought_Players_Handbook_v4.25.docx` as tracked deletions by Claude, for him to accept or
+reject in Word (`assets/phb_propose.py --in-place`, `PROPOSALS["exposed-wound"]`; the file as he
+saved it is in `backup/pre-0.51.0/`). Read as accepted, they say:
+
+- "If the Zone was already Exposed when struck, a Critical Hit also Wounds it."
+- "A Critical Hit lands on an Exposed Zone. The attacker found the gap and drove through it."
+
+Nothing else in the book changed, and no table. The file with the changes is stamped as synced.
+A general rule: nothing here puts a Talent or a Maneuver into the book.
+
+### The content release
+
+His sheets as saved on 2026-12-06, built by the full pipeline. Enabled since 0.50.0: the Dwarf,
+Elf, Gnome and Halfling tabs of `talents_ancestries.xlsx`, 11 rows each. His other saves change
+nothing that ships but one line: blank `Enabled?` cells now say No; the index tabs left
+`talents_ancestries.xlsx` and `talents_callings.xlsx` (nothing reads them); the equipment
+workbook lost its About tab and the Weapons sheet its Notes column, so the Unarmed Strike has no
+description line. Two Effects of his carry a new `@Maneuver[...]` marker (Halfling Fortune,
+Glimmerblood Gnome).
+
+### How it is built
+
+- **The Wound** (`module/dice/damage.mjs`): the early return for a Dying creature is gone. After
+  `increaseDying` only death returns; the Wound triggers and `applyWound` follow. `beginDying`
+  (`module/documents/actor/wounds.mjs`) already kept the higher Dying value and already put
+  Unconscious on for the Head's last Wound.
+- **Any Critical Hit**: `woundsExposed` is gone from `STRIKE_KINDS`
+  (`module/config/exchange.mjs`), and `damage.mjs` asks no Strike, for the Wound and for where
+  the damage card opens.
+- **What acting reveals is one function**, `actingReveals(acting, observer, { read })` in
+  `module/canvas/perception.mjs`, asked by the attack flow's `#settleAwareness`
+  (`module/combat/attack-coordinator.mjs`) and by the new `settleManeuverReveal`
+  (`module/documents/awareness-settle.mjs`).
+- **The mark**: `flags.starwrought.reveals = { tokenUuid, to }` on the check card, put there by
+  `SwItem#rollPlanned` (`#revealMark` in `module/documents/item.mjs`) only where a Defense of
+  the target was read, and by `postManeuverResult`
+  (`module/documents/cards/check-request.mjs`) on an adversary's result card. The one writer
+  of awareness settles it as the card arrives, keyed `maneuver:<card id>`.
+- **The Bloodline's card** (`assets/parse_rules.mjs`): the roster's copy of a Bloodline Root's
+  Effect takes the expanded text once the markers are expanded.
+- **The self-test** has one new check for all of it, and the pins on what an attack reveals moved
+  to the shared function (425 checks).
+
+### What the review added
+
+One independent reader of the code: one high finding, two medium, nine low.
+
+- **A plain Sneak revealed the sneaker** (high). Outside an encounter a Sneak is used as a plain
+  row, Stealth read against one creature's Awareness. The guard that was to keep Seek, Hide,
+  Sneak and Point Out out of ruling 590 asked a key the roll function is never handed, so it
+  never held. It asks the row's own word now (`nativeOf`), for a character's use and for an
+  adversary's result card.
+- **A full Zone struck again on a creature already Dying** (medium) posted a Wound card that
+  said "has taken its final Wound", printed "Wound:" with nothing after it, and abandoned a
+  Prepared Maneuver, though nothing had landed. Since ruling 588 that is every Hit on the Zone
+  that made the creature Dying. Now Dying rises and nothing else happens. A full Head struck
+  again still knocks out a creature that had woken.
+- **The dead take nothing more**, and **damage that is no Strike** (a fall, Persistent Damage)
+  still never Wounds through an Exposed Zone.
+- The Quick Strike's hint says its Hit lands on the Torso, since its Critical Hit goes where the
+  attacker says. A Bloodline card's Maneuver block no longer sits inside a paragraph
+  (`abilityHtml` in `assets/build_foundry.mjs`). The reveal card's title never ends in a colon.
+- **Stated, not changed**:
+  - Persistent Damage on a Dying creature follows the rule for any Spent creature (the second
+    medium finding): it Wounds the Torso while the Torso has room, and a full Torso only raises
+    Dying. His to overrule.
+  - Nonlethal damage on a Dying creature knocks it out, and the card's "wakes in ten minutes"
+    line stands beside "Dying rises".
+  - A base actor with several unlinked tokens, used outside its Opportunity, marks its first
+    token on the scene. A roller whose screen is not showing the scene marks nothing.
+  - The system's own Gain Control (a row with no cell of its own) reveals nothing.
+  - With no GM connected at the roll the act is never revealed, a later reroll included.
+
+### What it leaves to the table or to Mike
+
+- **Not pushed.** After the push: on the server, update STARWROUGHT from Setup, open the world,
+  and answer Yes to the Sync content question.
+- **Two tracked changes wait in the handbook** for him to accept or reject. When he saves the
+  file the build reports it changed; that is recorded with `--check --accept-phb`.
+- Rulings 591 to 595 are Claude's and his to overrule.
+- **Not built**: a targeted Maneuver refused or dropped because its user cannot see the target;
+  the request card masked for an unseen user; a reveal for a row read against a typed number.
+- Still not shipping: nine of the ten Callings, eight Combat Styles and Ranged.
+
+### Checked
+
+- **The self-test**: 425 checks pass, with one new check for the three rulings, the review's
+  mends and the Bloodline's card. `node --check` on every changed module.
+- **The full pipeline in the project folder**, before the review and again after its mends:
+  every step clean, 0 errors, the style check clean. The red-cell tool's dry run: 0 of 414
+  cells unread. The smoke test on the rebuilt web app: SMOKE CLEAN. `build_all.mjs --check`
+  exits 0 with the redlined edition stamped.
+- **The commit, proven in a scratch checkout**: the staged tree is the working tree itself (64 files added, 62 changed against 0.50.0); the full pipeline exits 0 there and changes only the four dated documents and the build report
+- **The handbook redline** compared with its backup, read as accepted: two paragraphs differ,
+  no table.
+- **Live, in the test world on Foundry 14.371**, as the GM and, for one pass, as a player:
+  - A fighter Dying from a Torso Wound, hit in the Head twice: Dying 2 and a Head Wound, then
+    Dying 3, the Head's last Wound, Unconscious. A hit to the Legs: Dying 4 and a Legs Wound.
+    The next hit: Dying 5, dead, no Wound recorded.
+  - A Critical Hit on the Torso of a creature Dying from its Torso: Dying rose by 2, once. A
+    Graze: Dying rose, no Wound.
+  - A Quick Critical Hit on Exposed Legs of a creature that was not Spent: a Legs Wound. On
+    Arms that were not Exposed: none. A Quick Hit on the Exposed Legs: none.
+  - Tess, Hidden to the Bandit, used Demoralize on it in the open: the Bandit Observes her, and
+    the GM alone got "Tess acted from hiding: Demoralize". From inside a Concealment region
+    and Undetected: she is Hidden, her place known. The same from the player's own screen: the
+    GM's screen settled the player's card.
+  - The Bandit, Hidden to Tess, used Trip on her: Tess rolled Guard, the Bandit's result card
+    carried the mark, and the Bandit is Observed.
+  - The compendia hold 47 Constellations, 206 Talents and 64 chassis; Dwarf, Elf, Gnome and
+    Halfling are there; Glimmerblood Gnome's card prints the Glimmer Maneuver's text.
+- **The review's mends, driven live**: a plain Sneak outside an encounter, read against the
+  Bandit's Awareness, carried no mark and left Tess Hidden, while Demoralize from the same
+  state still revealed her; a Torso-Dying creature that was Preparing, hit in the Torso:
+  Dying rose, no Wound card, nothing abandoned; Persistent Damage on it: the same; a dead body
+  struck: nothing; damage that is no Strike, as a Critical Hit on an Exposed Zone: no Wound; a
+  woken creature with a full Head, Dying again from its Torso and struck in the Head: knocked
+  out, no card.
+- **One independent review** of the code: one high finding, two medium, nine low (above).
+- **Not driven**: a reroll of a Maneuver's card; a Prepared Maneuver's Finish; two GMs; a table
+  with no GM; the character wizard picking one of the four Ancestries; the Agile Quick Critical
+  Hit through the attack flow's own damage card (its Wound was applied directly).
+- **The test world was left as found**: 452 messages, 13 actors, his Combat at round 4 with
+  testpc8 and the game paused, no awareness record on Tess or the Bandit, the probe region
+  removed. The Sync content question (33 older copies on 11 characters) was answered No each
+  time. Foundry was shut down again.
+
+---
+
 ## 0.50.0 (2026-12-06): the content release, and the handbook synced again
 
 Built from **Player's Handbook v4.25** as Mike saved it on 20 November 2026: the second sync of

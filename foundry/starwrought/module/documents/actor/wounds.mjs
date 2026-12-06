@@ -111,6 +111,17 @@ export const WoundsMixin = Base => class extends Base {
       }
     }
     if (!landed.length && !overflow) return null;
+    // A FULL TORSO OR HEAD STRUCK AGAIN ON A CREATURE ALREADY DYING (0.51.0; the review). Since
+    // ruling 588 every Hit on a Dying creature comes here, so a Hit on the very Zone that made it
+    // Dying is the common case and no longer the rare one (a creature brought back and struck
+    // again). Nothing lands and nothing changes: the damage has raised Dying already
+    // (dice/damage.mjs). So no Wound card that says "has taken its final Wound", no Wound on the
+    // applied card, and nothing Prepared is abandoned. One thing still happens: a full Head struck
+    // again knocks out a creature that had woken ("Dying, and unconscious").
+    if (!landed.length && ((this.system.dying ?? 0) > 0)) {
+      if (dyingHead && !this.statuses?.has("unconscious")) await this.beginDying({ critical: false, unconscious: true });
+      return null;
+    }
 
     if (landed.length) {
       await this.update(updates);
