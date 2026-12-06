@@ -1,4 +1,14 @@
 [
+{
+"id": "callings-pass-2026-12-06",
+"since": "2026-12-06",
+"status": "open",
+"category": "Data",
+"where": "data/talents_callings.xlsx; data/actions_calling.xlsx (new); data/actions_skill.xlsx (Feint, Demoralize); assets/roster.json (callings); calling-fields-report.md",
+"question": "The Callings pass (Mike's \"Go\", 2026-12-06) changed rules text on the Calling Talents, each listed with its old and new text in calling-fields-report.md. The changes of substance: Opportunist makes a Quick Strike, once per round; Bleeding Wound does not stack with itself; Moment of Clarity ends Heedless for the rest of the Rage; Blood Price, Death Echo, Spellbound Edge, Spellshaping and Call Manifestation gained their Expert, Master and Legendary increases; Scar Ward reduces damage by 5 (was 3); Opportune Parry is a Parry with a free Gain Control attempt (was Control outright); Extravagant Parry is one case, +2 with a free hand or a Parry weapon (the +1 case is gone); Hunter's Aim is a standing rule once per round (was a 2-action Maneuver); Hobbling Strike and Grave Pressure make the target Slowed 2; Guarded Conduit holds while anything is Prepared; Far Reaching doubles the range Spellshaping adds; the Weaponmaster's +2 is a Condition bonus to attack rolls with a chosen Weapon Group, with a further Group at each rank; Second Nature is +1 damage with those Groups, +2, +3, +4 by rank (his text gave +2, +3, +4, +5 as specialization damage). Twenty-five Maneuvers the Talents grant are rows of the new workbook, and Feint and Demoralize put Panache on a Bravo. All 55 rows read Enabled? Yes, so nine more Callings ship once this is built. Built and released as system 0.52.1.",
+"recommendation": "Keep them. Three to look at: Second Nature's numbers (one lower than his at every rank), Hunter's Aim as a standing rule, and Extravagant Parry's single case. Mark Prey keeps his Concentrate trait, so the build warns on each run that Heedless's raise does not reach it: leave it or take the trait off. Blood in the Water puts Heedless back on a Berserker who had used Moment of Clarity in the same Rage: a word that renews an Effect only where it is still on would mend it.",
+"decidedBy": ""
+},
   {
     "id": "0.52.0-claudes-readings",
     "since": "2026-12-06",

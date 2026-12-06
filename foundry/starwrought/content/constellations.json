@@ -17,7 +17,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/ambusher.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "animal-handling",
@@ -87,7 +87,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/berserker.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "blood-mage",
@@ -97,7 +97,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/blood-mage.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "bravo",
@@ -107,7 +107,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/bravo.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "brawling",
@@ -337,7 +337,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/hunter.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "illusion",
@@ -457,7 +457,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/necromancer.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "oaths",
@@ -547,7 +547,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/spellblade.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "spellshaper",
@@ -557,7 +557,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/spellshaper.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "spiritcraft",
@@ -597,7 +597,7 @@
     "parent": "",
     "group": false,
     "img": "systems/starwrought/assets/constellations/summoner.png",
-    "enabled": false
+    "enabled": true
   },
   {
     "slug": "survival",

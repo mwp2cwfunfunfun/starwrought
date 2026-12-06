@@ -1,0 +1,65 @@
+{
+  "_id": "25df7a6b5e0aec74",
+  "name": "Blood in the Water",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "berserker",
+    "constellationName": "Berserker",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Berserker Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Blood in the Water Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Blood in the Water ⓿↺</strong></p><p><strong>Trigger</strong> Your Strike leaves a creature Dying, Unconscious or dead while you are Raging.</p><p><strong>Requirements</strong> You are Raging.</p><p>Your Rage's remaining duration resets to 10 rounds.</p></div>",
+    "description": "<p><i>Each enemy that falls feeds the fire, and your fury finds its second wind.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Blood in the Water]",
+    "rules": [
+      {
+        "name": "Blood in the Water",
+        "slug": "blood-in-the-water",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Blood in the Water]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "71886e4f2559caea",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "02746ed8cff0e8fa"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!25df7a6b5e0aec74"
+}

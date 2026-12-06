@@ -1,0 +1,86 @@
+{
+  "_id": "758cb551ee6f4af8",
+  "name": "End Rage",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Berserker Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Berserker Calling",
+    "requirements": "You are Raging.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You force the fury back down before it has burned itself out.</i></p>",
+    "effect": "<p>Your Rage ends, increasing your Fatigued by 1 as though it had run its course.</p>",
+    "automation": "[VISIBLE effect Raging]\n[EFFECT REMOVE: Raging]\n[EFFECT REMOVE: heedless]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "raging",
+            "name": "Raging"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Raging]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Raging",
+          "slug": "raging",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: Raging]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT REMOVE: heedless]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "8b7e940baeb44612",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1341c324802cc5e0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!758cb551ee6f4af8"
+}

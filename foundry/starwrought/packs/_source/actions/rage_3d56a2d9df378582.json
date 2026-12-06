@@ -1,0 +1,93 @@
+{
+  "_id": "3d56a2d9df378582",
+  "name": "Rage",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Berserker Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Berserker Calling",
+    "requirements": "You are not Raging.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "10 rounds",
+    "description": "<p><i>You let your fury off its chain.</i></p>",
+    "effect": "<p>You are Raging for 10 rounds. While Raging you gain Temporary Vigor equal to your level + Might, +2 melee damage and a −1 Condition penalty to Evade, and you are Heedless.<br>When your Rage ends, increase your Fatigued by 1 until you spend three actions to catch your breath.</p>",
+    "automation": "[VISIBLE not effect Raging]\n[EFFECT APPLY: Raging; UNTIL: 10 rounds]\n[EFFECT APPLY: heedless; UNTIL: 10 rounds]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "raging",
+            "name": "Raging",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not effect Raging]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Raging",
+          "slug": "raging",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "round",
+          "n": 10
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Raging; UNTIL: 10 rounds]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "round",
+          "n": 10
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: heedless; UNTIL: 10 rounds]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "8b7e940baeb44612",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "df44751d50660a77"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3d56a2d9df378582"
+}

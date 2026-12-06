@@ -1,0 +1,16 @@
+{
+  "_id": "71886e4f2559caea",
+  "name": "Berserker",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 0,
+  "color": "#3b2f63",
+  "flags": {
+    "starwrought": {
+      "contentHash": "12c8c0c3c59627cd"
+    }
+  },
+  "_key": "!folders!71886e4f2559caea"
+}

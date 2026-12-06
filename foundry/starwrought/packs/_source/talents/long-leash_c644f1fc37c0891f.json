@@ -1,0 +1,56 @@
+{
+  "_id": "c644f1fc37c0891f",
+  "name": "Long Leash",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "summoner",
+    "constellationName": "Summoner",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Call Manifestation"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You may summon your manifestation within 10 feet instead of 6 feet. You may Command it while it is within 30 feet of you; otherwise it remains in place until you come into range or dismiss it.",
+    "description": "<p><i>Your manifestation answers you from farther away than most could manage.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "5ebe1c9a3fe35773",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "aaf3a69c4b22b772"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!c644f1fc37c0891f"
+}

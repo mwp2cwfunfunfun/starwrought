@@ -1,0 +1,56 @@
+{
+  "_id": "8df6c7fdb3e8878c",
+  "name": "Far Reaching",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "spellshaper",
+    "constellationName": "Spellshaper",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Spellshaping"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When Spellshaping increases range, double the range it adds. This does not increase the radius or number of targets of an area spell.",
+    "description": "<p><i>You stretch the pattern further than its makers intended.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "277e81d4184d4ce8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "395729551beb8fb6"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8df6c7fdb3e8878c"
+}

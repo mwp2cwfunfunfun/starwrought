@@ -1828,7 +1828,7 @@ let TREES = {
    },
    {
     "label": "Bloodlines",
-    "text": ""
+    "text": "<b>The quintessential gnome</b> embodies the curious inventor, scholar, and investigator who notices possibilities that others overlook. Their exceptional attention to detail, intellectual curiosity, and natural resilience against mental manipulation make them particularly adept at unraveling mysteries and solving unusual problems. <br>Their ingenuity is not limited to mechanical devices. A gnome might apply the same natural curiosity to magic, medicine, deception, or the mysteries of the natural world. Their greatest strength is their ability to recognize significance in seemingly insignificant details.<br><br><b>Glimmerblood Gnomes </b>embody the archetype of the whimsical illusionist, whose inherited connection to fey magic manifests through the manipulation of light, color, and imagery. Even without formal magical training, they can produce small supernatural displays. As their innate abilities develop, these manifestations become larger and more expressive, allowing them to communicate ideas, entertain companions, and give visible form to their imagination. Their Bloodline provides a natural foundation for aspiring illusionists and enchanters without requiring them to pursue a magical Calling.<br><br><b>Burrowkin Gnomes</b> possess inherited adaptations to life beneath the surface, including exceptional vision in darkness, sensitive hearing, and bodies particularly well suited to navigating confined spaces. They embody the subterranean explorer who slips through narrow passages, discovers forgotten chambers, and detects approaching creatures long before they become visible. Where Understone Dwarves embody the rugged deep delver, Burrowkin Gnomes distinguish themselves through their small stature, sensory acuity, and ability to navigate places larger creatures struggle to reach."
    }
   ],
   "meta": "Ancestry constellation • Wits (Small • Vigor 7 • 5 ft)",
@@ -2236,7 +2236,7 @@ let TREES = {
    },
    {
     "label": "Bloodlines",
-    "text": ""
+    "text": "<b>The quintessential halfling</b> embodies the unlikely adventurer whose resourcefulness, good fortune, and determination allow them to overcome challenges far greater than their stature would suggest. Their natural dexterity makes them adept at delicate tasks and slipping free of larger opponents, while their seemingly supernatural fortune provides opportunities to recover from failure. That fortune can sometimes extend to their companions. A halfling's greatest strength is not that nothing goes wrong, but that even when something does, there may still be another chance.<br><br><b>Braveheart Halflings</b> embody the archetype of the small but extraordinarily courageous hero who perseveres in the face of overwhelming danger. Their inherited resilience against fear allows them to recover their composure more quickly and retain their steadiness when others might falter. They are not incapable of experiencing fear; rather, fear has less power over their actions. The iconic Braveheart Halfling stands before a terrifying creature many times their size, continuing onward despite every reason to turn back.<br><br><b>Riverkin Halflings</b> possess inherited physical adaptations to aquatic and riverine environments, including broad feet, slight webbing between their toes, natural buoyancy, and exceptional balance on wet surfaces. They are capable swimmers who navigate shallow water, muddy banks, marshes, and waterways with remarkable ease. Environments that impede other adventurers often provide Riverkin Halflings with opportunities for movement and escape. Their affinity for water makes them particularly well suited to aquatic exploration and adventuring in wetlands, though their Bloodline does not dictate their Culture, occupation, or Calling."
    }
   ],
   "meta": "Ancestry constellation • Agility (Small • Vigor 8 • 6 ft)",
@@ -2586,7 +2586,7 @@ let TREES = {
  },
  "Ambusher": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Agility",
   "meta": "Calling • Agility",
   "sparks": "",
@@ -2595,9 +2595,9 @@ let TREES = {
     "name": "Ambusher Calling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in this Calling. Use this Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to this Constellation’s Proficiency Rank.<br><br>You become Trained in <i>Stealth</i>.<br><br>You gain the Sneak Attack Maneuver:<br>+1d6 precision damage vs. Off-Guard foes. Rises to +2d6 at Expert rank, +3d6 at Master, +4d6 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Melee or Ranged.",
-    "automation": "[Stealth trained][VIGOR opening 8]",
+    "enabled": true,
+    "effect": "You become Trained in this Calling. Use this Constellation’s Proficiency Bonus for its checks. Each Talent in this Constellation contributes to this Constellation’s Proficiency Rank.<br><br>You become Trained in <i>Stealth</i>.<br><br>You gain <b>Sneak Attack</b>:<br>+1d6 precision damage vs. Off-Guard foes. Rises to +2d6 at Expert rank, +3d6 at Master, +4d6 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Melee or Ranged.",
+    "automation": "[Stealth trained]\n[VIGOR opening 8]",
     "desc": "<i>You stalk the edges of a fight, striking where attention falters and defenses leave an opening.</i>",
     "root": true,
     "rules": [
@@ -2617,7 +2617,7 @@ let TREES = {
       "value": 8,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 8]"
      }
     ]
@@ -2626,7 +2626,7 @@ let TREES = {
     "name": "Surprise Attacker",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "In the first round, foes that haven't acted yet are Wrong-Footed to you.",
     "desc": "<i>You move while your enemies are still grasping the danger, catching them before they can gather themselves.</i>",
     "requires": [
@@ -2637,18 +2637,30 @@ let TREES = {
     "name": "Opportunist",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Opportunist ❶↺<br><br>Trigger</b> An ally Hits a creature within your reach.<br><b>Effect</b> Strike that creature. It is Off-Guard to this Strike.",
+    "enabled": true,
+    "effect": "You gain the Opportunist Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Opportunist ❶↺</strong></p><p><strong>Trigger</strong> An ally Hits a creature within your reach.</p><p>Make a Quick Strike against that creature. It is Off-Guard to this Strike.</p></div>",
+    "automation": "[MANEUVER Opportunist]",
     "desc": "<i>An ally’s attack creates a moment of distraction, and you are ready to make it costly.</i>",
     "requires": [
      "Ambusher Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Opportunist",
+      "slug": "opportunist",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Opportunist]"
+     }
+    ],
+    "effectSource": "You gain the Opportunist Maneuver.<br><br>@Maneuver[Opportunist]"
    },
    {
     "name": "Twist the Blade",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per round, when your Sneak Attack damage applies to a Hit, the Zone it landed on becomes Exposed.",
     "desc": "<i>You turn a precise strike into an opening in your enemy’s guard, leaving a vulnerable spot exposed.</i>",
     "requires": [
@@ -2659,8 +2671,8 @@ let TREES = {
     "name": "Bleeding Wound",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When your Sneak Attack damage applies, the target also takes 1d4 persistent bleed damage. This rises to 1d6 at Expert rank, 1d8 at Master, and 1d10 at Legendary.",
+    "enabled": true,
+    "effect": "When your Sneak Attack damage applies, the target also takes 1d4 persistent bleed damage. This rises to 1d6 at Expert rank, 1d8 at Master, and 1d10 at Legendary. This bleed does not stack with itself: a target already bleeding from it keeps the larger of the two.",
     "desc": "<i>You place your strikes where the bleeding is hardest to stop.</i>",
     "requires": [
      "Ambusher Calling"
@@ -2670,8 +2682,8 @@ let TREES = {
     "name": "Unbalancing Blow",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Whenever your Strike is a critical hit and deals damage, the target is Wrong-Footed against your attacks until the end of the next round.",
+    "enabled": true,
+    "effect": "Whenever your Strike is a critical hit and deals damage, the target is Wrong-Footed against your attacks for 2 rounds.",
     "desc": "<i>A well-placed strike disrupts your enemy’s stance, leaving them scrambling to recover their guard.</i>",
     "requires": [
      "Ambusher Calling"
@@ -2681,7 +2693,7 @@ let TREES = {
  },
  "Berserker": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Might",
   "meta": "Calling • Might",
   "sparks": "",
@@ -2690,9 +2702,10 @@ let TREES = {
     "name": "Berserker Calling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Athletics.<br><br>You gain the Rage action:<br>Rage ❶<br>Duration 10 rounds<br>You gain Temporary Vigor = level + Might, +2 melee damage, −1 Evade. While raging, you are Heedless.<br>Afterward, increase your Fatigued by 1 until you spend three actions to catch your breath.<br>You may end your Rage as a free action, increasing your Fatigued by 1 as though it had run its course.<br><br>Damage bonus rises to +4 melee damage at Expert rank, +6 at Master, +8 at Legendary.<br><br>If this is your first Calling, you also gain 12 Vigor and Training in Melee or Ranged.",
-    "automation": "[Athletics trained][VIGOR opening 12]",
+    "enabled": true,
+    "effect": "You become Trained in Athletics.<br><br>You gain the Rage and End Rage Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Rage ❶</strong></p><p><strong>Requirements</strong> You are not Raging.</p><p>You are Raging for 10 rounds. While Raging you gain Temporary Vigor equal to your level + Might, +2 melee damage and a −1 Condition penalty to Evade, and you are Heedless.<br>When your Rage ends, increase your Fatigued by 1 until you spend three actions to catch your breath.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>End Rage ⓿</strong></p><p><strong>Requirements</strong> You are Raging.</p><p>Your Rage ends, increasing your Fatigued by 1 as though it had run its course.</p></div><br><br>The damage bonus of your Rage rises to +4 melee damage at Expert rank, +6 at Master, +8 at Legendary.<br><br>If this is your first Calling, you also gain 12 Vigor and Training in Melee or Ranged.",
+    "automation": "[Athletics trained]\n[VIGOR opening 12]\n[MANEUVER Rage]\n[MANEUVER End Rage]\n[EFFECT DEF: -1 condition, evade; IF: EFFECT(Raging)]",
+    "desc": "<i>You fight from the heart of your fury, trading caution for a strength that carries you through blows that would stop anyone else.</i>",
     "root": true,
     "rules": [
      {
@@ -2711,27 +2724,86 @@ let TREES = {
       "value": 12,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 12]"
+     },
+     {
+      "name": "Rage",
+      "slug": "rage",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Rage]"
+     },
+     {
+      "name": "End Rage",
+      "slug": "end-rage",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 4,
+      "text": "[MANEUVER End Rage]"
+     },
+     {
+      "value": -1,
+      "type": "condition",
+      "to": {
+       "name": "Evade",
+       "slug": "evade",
+       "type": "constellation"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Raging",
+        "slug": "raging",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 5,
+      "text": "[EFFECT DEF: -1 condition, evade; IF: EFFECT(Raging)]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Athletics.<br><br>You gain the Rage and End Rage Maneuvers.<br><br>@Maneuver[Rage]<br><br>@Maneuver[End Rage]<br><br>The damage bonus of your Rage rises to +4 melee damage at Expert rank, +6 at Master, +8 at Legendary.<br><br>If this is your first Calling, you also gain 12 Vigor and Training in Melee or Ranged."
    },
    {
-    "name": "Sudden Charge ❷",
+    "name": "Sudden Charge",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You gain Sudden Charge:<br><b>Sudden Charge ❷</b><br>Move twice, then Quick Strike. Your Moves may provoke Intercepts as normal.",
+    "enabled": true,
+    "effect": "You gain the Sudden Charge Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Sudden Charge ❷</strong></p><p>Move twice, then make a Quick Strike. Your Moves may provoke Intercepts as normal.</p></div>",
+    "automation": "[MANEUVER Sudden Charge]",
+    "desc": "<i>You cross the ground between you and your enemy before they have finished deciding what to do about you.</i>",
     "requires": [
      "Berserker Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Sudden Charge",
+      "slug": "sudden-charge",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Sudden Charge]"
+     }
+    ],
+    "effectSource": "You gain the Sudden Charge Maneuver.<br><br>@Maneuver[Sudden Charge]"
    },
    {
     "name": "Thick Hide",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "While you are Raging, every Zone on you has +1 Protection, including Zones with no armor at all. An Exposed Zone still counts as 0.",
+    "desc": "<i>In the grip of your Rage, blows that should bite deep seem to land on something harder than flesh.</i>",
     "requires": [
      "Berserker Calling"
     ]
@@ -2740,38 +2812,65 @@ let TREES = {
     "name": "Blood in the Water",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When your Strike drops a creature while you are Raging, your Rage's remaining duration resets to 10 rounds.",
+    "enabled": true,
+    "effect": "You gain the Blood in the Water Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Blood in the Water ⓿↺</strong></p><p><strong>Trigger</strong> Your Strike leaves a creature Dying, Unconscious or dead while you are Raging.</p><p><strong>Requirements</strong> You are Raging.</p><p>Your Rage's remaining duration resets to 10 rounds.</p></div>",
+    "automation": "[MANEUVER Blood in the Water]",
+    "desc": "<i>Each enemy that falls feeds the fire, and your fury finds its second wind.</i>",
     "requires": [
      "Berserker Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Blood in the Water",
+      "slug": "blood-in-the-water",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Blood in the Water]"
+     }
+    ],
+    "effectSource": "You gain the Blood in the Water Maneuver.<br><br>@Maneuver[Blood in the Water]"
    },
    {
     "name": "Deaf to Pain",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You ignore the Fatigued condition while Raging, and when your Rage ends you need to spend only 1 action to catch your breath rather than 3.",
+    "desc": "<i>Exhaustion and hurt are things you will deal with later, when the fight is done.</i>",
     "requires": [
      "Berserker Calling"
     ]
    },
    {
-    "name": "Moment of Clarity ⓿",
+    "name": "Moment of Clarity",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Frequency</b> once per encounter<br>You push back your rage for a moment in order to think clearly. Until the end of this round, you lose your Heedless condition.",
+    "enabled": true,
+    "effect": "You gain the Moment of Clarity Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Moment of Clarity ⓿</strong></p><p><strong>Requirements</strong> You are Heedless.</p><p>You push back your rage for a moment in order to think clearly. You lose your Heedless condition for the rest of this Rage.</p></div>",
+    "automation": "[MANEUVER Moment of Clarity]",
+    "desc": "<i>For a breath you hold the storm at arm's length and see the fight as it really is.</i>",
     "feeds": "Presence",
     "requires": [
      "Berserker Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Moment of Clarity",
+      "slug": "moment-of-clarity",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Moment of Clarity]"
+     }
+    ],
+    "effectSource": "You gain the Moment of Clarity Maneuver.<br><br>@Maneuver[Moment of Clarity]"
    }
   ]
  },
  "Blood Mage": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Might",
   "meta": "Calling • Might",
   "sparks": "",
@@ -2780,9 +2879,10 @@ let TREES = {
     "name": "Blood Price",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Athletics. Once per round when declaring a damaging Cast from a magical parent in which you are Trained, you may lose Vigor equal to 1 + that parent’s Damage Dice. You must have enough Vigor to remain at 1 or more after paying. This loss cannot be prevented, redirected to Temporary Vigor, or reduced by Protection or Resistance. If the Cast Hits, add the same amount as bonus damage to ONE creature Hit. Pay before the roll; a Graze or Miss does not refund it. This is Vigor loss, not an Attack or a Wound.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, or Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br>NEEDS Expert/Master/Legendary increases.",
+    "enabled": true,
+    "effect": "You become Trained in Athletics. Once per round when declaring a damaging Cast from a magical parent in which you are Trained, you may lose Vigor equal to 1 + that parent’s Damage Dice. You must have enough Vigor to remain at 1 or more after paying. This loss cannot be prevented, redirected to Temporary Vigor, or reduced by Protection or Resistance. If the Cast Hits, add the same amount as bonus damage to ONE creature Hit. Pay before the roll; a Graze or Miss does not refund it. This is Vigor loss, not an Attack or a Wound.<br><br>The bonus damage is 1 higher than the Vigor lost at Expert rank, 2 higher at Master, and 3 higher at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
     "automation": "[Athletics trained][VIGOR opening 8]",
+    "desc": "<i>You have learned that power answers fastest when it is paid for in something that matters.</i>",
     "root": true,
     "rules": [
      {
@@ -2810,28 +2910,43 @@ let TREES = {
     "name": "Crimson Focus",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per encounter, when a Wound would automatically abandon your Prepared Cast, you may lose 2 additional Vigor (remaining at 1 or more) to retain the preparation. You suffer the Wound and its normal effects.",
+    "desc": "<i>Pain that would break another caster's working only sharpens your hold on it.</i>",
     "requires": [
      "Blood Price"
     ]
    },
    {
-    "name": "Scar Ward ❶↺",
+    "name": "Scar Ward",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Trigger: You take damage from a Blast or Blight that you can perceive. Lose 2 Vigor (remaining at 1 or more); reduce that instance of incoming damage by 3 after other mitigation. Once per round. Vigor paid for this Talent is not reduced by its effect.",
+    "enabled": true,
+    "effect": "You gain the Scar Ward Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Scar Ward ❶↺</strong></p><p><strong>Trigger</strong> You take damage from a Blast or Blight that you can perceive.</p><p>Lose 2 Vigor (remaining at 1 or more) and reduce that instance of incoming damage by 5 after other mitigation. Vigor paid for this Maneuver is not reduced by its effect.</p></div>",
+    "automation": "[MANEUVER Scar Ward]",
+    "desc": "<i>You meet hostile magic with an offering of your own blood, and the worst of it washes past you.</i>",
     "requires": [
      "Blood Price"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Scar Ward",
+      "slug": "scar-ward",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Scar Ward]"
+     }
+    ],
+    "effectSource": "You gain the Scar Ward Maneuver.<br><br>@Maneuver[Scar Ward]"
    },
    {
     "name": "Sanguine Reach",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When you use Blood Price on a single-target Cast, you may increase that spell’s range by 5 feet instead of adding Blood Price bonus damage. The Vigor cost is still paid, and this choice is made when the Cast is declared.",
+    "desc": "<i>What you give up in force, your working gains in distance.</i>",
     "requires": [
      "Blood Price"
     ]
@@ -2840,8 +2955,9 @@ let TREES = {
     "name": "Deeper Offering",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When declaring Blood Price, you may lose 2 additional Vigor to increase its bonus damage by 2 against its one chosen target on a Hit. You must remain at 1 or more Vigor after all costs. No additional damage applies on a Graze or Miss.",
+    "desc": "<i>When the moment demands more, you open the vein a little wider.</i>",
     "requires": [
      "Blood Price"
     ]
@@ -2850,7 +2966,7 @@ let TREES = {
  },
  "Bravo": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Presence",
   "meta": "Calling • Presence",
   "sparks": "",
@@ -2859,9 +2975,10 @@ let TREES = {
     "name": "Bravo Calling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Acrobatics.<br><br>You gain Panache whenever you critically succeed on a Strike, or when you successfully Feint or Demoralize.<br><br>You can hold one Panache at a time and you keep it until you spend it or the encounter ends (whichever happens first).<br><br>While you have Panache you gain a +1 Situation bonus to Evade and a +1-foot Situation bonus to your Speeds. At Expert rank, Speed bonus increases to 2 feet. At Master rank, your Evade bonus increases to +2. At Legendary rank, your Speed bonus increases to 3 feet.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
-    "automation": "[Acrobatics trained][VIGOR opening 10]",
+    "enabled": true,
+    "effect": "You become Trained in Acrobatics.<br><br>You gain the Panache Maneuver, which you use when a Strike of yours critically succeeds or you succeed at a Feint or a Demoralize.<br><br><div class=\"sw-maneuver-block\"><p><strong>Panache ⓿↺</strong></p><p><strong>Trigger</strong> You critically succeed on a Strike, or you succeed at a Feint or a Demoralize.</p><p><strong>Requirements</strong> You do not have Panache.</p><p>You gain Panache. You can hold one Panache at a time, and you keep it until you spend it or the encounter ends.</p></div><br><br>While you have Panache you gain a +1 Situation bonus to Evade and a +1-foot Situation bonus to your Speeds. At Expert rank, the Speed bonus increases to 2 feet. At Master rank, the Evade bonus increases to +2. At Legendary rank, the Speed bonus increases to 3 feet.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "automation": "[Acrobatics trained]\n[VIGOR opening 10]\n[MANEUVER Panache]\n[EFFECT DEF: 1 situation, evade; IF: EFFECT(Panache)]\n[EFFECT DEF: 2 situation, evade; IF: EFFECT(Panache); IF: RANK(Bravo >= master)]\n[EFFECT SPEED: 1 situation; IF: EFFECT(Panache)]\n[EFFECT SPEED: 2 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= expert)]\n[EFFECT SPEED: 3 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= legendary)]",
+    "desc": "<i>You fight as though the whole room were watching, and the better the show, the harder you are to touch.</i>",
     "root": true,
     "rules": [
      {
@@ -2880,37 +2997,234 @@ let TREES = {
       "value": 10,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 10]"
+     },
+     {
+      "name": "Panache",
+      "slug": "panache",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Panache]"
+     },
+     {
+      "value": 1,
+      "type": "situation",
+      "to": {
+       "name": "Evade",
+       "slug": "evade",
+       "type": "constellation"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Panache",
+        "slug": "panache",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 4,
+      "text": "[EFFECT DEF: 1 situation, evade; IF: EFFECT(Panache)]"
+     },
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Evade",
+       "slug": "evade",
+       "type": "constellation"
+      },
+      "when": [
+       {
+        "constellation": "bravo",
+        "name": "Bravo",
+        "op": ">=",
+        "rank": "master"
+       }
+      ],
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Panache",
+        "slug": "panache",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 5,
+      "text": "[EFFECT DEF: 2 situation, evade; IF: EFFECT(Panache); IF: RANK(Bravo >= master)]"
+     },
+     {
+      "value": 1,
+      "type": "situation",
+      "to": {
+       "name": "Speed",
+       "slug": "speed",
+       "type": "scope"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Panache",
+        "slug": "panache",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 6,
+      "text": "[EFFECT SPEED: 1 situation; IF: EFFECT(Panache)]"
+     },
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Speed",
+       "slug": "speed",
+       "type": "scope"
+      },
+      "when": [
+       {
+        "constellation": "bravo",
+        "name": "Bravo",
+        "op": ">=",
+        "rank": "expert"
+       }
+      ],
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Panache",
+        "slug": "panache",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 7,
+      "text": "[EFFECT SPEED: 2 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= expert)]"
+     },
+     {
+      "value": 3,
+      "type": "situation",
+      "to": {
+       "name": "Speed",
+       "slug": "speed",
+       "type": "scope"
+      },
+      "when": [
+       {
+        "constellation": "bravo",
+        "name": "Bravo",
+        "op": ">=",
+        "rank": "legendary"
+       }
+      ],
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Panache",
+        "slug": "panache",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 8,
+      "text": "[EFFECT SPEED: 3 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= legendary)]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Acrobatics.<br><br>You gain the Panache Maneuver, which you use when a Strike of yours critically succeeds or you succeed at a Feint or a Demoralize.<br><br>@Maneuver[Panache]<br><br>While you have Panache you gain a +1 Situation bonus to Evade and a +1-foot Situation bonus to your Speeds. At Expert rank, the Speed bonus increases to 2 feet. At Master rank, the Evade bonus increases to +2. At Legendary rank, the Speed bonus increases to 3 feet.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged."
    },
    {
-    "name": "Finisher ❶",
+    "name": "Finisher",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Spend your Panache and Strike, with the following effects:<br><b>Hit</b> add 2d6 precision damage.<br><b>Graze</b> add 1d6 precision damage.<br>You lose the Panache either way.",
+    "enabled": true,
+    "effect": "You gain the Finisher Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Finisher ❶</strong></p><p><strong>Requirements</strong> You have Panache.</p><p>Spend your Panache and make a Quick Strike, with the following effects:<br><b>Hit</b> Add 2d6 precision damage.<br><b>Graze</b> Add 1d6 precision damage.<br>You lose the Panache either way.</p></div>",
+    "automation": "[MANEUVER Finisher]",
+    "desc": "<i>You spend the moment you have been building toward on one decisive stroke.</i>",
     "requires": [
      "Bravo Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Finisher",
+      "slug": "finisher",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Finisher]"
+     }
+    ],
+    "effectSource": "You gain the Finisher Maneuver.<br><br>@Maneuver[Finisher]"
    },
    {
-    "name": "Opportune Parry ⓿↺",
+    "name": "Opportune Parry",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Trigger</b> A creature's Strike against you is Stopped (a Graze or a Miss) while you have Panache.<br><b>Effect</b> You take Control of the attacking weapon as though you had Parried, without spending an action.",
+    "enabled": true,
+    "effect": "You gain the Opportune Parry Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Opportune Parry ⓿↺</strong></p><p><strong>Trigger</strong> A creature's Strike against you is Stopped (a Graze or a Miss) while you have Panache.</p><p><strong>Requirements</strong> You have Panache.</p><p>You Parry that Strike without spending an action: your weapon and the attacking weapon are in a neutral Bind, and you may attempt to Gain Control at once, at no cost.</p></div>",
+    "automation": "[MANEUVER Opportune Parry]",
+    "desc": "<i>Riding high, you turn an enemy's failed attack into a hold on their weapon without breaking stride.</i>",
     "requires": [
      "Bravo Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Opportune Parry",
+      "slug": "opportune-parry",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Opportune Parry]"
+     }
+    ],
+    "effectSource": "You gain the Opportune Parry Maneuver.<br><br>@Maneuver[Opportune Parry]"
    },
    {
     "name": "Nimble Recovery",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "While you have Panache, you may Recenter ⓿ once per round.",
+    "desc": "<i>While your confidence holds, you settle back into your stance as easily as breathing.</i>",
     "requires": [
      "Bravo Calling"
     ]
@@ -2919,8 +3233,9 @@ let TREES = {
     "name": "Bravo's Entrance",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You begin every encounter with Panache if you are not surprised.",
+    "desc": "<i>You arrive in a fight already carrying yourself like its winner.</i>",
     "requires": [
      "Bravo Calling"
     ]
@@ -2929,27 +3244,69 @@ let TREES = {
     "name": "Elegant Buckler",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When you Raise a Shield ❶ to gain a Situation bonus to Guard from a buckler, increase the bonus from +1 to +2.<br>While you have a buckler raised, if a creature critically misses you with a Strike, you gain panache.",
+    "enabled": true,
+    "effect": "When you Raise a Shield ❶ to gain a Gear bonus to Guard from a buckler, increase the bonus from +1 to +2.<br>While you have a buckler raised, if a creature critically misses you with a Strike, you gain Panache.",
+    "desc": "<i>In your hand a small shield is as much a flourish as a defense.</i>",
     "requires": [
      "Bravo Calling"
     ]
    },
    {
-    "name": "Extravagant Parry ❶",
+    "name": "Extravagant Parry",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Requirements</b> You're wielding one or more one-handed weapons<br>You gain a +1 Situation bonus to Guard until your next Opportunity, or a +2 Situation bonus if you have a free hand or are wielding a weapon with the parry trait. You lose this Situation bonus if you no longer meet this feat's requirement. If a creature misses you with a Strike while you have this bonus, you gain panache.",
+    "enabled": true,
+    "effect": "You gain the Extravagant Parry Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Extravagant Parry ❶</strong></p><p><strong>Requirements</strong> You are wielding a one-handed weapon, and you have a free hand or that weapon has the Parry trait.</p><p>You gain a +2 Situation bonus to Guard until your next Opportunity. You lose this bonus if you no longer meet this Maneuver's requirement. If a creature misses you with a Strike while you have this bonus, you gain Panache.</p></div>",
+    "automation": "[MANEUVER Extravagant Parry]\n[EFFECT DEF: 2 situation, guard; IF: EFFECT(Extravagant Parry)]",
+    "desc": "<i>You turn your defense into a display, daring your enemies to try you and miss.</i>",
     "requires": [
      "Bravo Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Extravagant Parry",
+      "slug": "extravagant-parry",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Extravagant Parry]"
+     },
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Guard",
+       "slug": "guard",
+       "type": "constellation"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Extravagant Parry",
+        "slug": "extravagant-parry",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 2,
+      "text": "[EFFECT DEF: 2 situation, guard; IF: EFFECT(Extravagant Parry)]"
+     }
+    ],
+    "effectSource": "You gain the Extravagant Parry Maneuver.<br><br>@Maneuver[Extravagant Parry]"
    }
   ]
  },
  "Hunter": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Wits",
   "meta": "Calling • Wits",
   "sparks": "",
@@ -2958,9 +3315,10 @@ let TREES = {
     "name": "Hunter Calling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Awareness.<br><br>(Concentrate) Choose one creature you can see. It is your prey until you Mark another or the encounter ends.<br><br>The first time each round that you Hit your prey, add 1d8 precision damage. You also always know roughly where your prey is while it is within 60 feet, even while it is Hidden or Undetected. The extra precision damage rises to 2d8 at Expert rank, 3d8 at Master, and 4d8 at Legendary.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
-    "automation": "[Awareness trained][VIGOR opening 10]",
+    "enabled": true,
+    "effect": "You become Trained in Awareness.<br><br>You gain the Mark Prey Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Mark Prey ❶</strong></p><p>Choose one creature you can see. It is your prey until you Mark another or the encounter ends.</p></div><br><br>The first time each round that you Hit your prey, add 1d8 precision damage. You also always know roughly where your prey is while it is within 60 feet, even while it is Hidden or Undetected. The extra precision damage rises to 2d8 at Expert rank, 3d8 at Master, and 4d8 at Legendary.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "automation": "[Awareness trained]\n[VIGOR opening 10]\n[MANEUVER Mark Prey]",
+    "desc": "<i>You choose one quarry from the press of a fight and let nothing pull your attention from it.</i>",
     "root": true,
     "rules": [
      {
@@ -2979,17 +3337,27 @@ let TREES = {
       "value": 10,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 10]"
+     },
+     {
+      "name": "Mark Prey",
+      "slug": "mark-prey",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Mark Prey]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Awareness.<br><br>You gain the Mark Prey Maneuver.<br><br>@Maneuver[Mark Prey]<br><br>The first time each round that you Hit your prey, add 1d8 precision damage. You also always know roughly where your prey is while it is within 60 feet, even while it is Hidden or Undetected. The extra precision damage rises to 2d8 at Expert rank, 3d8 at Master, and 4d8 at Legendary.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged."
    },
    {
     "name": "Running Mark",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You may Mark Prey as part of a Move rather than spending an action.",
+    "desc": "<i>You pick out your next quarry without slowing your stride.</i>",
     "requires": [
      "Hunter Calling"
     ]
@@ -2998,8 +3366,9 @@ let TREES = {
     "name": "Read the Quarry",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "The first time each encounter your prey attacks you, you learn if its Evade or Guard is higher.",
+    "desc": "<i>The first time your prey comes at you, the way it moves tells you how it prefers to defend itself.</i>",
     "requires": [
      "Hunter Calling"
     ]
@@ -3008,37 +3377,79 @@ let TREES = {
     "name": "Hobbling Strike",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When you Hit your prey with the first Strike of the round, its Speed is reduced by 2 feet until the end of the next round.",
+    "enabled": true,
+    "effect": "When you Hit your prey with the first Strike of the round, it becomes Slowed 2.",
+    "desc": "<i>You strike low and true, and your prey finds its legs slow to answer.</i>",
     "requires": [
      "Hunter Calling"
     ]
    },
    {
-    "name": "No Escape ❶↺",
+    "name": "No Escape",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Trigger</b> Your prey Moves away from you.<br><b>Effect</b> Move up to your Speed toward it. This does not provoke Reactions from your prey.",
+    "enabled": true,
+    "effect": "You gain the No Escape Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>No Escape ❶↺</strong></p><p><strong>Trigger</strong> Your prey Moves away from you.</p><p>Move up to your Speed toward it. This does not provoke Reactions from your prey.</p></div>",
+    "automation": "[MANEUVER No Escape]",
+    "desc": "<i>When your prey breaks away, you are already moving after it.</i>",
     "requires": [
      "Hunter Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "No Escape",
+      "slug": "no-escape",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER No Escape]"
+     }
+    ],
+    "effectSource": "You gain the No Escape Maneuver.<br><br>@Maneuver[No Escape]"
    },
    {
-    "name": "Hunter's Aim ❷",
+    "name": "Hunter's Aim",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Make a Focused weapon Strike ❷ against your Marked Prey. On this Strike, you gain a +2 Situation bonus to the attack roll and ignore your prey's concealed condition and any lesser cover.",
+    "enabled": true,
+    "effect": "Once per round, when you make a Focused weapon Strike ❷ against your prey, you gain a +2 Situation bonus to the attack roll and ignore your prey's Concealed condition and any Lesser Cover.",
+    "automation": "[EFFECT ATK: 2 situation; IF: CLAIM(when you make a Focused Strike at your prey); LIMIT: round]",
+    "desc": "<i>You take the extra moment to line up the blow, and your prey's cover counts for less than it hoped.</i>",
     "requires": [
      "Hunter Calling"
+    ],
+    "rules": [
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Attacks",
+       "slug": "attacks",
+       "type": "scope"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": {
+       "per": "round"
+      },
+      "claim": {
+       "text": "when you make a Focused Strike at your prey"
+      },
+      "marked": false,
+      "kind": "bonus",
+      "line": 1,
+      "text": "[EFFECT ATK: 2 situation; IF: CLAIM(when you make a Focused Strike at your prey); LIMIT: round]"
+     }
     ]
    }
   ]
  },
  "Necromancer": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Presence",
   "meta": "Calling • Presence",
   "sparks": "",
@@ -3047,9 +3458,10 @@ let TREES = {
     "name": "Death Echo",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Awareness. Once per round, when a living creature you can perceive within 15 feet takes a Wound or becomes Spent, you may capture a Death Echo (maximum one held; it fades at encounter end). Before rolling one of your own Strikes or damaging Casts, you may expend the Echo: if that Attack Hits, add +2 damage to one creature Hit. This cannot trigger from summoned manifestations or from your own voluntary Vigor loss.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, or Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br>NEEDS Expert/Master/Legendary increases.",
-    "automation": "[Awareness trained][VIGOR opening 8]",
+    "enabled": true,
+    "effect": "You become Trained in Awareness.<br><br>You gain the Death Echo and Release the Echo Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Death Echo ⓿↺</strong></p><p><strong>Trigger</strong> A living creature you can perceive within 15 feet takes a Wound or becomes Spent.</p><p><strong>Requirements</strong> You hold no Death Echo.</p><p>You capture a Death Echo. You can hold only one, and it fades when the encounter ends.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Release the Echo ⓿</strong></p><p><strong>Requirements</strong> You hold a Death Echo.</p><p>Expend your Death Echo before one of your own Strikes or damaging Casts. If that Attack Hits, add +2 damage to one creature Hit.</p></div><br><br>You can hold only one Death Echo, and it fades when the encounter ends. An Echo cannot be captured from summoned manifestations or from your own voluntary Vigor loss. The bonus damage of a released Echo rises to +4 at Expert rank, +6 at Master, and +8 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
+    "automation": "[Awareness trained]\n[VIGOR opening 8]\n[MANEUVER Death Echo]\n[MANEUVER Release the Echo]",
+    "desc": "<i>You feel the moment a life is shaken loose, and you have learned to catch what it leaves behind.</i>",
     "root": true,
     "rules": [
      {
@@ -3068,67 +3480,125 @@ let TREES = {
       "value": 8,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 8]"
+     },
+     {
+      "name": "Death Echo",
+      "slug": "death-echo",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Death Echo]"
+     },
+     {
+      "name": "Release the Echo",
+      "slug": "release-the-echo",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 4,
+      "text": "[MANEUVER Release the Echo]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Awareness.<br><br>You gain the Death Echo and Release the Echo Maneuvers.<br><br>@Maneuver[Death Echo]<br><br>@Maneuver[Release the Echo]<br><br>You can hold only one Death Echo, and it fades when the encounter ends. An Echo cannot be captured from summoned manifestations or from your own voluntary Vigor loss. The bonus damage of a released Echo rises to +4 at Expert rank, +6 at Master, and +8 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft."
    },
    {
     "name": "Read the Veil",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "As ❶, examine a creature you can Observe within 6 feet. Learn whether it is Spent, visibly Wounded, or dead; supernatural disguises may require a separate Awareness check at GM discretion. This reveals neither hidden exact Vigor nor unobserved causes of death.",
+    "enabled": true,
+    "effect": "You gain the Read the Veil Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Read the Veil ❶</strong></p><p>Examine a creature you can Observe within 6 feet. Learn whether it is Spent, visibly Wounded, or dead; supernatural disguises may require a separate Awareness check at GM discretion. This reveals neither hidden exact Vigor nor unobserved causes of death.</p></div>",
+    "automation": "[MANEUVER Read the Veil]",
+    "desc": "<i>A close look tells you how near a creature stands to death's door.</i>",
     "requires": [
      "Death Echo"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Read the Veil",
+      "slug": "read-the-veil",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Read the Veil]"
+     }
+    ],
+    "effectSource": "You gain the Read the Veil Maneuver.<br><br>@Maneuver[Read the Veil]"
    },
    {
     "name": "Grave Pressure",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When you expend a Death Echo and Hit, you may instead reduce one affected target’s Speed by 1 foot until the end of its next Opportunity. No bonus damage is added by Death Echo when you choose this effect.",
+    "enabled": true,
+    "effect": "When you expend a Death Echo and Hit, you may instead make one affected target Slowed 2. No bonus damage is added by Death Echo when you choose this effect.",
+    "desc": "<i>You let the cold of the grave settle into your enemy's limbs in place of a deeper wound.</i>",
     "requires": [
      "Death Echo"
     ]
    },
    {
-    "name": "Borrowed Resolve ❶↺",
+    "name": "Borrowed Resolve",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Trigger: An ally within 6 feet suffers damage that would reduce them to 0 Vigor. Expend your Death Echo to reduce that instance of damage by 2, possibly preventing them from becoming Spent. The ally must be able to perceive you; once per round.",
+    "enabled": true,
+    "effect": "You gain the Borrowed Resolve Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Borrowed Resolve ❶↺</strong></p><p><strong>Trigger</strong> An ally within 6 feet suffers damage that would reduce them to 0 Vigor.</p><p><strong>Requirements</strong> You hold a Death Echo. The ally must be able to perceive you.</p><p>Expend your Death Echo to reduce that instance of damage by 2, possibly preventing them from becoming Spent.</p></div>",
+    "automation": "[MANEUVER Borrowed Resolve]",
+    "desc": "<i>You spend what you took from the dying to keep a friend on their feet.</i>",
     "requires": [
      "Death Echo"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Borrowed Resolve",
+      "slug": "borrowed-resolve",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Borrowed Resolve]"
+     }
+    ],
+    "effectSource": "You gain the Borrowed Resolve Maneuver.<br><br>@Maneuver[Borrowed Resolve]"
    },
    {
     "name": "Harvest the Fallen",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
-    "effect": "Once per encounter, as ❶, capture a Death Echo from a corpse within 3 feet that died within the past minute. No creature may supply more than one Echo in this way. This does not animate or control the corpse.",
+    "enabled": true,
+    "effect": "You gain the Harvest the Fallen Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Harvest the Fallen ❶</strong></p><p><strong>Requirements</strong> You hold no Death Echo.</p><p>Capture a Death Echo from a corpse within 3 feet that died within the past minute. No creature may supply more than one Echo in this way. This does not animate or control the corpse.</p></div>",
+    "automation": "[MANEUVER Harvest the Fallen]",
+    "desc": "<i>The newly dead still have something to give, if you know how to ask.</i>",
     "requires": [
      "Death Echo"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Harvest the Fallen",
+      "slug": "harvest-the-fallen",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Harvest the Fallen]"
+     }
+    ],
+    "effectSource": "You gain the Harvest the Fallen Maneuver.<br><br>@Maneuver[Harvest the Fallen]"
    }
   ]
  },
  "Spellblade": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Might",
   "meta": "Calling • Might",
   "sparks": "",
   "nodes": [
    {
-    "name": "Spellbound Edge ❶",
+    "name": "Spellbound Edge",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Athletics. Requirements: Trained in Melee and one magical parent, and you know a damaging spell from that parent. Choose one damage type dealt by that spell. Your next Focused Melee Strike begun before the end of your next Opportunity may deal the chosen type instead of its usual type. It remains a Zoned Blow, uses Melee proficiency and weapon dice, and gains no spell Damage Dice or other spell effects.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, or Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br>Special You must already be Trained in either Melee or Ranged (or, if you take this at character creation, you must use one become Trained in Melee or Ranged before the end of the character creation process.<br><br>NEEDS Expert/Master/Legendary increases.",
-    "automation": "[Athletics trained][VIGOR opening 8]",
+    "enabled": true,
+    "effect": "You become Trained in Athletics.<br><br>You gain the Spellbound Edge Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Spellbound Edge ❶</strong></p><p><strong>Requirements</strong> You are Trained in Melee and one magical parent, and you know a damaging spell from that parent.</p><p>Choose one damage type dealt by that spell. Your next Focused Melee Strike begun before the end of your next Opportunity may deal the chosen type instead of its usual type. It remains a Zoned Blow, uses Melee proficiency and weapon dice, and gains no spell Damage Dice or other spell effects.</p></div><br><br>A Strike enhanced by Spellbound Edge deals +2 damage of the chosen type at Expert rank, +4 at Master, and +6 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br><b>Special</b> You must be Trained in Melee to take this Talent. If you take it at character creation, you must become Trained in Melee before character creation ends.",
+    "automation": "[Athletics trained]\n[VIGOR opening 8]\n[MANEUVER Spellbound Edge]",
+    "desc": "<i>You draw a thread of your magic along the blade, and steel takes on the nature of the spell.</i>",
     "root": true,
     "rules": [
      {
@@ -3147,27 +3617,74 @@ let TREES = {
       "value": 8,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 8]"
+     },
+     {
+      "name": "Spellbound Edge",
+      "slug": "spellbound-edge",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Spellbound Edge]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Athletics.<br><br>You gain the Spellbound Edge Maneuver.<br><br>@Maneuver[Spellbound Edge]<br><br>A Strike enhanced by Spellbound Edge deals +2 damage of the chosen type at Expert rank, +4 at Master, and +6 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br><b>Special</b> You must be Trained in Melee to take this Talent. If you take it at character creation, you must become Trained in Melee before character creation ends."
    },
    {
     "name": "Guarded Conduit",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "While preparing a Focused or Committed Cast and wielding a melee weapon, gain +1 Situation to Guard against Blows. This does not permit Guard against Blasts and ends when preparation ends.",
+    "enabled": true,
+    "effect": "While you are Preparing a Maneuver and wielding a melee weapon, you gain a +1 Situation bonus to Guard against Blows. This does not permit Guard against Blasts and ends when the preparation ends.",
+    "automation": "[EFFECT DEF: 1 situation, guard; IF: EFFECT(preparing); IFT: BLOW]",
+    "desc": "<i>Your weapon keeps your enemies honest while your other hand shapes the working.</i>",
     "requires": [
      "Spellbound Edge"
+    ],
+    "rules": [
+     {
+      "value": 1,
+      "type": "situation",
+      "to": {
+       "name": "Guard",
+       "slug": "guard",
+       "type": "constellation"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": {
+       "threat": "blow",
+       "reach": null,
+       "check": null,
+       "name": null
+      },
+      "seen": false,
+      "limit": null,
+      "claim": null,
+      "marked": false,
+      "has": [
+       {
+        "name": "Preparing",
+        "slug": "preparing",
+        "condition": "preparing",
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 1,
+      "text": "[EFFECT DEF: 1 situation, guard; IF: EFFECT(preparing); IFT: BLOW]"
+     }
     ]
    },
    {
     "name": "Flicker Step",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per round after a Melee Strike enhanced by Spellbound Edge Hits, you may Step 1 foot as a free effect without provoking an Intercept from the creature you struck.",
+    "desc": "<i>The spell's release carries you a half-step clear before your enemy can answer.</i>",
     "requires": [
      "Spellbound Edge"
     ]
@@ -3176,27 +3693,41 @@ let TREES = {
     "name": "Attuned Edge",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Spellbound Edge may also enhance a Committed Melee Strike if you begin preparing it before the end of your next Opportunity. The chosen damage type persists until that Prepared Strike resolves or is abandoned. It still adds no spell dice or riders.",
+    "desc": "<i>You hold the enchantment steady through a slower, heavier swing.</i>",
     "requires": [
      "Spellbound Edge"
     ]
    },
    {
-    "name": "Spellstrike ❹",
+    "name": "Spellstrike",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
-    "effect": "Requirements: Trained in Melee and one magical parent; know a damaging Cast from that parent. Declare a Prepared melee Attack against one target in Reach and choose one known damaging spell. On a Hit, deal normal Focused Melee Strike damage plus ONE base damage die from the spell, with both parts treated as a single Zoned Blow against the same Zone (Protection applies once). On a Graze, use Focused Strike Graze damage with no spell die. On a Critical Hit, double the weapon damage after Protection as for Focused Strike, then add one undoubled spell die. No other effects of the spell apply. Roll using Melee, not magical proficiency.",
+    "enabled": true,
+    "effect": "You gain the Spellstrike Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Spellstrike ❹</strong></p><p><strong>Requirements</strong> You are Trained in Melee and one magical parent, and you know a damaging Cast from that parent.</p><p>Declare a Prepared melee Attack against one target in Reach and choose one known damaging spell, then make a Focused Strike. On a Hit, deal normal Focused Melee Strike damage plus ONE base damage die from the spell, with both parts treated as a single Zoned Blow against the same Zone (Protection applies once). On a Graze, use Focused Strike Graze damage with no spell die. On a Critical Hit, double the weapon damage after Protection as for Focused Strike, then add one undoubled spell die. No other effects of the spell apply. Roll using Melee, not magical proficiency.</p></div>",
+    "automation": "[MANEUVER Spellstrike]",
+    "desc": "<i>You bind blade and spell into a single prepared blow that lands as one.</i>",
     "requires": [
      "Spellbound Edge"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Spellstrike",
+      "slug": "spellstrike",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Spellstrike]"
+     }
+    ],
+    "effectSource": "You gain the Spellstrike Maneuver.<br><br>@Maneuver[Spellstrike]"
    }
   ]
  },
  "Spellshaper": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Wits",
   "meta": "Calling • Wits",
   "sparks": "",
@@ -3205,9 +3736,10 @@ let TREES = {
     "name": "Spellshaping",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Guile. Once per round, when declaring a Cast you know, you may add ❶ to its action cost to apply one alteration: extend the spell’s range by 5 feet; or, for an area spell, move one affected 1-foot square to an adjacent square outside the area, keeping the final affected space contiguous and the number of affected squares unchanged. Declare the alteration and any Prepared area before the first action is spent. Spell damage, Damage Dice, Threat, and Delivery do not change.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, or Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br>NEEDS Expert/Master/Legendary increases.",
+    "enabled": true,
+    "effect": "You become Trained in Guile. Once per round, when declaring a Cast you know, you may add ❶ to its action cost to apply one alteration: extend the spell’s range by 5 feet; or, for an area spell, move one affected 1-foot square to an adjacent square outside the area, keeping the final affected space contiguous and the number of affected squares unchanged. Declare the alteration and any Prepared area before the first action is spent. Spell damage, Damage Dice, Threat, and Delivery do not change.<br><br>At Expert rank the alteration extends the range by 10 feet or moves two squares; at Master rank, 15 feet or three squares; at Legendary rank, 20 feet or four squares.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
     "automation": "[Guile trained][VIGOR opening 6]",
+    "desc": "<i>You treat a spell's pattern as a draft, adjusting its lines as you cast.</i>",
     "root": true,
     "rules": [
      {
@@ -3235,8 +3767,9 @@ let TREES = {
     "name": "Selective Pattern",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When using Spellshaping with a Cast that affects an area, you may instead choose one ally you can see to be unaffected by that casting. Declare the ally before results are rolled. The added ❶ cost still applies.",
+    "desc": "<i>You leave a gap in the working exactly the shape of a friend.</i>",
     "requires": [
      "Spellshaping"
     ]
@@ -3245,8 +3778,9 @@ let TREES = {
     "name": "Far Reaching",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "When Spellshaping increases range, increase it by 10 feet rather than 5 feet. This does not increase the radius or number of targets of an area spell.",
+    "enabled": true,
+    "effect": "When Spellshaping increases range, double the range it adds. This does not increase the radius or number of targets of an area spell.",
+    "desc": "<i>You stretch the pattern further than its makers intended.</i>",
     "requires": [
      "Spellshaping"
     ]
@@ -3255,8 +3789,9 @@ let TREES = {
     "name": "Hidden Pattern",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When using Spellshaping, you may obscure the precise target or area indicated by your gestures from observers more than 6 feet away. Speech and magical manifestations remain perceptible; this does not make preparation itself invisible.",
+    "desc": "<i>Your gestures give away the casting, but not where it is meant to fall.</i>",
     "requires": [
      "Spellshaping"
     ]
@@ -3265,8 +3800,9 @@ let TREES = {
     "name": "Lingering Form",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "When using Spellshaping on a spell with a duration ending at your next Opportunity, you may instead extend it until the end of that Opportunity. The spell does not gain additional attacks or repeated damage from this extension, and cannot be extended again by this Talent.",
+    "desc": "<i>You tie off the pattern so that it holds a little longer than it should.</i>",
     "requires": [
      "Spellshaping"
     ]
@@ -3275,18 +3811,19 @@ let TREES = {
  },
  "Summoner": {
   "category": "Calling",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Wits",
   "meta": "Calling • Wits",
   "sparks": "",
   "nodes": [
    {
-    "name": "Call Manifestation ❷",
+    "name": "Call Manifestation",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You become Trained in Awareness. Create one 1-foot manifestation in an unoccupied square within 6 feet; it lasts until encounter end, you are Unconscious, or it is dismissed. You may have only one. It has Speed 6 feet and no independent actions. Command ❶ on your Opportunity to make it either Move up to its Speed or Strike an adjacent creature (Zoned Blow, 1d4 damage, using the chosen parent’s attack bonus). It uses your Evade or Guard when attacked and vanishes on a Hit; Graze does not dismiss it. It cannot use Reactions, Bind, Intercept, provide Support, or inflict Wounds. It never rolls Damage Dice for its Strike. Its form is cosmetic unless a Talent specifies otherwise.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, or Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br>NEEDS Expert/Master/Legendary increases.",
-    "automation": "[Awareness trained][VIGOR opening 6]",
+    "enabled": true,
+    "effect": "You become Trained in Awareness.<br><br>You gain the Call Manifestation, Command and Dismiss Manifestation Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Call Manifestation ❷</strong></p><p><strong>Requirements</strong> You have no manifestation.</p><p>Create one 1-foot manifestation in an unoccupied square within 6 feet. You may have only one.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Command ❶</strong></p><p><strong>Requirements</strong> You have a manifestation, and it is your Opportunity.</p><p>Your manifestation either Moves up to its Speed or Strikes an adjacent creature (Zoned Blow, 1d4 damage, using the chosen parent’s attack bonus).</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Dismiss Manifestation ⓿</strong></p><p><strong>Requirements</strong> You have a manifestation.</p><p>Your manifestation vanishes.</p></div><br><br>Your manifestation has Speed 6 feet and no independent actions. It uses your Evade or Guard when attacked and vanishes on a Hit; a Graze does not dismiss it. It cannot use Reactions, Bind, Intercept, provide Support, or inflict Wounds, and it never rolls Damage Dice for its Strike. Its form is cosmetic unless a Talent specifies otherwise. Its Strike deals 1d6 damage at Expert rank, 1d8 at Master, and 1d10 at Legendary.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
+    "automation": "[Awareness trained]\n[VIGOR opening 6]\n[MANEUVER Call Manifestation]\n[MANEUVER Command]\n[MANEUVER Dismiss Manifestation]",
+    "desc": "<i>You give a sliver of your magic a shape of its own and send it out to act for you.</i>",
     "root": true,
     "rules": [
      {
@@ -3305,17 +3842,43 @@ let TREES = {
       "value": 6,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 2,
       "text": "[VIGOR opening 6]"
+     },
+     {
+      "name": "Call Manifestation",
+      "slug": "call-manifestation",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 3,
+      "text": "[MANEUVER Call Manifestation]"
+     },
+     {
+      "name": "Command",
+      "slug": "command",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 4,
+      "text": "[MANEUVER Command]"
+     },
+     {
+      "name": "Dismiss Manifestation",
+      "slug": "dismiss-manifestation",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 5,
+      "text": "[MANEUVER Dismiss Manifestation]"
      }
-    ]
+    ],
+    "effectSource": "You become Trained in Awareness.<br><br>You gain the Call Manifestation, Command and Dismiss Manifestation Maneuvers.<br><br>@Maneuver[Call Manifestation]<br><br>@Maneuver[Command]<br><br>@Maneuver[Dismiss Manifestation]<br><br>Your manifestation has Speed 6 feet and no independent actions. It uses your Evade or Guard when attacked and vanishes on a Hit; a Graze does not dismiss it. It cannot use Reactions, Bind, Intercept, provide Support, or inflict Wounds, and it never rolls Damage Dice for its Strike. Its form is cosmetic unless a Talent specifies otherwise. Its Strike deals 1d6 damage at Expert rank, 1d8 at Master, and 1d10 at Legendary.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft."
    },
    {
     "name": "Long Leash",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You may summon your manifestation within 10 feet instead of 6 feet. You may Command it while it is within 30 feet of you; otherwise it remains in place until you come into range or dismiss it.",
+    "desc": "<i>Your manifestation answers you from farther away than most could manage.</i>",
     "requires": [
      "Call Manifestation"
     ]
@@ -3324,28 +3887,43 @@ let TREES = {
     "name": "Fighting Together",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Once per round, when you use Command ❶ to have your manifestation Strike and it Hits, you may Step 1 foot as a free effect. This Step does not provoke an Intercept from the creature it struck.",
+    "desc": "<i>When your manifestation lands its blow, you use the opening it makes.</i>",
     "requires": [
      "Call Manifestation"
     ]
    },
    {
-    "name": "Interposing Form ❶↺",
+    "name": "Interposing Form",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Trigger: You or an ally within 3 feet of your manifestation would take damage from a Zoned Attack. Dismiss the manifestation and reduce that instance of damage by 2 after Protection. This is physical interception, not Resistance. Once per round.",
+    "enabled": true,
+    "effect": "You gain the Interposing Form Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Interposing Form ❶↺</strong></p><p><strong>Trigger</strong> You or an ally within 3 feet of your manifestation would take damage from a Zoned Attack.</p><p><strong>Requirements</strong> You have a manifestation.</p><p>Dismiss the manifestation and reduce that instance of damage by 2 after Protection. This is physical interception, not Resistance.</p></div>",
+    "automation": "[MANEUVER Interposing Form]",
+    "desc": "<i>You throw your manifestation into the path of a blow meant for flesh.</i>",
     "requires": [
      "Call Manifestation"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Interposing Form",
+      "slug": "interposing-form",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Interposing Form]"
+     }
+    ],
+    "effectSource": "You gain the Interposing Form Maneuver.<br><br>@Maneuver[Interposing Form]"
    },
    {
     "name": "Hardened Manifestation",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "The first Hit that would dismiss your manifestation each encounter instead leaves it active; the next Hit dismisses it. This has no effect on Critical Hits, which still dismiss it immediately.",
+    "desc": "<i>Your manifestation is made of sterner stuff, and takes one blow that should have unmade it.</i>",
     "requires": [
      "Call Manifestation"
     ]
@@ -3364,8 +3942,9 @@ let TREES = {
     "tier": "T",
     "cost": 1,
     "enabled": true,
-    "effect": "You become Trained in Athletics.<br><br>You gain the Weapon Familiarity Talent for free.<br><br>Choose one Weapon Group in which you are Familiar. When making attacks with weapons of that Group, treat your Weapons Proficiency Bonus as 2 higher. This does not actually increase your Proficiency Rank and does not satisfy Expert, Master, or Legendary prerequisites.<br><br>You may take the Reactive Strike Talent, even if you are not Expert in Melee. However, you may still only use Reactive Strike with weapons in which you are at least Expert Proficiency Rank.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
-    "automation": "[Athletics trained][CHOICE Weapon Group][TALENT Weapon Familiarity][VIGOR opening 10]",
+    "effect": "You become Trained in Athletics.<br><br>You gain the Weapon Familiarity Talent for free.<br><br>Choose one Weapon Group in which you are Familiar. When making attacks with weapons of that Group, you gain a +2 Condition bonus to the attack roll. This does not increase your Proficiency Rank and does not satisfy Expert, Master, or Legendary prerequisites. At Expert rank choose a second Weapon Group in which you are Familiar, a third at Master rank, and a fourth at Legendary.<br><br>You may take the Reactive Strike Talent, even if you are not Expert in Melee. However, you may still only use Reactive Strike with weapons in which you are at least Expert Proficiency Rank.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "automation": "[Athletics trained]\n[CHOICE Weapon Group]\n[TALENT Weapon Familiarity]\n[VIGOR opening 10]\n[EFFECT ATK: 2 condition; IF: CLAIM(with a weapon of one of your chosen Weapon Groups)]",
+    "desc": "<i>You have given your years to the weapons you favor, and they answer you like old friends.</i>",
     "root": true,
     "rules": [
      {
@@ -3383,21 +3962,43 @@ let TREES = {
      {
       "prompt": "Weapon Group",
       "kind": "choice",
-      "line": 1,
+      "line": 2,
       "text": "[CHOICE Weapon Group]"
      },
      {
       "name": "Weapon Familiarity",
       "kind": "talent",
-      "line": 1,
+      "line": 3,
       "text": "[TALENT Weapon Familiarity]"
      },
      {
       "value": 10,
       "scope": "opening",
       "kind": "vigor",
-      "line": 1,
+      "line": 4,
       "text": "[VIGOR opening 10]"
+     },
+     {
+      "value": 2,
+      "type": "condition",
+      "to": {
+       "name": "Attacks",
+       "slug": "attacks",
+       "type": "scope"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": {
+       "text": "with a weapon of one of your chosen Weapon Groups"
+      },
+      "marked": false,
+      "kind": "bonus",
+      "line": 5,
+      "text": "[EFFECT ATK: 2 condition; IF: CLAIM(with a weapon of one of your chosen Weapon Groups)]"
      }
     ]
    },
@@ -3407,6 +4008,7 @@ let TREES = {
     "cost": 1,
     "enabled": true,
     "effect": "Your Intercept also triggers when a creature within your Reach uses any Motion Maneuver, whether or not it leaves your Reach.",
+    "desc": "<i>Nothing moves within your reach without your leave.</i>",
     "requires": [
      "Weaponmaster Calling"
     ]
@@ -3417,6 +4019,7 @@ let TREES = {
     "cost": 1,
     "enabled": true,
     "effect": "Your Intercept disrupts the triggering Maneuver on a Hit, not only a Critical Hit, if the Zone struck was Exposed.",
+    "desc": "<i>You know exactly where to strike to stop an enemy in the middle of what it was doing.</i>",
     "requires": [
      "Weaponmaster Calling"
     ]
@@ -3426,7 +4029,8 @@ let TREES = {
     "tier": "T",
     "cost": 1,
     "enabled": true,
-    "effect": "Your weapon specialization damage arrives one rank early with your Drilled group: +2 while Trained, +3 at Expert, +4 at Master, +5 at Legendary.",
+    "effect": "You deal +1 damage with weapons of your chosen Weapon Groups. This rises to +2 at Expert rank, +3 at Master, and +4 at Legendary.",
+    "desc": "<i>With your chosen weapons, every stroke lands a little harder than it has any right to.</i>",
     "requires": [
      "Weaponmaster Calling"
     ]
@@ -3436,10 +4040,23 @@ let TREES = {
     "tier": "T",
     "cost": 1,
     "enabled": true,
-    "effect": "When one of your Strikes is Stopped and would Expose you, you may take 1 Vigor damage per level and Expose nothing instead.",
+    "effect": "You gain the Hold Fast Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Hold Fast ⓿↺</strong></p><p><strong>Trigger</strong> One of your Strikes is Stopped and would Expose you.</p><p>Take 1 Vigor damage per level and Expose nothing instead.</p></div>",
+    "automation": "[MANEUVER Hold Fast]",
+    "desc": "<i>You swallow the cost of a failed attack by sheer effort rather than give your enemy the opening.</i>",
     "requires": [
      "Weaponmaster Calling"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Hold Fast",
+      "slug": "hold-fast",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Hold Fast]"
+     }
+    ],
+    "effectSource": "You gain the Hold Fast Maneuver.<br><br>@Maneuver[Hold Fast]"
    }
   ]
  },

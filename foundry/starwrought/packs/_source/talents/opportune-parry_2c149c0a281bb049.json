@@ -1,0 +1,65 @@
+{
+  "_id": "2c149c0a281bb049",
+  "name": "Opportune Parry",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "bravo",
+    "constellationName": "Bravo",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Bravo Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Opportune Parry Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Opportune Parry ⓿↺</strong></p><p><strong>Trigger</strong> A creature's Strike against you is Stopped (a Graze or a Miss) while you have Panache.</p><p><strong>Requirements</strong> You have Panache.</p><p>You Parry that Strike without spending an action: your weapon and the attacking weapon are in a neutral Bind, and you may attempt to Gain Control at once, at no cost.</p></div>",
+    "description": "<p><i>Riding high, you turn an enemy's failed attack into a hold on their weapon without breaking stride.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Opportune Parry]",
+    "rules": [
+      {
+        "name": "Opportune Parry",
+        "slug": "opportune-parry",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Opportune Parry]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ddc479129bd4bd5d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "83b029202ddd57da"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!2c149c0a281bb049"
+}

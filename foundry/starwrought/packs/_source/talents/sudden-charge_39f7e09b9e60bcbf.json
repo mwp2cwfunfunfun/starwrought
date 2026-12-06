@@ -1,0 +1,65 @@
+{
+  "_id": "39f7e09b9e60bcbf",
+  "name": "Sudden Charge",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "berserker",
+    "constellationName": "Berserker",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Berserker Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Sudden Charge Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Sudden Charge ❷</strong></p><p>Move twice, then make a Quick Strike. Your Moves may provoke Intercepts as normal.</p></div>",
+    "description": "<p><i>You cross the ground between you and your enemy before they have finished deciding what to do about you.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Sudden Charge]",
+    "rules": [
+      {
+        "name": "Sudden Charge",
+        "slug": "sudden-charge",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Sudden Charge]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "71886e4f2559caea",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "07197bfa1a019b65"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!39f7e09b9e60bcbf"
+}

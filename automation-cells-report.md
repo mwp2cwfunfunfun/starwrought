@@ -1,8 +1,8 @@
 # Automation cells: the grammar's verdict (2026-12-06)
 
-`python assets/highlight_automation.py` --dry-run. 378 Automation cells and 37 Effect cells with `@Maneuver[...]` markers were read across 15 workbooks; **0 cells do not read** and are painted red (FF9999) with a comment giving the grammar's message and the reason. A cell that reads again on a later run is cleared. The kinds the grammar has: alter, apply, aura, bonus, cannot, check, choice, cost, cover, give, grant, ignore, initiative, language, limit, maneuver, mark, must, permit, prevent, reach, reroll, resolve, sense, size, speed, subordinate, substitute, talent, trait, travel, vigor, visible.
+`python assets/highlight_automation.py` --dry-run. 448 Automation cells and 58 Effect cells with `@Maneuver[...]` markers were read across 16 workbooks; **0 cells do not read** and are painted red (FF9999) with a comment giving the grammar's message and the reason. A cell that reads again on a later run is cleared. The kinds the grammar has: alter, apply, aura, bonus, cannot, check, choice, cost, cover, give, grant, ignore, initiative, language, limit, maneuver, mark, must, permit, prevent, reach, reroll, resolve, sense, size, speed, subordinate, substitute, talent, trait, travel, vigor, visible.
 
-**80 of the 378 Automation cells are marked N/A** (no automation needed: `N/A`, `None` or a dash, alone in the cell). They read as no rules and are never painted; 298 cells carry rules that read.
+**108 of the 448 Automation cells are marked N/A** (no automation needed: `N/A`, `None` or a dash, alone in the cell). They read as no rules and are never painted; 340 cells carry rules that read.
 
 ## What the cells ask for that the grammar does not have
 

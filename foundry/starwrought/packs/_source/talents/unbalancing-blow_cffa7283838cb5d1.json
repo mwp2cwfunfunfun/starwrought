@@ -1,0 +1,56 @@
+{
+  "_id": "cffa7283838cb5d1",
+  "name": "Unbalancing Blow",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "ambusher",
+    "constellationName": "Ambusher",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Ambusher Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Whenever your Strike is a critical hit and deals damage, the target is Wrong-Footed against your attacks for 2 rounds.",
+    "description": "<p><i>A well-placed strike disrupts your enemy’s stance, leaving them scrambling to recover their guard.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "9309f573d0dc8d61",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "60aee40da85f03d5"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cffa7283838cb5d1"
+}

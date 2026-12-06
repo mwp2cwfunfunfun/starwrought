@@ -1,0 +1,56 @@
+{
+  "_id": "3a1a170cfdc41d77",
+  "name": "Running Mark",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "hunter",
+    "constellationName": "Hunter",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Hunter Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You may Mark Prey as part of a Move rather than spending an action.",
+    "description": "<p><i>You pick out your next quarry without slowing your stride.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ae92852dbc6da00d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "d4b7ace30ad525e1"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3a1a170cfdc41d77"
+}

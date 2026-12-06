@@ -1,0 +1,78 @@
+{
+  "_id": "f0ecbe4ed4477557",
+  "name": "Moment of Clarity",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Berserker Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Moment of Clarity",
+    "requirements": "You are Heedless.",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You push the red haze back long enough to think.</i></p>",
+    "effect": "<p>You push back your rage for a moment in order to think clearly. You lose your Heedless condition for the rest of this Rage.</p>",
+    "automation": "[VISIBLE heedless]\n[EFFECT REMOVE: heedless]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "condition",
+            "id": "heedless"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE heedless]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: heedless]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "8b7e940baeb44612",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4c7a6fdaf6d5f1be"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!f0ecbe4ed4477557"
+}

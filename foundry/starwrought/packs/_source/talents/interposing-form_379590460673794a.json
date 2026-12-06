@@ -1,0 +1,65 @@
+{
+  "_id": "379590460673794a",
+  "name": "Interposing Form",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "summoner",
+    "constellationName": "Summoner",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Call Manifestation"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Interposing Form Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Interposing Form ❶↺</strong></p><p><strong>Trigger</strong> You or an ally within 3 feet of your manifestation would take damage from a Zoned Attack.</p><p><strong>Requirements</strong> You have a manifestation.</p><p>Dismiss the manifestation and reduce that instance of damage by 2 after Protection. This is physical interception, not Resistance.</p></div>",
+    "description": "<p><i>You throw your manifestation into the path of a blow meant for flesh.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Interposing Form]",
+    "rules": [
+      {
+        "name": "Interposing Form",
+        "slug": "interposing-form",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Interposing Form]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "5ebe1c9a3fe35773",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "ef85772110dc0f4f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!379590460673794a"
+}

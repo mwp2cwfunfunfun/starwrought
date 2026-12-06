@@ -1,0 +1,36 @@
+{
+  "_id": "10c2c64bbab52f87",
+  "name": "Berserker",
+  "type": "constellation",
+  "img": "systems/starwrought/assets/constellations/berserker.png",
+  "system": {
+    "slug": "berserker",
+    "category": "calling",
+    "attribute": "might",
+    "parentSlug": "",
+    "group": false,
+    "meta": "Calling • Might",
+    "flareTrigger": "",
+    "identity": false,
+    "description": "<p>Calling • Might</p>",
+    "traits": [],
+    "automation": "",
+    "rules": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a48cb08cf84efa61"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!10c2c64bbab52f87"
+}

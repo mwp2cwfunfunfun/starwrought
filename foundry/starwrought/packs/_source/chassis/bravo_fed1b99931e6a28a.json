@@ -1,0 +1,34 @@
+{
+  "_id": "fed1b99931e6a28a",
+  "name": "Bravo",
+  "type": "chassis",
+  "img": "systems/starwrought/assets/constellations/bravo.png",
+  "system": {
+    "kind": "calling",
+    "constellation": "bravo",
+    "attribute": "presence",
+    "vigor": 10,
+    "grants": [
+      "Acrobatics"
+    ],
+    "specialAbility": "<p>Panache: held on a critical Strike, a Feint, or a Demoralize; +1 Situation to Evade and +1 ft to your Speeds while you hold it (Speed +2 ft at Expert, Evade +2 at Master, Speed +3 ft at Legendary).</p>",
+    "description": "<p>Grants Training in Acrobatics, and 10 Opening Vigor, added once if it is your first Calling.</p>",
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "646e56ad26c2456d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "f104e7a0b6c3e55e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!fed1b99931e6a28a"
+}

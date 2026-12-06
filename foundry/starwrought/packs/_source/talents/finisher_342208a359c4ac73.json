@@ -1,0 +1,65 @@
+{
+  "_id": "342208a359c4ac73",
+  "name": "Finisher",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "bravo",
+    "constellationName": "Bravo",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Bravo Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Finisher Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Finisher ❶</strong></p><p><strong>Requirements</strong> You have Panache.</p><p>Spend your Panache and make a Quick Strike, with the following effects:<br><b>Hit</b> Add 2d6 precision damage.<br><b>Graze</b> Add 1d6 precision damage.<br>You lose the Panache either way.</p></div>",
+    "description": "<p><i>You spend the moment you have been building toward on one decisive stroke.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Finisher]",
+    "rules": [
+      {
+        "name": "Finisher",
+        "slug": "finisher",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Finisher]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ddc479129bd4bd5d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4a9f5231c2d730e8"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!342208a359c4ac73"
+}

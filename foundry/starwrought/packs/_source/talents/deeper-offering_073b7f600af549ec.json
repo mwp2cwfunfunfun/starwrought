@@ -1,0 +1,56 @@
+{
+  "_id": "073b7f600af549ec",
+  "name": "Deeper Offering",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "blood-mage",
+    "constellationName": "Blood Mage",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Blood Price"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When declaring Blood Price, you may lose 2 additional Vigor to increase its bonus damage by 2 against its one chosen target on a Hit. You must remain at 1 or more Vigor after all costs. No additional damage applies on a Graze or Miss.",
+    "description": "<p><i>When the moment demands more, you open the vein a little wider.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ff98d604b0d6eadf",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "70ebc5e37f27b56e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!073b7f600af549ec"
+}

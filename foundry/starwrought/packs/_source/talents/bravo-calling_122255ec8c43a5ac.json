@@ -1,0 +1,243 @@
+{
+  "_id": "122255ec8c43a5ac",
+  "name": "Bravo Calling",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "bravo",
+    "constellationName": "Bravo",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Acrobatics.<br><br>You gain the Panache Maneuver, which you use when a Strike of yours critically succeeds or you succeed at a Feint or a Demoralize.<br><br><div class=\"sw-maneuver-block\"><p><strong>Panache ⓿↺</strong></p><p><strong>Trigger</strong> You critically succeed on a Strike, or you succeed at a Feint or a Demoralize.</p><p><strong>Requirements</strong> You do not have Panache.</p><p>You gain Panache. You can hold one Panache at a time, and you keep it until you spend it or the encounter ends.</p></div><br><br>While you have Panache you gain a +1 Situation bonus to Evade and a +1-foot Situation bonus to your Speeds. At Expert rank, the Speed bonus increases to 2 feet. At Master rank, the Evade bonus increases to +2. At Legendary rank, the Speed bonus increases to 3 feet.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "description": "<p><i>You fight as though the whole room were watching, and the better the show, the harder you are to touch.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Skill",
+      "constellation": "acrobatics"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Acrobatics trained]\n[VIGOR opening 10]\n[MANEUVER Panache]\n[EFFECT DEF: 1 situation, evade; IF: EFFECT(Panache)]\n[EFFECT DEF: 2 situation, evade; IF: EFFECT(Panache); IF: RANK(Bravo >= master)]\n[EFFECT SPEED: 1 situation; IF: EFFECT(Panache)]\n[EFFECT SPEED: 2 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= expert)]\n[EFFECT SPEED: 3 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= legendary)]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Skill",
+        "constellation": "acrobatics",
+        "constellationName": "Acrobatics",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Acrobatics trained]"
+      },
+      {
+        "value": 10,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 10]"
+      },
+      {
+        "name": "Panache",
+        "slug": "panache",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Panache]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Evade",
+          "slug": "evade",
+          "type": "constellation"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Panache",
+            "slug": "panache",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 4,
+        "text": "[EFFECT DEF: 1 situation, evade; IF: EFFECT(Panache)]"
+      },
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Evade",
+          "slug": "evade",
+          "type": "constellation"
+        },
+        "when": [
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "master"
+          }
+        ],
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Panache",
+            "slug": "panache",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 5,
+        "text": "[EFFECT DEF: 2 situation, evade; IF: EFFECT(Panache); IF: RANK(Bravo >= master)]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Speed",
+          "slug": "speed",
+          "type": "scope"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Panache",
+            "slug": "panache",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 6,
+        "text": "[EFFECT SPEED: 1 situation; IF: EFFECT(Panache)]"
+      },
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Speed",
+          "slug": "speed",
+          "type": "scope"
+        },
+        "when": [
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "expert"
+          }
+        ],
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Panache",
+            "slug": "panache",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 7,
+        "text": "[EFFECT SPEED: 2 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= expert)]"
+      },
+      {
+        "value": 3,
+        "type": "situation",
+        "to": {
+          "name": "Speed",
+          "slug": "speed",
+          "type": "scope"
+        },
+        "when": [
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "legendary"
+          }
+        ],
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Panache",
+            "slug": "panache",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 8,
+        "text": "[EFFECT SPEED: 3 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= legendary)]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ddc479129bd4bd5d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a2afd8961514142f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!122255ec8c43a5ac"
+}

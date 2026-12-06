@@ -1,0 +1,36 @@
+{
+  "_id": "c29ce7f0ca005201",
+  "name": "Blood Mage",
+  "type": "constellation",
+  "img": "systems/starwrought/assets/constellations/blood-mage.png",
+  "system": {
+    "slug": "blood-mage",
+    "category": "calling",
+    "attribute": "might",
+    "parentSlug": "",
+    "group": false,
+    "meta": "Calling • Might",
+    "flareTrigger": "",
+    "identity": false,
+    "description": "<p>Calling • Might</p>",
+    "traits": [],
+    "automation": "",
+    "rules": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "d96b19b9224ae77c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!c29ce7f0ca005201"
+}

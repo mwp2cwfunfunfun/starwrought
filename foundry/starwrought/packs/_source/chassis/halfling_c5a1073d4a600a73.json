@@ -64,7 +64,7 @@
       },
       {
         "label": "Bloodlines",
-        "text": "<p></p>"
+        "text": "<p><b>The quintessential halfling</b> embodies the unlikely adventurer whose resourcefulness, good fortune, and determination allow them to overcome challenges far greater than their stature would suggest. Their natural dexterity makes them adept at delicate tasks and slipping free of larger opponents, while their seemingly supernatural fortune provides opportunities to recover from failure. That fortune can sometimes extend to their companions. A halfling's greatest strength is not that nothing goes wrong, but that even when something does, there may still be another chance.<br><br><b>Braveheart Halflings</b> embody the archetype of the small but extraordinarily courageous hero who perseveres in the face of overwhelming danger. Their inherited resilience against fear allows them to recover their composure more quickly and retain their steadiness when others might falter. They are not incapable of experiencing fear; rather, fear has less power over their actions. The iconic Braveheart Halfling stands before a terrifying creature many times their size, continuing onward despite every reason to turn back.<br><br><b>Riverkin Halflings</b> possess inherited physical adaptations to aquatic and riverine environments, including broad feet, slight webbing between their toes, natural buoyancy, and exceptional balance on wet surfaces. They are capable swimmers who navigate shallow water, muddy banks, marshes, and waterways with remarkable ease. Environments that impede other adventurers often provide Riverkin Halflings with opportunities for movement and escape. Their affinity for water makes them particularly well suited to aquatic exploration and adventuring in wetlands, though their Bloodline does not dictate their Culture, occupation, or Calling.</p>"
       }
     ],
     "traits": [
@@ -79,7 +79,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "7962427414750b13"
+      "contentHash": "656b96ca9dabc44f"
     }
   },
   "effects": [],

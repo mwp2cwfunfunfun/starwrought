@@ -1,0 +1,94 @@
+{
+  "_id": "5eef94894da0f96e",
+  "name": "Blood in the Water",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Berserker Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Blood in the Water",
+    "requirements": "You are Raging.",
+    "trigger": "Your Strike leaves a creature Dying, Unconscious or dead while you are Raging.",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>An enemy falls to your blow, and your fury burns the brighter for it.</i></p>",
+    "effect": "<p>Your Rage's remaining duration resets to 10 rounds.</p>",
+    "automation": "[VISIBLE effect Raging]\n[EFFECT APPLY: Raging; UNTIL: 10 rounds]\n[EFFECT APPLY: heedless; UNTIL: 10 rounds]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "raging",
+            "name": "Raging"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Raging]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Raging",
+          "slug": "raging",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "round",
+          "n": 10
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Raging; UNTIL: 10 rounds]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Heedless",
+          "slug": "heedless",
+          "condition": "heedless"
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "round",
+          "n": 10
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: heedless; UNTIL: 10 rounds]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "8b7e940baeb44612",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "039dd24a4511b47a"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!5eef94894da0f96e"
+}

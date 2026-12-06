@@ -1,0 +1,16 @@
+{
+  "_id": "249c2e5ca22d4e65",
+  "name": "Necromancer Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 9,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "2e1d82cbfb5a1356"
+    }
+  },
+  "_key": "!folders!249c2e5ca22d4e65"
+}

@@ -23,7 +23,7 @@
     "duration": "",
     "description": "<p><i>You show a threat you never mean to deliver, and watch where their guard goes.</i></p>",
     "effect": "<p>Attempt a <i>Guile</i> check vs. target's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success </b>The target is Wrong-Footed to you until the end of your next Opportunity.<br>   <b>Success</b> The target is Wrong-Footed to you until your next Opportunity.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure</b> You overcommit. You are Wrong-Footed to that creature until your next Opportunity.</p>",
-    "automation": "[VISIBLE foe in reach]\n[CHECK Guile vs Awareness]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]",
+    "automation": "[VISIBLE foe in reach]\n[CHECK Guile vs Awareness]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]",
     "rules": [
       {
         "any": [
@@ -99,6 +99,64 @@
         "kind": "apply",
         "line": 4,
         "text": "[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          },
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "trained"
+          }
+        ],
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 5,
+        "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          },
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "trained"
+          }
+        ],
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 6,
+        "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]"
       }
     ],
     "check": {
@@ -115,7 +173,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "40359d38fd095f6d"
+      "contentHash": "1d30d32ec695efc4"
     }
   },
   "effects": [],

@@ -1,0 +1,73 @@
+{
+  "_id": "da436e1452cdd7f3",
+  "name": "Spellstrike",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "4",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Spellblade Actions",
+    "basic": false,
+    "traits": [
+      "Prepared"
+    ],
+    "prerequisites": "Spellstrike",
+    "requirements": "You are Trained in Melee and one magical parent, and you know a damaging Cast from that parent.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You prepare a single blow that carries both steel and spell.</i></p>",
+    "effect": "<p>Declare a Prepared melee Attack against one target in Reach and choose one known damaging spell, then make a Focused Strike. On a Hit, deal normal Focused Melee Strike damage plus ONE base damage die from the spell, with both parts treated as a single Zoned Blow against the same Zone (Protection applies once). On a Graze, use Focused Strike Graze damage with no spell die. On a Critical Hit, double the weapon damage after Protection as for Focused Strike, then add one undoubled spell die. No other effects of the spell apply. Roll using Melee, not magical proficiency.</p>",
+    "automation": "[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Focused Strike]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in reach]"
+      },
+      {
+        "to": {
+          "name": "Focused Strike",
+          "slug": "focused-strike",
+          "type": "act",
+          "act": "strike",
+          "strike": "deliberate"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Focused Strike]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a90eaffffd01d875",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9328a805530f82f0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!da436e1452cdd7f3"
+}

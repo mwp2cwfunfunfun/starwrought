@@ -1,0 +1,16 @@
+{
+  "_id": "4b472ad27165dc09",
+  "name": "Hunter Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 8,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "33eb57c5eb8447db"
+    }
+  },
+  "_key": "!folders!4b472ad27165dc09"
+}

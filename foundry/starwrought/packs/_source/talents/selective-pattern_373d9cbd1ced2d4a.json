@@ -1,0 +1,56 @@
+{
+  "_id": "373d9cbd1ced2d4a",
+  "name": "Selective Pattern",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "spellshaper",
+    "constellationName": "Spellshaper",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Spellshaping"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When using Spellshaping with a Cast that affects an area, you may instead choose one ally you can see to be unaffected by that casting. Declare the ally before results are rolled. The added ❶ cost still applies.",
+    "description": "<p><i>You leave a gap in the working exactly the shape of a friend.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "277e81d4184d4ce8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "364e8ffe4d8c1830"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!373d9cbd1ced2d4a"
+}

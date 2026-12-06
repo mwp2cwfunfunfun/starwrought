@@ -1,0 +1,58 @@
+{
+  "_id": "dee0d322202d1f77",
+  "name": "Opportune Parry",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Bravo Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Opportune Parry",
+    "requirements": "You have Panache.",
+    "trigger": "A creature's Strike against you is Stopped (a Graze or a Miss) while you have Panache.",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>An enemy's failed attack becomes your hold on its weapon.</i></p>",
+    "effect": "<p>You Parry that Strike without spending an action: your weapon and the attacking weapon are in a neutral Bind, and you may attempt to Gain Control at once, at no cost.</p>",
+    "automation": "[VISIBLE effect Panache]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "panache",
+            "name": "Panache"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Panache]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "5134ddcead9f3a68",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "93c3a1ebd74a9db3"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!dee0d322202d1f77"
+}

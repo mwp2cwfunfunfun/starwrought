@@ -1,0 +1,73 @@
+{
+  "_id": "5d91f3c8d3909a31",
+  "name": "No Escape",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Hunter Actions",
+    "basic": false,
+    "traits": [
+      "Motion",
+      "Reaction"
+    ],
+    "prerequisites": "No Escape",
+    "requirements": "",
+    "trigger": "Your prey Moves away from you.",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>Your prey runs, and you are right behind it.</i></p>",
+    "effect": "<p>Move up to your Speed toward it. This does not provoke Reactions from your prey.</p>",
+    "automation": "[VISIBLE foe in sight]\n[EFFECT SUBORDINATE: Move]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in sight]"
+      },
+      {
+        "to": {
+          "name": "Move",
+          "slug": "move",
+          "type": "act",
+          "act": "move"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Move]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "4b472ad27165dc09",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "38600fe1526e27d4"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!5d91f3c8d3909a31"
+}

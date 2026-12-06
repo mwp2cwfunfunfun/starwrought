@@ -1,0 +1,83 @@
+{
+  "_id": "dffd23565c4eac5b",
+  "name": "Harvest the Fallen",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Necromancer Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Harvest the Fallen",
+    "requirements": "You hold no Death Echo.",
+    "trigger": "",
+    "frequency": "Once per encounter",
+    "range": "3 feet",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You draw an echo from a body not yet cold.</i></p>",
+    "effect": "<p>Capture a Death Echo from a corpse within 3 feet that died within the past minute. No creature may supply more than one Echo in this way. This does not animate or control the corpse.</p>",
+    "automation": "[VISIBLE not effect Death Echo]\n[EFFECT APPLY: Death Echo; UNTIL: encounter]\n[LIMIT 1 encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "death-echo",
+            "name": "Death Echo",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not effect Death Echo]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Death Echo",
+          "slug": "death-echo",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Death Echo; UNTIL: encounter]"
+      },
+      {
+        "n": 1,
+        "per": "encounter",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 encounter]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "249c2e5ca22d4e65",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "0559cc196d04a041"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!dffd23565c4eac5b"
+}

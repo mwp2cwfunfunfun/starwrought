@@ -1,0 +1,93 @@
+{
+  "_id": "1e0b7fac43135011",
+  "name": "Extravagant Parry",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "bravo",
+    "constellationName": "Bravo",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Bravo Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Extravagant Parry Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Extravagant Parry ❶</strong></p><p><strong>Requirements</strong> You are wielding a one-handed weapon, and you have a free hand or that weapon has the Parry trait.</p><p>You gain a +2 Situation bonus to Guard until your next Opportunity. You lose this bonus if you no longer meet this Maneuver's requirement. If a creature misses you with a Strike while you have this bonus, you gain Panache.</p></div>",
+    "description": "<p><i>You turn your defense into a display, daring your enemies to try you and miss.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Extravagant Parry]\n[EFFECT DEF: 2 situation, guard; IF: EFFECT(Extravagant Parry)]",
+    "rules": [
+      {
+        "name": "Extravagant Parry",
+        "slug": "extravagant-parry",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Extravagant Parry]"
+      },
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Guard",
+          "slug": "guard",
+          "type": "constellation"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Extravagant Parry",
+            "slug": "extravagant-parry",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 2,
+        "text": "[EFFECT DEF: 2 situation, guard; IF: EFFECT(Extravagant Parry)]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ddc479129bd4bd5d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8817d8d5102eb9c7"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1e0b7fac43135011"
+}

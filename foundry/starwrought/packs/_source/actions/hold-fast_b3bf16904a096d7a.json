@@ -1,0 +1,59 @@
+{
+  "_id": "b3bf16904a096d7a",
+  "name": "Hold Fast",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Weaponmaster Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Hold Fast",
+    "requirements": "",
+    "trigger": "One of your Strikes is Stopped and would Expose you.",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You take the strain of a failed attack on yourself rather than leave an opening.</i></p>",
+    "effect": "<p>Take 1 Vigor damage per level and Expose nothing instead.</p>",
+    "automation": "[EFFECT IMMUNE: expose]",
+    "rules": [
+      {
+        "effect": "expose",
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "marked": false,
+        "kind": "prevent",
+        "line": 1,
+        "text": "[EFFECT IMMUNE: expose]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "d08eaf6e346ffb55",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "4e6a01606e8eaf47"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b3bf16904a096d7a"
+}

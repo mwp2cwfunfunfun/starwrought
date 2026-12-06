@@ -26,7 +26,7 @@
     "duration": "",
     "description": "<p><i>A shout, a promise, or a cold word tells your foes what the fight will cost them.</i></p>",
     "effect": "<p>Choose one creature that can hear you. Attempt an <i>Intimidation</i> check vs. <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Demoralize.<br>   Critical Success </b>The target is Frightened 2.<b><br>   Success </b>The target is Frightened 1.<b><br>   Failure</b> No effect.<b><br>   Critical Failure </b>The target is emboldened, gaining a +1 Situation bonus to Attacks against you until your next<b> </b>Opportunity.<b><br>❷ Break Them.<br></b>As Quick Demoralize, but you can target any amount of creatures within 30 feet that can hear you.<b><br>❸ Focused Demoralize.<br>   Critical Success </b>The target is Frightened 3 and Heedless until your next Opportunity.<b><br>   Success </b>The target is Frightened 2.<b><br>   Failure or Critical Failure</b> No effect.</p>",
-    "automation": "[CHECK Intimidation vs Guard]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]",
+    "automation": "[CHECK Intimidation vs Guard]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]",
     "rules": [
       {
         "rolls": [
@@ -234,6 +234,64 @@
         "kind": "apply",
         "line": 10,
         "text": "[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "success",
+            "name": "Success"
+          },
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "trained"
+          }
+        ],
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 11,
+        "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": [
+          {
+            "outcome": "critSuccess",
+            "name": "Critical Success"
+          },
+          {
+            "constellation": "bravo",
+            "name": "Bravo",
+            "op": ">=",
+            "rank": "trained"
+          }
+        ],
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 12,
+        "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]"
       }
     ],
     "check": {
@@ -250,7 +308,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "f647a6c7766e9b3e"
+      "contentHash": "ce74f5ea2ea6336f"
     }
   },
   "effects": [],

@@ -1,0 +1,81 @@
+{
+  "_id": "bfe1e582f4c912cf",
+  "name": "Opportunist",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Ambusher Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Opportunist",
+    "requirements": "",
+    "trigger": "An ally Hits a creature within your reach.",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>An ally's blow lands, and you are already striking at the opening it made.</i></p>",
+    "effect": "<p>Make a Quick Strike against that creature. It is Off-Guard to this Strike.</p>",
+    "automation": "[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Quick Strike]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "reach"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in reach]"
+      },
+      {
+        "to": {
+          "name": "Quick Strike",
+          "slug": "quick-strike",
+          "type": "act",
+          "act": "strike",
+          "strike": "quick"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Quick Strike]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "7dff4153f0b3591a",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "12e7f9314c67d7f6"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!bfe1e582f4c912cf"
+}

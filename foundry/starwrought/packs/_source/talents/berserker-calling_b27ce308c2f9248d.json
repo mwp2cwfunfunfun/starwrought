@@ -1,0 +1,118 @@
+{
+  "_id": "b27ce308c2f9248d",
+  "name": "Berserker Calling",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "berserker",
+    "constellationName": "Berserker",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Athletics.<br><br>You gain the Rage and End Rage Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Rage ❶</strong></p><p><strong>Requirements</strong> You are not Raging.</p><p>You are Raging for 10 rounds. While Raging you gain Temporary Vigor equal to your level + Might, +2 melee damage and a −1 Condition penalty to Evade, and you are Heedless.<br>When your Rage ends, increase your Fatigued by 1 until you spend three actions to catch your breath.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>End Rage ⓿</strong></p><p><strong>Requirements</strong> You are Raging.</p><p>Your Rage ends, increasing your Fatigued by 1 as though it had run its course.</p></div><br><br>The damage bonus of your Rage rises to +4 melee damage at Expert rank, +6 at Master, +8 at Legendary.<br><br>If this is your first Calling, you also gain 12 Vigor and Training in Melee or Ranged.",
+    "description": "<p><i>You fight from the heart of your fury, trading caution for a strength that carries you through blows that would stop anyone else.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Skill",
+      "constellation": "athletics"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Athletics trained]\n[VIGOR opening 12]\n[MANEUVER Rage]\n[MANEUVER End Rage]\n[EFFECT DEF: -1 condition, evade; IF: EFFECT(Raging)]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Skill",
+        "constellation": "athletics",
+        "constellationName": "Athletics",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Athletics trained]"
+      },
+      {
+        "value": 12,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 12]"
+      },
+      {
+        "name": "Rage",
+        "slug": "rage",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Rage]"
+      },
+      {
+        "name": "End Rage",
+        "slug": "end-rage",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 4,
+        "text": "[MANEUVER End Rage]"
+      },
+      {
+        "value": -1,
+        "type": "condition",
+        "to": {
+          "name": "Evade",
+          "slug": "evade",
+          "type": "constellation"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Raging",
+            "slug": "raging",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 5,
+        "text": "[EFFECT DEF: -1 condition, evade; IF: EFFECT(Raging)]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "71886e4f2559caea",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1ee2dbec3409a31c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b27ce308c2f9248d"
+}

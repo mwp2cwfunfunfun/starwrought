@@ -64,7 +64,7 @@
       },
       {
         "label": "Bloodlines",
-        "text": "<p></p>"
+        "text": "<p><b>The quintessential gnome</b> embodies the curious inventor, scholar, and investigator who notices possibilities that others overlook. Their exceptional attention to detail, intellectual curiosity, and natural resilience against mental manipulation make them particularly adept at unraveling mysteries and solving unusual problems. <br>Their ingenuity is not limited to mechanical devices. A gnome might apply the same natural curiosity to magic, medicine, deception, or the mysteries of the natural world. Their greatest strength is their ability to recognize significance in seemingly insignificant details.<br><br><b>Glimmerblood Gnomes </b>embody the archetype of the whimsical illusionist, whose inherited connection to fey magic manifests through the manipulation of light, color, and imagery. Even without formal magical training, they can produce small supernatural displays. As their innate abilities develop, these manifestations become larger and more expressive, allowing them to communicate ideas, entertain companions, and give visible form to their imagination. Their Bloodline provides a natural foundation for aspiring illusionists and enchanters without requiring them to pursue a magical Calling.<br><br><b>Burrowkin Gnomes</b> possess inherited adaptations to life beneath the surface, including exceptional vision in darkness, sensitive hearing, and bodies particularly well suited to navigating confined spaces. They embody the subterranean explorer who slips through narrow passages, discovers forgotten chambers, and detects approaching creatures long before they become visible. Where Understone Dwarves embody the rugged deep delver, Burrowkin Gnomes distinguish themselves through their small stature, sensory acuity, and ability to navigate places larger creatures struggle to reach.</p>"
       }
     ],
     "traits": [
@@ -79,7 +79,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b79a1531ec627948"
+      "contentHash": "bfaf8a0ab0ec5966"
     }
   },
   "effects": [],

@@ -2428,16 +2428,172 @@ Broker's Eye        [EFFECT CHECK: 2 condition, diplomacy; IF: CLAIM(when tradin
                     [EFFECT CHECK: 2 condition, guile; IF: CLAIM(when trading)]
 ```
 
-### The Backgrounds and the Callings
+### The Backgrounds
 
 ```
 Acrobat             [Acrobatics trained][Athletics trained][Lore trained]
 Soldier             [Athletics trained][Intimidation trained][Lore trained]
 Criminal            [Guile trained][Stealth trained][Lore trained]
-Weaponmaster Calling   [Athletics trained][CHOICE Weapon Group][TALENT Weapon Familiarity][VIGOR opening 10]
-Berserker Calling      [Athletics trained][VIGOR opening 12]
-(every other Calling Root: its Trained Skill and its Opening Vigor the same way)
 ```
+
+### The Callings (`data/talents_callings.xlsx`)
+
+The ten tabs as they stand since 2026-12-06: fifty-five Talents. Every Root carries its Trained
+Skill and its Opening Vigor (`[Athletics trained]`, `[VIGOR opening 12]`), which are left out
+below. Six Talents carry lines of their own:
+
+```
+Berserker Calling     [EFFECT DEF: -1 condition, evade; IF: EFFECT(Raging)]
+Bravo Calling         [EFFECT DEF: 1 situation, evade; IF: EFFECT(Panache)]
+                      [EFFECT DEF: 2 situation, evade; IF: EFFECT(Panache); IF: RANK(Bravo >= master)]
+                      [EFFECT SPEED: 1 situation; IF: EFFECT(Panache)]
+                      [EFFECT SPEED: 2 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= expert)]
+                      [EFFECT SPEED: 3 situation; IF: EFFECT(Panache); IF: RANK(Bravo >= legendary)]
+Extravagant Parry     [EFFECT DEF: 2 situation, guard; IF: EFFECT(Extravagant Parry)]
+Hunter's Aim          [EFFECT ATK: 2 situation; IF: CLAIM(when you make a Focused Strike at your prey); LIMIT: round]
+Guarded Conduit       [EFFECT DEF: 1 situation, guard; IF: EFFECT(preparing); IFT: BLOW]
+Weaponmaster Calling  [CHOICE Weapon Group]
+                      [TALENT Weapon Familiarity]
+                      [EFFECT ATK: 2 condition; IF: CLAIM(with a weapon of one of your chosen Weapon Groups)]
+```
+
+Twenty-one grant Maneuvers, twenty-five rows in all, each with a `[MANEUVER ...]` block and an
+`@Maneuver[...]` marker in its Effect:
+
+```
+Opportunist           [MANEUVER Opportunist]              Effect: ... @Maneuver[Opportunist]
+Berserker Calling     [MANEUVER Rage]
+                      [MANEUVER End Rage]
+Death Echo            [MANEUVER Death Echo]
+                      [MANEUVER Release the Echo]
+Call Manifestation    [MANEUVER Call Manifestation]
+                      [MANEUVER Command]
+                      [MANEUVER Dismiss Manifestation]
+Bravo Calling         [MANEUVER Panache]
+Hunter Calling        [MANEUVER Mark Prey]
+```
+
+and so, each for a row of its own name, do Sudden Charge, Blood in the Water, Moment of Clarity,
+Scar Ward, Finisher, Opportune Parry, Extravagant Parry, No Escape, Read the Veil, Borrowed
+Resolve, Harvest the Fallen, Spellbound Edge, Spellstrike, Interposing Form and Hold Fast. A
+Talent the book prints as an action is a plain Talent here (no cost glyph in its name) and a row
+of `data/actions_calling.xlsx`.
+
+Twenty-eight carry `N/A`, because no word says their Effect yet (damage, Vigor and Protection
+have no word): Surprise Attacker, Twist the Blade, Bleeding Wound, Unbalancing Blow, Thick Hide,
+Deaf to Pain, Crimson Focus, Sanguine Reach, Deeper Offering, Nimble Recovery, Bravo's Entrance,
+Elegant Buckler, Running Mark, Read the Quarry, Hobbling Strike, Grave Pressure, Flicker Step,
+Attuned Edge, Selective Pattern, Far Reaching, Hidden Pattern, Lingering Form, Long Leash,
+Fighting Together, Hardened Manifestation, Hold the Line, Punishing Blow and Second Nature.
+
+The lines in words:
+
+- **One Talent's lines count once on a roll, the stronger.** So the Bravo's lines need no upper
+  bound: at Master both Evade lines hold and the +2 counts.
+- **`SPEED` on a Talent is feet on a Move**, so Panache's Speed bonus lengthens a Move and not a
+  Step, a Rush or a Leap.
+- **Hunter's Aim and the Weaponmaster's bonus are claims**: a checkbox in the Strike's roll
+  window, since no word says "a Focused Strike", "your prey" on another row's mark, or "a weapon
+  of this Group". Hunter's Aim is once a round by its `LIMIT`.
+- **Guarded Conduit** reads the Preparing Condition, so it holds while anything is Prepared, and
+  only against a Blow.
+
+### The Callings' Maneuvers (`data/actions_calling.xlsx`)
+
+```
+Opportunist             ❶↺   [VISIBLE foe in reach]
+                             [EFFECT SUBORDINATE: Quick Strike]
+                             [LIMIT 1 round]
+Rage                    ❶    [VISIBLE not effect Raging]
+                             [EFFECT APPLY: Raging; UNTIL: 10 rounds]
+                             [EFFECT APPLY: heedless; UNTIL: 10 rounds]
+End Rage                ⓿    [VISIBLE effect Raging]
+                             [EFFECT REMOVE: Raging]
+                             [EFFECT REMOVE: heedless]
+Sudden Charge           ❷    [EFFECT SUBORDINATE: Move]
+                             [EFFECT SUBORDINATE: Move]
+                             [EFFECT SUBORDINATE: Quick Strike]
+Blood in the Water      ⓿↺   [VISIBLE effect Raging]
+                             [EFFECT APPLY: Raging; UNTIL: 10 rounds]
+                             [EFFECT APPLY: heedless; UNTIL: 10 rounds]
+Moment of Clarity       ⓿    [VISIBLE heedless]
+                             [EFFECT REMOVE: heedless]
+                             [LIMIT 1 encounter]
+Scar Ward               ❶↺   [LIMIT 1 round]
+Panache                 ⓿↺   [VISIBLE not effect Panache]
+                             [EFFECT APPLY: Panache; UNTIL: encounter]
+Finisher                ❶    [VISIBLE effect Panache]
+                             [EFFECT REMOVE: Panache]
+                             [EFFECT SUBORDINATE: Quick Strike]
+Opportune Parry         ⓿↺   [VISIBLE effect Panache]
+Extravagant Parry       ❶    [VISIBLE free hand or weapon parry]
+                             [EFFECT APPLY: Extravagant Parry; UNTIL: giver opportunity]
+Mark Prey               ❶    [VISIBLE foe in sight]
+                             [EFFECT MARK: enemies]
+No Escape               ❶↺   [VISIBLE foe in sight]
+                             [EFFECT SUBORDINATE: Move]
+Death Echo              ⓿↺   [VISIBLE not effect Death Echo]
+                             [EFFECT APPLY: Death Echo; UNTIL: encounter]
+                             [LIMIT 1 round]
+Release the Echo        ⓿    [VISIBLE effect Death Echo]
+                             [EFFECT REMOVE: Death Echo]
+Read the Veil           ❶    [VISIBLE creature within 6]
+Borrowed Resolve        ❶↺   [VISIBLE effect Death Echo]
+                             [VISIBLE ally within 6]
+                             [EFFECT REMOVE: Death Echo]
+                             [LIMIT 1 round]
+Harvest the Fallen      ❶    [VISIBLE not effect Death Echo]
+                             [EFFECT APPLY: Death Echo; UNTIL: encounter]
+                             [LIMIT 1 encounter]
+Spellbound Edge         ❶    [EFFECT APPLY: Spellbound Edge; UNTIL: giver opportunity end]
+Spellstrike             ❹    [VISIBLE foe in reach]
+                             [EFFECT SUBORDINATE: Focused Strike]
+Call Manifestation      ❷    [VISIBLE not effect Manifestation]
+                             [EFFECT APPLY: Manifestation; UNTIL: encounter]
+Command                 ❶    [VISIBLE effect Manifestation]
+Dismiss Manifestation   ⓿    [VISIBLE effect Manifestation]
+                             [EFFECT REMOVE: Manifestation]
+Interposing Form        ❶↺   [VISIBLE effect Manifestation]
+                             [EFFECT REMOVE: Manifestation]
+                             [LIMIT 1 round]
+Hold Fast               ⓿↺   [EFFECT IMMUNE: expose]
+```
+
+Nine tabs, one for each Calling that has rows (the Spellshaper has none). Every row is typed
+`Talent Maneuver`, names its Calling under Constellation and its granting Talent under
+Prerequisites, and is granted by that Talent's `[MANEUVER ...]` block.
+
+What the lines do, and what they leave to the table:
+
+- **A thing a character holds is a named Effect**: Raging, Panache, a Death Echo, a
+  Manifestation, Spellbound Edge, Extravagant Parry. One row puts it on with its window, the
+  bonus lines on the Talent read it (`IF: EFFECT(Panache)`), `[VISIBLE effect ...]` lists the
+  rows that need it, and the rows that spend it take it off. A line with a window puts nothing
+  on outside an encounter, so these are tracked in a fight alone.
+- **Rage** also puts Heedless on for the same ten rounds; End Rage and Moment of Clarity take it
+  off, whoever put it on. Blood in the Water starts the ten rounds again for both, so it puts
+  Heedless back on a Berserker who had used Moment of Clarity. The Temporary Vigor, the damage
+  and the Fatigued when the Rage ends are by hand.
+- **Panache is gained three ways.** Feint's and Demoralize's rows (`data/actions_skill.xlsx`)
+  each carry `[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >=
+  trained)]` and the same line for a Critical Success, so a Bravo's own Feint or Demoralize puts
+  it on. After a critical Strike, and after a miss against Extravagant Parry, the Panache row is
+  clicked.
+- **The rows with parts** (section 4, `subordinate`) are Opportunist, Sudden Charge, Finisher, No
+  Escape and Spellstrike: the row's cost is the only one paid, and Spellstrike is Prepared. What
+  the part is like stays in the Effect's prose: Off-Guard to Opportunist's Strike, Finisher's
+  dice, No Escape's "toward it" and "does not provoke", Spellstrike's spell die.
+- **Mark Prey** names the targeted creature. Nothing reads that mark yet: the Hunter's precision
+  damage is by hand. It carries Concentrate, and a cost a Condition raises (Heedless) does not
+  reach a row whose rule acts when it is used; the build says so on each run.
+- **Hold Fast** puts a button where its owner would be Exposed; the Vigor is by hand.
+- **Every Reaction row is clicked by its owner when its Trigger happens.** The `[VISIBLE ...]`
+  blocks only say when the row is listed.
+- **Scar Ward, Opportune Parry, Read the Veil, Command and Release the Echo** are listed, limited
+  and paid for; what they do is by hand.
+
+`calling-fields-report.md` in the project root lists each cell old and new, with the word each
+by-hand Effect would need.
 
 ### The Cultures' Maneuvers (the Culture Actions tab of `data/actions_origin.xlsx`)
 
@@ -3069,9 +3225,9 @@ Threshold the GM types.
 ### A Strike or a Move as a part (0.52.0)
 
 A Maneuver that tells you to Strike or to Move as part of it names the part on its own row, one
-line for each, in the order they are made (section 4, `subordinate`). No shipped row carries such
-a line yet; the Callings' rows are the first, and are written in the pass that follows this
-release. The shapes:
+line for each, in the order they are made (section 4, `subordinate`). The Callings' rows in
+`data/actions_calling.xlsx` are the first to carry such lines, shipped with 0.52.1 (The
+Callings' Maneuvers, above). The shapes:
 
 ```
 "Move twice, then make a Quick Strike."              ❷     [EFFECT SUBORDINATE: Move]

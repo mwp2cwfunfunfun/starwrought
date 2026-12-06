@@ -1,6 +1,7 @@
 {
  "source": [
   "actions_basic.xlsx",
+  "actions_calling.xlsx",
   "actions_origin.xlsx",
   "actions_skill.xlsx"
  ],
@@ -2264,6 +2265,1558 @@
    "costDefaulted": false,
    "sheet": "Downtime Endeavors",
    "workbook": "actions_basic.xlsx"
+  },
+  {
+   "name": "Opportunist",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Opportunist",
+   "requirements": "",
+   "trigger": "An ally Hits a creature within your reach.",
+   "description": "<i>An ally's blow lands, and you are already striking at the opening it made.</i>",
+   "effect": "Make a Quick Strike against that creature. It is Off-Guard to this Strike.",
+   "automation": "[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Quick Strike]\n[LIMIT 1 round]",
+   "constellation": "Ambusher",
+   "frequency": "Once per round",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Ambusher Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "reach"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE foe in reach]"
+    },
+    {
+     "to": {
+      "name": "Quick Strike",
+      "slug": "quick-strike",
+      "type": "act",
+      "act": "strike",
+      "strike": "quick"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Quick Strike]"
+    },
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
+   "name": "Rage",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Berserker Calling",
+   "requirements": "You are not Raging.",
+   "trigger": "",
+   "description": "<i>You let your fury off its chain.</i>",
+   "effect": "You are Raging for 10 rounds. While Raging you gain Temporary Vigor equal to your level + Might, +2 melee damage and a −1 Condition penalty to Evade, and you are Heedless.<br>When your Rage ends, increase your Fatigued by 1 until you spend three actions to catch your breath.",
+   "automation": "[VISIBLE not effect Raging]\n[EFFECT APPLY: Raging; UNTIL: 10 rounds]\n[EFFECT APPLY: heedless; UNTIL: 10 rounds]",
+   "constellation": "Berserker",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "10 rounds",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Berserker Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "raging",
+       "name": "Raging",
+       "not": true
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE not effect Raging]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Raging",
+      "slug": "raging",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "round",
+      "n": 10
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Raging; UNTIL: 10 rounds]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Heedless",
+      "slug": "heedless",
+      "condition": "heedless"
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "round",
+      "n": 10
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 3,
+     "text": "[EFFECT APPLY: heedless; UNTIL: 10 rounds]"
+    }
+   ]
+  },
+  {
+   "name": "End Rage",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Berserker Calling",
+   "requirements": "You are Raging.",
+   "trigger": "",
+   "description": "<i>You force the fury back down before it has burned itself out.</i>",
+   "effect": "Your Rage ends, increasing your Fatigued by 1 as though it had run its course.",
+   "automation": "[VISIBLE effect Raging]\n[EFFECT REMOVE: Raging]\n[EFFECT REMOVE: heedless]",
+   "constellation": "Berserker",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Berserker Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "raging",
+       "name": "Raging"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Raging]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Raging",
+      "slug": "raging",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: Raging]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Heedless",
+      "slug": "heedless",
+      "condition": "heedless"
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 3,
+     "text": "[EFFECT REMOVE: heedless]"
+    }
+   ]
+  },
+  {
+   "name": "Sudden Charge",
+   "type": "Talent Maneuver",
+   "cost": "2",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Motion"
+   ],
+   "prerequisites": "Sudden Charge",
+   "requirements": "",
+   "trigger": "",
+   "description": "<i>You close the distance in a rush and strike as you arrive.</i>",
+   "effect": "Move twice, then make a Quick Strike. Your Moves may provoke Intercepts as normal.",
+   "automation": "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Quick Strike]",
+   "constellation": "Berserker",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Berserker Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "to": {
+      "name": "Move",
+      "slug": "move",
+      "type": "act",
+      "act": "move"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 1,
+     "text": "[EFFECT SUBORDINATE: Move]"
+    },
+    {
+     "to": {
+      "name": "Move",
+      "slug": "move",
+      "type": "act",
+      "act": "move"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Move]"
+    },
+    {
+     "to": {
+      "name": "Quick Strike",
+      "slug": "quick-strike",
+      "type": "act",
+      "act": "strike",
+      "strike": "quick"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 3,
+     "text": "[EFFECT SUBORDINATE: Quick Strike]"
+    }
+   ]
+  },
+  {
+   "name": "Blood in the Water",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Blood in the Water",
+   "requirements": "You are Raging.",
+   "trigger": "Your Strike leaves a creature Dying, Unconscious or dead while you are Raging.",
+   "description": "<i>An enemy falls to your blow, and your fury burns the brighter for it.</i>",
+   "effect": "Your Rage's remaining duration resets to 10 rounds.",
+   "automation": "[VISIBLE effect Raging]\n[EFFECT APPLY: Raging; UNTIL: 10 rounds]\n[EFFECT APPLY: heedless; UNTIL: 10 rounds]",
+   "constellation": "Berserker",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Berserker Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "raging",
+       "name": "Raging"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Raging]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Raging",
+      "slug": "raging",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "round",
+      "n": 10
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Raging; UNTIL: 10 rounds]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Heedless",
+      "slug": "heedless",
+      "condition": "heedless"
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "round",
+      "n": 10
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 3,
+     "text": "[EFFECT APPLY: heedless; UNTIL: 10 rounds]"
+    }
+   ]
+  },
+  {
+   "name": "Moment of Clarity",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Moment of Clarity",
+   "requirements": "You are Heedless.",
+   "trigger": "",
+   "description": "<i>You push the red haze back long enough to think.</i>",
+   "effect": "You push back your rage for a moment in order to think clearly. You lose your Heedless condition for the rest of this Rage.",
+   "automation": "[VISIBLE heedless]\n[EFFECT REMOVE: heedless]\n[LIMIT 1 encounter]",
+   "constellation": "Berserker",
+   "frequency": "Once per encounter",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Berserker Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "condition",
+       "id": "heedless"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE heedless]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Heedless",
+      "slug": "heedless",
+      "condition": "heedless"
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: heedless]"
+    },
+    {
+     "n": 1,
+     "per": "encounter",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 encounter]"
+    }
+   ]
+  },
+  {
+   "name": "Scar Ward",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Scar Ward",
+   "requirements": "",
+   "trigger": "You take damage from a Blast or Blight that you can perceive.",
+   "description": "<i>You pay in blood to blunt the magic that reaches you.</i>",
+   "effect": "Lose 2 Vigor (remaining at 1 or more) and reduce that instance of incoming damage by 5 after other mitigation. Vigor paid for this Maneuver is not reduced by its effect.",
+   "automation": "[LIMIT 1 round]",
+   "constellation": "Blood Mage",
+   "frequency": "Once per round",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Blood Mage Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 1,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
+   "name": "Panache",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Bravo Calling",
+   "requirements": "You do not have Panache.",
+   "trigger": "You critically succeed on a Strike, or you succeed at a Feint or a Demoralize.",
+   "description": "<i>A fine stroke or a well-turned word leaves you riding high.</i>",
+   "effect": "You gain Panache. You can hold one Panache at a time, and you keep it until you spend it or the encounter ends.",
+   "automation": "[VISIBLE not effect Panache]\n[EFFECT APPLY: Panache; UNTIL: encounter]",
+   "constellation": "Bravo",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Bravo Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "panache",
+       "name": "Panache",
+       "not": true
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE not effect Panache]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Panache; UNTIL: encounter]"
+    }
+   ]
+  },
+  {
+   "name": "Finisher",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Finisher",
+   "requirements": "You have Panache.",
+   "trigger": "",
+   "description": "<i>You spend your Panache on a single telling stroke.</i>",
+   "effect": "Spend your Panache and make a Quick Strike, with the following effects:<br><b>Hit</b> Add 2d6 precision damage.<br><b>Graze</b> Add 1d6 precision damage.<br>You lose the Panache either way.",
+   "automation": "[VISIBLE effect Panache]\n[EFFECT REMOVE: Panache]\n[EFFECT SUBORDINATE: Quick Strike]",
+   "constellation": "Bravo",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Bravo Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "panache",
+       "name": "Panache"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Panache]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: Panache]"
+    },
+    {
+     "to": {
+      "name": "Quick Strike",
+      "slug": "quick-strike",
+      "type": "act",
+      "act": "strike",
+      "strike": "quick"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 3,
+     "text": "[EFFECT SUBORDINATE: Quick Strike]"
+    }
+   ]
+  },
+  {
+   "name": "Opportune Parry",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Opportune Parry",
+   "requirements": "You have Panache.",
+   "trigger": "A creature's Strike against you is Stopped (a Graze or a Miss) while you have Panache.",
+   "description": "<i>An enemy's failed attack becomes your hold on its weapon.</i>",
+   "effect": "You Parry that Strike without spending an action: your weapon and the attacking weapon are in a neutral Bind, and you may attempt to Gain Control at once, at no cost.",
+   "automation": "[VISIBLE effect Panache]",
+   "constellation": "Bravo",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Bravo Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "panache",
+       "name": "Panache"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Panache]"
+    }
+   ]
+  },
+  {
+   "name": "Extravagant Parry",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Extravagant Parry",
+   "requirements": "You are wielding a one-handed weapon, and you have a free hand or that weapon has the Parry trait.",
+   "trigger": "",
+   "description": "<i>You make a show of your guard, and dare them to test it.</i>",
+   "effect": "You gain a +2 Situation bonus to Guard until your next Opportunity. You lose this bonus if you no longer meet this Maneuver's requirement. If a creature misses you with a Strike while you have this bonus, you gain Panache.",
+   "automation": "[VISIBLE free hand or weapon parry]\n[EFFECT APPLY: Extravagant Parry; UNTIL: giver opportunity]",
+   "constellation": "Bravo",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Bravo Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "freeHand"
+      },
+      {
+       "test": "weapon",
+       "trait": "parry"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE free hand or weapon parry]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Extravagant Parry",
+      "slug": "extravagant-parry",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "giver",
+      "n": 1
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Extravagant Parry; UNTIL: giver opportunity]"
+    }
+   ]
+  },
+  {
+   "name": "Mark Prey",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Concentrate"
+   ],
+   "prerequisites": "Hunter Calling",
+   "requirements": "",
+   "trigger": "",
+   "description": "<i>You fix your attention on one creature and do not let it go.</i>",
+   "effect": "Choose one creature you can see. It is your prey until you Mark another or the encounter ends.",
+   "automation": "[VISIBLE foe in sight]\n[EFFECT MARK: enemies]",
+   "constellation": "Hunter",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Hunter Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "sight"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE foe in sight]"
+    },
+    {
+     "who": "enemies",
+     "until": "encounter",
+     "when": null,
+     "kind": "mark",
+     "line": 2,
+     "text": "[EFFECT MARK: enemies]"
+    }
+   ]
+  },
+  {
+   "name": "No Escape",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Motion",
+    "Reaction"
+   ],
+   "prerequisites": "No Escape",
+   "requirements": "",
+   "trigger": "Your prey Moves away from you.",
+   "description": "<i>Your prey runs, and you are right behind it.</i>",
+   "effect": "Move up to your Speed toward it. This does not provoke Reactions from your prey.",
+   "automation": "[VISIBLE foe in sight]\n[EFFECT SUBORDINATE: Move]",
+   "constellation": "Hunter",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Hunter Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "sight"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE foe in sight]"
+    },
+    {
+     "to": {
+      "name": "Move",
+      "slug": "move",
+      "type": "act",
+      "act": "move"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Move]"
+    }
+   ]
+  },
+  {
+   "name": "Death Echo",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Death Echo",
+   "requirements": "You hold no Death Echo.",
+   "trigger": "A living creature you can perceive within 15 feet takes a Wound or becomes Spent.",
+   "description": "<i>You catch the echo a faltering life leaves behind.</i>",
+   "effect": "You capture a Death Echo. You can hold only one, and it fades when the encounter ends.",
+   "automation": "[VISIBLE not effect Death Echo]\n[EFFECT APPLY: Death Echo; UNTIL: encounter]\n[LIMIT 1 round]",
+   "constellation": "Necromancer",
+   "frequency": "Once per round",
+   "range": "15 feet",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Necromancer Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "death-echo",
+       "name": "Death Echo",
+       "not": true
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE not effect Death Echo]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Death Echo",
+      "slug": "death-echo",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Death Echo; UNTIL: encounter]"
+    },
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
+   "name": "Release the Echo",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Death Echo",
+   "requirements": "You hold a Death Echo.",
+   "trigger": "",
+   "description": "<i>You loose the echo you hold into your next attack.</i>",
+   "effect": "Expend your Death Echo before one of your own Strikes or damaging Casts. If that Attack Hits, add +2 damage to one creature Hit.",
+   "automation": "[VISIBLE effect Death Echo]\n[EFFECT REMOVE: Death Echo]",
+   "constellation": "Necromancer",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Necromancer Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "death-echo",
+       "name": "Death Echo"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Death Echo]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Death Echo",
+      "slug": "death-echo",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: Death Echo]"
+    }
+   ]
+  },
+  {
+   "name": "Read the Veil",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Read the Veil",
+   "requirements": "",
+   "trigger": "",
+   "description": "<i>You look for the signs that tell how close a creature is to death.</i>",
+   "effect": "Examine a creature you can Observe within 6 feet. Learn whether it is Spent, visibly Wounded, or dead; supernatural disguises may require a separate Awareness check at GM discretion. This reveals neither hidden exact Vigor nor unobserved causes of death.",
+   "automation": "[VISIBLE creature within 6]",
+   "constellation": "Necromancer",
+   "frequency": "",
+   "range": "6 feet",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Necromancer Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "any",
+       "range": 6
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE creature within 6]"
+    }
+   ]
+  },
+  {
+   "name": "Borrowed Resolve",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Borrowed Resolve",
+   "requirements": "You hold a Death Echo. The ally must be able to perceive you.",
+   "trigger": "An ally within 6 feet suffers damage that would reduce them to 0 Vigor.",
+   "description": "<i>You spend your echo to keep an ally standing.</i>",
+   "effect": "Expend your Death Echo to reduce that instance of damage by 2, possibly preventing them from becoming Spent.",
+   "automation": "[VISIBLE effect Death Echo]\n[VISIBLE ally within 6]\n[EFFECT REMOVE: Death Echo]\n[LIMIT 1 round]",
+   "constellation": "Necromancer",
+   "frequency": "Once per round",
+   "range": "6 feet",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Necromancer Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "death-echo",
+       "name": "Death Echo"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Death Echo]"
+    },
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "ally",
+       "range": 6
+      }
+     ],
+     "kind": "visible",
+     "line": 2,
+     "text": "[VISIBLE ally within 6]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Death Echo",
+      "slug": "death-echo",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 3,
+     "text": "[EFFECT REMOVE: Death Echo]"
+    },
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 4,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
+   "name": "Harvest the Fallen",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Harvest the Fallen",
+   "requirements": "You hold no Death Echo.",
+   "trigger": "",
+   "description": "<i>You draw an echo from a body not yet cold.</i>",
+   "effect": "Capture a Death Echo from a corpse within 3 feet that died within the past minute. No creature may supply more than one Echo in this way. This does not animate or control the corpse.",
+   "automation": "[VISIBLE not effect Death Echo]\n[EFFECT APPLY: Death Echo; UNTIL: encounter]\n[LIMIT 1 encounter]",
+   "constellation": "Necromancer",
+   "frequency": "Once per encounter",
+   "range": "3 feet",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Necromancer Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "death-echo",
+       "name": "Death Echo",
+       "not": true
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE not effect Death Echo]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Death Echo",
+      "slug": "death-echo",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Death Echo; UNTIL: encounter]"
+    },
+    {
+     "n": 1,
+     "per": "encounter",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 encounter]"
+    }
+   ]
+  },
+  {
+   "name": "Spellbound Edge",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Spellbound Edge",
+   "requirements": "You are Trained in Melee and one magical parent, and you know a damaging spell from that parent.",
+   "trigger": "",
+   "description": "<i>You lay the nature of a spell along your blade.</i>",
+   "effect": "Choose one damage type dealt by that spell. Your next Focused Melee Strike begun before the end of your next Opportunity may deal the chosen type instead of its usual type. It remains a Zoned Blow, uses Melee proficiency and weapon dice, and gains no spell Damage Dice or other spell effects.",
+   "automation": "[EFFECT APPLY: Spellbound Edge; UNTIL: giver opportunity end]",
+   "constellation": "Spellblade",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Spellblade Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Spellbound Edge",
+      "slug": "spellbound-edge",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "giver",
+      "n": 1,
+      "edge": "end"
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 1,
+     "text": "[EFFECT APPLY: Spellbound Edge; UNTIL: giver opportunity end]"
+    }
+   ]
+  },
+  {
+   "name": "Spellstrike",
+   "type": "Talent Maneuver",
+   "cost": "4",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Prepared"
+   ],
+   "prerequisites": "Spellstrike",
+   "requirements": "You are Trained in Melee and one magical parent, and you know a damaging Cast from that parent.",
+   "trigger": "",
+   "description": "<i>You prepare a single blow that carries both steel and spell.</i>",
+   "effect": "Declare a Prepared melee Attack against one target in Reach and choose one known damaging spell, then make a Focused Strike. On a Hit, deal normal Focused Melee Strike damage plus ONE base damage die from the spell, with both parts treated as a single Zoned Blow against the same Zone (Protection applies once). On a Graze, use Focused Strike Graze damage with no spell die. On a Critical Hit, double the weapon damage after Protection as for Focused Strike, then add one undoubled spell die. No other effects of the spell apply. Roll using Melee, not magical proficiency.",
+   "automation": "[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Focused Strike]",
+   "constellation": "Spellblade",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Spellblade Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "reach"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE foe in reach]"
+    },
+    {
+     "to": {
+      "name": "Focused Strike",
+      "slug": "focused-strike",
+      "type": "act",
+      "act": "strike",
+      "strike": "deliberate"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Focused Strike]"
+    }
+   ]
+  },
+  {
+   "name": "Call Manifestation",
+   "type": "Talent Maneuver",
+   "cost": "2",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Call Manifestation",
+   "requirements": "You have no manifestation.",
+   "trigger": "",
+   "description": "<i>You give your magic a small shape of its own.</i>",
+   "effect": "Create one 1-foot manifestation in an unoccupied square within 6 feet. You may have only one.",
+   "automation": "[VISIBLE not effect Manifestation]\n[EFFECT APPLY: Manifestation; UNTIL: encounter]",
+   "constellation": "Summoner",
+   "frequency": "",
+   "range": "6 feet",
+   "target": "",
+   "duration": "Until the encounter ends, you are Unconscious, or it is dismissed",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Summoner Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "manifestation",
+       "name": "Manifestation",
+       "not": true
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE not effect Manifestation]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Manifestation",
+      "slug": "manifestation",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT APPLY: Manifestation; UNTIL: encounter]"
+    }
+   ]
+  },
+  {
+   "name": "Command",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Call Manifestation",
+   "requirements": "You have a manifestation, and it is your Opportunity.",
+   "trigger": "",
+   "description": "<i>You direct your manifestation to move or to strike.</i>",
+   "effect": "Your manifestation either Moves up to its Speed or Strikes an adjacent creature (Zoned Blow, 1d4 damage, using the chosen parent’s attack bonus).",
+   "automation": "[VISIBLE effect Manifestation]",
+   "constellation": "Summoner",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Summoner Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "manifestation",
+       "name": "Manifestation"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Manifestation]"
+    }
+   ]
+  },
+  {
+   "name": "Dismiss Manifestation",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Call Manifestation",
+   "requirements": "You have a manifestation.",
+   "trigger": "",
+   "description": "<i>You let your manifestation come apart.</i>",
+   "effect": "Your manifestation vanishes.",
+   "automation": "[VISIBLE effect Manifestation]\n[EFFECT REMOVE: Manifestation]",
+   "constellation": "Summoner",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Summoner Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "manifestation",
+       "name": "Manifestation"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Manifestation]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Manifestation",
+      "slug": "manifestation",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: Manifestation]"
+    }
+   ]
+  },
+  {
+   "name": "Interposing Form",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Interposing Form",
+   "requirements": "You have a manifestation.",
+   "trigger": "You or an ally within 3 feet of your manifestation would take damage from a Zoned Attack.",
+   "description": "<i>Your manifestation takes the blow in someone's place.</i>",
+   "effect": "Dismiss the manifestation and reduce that instance of damage by 2 after Protection. This is physical interception, not Resistance.",
+   "automation": "[VISIBLE effect Manifestation]\n[EFFECT REMOVE: Manifestation]\n[LIMIT 1 round]",
+   "constellation": "Summoner",
+   "frequency": "Once per round",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Summoner Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "effect",
+       "slug": "manifestation",
+       "name": "Manifestation"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE effect Manifestation]"
+    },
+    {
+     "op": "remove",
+     "effect": {
+      "name": "Manifestation",
+      "slug": "manifestation",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": null,
+     "cost": null,
+     "kind": "apply",
+     "line": 2,
+     "text": "[EFFECT REMOVE: Manifestation]"
+    },
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
+   "name": "Hold Fast",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Hold Fast",
+   "requirements": "",
+   "trigger": "One of your Strikes is Stopped and would Expose you.",
+   "description": "<i>You take the strain of a failed attack on yourself rather than leave an opening.</i>",
+   "effect": "Take 1 Vigor damage per level and Expose nothing instead.",
+   "automation": "[EFFECT IMMUNE: expose]",
+   "constellation": "Weaponmaster",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Weaponmaster Actions",
+   "workbook": "actions_calling.xlsx",
+   "rules": [
+    {
+     "effect": "expose",
+     "when": null,
+     "for": null,
+     "while": null,
+     "against": null,
+     "seen": false,
+     "limit": null,
+     "marked": false,
+     "kind": "prevent",
+     "line": 1,
+     "text": "[EFFECT IMMUNE: expose]"
+    }
+   ]
   },
   {
    "name": "Move Together",
@@ -5697,7 +7250,7 @@
    "trigger": "",
    "description": "<i>You show a threat you never mean to deliver, and watch where their guard goes.</i>",
    "effect": "Attempt a <i>Guile</i> check vs. target's <i>Awareness</i>, with the following effects:<br>   <b>Critical Success </b>The target is Wrong-Footed to you until the end of your next Opportunity.<br>   <b>Success</b> The target is Wrong-Footed to you until your next Opportunity.<br>   <b>Failure</b> No effect.<br>  <b> Critical Failure</b> You overcommit. You are Wrong-Footed to that creature until your next Opportunity.",
-   "automation": "[VISIBLE foe in reach]\n[CHECK Guile vs Awareness]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]",
+   "automation": "[VISIBLE foe in reach]\n[CHECK Guile vs Awareness]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity end; IF: RESULT(critical success)]\n[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]",
    "constellation": "Guile",
    "frequency": "",
    "range": "",
@@ -5785,6 +7338,64 @@
      "kind": "apply",
      "line": 4,
      "text": "[EFFECT APPLY: wrong-footed, target; UNTIL: giver opportunity; IF: RESULT(success)]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": [
+      {
+       "outcome": "success",
+       "name": "Success"
+      },
+      {
+       "constellation": "bravo",
+       "name": "Bravo",
+       "op": ">=",
+       "rank": "trained"
+      }
+     ],
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 5,
+     "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": [
+      {
+       "outcome": "critSuccess",
+       "name": "Critical Success"
+      },
+      {
+       "constellation": "bravo",
+       "name": "Bravo",
+       "op": ">=",
+       "rank": "trained"
+      }
+     ],
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 6,
+     "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]"
     }
    ]
   },
@@ -6312,7 +7923,7 @@
    "trigger": "",
    "description": "<i>A shout, a promise, or a cold word tells your foes what the fight will cost them.</i>",
    "effect": "Choose one creature that can hear you. Attempt an <i>Intimidation</i> check vs. <i>Guard</i>, with the following effects, depending on how many actions you took:<br>❶ <b>Quick Demoralize.<br>   Critical Success </b>The target is Frightened 2.<b><br>   Success </b>The target is Frightened 1.<b><br>   Failure</b> No effect.<b><br>   Critical Failure </b>The target is emboldened, gaining a +1 Situation bonus to Attacks against you until your next<b> </b>Opportunity.<b><br>❷ Break Them.<br></b>As Quick Demoralize, but you can target any amount of creatures within 30 feet that can hear you.<b><br>❸ Focused Demoralize.<br>   Critical Success </b>The target is Frightened 3 and Heedless until your next Opportunity.<b><br>   Success </b>The target is Frightened 2.<b><br>   Failure or Critical Failure</b> No effect.",
-   "automation": "[CHECK Intimidation vs Guard]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]",
+   "automation": "[CHECK Intimidation vs Guard]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(1)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(1)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(2)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(2)]\n[EFFECT APPLY: frightened 3, target; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: heedless, target; UNTIL: giver opportunity; IF: RESULT(critical success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(success); IF: COST(3)]\n[EFFECT APPLY: frightened 2, target; IF: RESULT(critical success); IF: COST(0)]\n[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]\n[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]",
    "constellation": "Intimidation",
    "frequency": "",
    "range": "",
@@ -6532,6 +8143,64 @@
      "kind": "apply",
      "line": 10,
      "text": "[EFFECT APPLY: frightened 1, target; IF: RESULT(success); IF: COST(0)]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": [
+      {
+       "outcome": "success",
+       "name": "Success"
+      },
+      {
+       "constellation": "bravo",
+       "name": "Bravo",
+       "op": ">=",
+       "rank": "trained"
+      }
+     ],
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 11,
+     "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Panache",
+      "slug": "panache",
+      "condition": null
+     },
+     "who": "self",
+     "when": [
+      {
+       "outcome": "critSuccess",
+       "name": "Critical Success"
+      },
+      {
+       "constellation": "bravo",
+       "name": "Bravo",
+       "op": ">=",
+       "rank": "trained"
+      }
+     ],
+     "until": {
+      "who": "encounter",
+      "n": 0
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 12,
+     "text": "[EFFECT APPLY: Panache; UNTIL: encounter; IF: RESULT(critical success); IF: RANK(Bravo >= trained)]"
     }
    ]
   },

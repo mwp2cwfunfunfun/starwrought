@@ -1,0 +1,85 @@
+{
+  "_id": "8ffdc5edbebbc2c1",
+  "name": "Death Echo",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Necromancer Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Death Echo",
+    "requirements": "You hold no Death Echo.",
+    "trigger": "A living creature you can perceive within 15 feet takes a Wound or becomes Spent.",
+    "frequency": "Once per round",
+    "range": "15 feet",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You catch the echo a faltering life leaves behind.</i></p>",
+    "effect": "<p>You capture a Death Echo. You can hold only one, and it fades when the encounter ends.</p>",
+    "automation": "[VISIBLE not effect Death Echo]\n[EFFECT APPLY: Death Echo; UNTIL: encounter]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "death-echo",
+            "name": "Death Echo",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not effect Death Echo]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Death Echo",
+          "slug": "death-echo",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Death Echo; UNTIL: encounter]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "249c2e5ca22d4e65",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1287b52594289431"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8ffdc5edbebbc2c1"
+}

@@ -1,0 +1,65 @@
+{
+  "_id": "b26b6d459de71eb7",
+  "name": "Read the Veil",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "necromancer",
+    "constellationName": "Necromancer",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Death Echo"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Read the Veil Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Read the Veil ❶</strong></p><p>Examine a creature you can Observe within 6 feet. Learn whether it is Spent, visibly Wounded, or dead; supernatural disguises may require a separate Awareness check at GM discretion. This reveals neither hidden exact Vigor nor unobserved causes of death.</p></div>",
+    "description": "<p><i>A close look tells you how near a creature stands to death's door.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Read the Veil]",
+    "rules": [
+      {
+        "name": "Read the Veil",
+        "slug": "read-the-veil",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Read the Veil]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "d58805ce57630e80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "957fb19b9ba58a5f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b26b6d459de71eb7"
+}

@@ -1,0 +1,65 @@
+{
+  "_id": "9553fbf85ab43e2d",
+  "name": "Opportunist",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "ambusher",
+    "constellationName": "Ambusher",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Ambusher Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Opportunist Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Opportunist ❶↺</strong></p><p><strong>Trigger</strong> An ally Hits a creature within your reach.</p><p>Make a Quick Strike against that creature. It is Off-Guard to this Strike.</p></div>",
+    "description": "<p><i>An ally’s attack creates a moment of distraction, and you are ready to make it costly.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Opportunist]",
+    "rules": [
+      {
+        "name": "Opportunist",
+        "slug": "opportunist",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Opportunist]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "9309f573d0dc8d61",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a9b9759d8e63f837"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!9553fbf85ab43e2d"
+}

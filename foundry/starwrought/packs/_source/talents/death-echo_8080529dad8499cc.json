@@ -1,0 +1,90 @@
+{
+  "_id": "8080529dad8499cc",
+  "name": "Death Echo",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "necromancer",
+    "constellationName": "Necromancer",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Awareness.<br><br>You gain the Death Echo and Release the Echo Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Death Echo ⓿↺</strong></p><p><strong>Trigger</strong> A living creature you can perceive within 15 feet takes a Wound or becomes Spent.</p><p><strong>Requirements</strong> You hold no Death Echo.</p><p>You capture a Death Echo. You can hold only one, and it fades when the encounter ends.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Release the Echo ⓿</strong></p><p><strong>Requirements</strong> You hold a Death Echo.</p><p>Expend your Death Echo before one of your own Strikes or damaging Casts. If that Attack Hits, add +2 damage to one creature Hit.</p></div><br><br>You can hold only one Death Echo, and it fades when the encounter ends. An Echo cannot be captured from summoned manifestations or from your own voluntary Vigor loss. The bonus damage of a released Echo rises to +4 at Expert rank, +6 at Master, and +8 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
+    "description": "<p><i>You feel the moment a life is shaken loose, and you have learned to catch what it leaves behind.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Defense",
+      "constellation": "awareness"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Awareness trained]\n[VIGOR opening 8]\n[MANEUVER Death Echo]\n[MANEUVER Release the Echo]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Defense",
+        "constellation": "awareness",
+        "constellationName": "Awareness",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Awareness trained]"
+      },
+      {
+        "value": 8,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 8]"
+      },
+      {
+        "name": "Death Echo",
+        "slug": "death-echo",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Death Echo]"
+      },
+      {
+        "name": "Release the Echo",
+        "slug": "release-the-echo",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 4,
+        "text": "[MANEUVER Release the Echo]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "d58805ce57630e80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e485e4327dcb4126"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!8080529dad8499cc"
+}

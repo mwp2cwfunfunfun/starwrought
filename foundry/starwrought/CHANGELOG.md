@@ -7,6 +7,130 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.52.1 (2026-12-06): the Callings
+
+Built from **Player's Handbook v4.25**. A content release. No system code changed, and no
+ruling.
+
+Mike asked for a pass over the Callings' sheet: "go through all of talents_callings.xlsx. Fill in
+any descriptions that are missing, add in Automation language where possible. If you strongly
+recommend changing a talent ... do so. Do not leave any cell highlighted; leave all rows as
+Enabled? Yes. Add / edit maneuvers as necessary by creating actions_calling.xlsx in the same
+format as actions_skill.xlsx." The pass was planned with 0.52.0, which built the word its
+Maneuvers needed; it was written at his "Go" and released at his "Release it".
+
+- **Nine more Callings ship**: the Ambusher, Berserker, Blood Mage, Bravo, Hunter, Necromancer,
+  Spellblade, Spellshaper and Summoner join the Weaponmaster. 56 of 65 Constellations and 256 of
+  335 Talents ship (47 and 206 before), and 157 actions (132 before). Ranged, Weapon Familiarity
+  and Reactive Strike (`data/talents_martial.xlsx`) are still off, so a Calling that trains
+  "Melee or Ranged" can pick Melee only.
+- **`data/actions_calling.xlsx` is new**: nine tabs, 25 Maneuvers the Callings' Talents grant. A
+  Talent the book prints as an action is a plain Talent now (thirteen lost the cost glyph in
+  their name) that grants its row with `[MANEUVER X]` and shows it in its Effect with
+  `@Maneuver[X]`. Six Roots that held an action in their text grant it as a row: Rage and End
+  Rage, Panache, Mark Prey, Death Echo and Release the Echo, Spellbound Edge, and Call
+  Manifestation with Command and Dismiss Manifestation.
+- **A thing a character holds is a named Effect**: Raging, Panache, a Death Echo, a
+  Manifestation, Spellbound Edge, Extravagant Parry. One row puts it on with its window, the
+  Talent's bonus lines read it (`IF: EFFECT(Panache)`), the Maneuvers tab lists the rows that
+  need it, and the rows that spend it take it off. Rage also puts Heedless on for its ten rounds.
+- **The first shipped rows with parts** (0.52.0): Opportunist and No Escape (Reactions that make
+  a Quick Strike or a Move), Sudden Charge (Move, Move, Quick Strike for ❷), Finisher (it
+  spends Panache, then makes a Quick Strike) and Spellstrike (❹, Prepared, a Focused Strike
+  at Finish).
+- **Feint and Demoralize put Panache on a Bravo**: two lines each in `data/actions_skill.xlsx`,
+  which wait on `IF: RANK(Bravo >= trained)`, so nobody else gets it.
+- **Every Calling Talent has a Description** (49 were empty), every row reads Enabled? Yes, and
+  no cell is highlighted. 28 Automation cells are `N/A`.
+- **Rules text changed on the Talents.** Each is in `calling-fields-report.md` (project root),
+  old and new, with the reason. In short: Opportunist makes a Quick Strike, once per round;
+  Bleeding Wound does not stack with itself; Moment of Clarity ends Heedless for the rest of the
+  Rage; Blood Price, Death Echo, Spellbound Edge, Spellshaping and Call Manifestation gained
+  their Expert, Master and Legendary increases; Scar Ward reduces damage by 5 (was 3); Opportune
+  Parry is a Parry with a free Gain Control attempt (was Control outright); Extravagant Parry is
+  one case, +2 with a free hand or a Parry weapon; Hunter's Aim is a standing rule, once per
+  round (was a two-action Maneuver); Hobbling Strike and Grave Pressure make the target Slowed
+  2; Guarded Conduit holds while anything is Prepared; Far Reaching doubles the range
+  Spellshaping adds; the Weaponmaster's +2 is a Condition bonus to attack rolls with a chosen
+  Weapon Group, with a further Group at each rank; Second Nature is +1 damage with those Groups,
+  rising to +4 (his text gave +2 to +5 as specialization damage, which left the game with
+  v4.21). "End of the round" wording is a count of rounds.
+- **The web app's wizard follows the Spellblade's Special as written.** It looked for the
+  sentence "Trained in either Melee or Ranged" to hold a Spellblade to a martial Training by the
+  end of creation; the Special now says Melee (the Maneuver is a Melee Strike), so the wizard
+  reads which Training the sentence names and asks for that (`martialToo` in
+  `assets/app_template.html`). The smoke test no longer pins the Berserker Root's wording, which
+  is the sheet's alone since v4.25. Both were found by the smoke test on the rebuilt app.
+- **Also built: two paragraphs of Mike's own**, the Bloodlines text on the Gnome Lore and
+  Halfling Lore tabs of `data/talents_ancestries.xlsx`, as he saved them.
+- The three workbooks were written at his word, through Excel, with the files closed. The files
+  before it are in `backup/pre-0.52.1/`. Seven Callings' one-line summaries in the roster follow
+  the new text; `AUTOMATION_GRAMMAR.md` section 5 has "The Callings" and "The Callings'
+  Maneuvers"; `data/README.txt` names the new workbook.
+
+### Still by hand
+
+- **Damage, Vigor and Protection have no word**, so Sneak Attack's dice, Rage's damage and
+  Temporary Vigor, Finisher's dice, the Hunter's precision damage, Blood Price, a released Death
+  Echo, Scar Ward and the rest are the table's. The report lists each with the word it would
+  need.
+- **Every Reaction row is clicked by its owner when its Trigger happens.** The Maneuvers tab only
+  lists a row while its `[VISIBLE ...]` blocks hold.
+- **A held thing is tracked in an encounter alone**: a line with a window puts nothing on
+  outside one, and the row's card says so.
+- **Blood in the Water puts Heedless back** on a Berserker who had used Moment of Clarity in the
+  same Rage (its line renews Heedless with the Rage): take it off from the token.
+- **The Bravo's Speed bonus reaches a Move**, not a Step, a Rush or a Leap.
+- **Mark Prey names the prey and nothing reads the mark yet**; Hunter's Aim and the
+  Weaponmaster's bonus are checkboxes in the Strike's roll window. Mark Prey keeps its
+  Concentrate trait, and the build says on each run that Heedless's extra action does not reach
+  it.
+- **The Summoner's manifestation is not a creature the system knows**: place a token and move it
+  yourself.
+
+### Checked
+
+- **Every cell against the backups**: 332 untouched filled cells of `talents_callings.xlsx` and
+  1,013 of `actions_skill.xlsx` are the same in value, in bold and italic runs and in style; the
+  198 written cells and the 25 new rows equal what was meant; no fill is left.
+- **Every line read by the system's grammar** before anything was written: 82 cells, no error
+  and no warning.
+- **The full pipeline in the project folder**, with Foundry closed: every step clean, 62
+  Maneuver markers expanded and none printed raw, the self-test (432 checks), the style check,
+  0 of 506 cells unread. `build_all.mjs --check` exits 0. One warning names these rows (Mark
+  Prey, above). The smoke test on the rebuilt web app is clean, after the two mends above.
+- **The commit proven in a scratch checkout**: the full pipeline exits 0 there and changes only
+  the four dated documents and the build report.
+- **Live in the test world on Foundry 14.371, as the GM**, with a temporary character given
+  fifteen of the Talents from the compendium:
+  - Every Talent granted its rows, and the Maneuvers tab listed and left out the right ones,
+    each with its reason ("Needs: Panache", "Needs: not Raging").
+  - Rage: ❶ spent, Raging and Heedless on for 10 rounds, Evade 10 to 9. Moment of Clarity
+    took Heedless off, and a second use said "Past its limit". Blood in the Water renewed both.
+    End Rage took both off.
+  - Panache: Evade 10 to 11, a Move 6 to 7 feet, a Step and a Rush unchanged. Extravagant Parry:
+    ❶ spent, Guard 11 to 13, ended with an "As time passes" card as the next Opportunity
+    began. Finisher: ❶ spent, Panache off, the Quick Strike free and marked "As part of
+    Finisher".
+  - Feint with a Critical Success put Panache on; a character with no Bravo rank is handed no
+    Panache line.
+  - Mark Prey named the Bandit. Death Echo and Release the Echo, with the once-a-round limit.
+    Call Manifestation, Command and Interposing Form.
+  - Hold Fast: its button on a missed Focused Strike, "It Exposes nothing", no action spent.
+  - Sudden Charge from its shipped row: ❷ paid once, two drags at no cost, the Quick Strike
+    free and declared "as part of Sudden Charge".
+  - Guarded Conduit: Guard 13 to 14 against a Blow while Preparing, unchanged against a Blast.
+    Hunter's Aim: the checkbox in the Strike's roll window, +2, marked for the round.
+  - The world was left as found (452 messages, his Combat active at round 4, the Sync content
+    offer answered No), and Foundry was shut down again.
+- **Not driven**: Opportunist, No Escape and Spellstrike from their shipped rows (their shapes
+  were driven with test rows for 0.52.0); Scar Ward, Opportune Parry, Read the Veil, Borrowed
+  Resolve, Harvest the Fallen, Spellbound Edge and Dismiss Manifestation; the Weaponmaster's
+  checkbox; a Rage running out after ten rounds; a player's client; the character wizard with
+  one of the nine Callings; Sync content.
+
+---
+
 ## 0.52.0 (2026-12-06): a row performs a Strike or a Move
 
 Built from **Player's Handbook v4.25**. No handbook sentence moved and no cell changes.

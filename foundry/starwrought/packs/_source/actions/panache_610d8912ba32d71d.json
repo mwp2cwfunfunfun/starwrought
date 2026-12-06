@@ -1,0 +1,77 @@
+{
+  "_id": "610d8912ba32d71d",
+  "name": "Panache",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Bravo Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Bravo Calling",
+    "requirements": "You do not have Panache.",
+    "trigger": "You critically succeed on a Strike, or you succeed at a Feint or a Demoralize.",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>A fine stroke or a well-turned word leaves you riding high.</i></p>",
+    "effect": "<p>You gain Panache. You can hold one Panache at a time, and you keep it until you spend it or the encounter ends.</p>",
+    "automation": "[VISIBLE not effect Panache]\n[EFFECT APPLY: Panache; UNTIL: encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "panache",
+            "name": "Panache",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not effect Panache]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Panache; UNTIL: encounter]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "5134ddcead9f3a68",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1406efc0df290268"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!610d8912ba32d71d"
+}

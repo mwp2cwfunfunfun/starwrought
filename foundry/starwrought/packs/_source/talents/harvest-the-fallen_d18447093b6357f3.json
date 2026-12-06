@@ -1,0 +1,65 @@
+{
+  "_id": "d18447093b6357f3",
+  "name": "Harvest the Fallen",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "necromancer",
+    "constellationName": "Necromancer",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Death Echo"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Harvest the Fallen Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Harvest the Fallen ❶</strong></p><p><strong>Requirements</strong> You hold no Death Echo.</p><p>Capture a Death Echo from a corpse within 3 feet that died within the past minute. No creature may supply more than one Echo in this way. This does not animate or control the corpse.</p></div>",
+    "description": "<p><i>The newly dead still have something to give, if you know how to ask.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Harvest the Fallen]",
+    "rules": [
+      {
+        "name": "Harvest the Fallen",
+        "slug": "harvest-the-fallen",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Harvest the Fallen]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "d58805ce57630e80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3ff579dcb4754e55"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!d18447093b6357f3"
+}

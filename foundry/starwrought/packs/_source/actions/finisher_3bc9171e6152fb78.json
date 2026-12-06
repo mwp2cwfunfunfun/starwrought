@@ -1,0 +1,86 @@
+{
+  "_id": "3bc9171e6152fb78",
+  "name": "Finisher",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Bravo Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Finisher",
+    "requirements": "You have Panache.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You spend your Panache on a single telling stroke.</i></p>",
+    "effect": "<p>Spend your Panache and make a Quick Strike, with the following effects:<br><b>Hit</b> Add 2d6 precision damage.<br><b>Graze</b> Add 1d6 precision damage.<br>You lose the Panache either way.</p>",
+    "automation": "[VISIBLE effect Panache]\n[EFFECT REMOVE: Panache]\n[EFFECT SUBORDINATE: Quick Strike]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "panache",
+            "name": "Panache"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Panache]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Panache",
+          "slug": "panache",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: Panache]"
+      },
+      {
+        "to": {
+          "name": "Quick Strike",
+          "slug": "quick-strike",
+          "type": "act",
+          "act": "strike",
+          "strike": "quick"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 3,
+        "text": "[EFFECT SUBORDINATE: Quick Strike]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "5134ddcead9f3a68",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b1f9c3db4d570213"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!3bc9171e6152fb78"
+}

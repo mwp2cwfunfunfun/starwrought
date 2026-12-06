@@ -60,7 +60,8 @@ THE WORKBOOKS' NAMES (Mike, 2026-11-15; system 0.30.0)
     talents_ancestries, talents_cultures, talents_callings, talents_skills, talents_defenses,
     talents_combat_styles, talents_magic, talents_martial (weapons.xlsx until the rename);
     actions_basic, actions_origin, actions_skill (Mike's three since 2026-11-20; they were
-    actions_maneuvers, actions_activities and actions_endeavors until then).
+    actions_maneuvers, actions_activities and actions_endeavors until then), and
+    actions_calling (2026-12-06: the Maneuvers the Callings' Talents grant).
   backgrounds.xlsx, languages.xlsx, equipment.xlsx and conditions.xlsx kept their names.
   THE NAME OF A TALENT WORKBOOK DECIDES THE CATEGORY OF ITS CONSTELLATIONS (0.40.0; it was the
   index's Category column until then), read with the talents_ prefix removed:
@@ -598,7 +599,7 @@ BACKGROUNDS (backgrounds.xlsx)
   to assets/backgrounds.json with its flag. The converter WARNS when an enabled Background grants
   a Skill whose constellation root is disabled, since that Training point has nowhere to land.
 
-ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; PHB v4.24's three kinds)
+ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, actions_calling.xlsx; PHB v4.24's three kinds)
   A SHEET OF ACTIONS IS ANY TAB WHOSE ROW 1 HAS A NAME COLUMN headed Action, Activity or Endeavor
   ("Action Name" reads; "Action Type" is the Type column and never the name), in any workbook
   (0.40.0; through 0.39.0 a workbook needed a  Name | Type | Category  index to be read at all, so
@@ -960,6 +961,12 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx; 
     holds the Maneuvers every character has, the Exploration Activities and the Endeavors;
     actions_origin.xlsx the Maneuvers an Ancestry's or a Culture's Talents grant;
     actions_skill.xlsx the Skill Constellations' action tables, each row naming its Constellation.
+    actions_calling.xlsx (2026-12-06, made in the format of actions_skill.xlsx) holds the Maneuvers
+    the Callings' Talents grant, one tab for each Calling that has any ("Berserker Actions"; the
+    Spellshaper has none): 25 rows, each typed Talent Maneuver, naming its Calling under
+    Constellation and its granting Talent under Prerequisites, and granted by that Talent's
+    [MANEUVER ...] block. A Talent the book prints as an action ("Finisher" with a cost glyph in
+    its name) is a plain Talent there and a row here.
     Which workbook or tab a row sits on decides nothing but its group when the row has no Category
     cell: the row's Type cell says what it is, and its Constellation cell what it rolls.
     History: maneuvers.xlsx was scaffolded once from the roster's Maneuver tables (2026-10-01) by

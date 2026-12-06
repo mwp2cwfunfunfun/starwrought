@@ -1,0 +1,81 @@
+{
+  "_id": "832017df1bc64866",
+  "name": "Hunter's Aim",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "hunter",
+    "constellationName": "Hunter",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Hunter Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Once per round, when you make a Focused weapon Strike ❷ against your prey, you gain a +2 Situation bonus to the attack roll and ignore your prey's Concealed condition and any Lesser Cover.",
+    "description": "<p><i>You take the extra moment to line up the blow, and your prey's cover counts for less than it hoped.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT ATK: 2 situation; IF: CLAIM(when you make a Focused Strike at your prey); LIMIT: round]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Attacks",
+          "slug": "attacks",
+          "type": "scope"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": {
+          "per": "round"
+        },
+        "claim": {
+          "text": "when you make a Focused Strike at your prey"
+        },
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT ATK: 2 situation; IF: CLAIM(when you make a Focused Strike at your prey); LIMIT: round]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ae92852dbc6da00d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "758ba42d3f009dc8"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!832017df1bc64866"
+}

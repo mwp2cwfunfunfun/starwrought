@@ -1,0 +1,54 @@
+{
+  "_id": "953838a0fdaf0fbc",
+  "name": "Scar Ward",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Blood Mage Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Scar Ward",
+    "requirements": "",
+    "trigger": "You take damage from a Blast or Blight that you can perceive.",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You pay in blood to blunt the magic that reaches you.</i></p>",
+    "effect": "<p>Lose 2 Vigor (remaining at 1 or more) and reduce that instance of incoming damage by 5 after other mitigation. Vigor paid for this Maneuver is not reduced by its effect.</p>",
+    "automation": "[LIMIT 1 round]",
+    "rules": [
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 1,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "188305f3700b511e",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "efddc7c1f8554a7e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!953838a0fdaf0fbc"
+}

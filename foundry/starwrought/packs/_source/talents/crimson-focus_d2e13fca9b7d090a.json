@@ -1,0 +1,56 @@
+{
+  "_id": "d2e13fca9b7d090a",
+  "name": "Crimson Focus",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "blood-mage",
+    "constellationName": "Blood Mage",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Blood Price"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Once per encounter, when a Wound would automatically abandon your Prepared Cast, you may lose 2 additional Vigor (remaining at 1 or more) to retain the preparation. You suffer the Wound and its normal effects.",
+    "description": "<p><i>Pain that would break another caster's working only sharpens your hold on it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ff98d604b0d6eadf",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3913b1f5ac8663f6"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!d2e13fca9b7d090a"
+}

@@ -1,0 +1,71 @@
+{
+  "_id": "e665a2cf52a754d2",
+  "name": "Dismiss Manifestation",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Summoner Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Call Manifestation",
+    "requirements": "You have a manifestation.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You let your manifestation come apart.</i></p>",
+    "effect": "<p>Your manifestation vanishes.</p>",
+    "automation": "[VISIBLE effect Manifestation]\n[EFFECT REMOVE: Manifestation]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "manifestation",
+            "name": "Manifestation"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Manifestation]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Manifestation",
+          "slug": "manifestation",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: Manifestation]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a67bb6fe5b89e010",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8a81b0102d0e1611"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!e665a2cf52a754d2"
+}

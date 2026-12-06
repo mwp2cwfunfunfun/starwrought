@@ -1,0 +1,56 @@
+{
+  "_id": "e9d3a2203efdfc28",
+  "name": "Hidden Pattern",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "spellshaper",
+    "constellationName": "Spellshaper",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Spellshaping"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "When using Spellshaping, you may obscure the precise target or area indicated by your gestures from observers more than 6 feet away. Speech and magical manifestations remain perceptible; this does not make preparation itself invisible.",
+    "description": "<p><i>Your gestures give away the casting, but not where it is meant to fall.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "277e81d4184d4ce8",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "dc2de886ba07b84b"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!e9d3a2203efdfc28"
+}

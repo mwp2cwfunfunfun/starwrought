@@ -1,0 +1,65 @@
+{
+  "_id": "4d1ef2513fde7983",
+  "name": "Borrowed Resolve",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "necromancer",
+    "constellationName": "Necromancer",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Death Echo"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Borrowed Resolve Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Borrowed Resolve ❶↺</strong></p><p><strong>Trigger</strong> An ally within 6 feet suffers damage that would reduce them to 0 Vigor.</p><p><strong>Requirements</strong> You hold a Death Echo. The ally must be able to perceive you.</p><p>Expend your Death Echo to reduce that instance of damage by 2, possibly preventing them from becoming Spent.</p></div>",
+    "description": "<p><i>You spend what you took from the dying to keep a friend on their feet.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Borrowed Resolve]",
+    "rules": [
+      {
+        "name": "Borrowed Resolve",
+        "slug": "borrowed-resolve",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Borrowed Resolve]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "d58805ce57630e80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e4987bd3674c0915"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!4d1ef2513fde7983"
+}

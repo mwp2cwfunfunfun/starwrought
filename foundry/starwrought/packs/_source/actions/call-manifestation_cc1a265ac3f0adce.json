@@ -1,0 +1,75 @@
+{
+  "_id": "cc1a265ac3f0adce",
+  "name": "Call Manifestation",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "2",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Summoner Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Call Manifestation",
+    "requirements": "You have no manifestation.",
+    "trigger": "",
+    "frequency": "",
+    "range": "6 feet",
+    "target": "",
+    "duration": "Until the encounter ends, you are Unconscious, or it is dismissed",
+    "description": "<p><i>You give your magic a small shape of its own.</i></p>",
+    "effect": "<p>Create one 1-foot manifestation in an unoccupied square within 6 feet. You may have only one.</p>",
+    "automation": "[VISIBLE not effect Manifestation]\n[EFFECT APPLY: Manifestation; UNTIL: encounter]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "manifestation",
+            "name": "Manifestation",
+            "not": true
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE not effect Manifestation]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Manifestation",
+          "slug": "manifestation",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "encounter",
+          "n": 0
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Manifestation; UNTIL: encounter]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a67bb6fe5b89e010",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "2ff1b0a31258b227"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cc1a265ac3f0adce"
+}

@@ -1,0 +1,82 @@
+{
+  "_id": "0b5401c1f4276ec4",
+  "name": "Spellbound Edge",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "spellblade",
+    "constellationName": "Spellblade",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Athletics.<br><br>You gain the Spellbound Edge Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Spellbound Edge ❶</strong></p><p><strong>Requirements</strong> You are Trained in Melee and one magical parent, and you know a damaging spell from that parent.</p><p>Choose one damage type dealt by that spell. Your next Focused Melee Strike begun before the end of your next Opportunity may deal the chosen type instead of its usual type. It remains a Zoned Blow, uses Melee proficiency and weapon dice, and gains no spell Damage Dice or other spell effects.</p></div><br><br>A Strike enhanced by Spellbound Edge deals +2 damage of the chosen type at Expert rank, +4 at Master, and +6 at Legendary.<br><br>If this is your first Calling, you also gain 8 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.<br><br><b>Special</b> You must be Trained in Melee to take this Talent. If you take it at character creation, you must become Trained in Melee before character creation ends.",
+    "description": "<p><i>You draw a thread of your magic along the blade, and steel takes on the nature of the spell.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Skill",
+      "constellation": "athletics"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Athletics trained]\n[VIGOR opening 8]\n[MANEUVER Spellbound Edge]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Skill",
+        "constellation": "athletics",
+        "constellationName": "Athletics",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Athletics trained]"
+      },
+      {
+        "value": 8,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 8]"
+      },
+      {
+        "name": "Spellbound Edge",
+        "slug": "spellbound-edge",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Spellbound Edge]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "c0896ce7ffd8e58c",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "ea7232f306114c5e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!0b5401c1f4276ec4"
+}

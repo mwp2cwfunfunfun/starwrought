@@ -1,0 +1,98 @@
+{
+  "_id": "b806bda470f69d81",
+  "name": "Call Manifestation",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "summoner",
+    "constellationName": "Summoner",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Awareness.<br><br>You gain the Call Manifestation, Command and Dismiss Manifestation Maneuvers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Call Manifestation ❷</strong></p><p><strong>Requirements</strong> You have no manifestation.</p><p>Create one 1-foot manifestation in an unoccupied square within 6 feet. You may have only one.</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Command ❶</strong></p><p><strong>Requirements</strong> You have a manifestation, and it is your Opportunity.</p><p>Your manifestation either Moves up to its Speed or Strikes an adjacent creature (Zoned Blow, 1d4 damage, using the chosen parent’s attack bonus).</p></div><br><br><div class=\"sw-maneuver-block\"><p><strong>Dismiss Manifestation ⓿</strong></p><p><strong>Requirements</strong> You have a manifestation.</p><p>Your manifestation vanishes.</p></div><br><br>Your manifestation has Speed 6 feet and no independent actions. It uses your Evade or Guard when attacked and vanishes on a Hit; a Graze does not dismiss it. It cannot use Reactions, Bind, Intercept, provide Support, or inflict Wounds, and it never rolls Damage Dice for its Strike. Its form is cosmetic unless a Talent specifies otherwise. Its Strike deals 1d6 damage at Expert rank, 1d8 at Master, and 1d10 at Legendary.<br><br>If this is your first Calling, you also gain 6 Vigor and Training in Elementalism, Forceweaving, Vitalism, Mindweaving, or Spiritcraft.",
+    "description": "<p><i>You give a sliver of your magic a shape of its own and send it out to act for you.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Defense",
+      "constellation": "awareness"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Awareness trained]\n[VIGOR opening 6]\n[MANEUVER Call Manifestation]\n[MANEUVER Command]\n[MANEUVER Dismiss Manifestation]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Defense",
+        "constellation": "awareness",
+        "constellationName": "Awareness",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Awareness trained]"
+      },
+      {
+        "value": 6,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 6]"
+      },
+      {
+        "name": "Call Manifestation",
+        "slug": "call-manifestation",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Call Manifestation]"
+      },
+      {
+        "name": "Command",
+        "slug": "command",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 4,
+        "text": "[MANEUVER Command]"
+      },
+      {
+        "name": "Dismiss Manifestation",
+        "slug": "dismiss-manifestation",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 5,
+        "text": "[MANEUVER Dismiss Manifestation]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "5ebe1c9a3fe35773",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "c89eba07c7e72cf9"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b806bda470f69d81"
+}

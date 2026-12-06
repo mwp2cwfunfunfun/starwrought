@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "Your weapon specialization damage arrives one rank early with your Drilled group: +2 while Trained, +3 at Expert, +4 at Master, +5 at Legendary.",
-    "description": "",
+    "effect": "You deal +1 damage with weapons of your chosen Weapon Groups. This rises to +2 at Expert rank, +3 at Master, and +4 at Legendary.",
+    "description": "<p><i>With your chosen weapons, every stroke lands a little harder than it has any right to.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -45,7 +45,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "8d0aafeefd302c28"
+      "contentHash": "156e5ab539baee96"
     }
   },
   "effects": [],

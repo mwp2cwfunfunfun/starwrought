@@ -16,7 +16,7 @@
     "prerequisites": "",
     "attribute": "",
     "effect": "Your Intercept disrupts the triggering Maneuver on a Hit, not only a Critical Hit, if the Zone struck was Exposed.",
-    "description": "",
+    "description": "<p><i>You know exactly where to strike to stop an enemy in the middle of what it was doing.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -45,7 +45,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "b39c233fee8d047b"
+      "contentHash": "af3d36842d0d2cdb"
     }
   },
   "effects": [],

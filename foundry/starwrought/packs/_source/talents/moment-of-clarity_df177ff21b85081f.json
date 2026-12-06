@@ -1,0 +1,65 @@
+{
+  "_id": "df177ff21b85081f",
+  "name": "Moment of Clarity",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "berserker",
+    "constellationName": "Berserker",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Berserker Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "presence",
+    "effect": "You gain the Moment of Clarity Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Moment of Clarity ⓿</strong></p><p><strong>Requirements</strong> You are Heedless.</p><p>You push back your rage for a moment in order to think clearly. You lose your Heedless condition for the rest of this Rage.</p></div>",
+    "description": "<p><i>For a breath you hold the storm at arm's length and see the fight as it really is.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Moment of Clarity]",
+    "rules": [
+      {
+        "name": "Moment of Clarity",
+        "slug": "moment-of-clarity",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Moment of Clarity]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "71886e4f2559caea",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "6302311859141ce9"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!df177ff21b85081f"
+}

@@ -968,6 +968,50 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.52.1 (Mike, 2026-12-06; no ruling): the Callings.** A content release, at his "Release it":
+the Callings pass (the first bullet of Known outstanding work has what was written and what a
+later cell must keep) built by the full pipeline and committed, with two Lore paragraphs of his
+own (`data/talents_ancestries.xlsx`: the Bloodlines text of Gnome Lore and Halfling Lore). No
+system code changed. **THE WEB APP'S WIZARD READS THE SPELLBLADE ROOT'S "Special" SENTENCE**
+(`martialToo` and `needsMartialToo` in `assets/app_template.html`: which of Melee and Ranged the
+sentence names is what the save waits on), **and the smoke test fails when a Root's reworded
+text breaks a reader like that: run the smoke test on the rebuilt app in any pass that rewords
+a Root.** Both were found only at the release (the content loop does not run the smoke test):
+the Special had said "Trained in either Melee or Ranged", the pass made it Melee, and the
+wizard stopped asking; and one check pinned the Berserker Root's v4.21 sentences word for word
+(loosened, as the Fatigued row's pin was in 0.36.0: the sheets are the only source for what a
+Talent says). **56 of 65 Constellations, 256 of 335 Talents and 157 actions ship** (47, 206 and
+132 before): the Ambusher, Berserker, Blood Mage, Bravo, Hunter, Necromancer, Spellblade,
+Spellshaper and Summoner join the Weaponmaster. **`data/actions_calling.xlsx` is a built,
+committed workbook** (nine tabs, 25 rows), read by the converter as any sheet of actions.
+**Driven live as the GM on Foundry 14.371** with a temporary character given fifteen of the
+Talents from the compendium (the 0.52.1 changelog entry lists what, number for number): the
+grants, the Maneuvers tab's listing and reasons, Rage with Moment of Clarity, Blood in the Water
+and End Rage, Panache with Extravagant Parry, Finisher and Feint's rank-gated line, Mark Prey,
+Death Echo, the Manifestation rows, Hold Fast's button, Sudden Charge, Guarded Conduit and
+Hunter's Aim. **Found by the drive and stated, not changed**: Blood in the Water's `[EFFECT
+APPLY: heedless; UNTIL: 10 rounds]` puts Heedless back on a Berserker who had used Moment of
+Clarity in the same Rage (kept, since without the line Heedless would end before a renewed
+Rage; a word that renews an Effect only where it is still on would mend it). **Live-drive
+facts**: a token placed outside the scene's rectangle sees nobody (the scene's own edge blocks
+sight), and a move from there is stopped at the edge unless the update passes `teleport: true`
+with `constrainOptions: { ignoreWalls: true, ignoreCost: true }`; a Threshold is read for a
+test with `actor.defenseThresholdFor({ defense, threat: { threat: "blow", melee: true, traits:
+[] }, attacker })` (the Threat's key is `threat`, never `type`); what a row's tab status is can
+be asked with `situationOf(actor)` and `statusOf(item, situation, { owned: true })` from
+`module/helpers/situation.mjs`; a Talent is given from the compendium with
+`actor.createEmbeddedDocuments("Item", [doc.toObject()])`, and its rows are granted by the
+`createItem` hook. Not driven: Opportunist, No Escape and Spellstrike from their shipped rows,
+the rows with no line beyond a listing, a Rage running out, a player's client, the character
+wizard with a new Calling, Sync content. The test world was left as found (452 messages, his
+Combat `9czNc59Odlr0iHre` active at round 4 and the game paused, `contentBuild` `cab412af`, **the
+"Sync content" offer closed and NOT applied**: it now offers to refresh 39 older copies on 11
+characters), and Foundry was shut down. Checked by the full pipeline in the project folder
+(every step clean, 432 self-test checks, the style check, 0 of 506 cells unread), the smoke test
+on the rebuilt web app,
+`build_all.mjs --check`, and the commit proven in a scratch checkout. Committed on 2026-12-06 at
+his word ("Release it") and tagged `v0.52.1`. Not pushed until he says (0.52.0 is unpushed too).
+
 **0.52.0 (Mike, 2026-12-06; rulings 596 to 607): a row performs a Strike or a Move, and several
 parts in order.** Mike asked for the Callings pass; six Calling Maneuvers Strike or Move as part of
 themselves; asked how to write them: **"Build the word first"** (596; and his word of 3 December,
@@ -4519,7 +4563,8 @@ name stops the build. **Mike restructured the actions workbooks again on 2026-11
 `actions_maneuvers`, `actions_activities` and `actions_endeavors` are deleted in his working tree
 and `actions_basic.xlsx`, `actions_origin.xlsx` and `actions_skill.xlsx` replace them (no index
 tab; read by the converter since 0.40.0; **committed and built since 0.50.0**, when the three
-old workbooks left git).
+old workbooks left git). **Since 0.52.1 `actions_calling.xlsx` is the fourth**: the Maneuvers
+the Callings' Talents grant, one tab for each Calling that has any.
 This section and Known outstanding work name the files as they are NOW.
 **The dated release paragraphs under Standing design rules and the Cleared paragraphs name them
 as they were then**: read `data/maneuvers.xlsx` there as `data/actions_maneuvers.xlsx`, and so on.
@@ -4813,6 +4858,67 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **The Callings pass (2026-12-06; released as 0.52.1; no code, no ruling).** Part 2 of `dazzling-floating-simon.md`, started at his "Go". His ask: "go through
+  all of talents_callings.xlsx. Fill in any descriptions that are missing, add in Automation
+  language where possible. If you strongly recommend changing a talent ... do so. Do not leave
+  any cell highlighted; leave all rows as Enabled? Yes. Add / edit maneuvers as necessary by
+  creating actions_calling.xlsx in the same format as actions_skill.xlsx." **Claude wrote three
+  workbooks at his word, through Excel, with the files closed** (the files before it are in
+  `backup/pre-0.52.1/`): `data/talents_callings.xlsx` (198 cells on 55 rows: 49 Descriptions, 13
+  names, 34 Effects, 52 Automation cells, 50 Enabled? cells; 49 yellow fills cleared);
+  **`data/actions_calling.xlsx`, NEW** (nine tabs, `<Calling> Actions`, 25 rows typed `Talent
+  Maneuver`, all Enabled? Yes; the Spellshaper has none); and `data/actions_skill.xlsx` (two
+  lines added to Feint and to Demoralize, at his "Yes, add them": `[EFFECT APPLY: Panache; UNTIL:
+  encounter; IF: RESULT(success); IF: RANK(Bravo >= trained)]` and the same for a Critical
+  Success). Compared afterwards: 332 and 1,013 untouched filled cells unchanged in value, runs
+  and style, and every written cell equal to what was meant. Also changed: seven summaries in
+  the roster's hand-kept `callings` block, `data/README.txt`, two blocks in `AUTOMATION_GRAMMAR.md`
+  section 5 ("The Callings", "The Callings' Maneuvers"; "The Backgrounds and the Callings" is
+  "The Backgrounds" now) with the Grammar journal's source brought across from a scratch build
+  (one page), and a row in `assets/open_decisions.json` (`callings-pass-2026-12-06`).
+  **`calling-fields-report.md` (project root) lists every cell old and new, the calls that are
+  his, and what stays by hand with the word it would need.** **The shape**: a Talent the book
+  prints as an action is a plain Talent (no glyph in its name) that grants a row, `[MANEUVER X]`
+  in its cell and `@Maneuver[X]` in its Effect; twenty-one Talents grant the 25 rows; six Roots
+  that held an action in their text grant it as a row (Rage and End Rage, Panache, Mark Prey,
+  Death Echo and Release the Echo, Spellbound Edge, Call Manifestation with Command and Dismiss
+  Manifestation); 28 cells are `N/A`. **A thing a character holds is a NAMED EFFECT** (Raging,
+  Panache, Death Echo, Manifestation, Spellbound Edge, Extravagant Parry): one row puts it on
+  with its window (`[EFFECT APPLY: Raging; UNTIL: 10 rounds]`), the Talent's bonus lines read it
+  (`IF: EFFECT(Panache)`), `[VISIBLE effect X]` lists the rows that need it, and the rows that
+  spend it take it off. The rows with parts (0.52.0) are Opportunist, Sudden Charge, Finisher, No
+  Escape and Spellstrike. **Proven in a scratch copy first** (the content loop exit 0: 157 of 157 actions, 56 of 65
+  Constellations, 256 of 335 Talents, 62 markers expanded and none printed raw; the red-cell dry
+  run 0 of 506 unread), **then built and released as 0.52.1 at his "Release it"** (the 0.52.1
+  paragraph under Standing design rules has the live drive and the commit). Nine more Callings
+  ship; Ranged, Weapon Familiarity and Reactive Strike on `talents_martial.xlsx` stay off. **What the pass met, and a later cell must keep**:
+  (1) **the converter's Root Rule reads a Root's RAW Effect, before `@Maneuver[...]` markers are
+  expanded**, so a Root whose rolled thing moved to a row needs a sentence of its own that names
+  it (Bravo Calling's "which you use when a Strike of yours critically succeeds ..."); (2)
+  **`ROLLS_A_CHECK` in `assets/build_foundry.mjs` guesses a row's check from "attempt" or "roll"
+  followed by "check" in its Effect**, so a row with no `[CHECK ...]` block must not use those
+  words together unless it rolls; (3) one Talent's lines count once on a roll, the stronger, so
+  lines that rise by rank need no upper bound (`IF: RANK(Bravo >= master)` beside the base
+  line); (4) `SPEED` on a Talent reaches a Move alone, so the Bravo's "+1 foot to your Speeds" is
+  by hand on a Step, a Rush and a Leap; (5) **a mark is read by its own carrier's lines alone**,
+  so Mark Prey's `[EFFECT MARK: enemies]` is read by nothing on another Talent, and Hunter's Aim
+  is a `CLAIM`; (6) a line with a window puts nothing on outside an encounter, so the held
+  things are tracked in a fight alone; (7) Mark Prey keeps his Concentrate trait, and the build
+  warns on each run that a `COST` raise does not reach it (as Well-Read); (8) in
+  `actions_skill.xlsx` only the FIRST tab has the teal header row and each tab its own widths
+  and frozen panes: the new workbook's nine tabs were made uniform (the teal header, one set of
+  widths, frozen at C2). **Excel COM facts**: a script's `param($Spec)` and a local `$spec` are
+  ONE variable in PowerShell (the first write failed on it, with nothing written); a hidden
+  Excel can take up to a minute to exit after `Quit()`, so wait for the process to go before the
+  next write; frozen panes are set by selecting the cell and `ActiveWindow.FreezePanes`; a cell
+  with bold labels is written by setting the value, clearing bold and italic, then
+  `Characters(start, length).Font.Bold`. Rule changes that are his to overrule are in the
+  report's "Read these first"; the three to raise are Second Nature (+1 to +4, one lower than
+  his numbers), Hunter's Aim (a standing rule once per round, where it was a two-action
+  Maneuver) and Extravagant Parry (one case, +2). Found beside it and left: Bull Rush
+  (`actions_skill.xlsx`) could now carry `SUBORDINATE: Move` and `SUBORDINATE: Shove`; Guile
+  Actions row 2 has two yellow cells of his; his save of `data/talents_ancestries.xlsx` is still
+  uncommitted and was not touched.
 - **0.52.0 leaves to the table or to Mike** (a row performs a Strike or a Move): **nothing
   waits for him to type**: no shipped row carries a part, and the rows that will are Part 2 of
   the plan, the Callings pass, which waits for his "go". Rulings 597 to 607 are Claude's
@@ -6438,6 +6544,27 @@ content build writes them again.
   gear by name and never its numbers, which the GM may want a setting for; the Token HUD's
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
+
+Cleared 2026-12-06 (the Callings, system 0.52.1; no ruling; Part 2 of
+`dazzling-floating-simon.md`, written at Mike's "Go" and released at his "Release it"): 49 Calling
+Talents with an empty, highlighted Description and nine Callings that did not ship, now every
+Talent described, every row enabled and nine more Callings in Foundry; Talents that were printed
+as actions with a cost glyph in their name and did nothing, now plain Talents that grant 25 rows
+of the new `data/actions_calling.xlsx`; Rage, Panache, a Death Echo and a Manifestation, which
+nothing tracked, now named Effects that one row puts on, the Talent's lines read and the rows
+that spend them take off; the Calling Maneuvers that Strike or Move, now the first shipped rows
+to use 0.52.0's parts; Feint and Demoralize giving a Bravo Panache; four caster Roots with his
+note "NEEDS Expert/Master/Legendary increases", and the Spellshaper's with none, now written;
+Second Nature's specialization damage, which left the game with v4.21, now a flat bonus. Checked
+by every cell compared with the backups, every line read by the system's grammar, the full
+pipeline in the project folder, `build_all.mjs --check`, the commit proven in a scratch
+checkout, and live in the test world as the GM (the 0.52.1 changelog entry lists what, and what
+was not driven). Found by the drive and stated: Blood in the Water puts Heedless back after
+Moment of Clarity. Not built, and said so: words for damage, Vigor and Protection, a trigger
+that offers a Reaction row, a mark read from another row. `data/SYNC.json` is untouched.
+Committed on 2026-12-06 at his word and tagged `v0.52.1`: the three workbooks, his save of
+`data/talents_ancestries.xlsx`, everything the build wrote, and the records. Left out: the two
+dated copies of the build report he keeps. Not pushed until he says.
 
 Cleared 2026-12-06 (a row performs a Strike or a Move, system 0.52.0; rulings 596 to 607 in the
 0.52.0 changelog entry; planned in `dazzling-floating-simon.md`, Part 1, Mike's "Build the word

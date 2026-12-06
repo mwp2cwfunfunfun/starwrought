@@ -1,0 +1,36 @@
+{
+  "_id": "61d7cc8013f8f5cf",
+  "name": "Bravo",
+  "type": "constellation",
+  "img": "systems/starwrought/assets/constellations/bravo.png",
+  "system": {
+    "slug": "bravo",
+    "category": "calling",
+    "attribute": "presence",
+    "parentSlug": "",
+    "group": false,
+    "meta": "Calling • Presence",
+    "flareTrigger": "",
+    "identity": false,
+    "description": "<p>Calling • Presence</p>",
+    "traits": [],
+    "automation": "",
+    "rules": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "77a4ae8ad2cce370"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!61d7cc8013f8f5cf"
+}

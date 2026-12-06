@@ -1,0 +1,76 @@
+{
+  "_id": "d5dc6f0490508daa",
+  "name": "Extravagant Parry",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Bravo Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Extravagant Parry",
+    "requirements": "You are wielding a one-handed weapon, and you have a free hand or that weapon has the Parry trait.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You make a show of your guard, and dare them to test it.</i></p>",
+    "effect": "<p>You gain a +2 Situation bonus to Guard until your next Opportunity. You lose this bonus if you no longer meet this Maneuver's requirement. If a creature misses you with a Strike while you have this bonus, you gain Panache.</p>",
+    "automation": "[VISIBLE free hand or weapon parry]\n[EFFECT APPLY: Extravagant Parry; UNTIL: giver opportunity]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "freeHand"
+          },
+          {
+            "test": "weapon",
+            "trait": "parry"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE free hand or weapon parry]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Extravagant Parry",
+          "slug": "extravagant-parry",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "giver",
+          "n": 1
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT APPLY: Extravagant Parry; UNTIL: giver opportunity]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "5134ddcead9f3a68",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "b9d75939b3ebdcd8"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!d5dc6f0490508daa"
+}

@@ -1,0 +1,16 @@
+{
+  "_id": "a90eaffffd01d875",
+  "name": "Spellblade Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 10,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "b3133201b76ba4e7"
+    }
+  },
+  "_key": "!folders!a90eaffffd01d875"
+}

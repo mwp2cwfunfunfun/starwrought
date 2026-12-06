@@ -11,7 +11,7 @@
     "grants": [
       "Athletics"
     ],
-    "specialAbility": "<p>Drilled: Weapon Familiarity free; treat your Melee or Ranged Proficiency Bonus as 2 higher with that Weapon Group; and you may take Reactive Strike without being Expert in Melee.</p>",
+    "specialAbility": "<p>Weapon Familiarity free; a +2 Condition bonus to attack rolls with weapons of one Weapon Group you are Familiar with (a second Group at Expert, a third at Master, a fourth at Legendary); and you may take Reactive Strike without being Expert in Melee.</p>",
     "description": "<p>Grants Training in Athletics, and 10 Opening Vigor, added once if it is your first Calling.</p>",
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
@@ -23,7 +23,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "a43232d65ec7f53a"
+      "contentHash": "134bb3ef14a9e038"
     }
   },
   "effects": [],

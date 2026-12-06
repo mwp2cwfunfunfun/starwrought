@@ -13,8 +13,8 @@
     "requires": [],
     "prerequisites": "",
     "attribute": "",
-    "effect": "You become Trained in Athletics.<br><br>You gain the Weapon Familiarity Talent for free.<br><br>Choose one Weapon Group in which you are Familiar. When making attacks with weapons of that Group, treat your Weapons Proficiency Bonus as 2 higher. This does not actually increase your Proficiency Rank and does not satisfy Expert, Master, or Legendary prerequisites.<br><br>You may take the Reactive Strike Talent, even if you are not Expert in Melee. However, you may still only use Reactive Strike with weapons in which you are at least Expert Proficiency Rank.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
-    "description": "",
+    "effect": "You become Trained in Athletics.<br><br>You gain the Weapon Familiarity Talent for free.<br><br>Choose one Weapon Group in which you are Familiar. When making attacks with weapons of that Group, you gain a +2 Condition bonus to the attack roll. This does not increase your Proficiency Rank and does not satisfy Expert, Master, or Legendary prerequisites. At Expert rank choose a second Weapon Group in which you are Familiar, a third at Master rank, and a fourth at Legendary.<br><br>You may take the Reactive Strike Talent, even if you are not Expert in Melee. However, you may still only use Reactive Strike with weapons in which you are at least Expert Proficiency Rank.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "description": "<p><i>You have given your years to the weapons you favor, and they answer you like old friends.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -31,7 +31,7 @@
       "value": ""
     },
     "freeTalent": "Weapon Familiarity",
-    "automation": "[Athletics trained][CHOICE Weapon Group][TALENT Weapon Familiarity][VIGOR opening 10]",
+    "automation": "[Athletics trained]\n[CHOICE Weapon Group]\n[TALENT Weapon Familiarity]\n[VIGOR opening 10]\n[EFFECT ATK: 2 condition; IF: CLAIM(with a weapon of one of your chosen Weapon Groups)]",
     "rules": [
       {
         "n": 1,
@@ -48,21 +48,43 @@
       {
         "prompt": "Weapon Group",
         "kind": "choice",
-        "line": 1,
+        "line": 2,
         "text": "[CHOICE Weapon Group]"
       },
       {
         "name": "Weapon Familiarity",
         "kind": "talent",
-        "line": 1,
+        "line": 3,
         "text": "[TALENT Weapon Familiarity]"
       },
       {
         "value": 10,
         "scope": "opening",
         "kind": "vigor",
-        "line": 1,
+        "line": 4,
         "text": "[VIGOR opening 10]"
+      },
+      {
+        "value": 2,
+        "type": "condition",
+        "to": {
+          "name": "Attacks",
+          "slug": "attacks",
+          "type": "scope"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": {
+          "text": "with a weapon of one of your chosen Weapon Groups"
+        },
+        "marked": false,
+        "kind": "bonus",
+        "line": 5,
+        "text": "[EFFECT ATK: 2 condition; IF: CLAIM(with a weapon of one of your chosen Weapon Groups)]"
       }
     ],
     "traits": [],
@@ -75,7 +97,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "f4c1e0bbef0b02b3"
+      "contentHash": "54eeaf88d88e1fd3"
     }
   },
   "effects": [],

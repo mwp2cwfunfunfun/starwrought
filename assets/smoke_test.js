@@ -38,7 +38,10 @@ const driver=`
     must(!stepGate(0), "step 0 is an introduction and gates on nothing");
     must(combatOptions("Ambusher").join()==="Melee,Ranged", "a martial Calling opens Melee or Ranged, found "+combatOptions("Ambusher").join());
     const mg=combatOptions("Spellshaper"); must(mg.length===5&&mg.includes("Elementalism")&&!mg.includes("Melee"), "a caster opens one of the five disciplines, found "+mg.join());
-    must(needsMartialToo("Spellblade")&&!needsMartialToo("Spellshaper"), "Spellblade's Special asks for Melee or Ranged as well");
+    must(needsMartialToo("Spellblade")&&!needsMartialToo("Spellshaper"), "Spellblade's Special asks for a martial Training as well");
+    // the wizard reads which Training from the Root's own Special sentence (0.52.1), and the save waits on it
+    wiz.picks.calName="Spellblade"; render();
+    must(saveBlockers().some(b=>/must also be Trained in/.test(b.msg)), "a Spellblade's save waits on the Training its Special names");
     wiz.picks.calName="Ambusher"; render();
     const P=pools(), def=P.find(x=>x.step===6), com=P.find(x=>x.step===7), cb=P.find(x=>x.label==="Combat training");
     must(def&&def.need===2, "two Defense Talent Points, found "+(def&&def.need));
@@ -206,12 +209,15 @@ const driver=`
     // rest"), and failed the day he reworded the row (2026-11-19).
     const fat=R.conditions.find(c=>c[0]==="Fatigued N");
     must(fat&&String(fat[1]||"").trim().length>0, "the Fatigued N row is in the Conditions table with its Effect, found: "+(fat&&fat[1]));
-    // Rage's two sentences live in the Berserker Calling root now; Deaf to Pain untouched
+    // The Berserker root, and what it says of Fatigued. Since PHB v4.25 the sheets are the only
+    // source for what a Talent says, so the wording is Mike's and is no longer pinned here: through
+    // 0.52.0 this asked for the v4.21 sentences word for word, and failed when Rage became a row of
+    // its own that the Root's Effect prints (0.52.1). What is held: the Condition's own word, none of
+    // the retired sentences, and the first-Calling clause the wizard reads.
     const rage=treeOf("Berserker").nodes.find(nd=>nd.root); must(rage&&rage.name==="Berserker Calling", "the Berserker root is the Berserker Calling");
-    must(rage.effect.includes("Afterward, increase your Fatigued by 1 until you spend three actions to catch your breath.")&&rage.effect.includes("You may end your Rage as a free action, increasing your Fatigued by 1 as though it had run its course."), "Rage's Effect carries the two Fatigued sentences: "+rage.effect);
-    must(!/you're fatigued|becoming fatigued/.test(rage.effect)&&/Rage ❶<br>Duration 10 rounds/.test(rage.effect)&&rage.effect.includes("Temporary Vigor = level + Might")&&/Training in Melee or Ranged/.test(rage.effect), "the old sentences are gone, the Duration line is its own line, and the first-Calling clause is there");
+    must(/Fatigued by 1/.test(rage.effect)&&!/you're fatigued|becoming fatigued/.test(rage.effect)&&/Training in Melee or Ranged/.test(rage.effect), "the Berserker root says what Rage does to Fatigued, in the Condition's own word, and carries the first-Calling clause: "+rage.effect);
     const deaf=treeOf("Berserker").nodes.find(nd=>nd.name==="Deaf to Pain");
-    must(deaf&&deaf.effect==="You ignore the Fatigued condition while Raging, and when your Rage ends you need to spend only 1 action to catch your breath rather than 3.", "Deaf to Pain is unchanged");
+    must(deaf&&String(deaf.effect||"").trim().length>0, "Deaf to Pain is there with its Effect");
     // the wiki: Wind is explained with the clause, every round, the critical failure, and no exemption
     tab="wiki"; render(); const secs=[...document.getElementById("main").innerHTML.matchAll(/data-w="([^"]+)"/g)].map(m=>m[1]);
     const gone=/once the fight is over|catch their breath after the fight|Fatigued \\(−1|never rolls for Wind|Endure Threshold meets/; let said=0;

@@ -1,0 +1,16 @@
+{
+  "_id": "8b7e940baeb44612",
+  "name": "Berserker Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 5,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "af2d88cc3e8c81e6"
+    }
+  },
+  "_key": "!folders!8b7e940baeb44612"
+}

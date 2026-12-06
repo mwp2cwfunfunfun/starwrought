@@ -1,0 +1,63 @@
+{
+  "_id": "4eb9f1efd7972e2b",
+  "name": "Spellbound Edge",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Spellblade Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Spellbound Edge",
+    "requirements": "You are Trained in Melee and one magical parent, and you know a damaging spell from that parent.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You lay the nature of a spell along your blade.</i></p>",
+    "effect": "<p>Choose one damage type dealt by that spell. Your next Focused Melee Strike begun before the end of your next Opportunity may deal the chosen type instead of its usual type. It remains a Zoned Blow, uses Melee proficiency and weapon dice, and gains no spell Damage Dice or other spell effects.</p>",
+    "automation": "[EFFECT APPLY: Spellbound Edge; UNTIL: giver opportunity end]",
+    "rules": [
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Spellbound Edge",
+          "slug": "spellbound-edge",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "giver",
+          "n": 1,
+          "edge": "end"
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 1,
+        "text": "[EFFECT APPLY: Spellbound Edge; UNTIL: giver opportunity end]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a90eaffffd01d875",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "969d11dac5d1bba1"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!4eb9f1efd7972e2b"
+}

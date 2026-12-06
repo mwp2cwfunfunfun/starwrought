@@ -1,0 +1,66 @@
+{
+  "_id": "bed3787d7932b877",
+  "name": "Mark Prey",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Hunter Actions",
+    "basic": false,
+    "traits": [
+      "Concentrate"
+    ],
+    "prerequisites": "Hunter Calling",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You fix your attention on one creature and do not let it go.</i></p>",
+    "effect": "<p>Choose one creature you can see. It is your prey until you Mark another or the encounter ends.</p>",
+    "automation": "[VISIBLE foe in sight]\n[EFFECT MARK: enemies]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE foe in sight]"
+      },
+      {
+        "who": "enemies",
+        "until": "encounter",
+        "when": null,
+        "kind": "mark",
+        "line": 2,
+        "text": "[EFFECT MARK: enemies]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "4b472ad27165dc09",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "d4a0d6f484dd235d"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!bed3787d7932b877"
+}

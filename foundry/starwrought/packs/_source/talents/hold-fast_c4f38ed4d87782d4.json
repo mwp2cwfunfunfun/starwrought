@@ -15,8 +15,8 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "When one of your Strikes is Stopped and would Expose you, you may take 1 Vigor damage per level and Expose nothing instead.",
-    "description": "",
+    "effect": "You gain the Hold Fast Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Hold Fast ⓿↺</strong></p><p><strong>Trigger</strong> One of your Strikes is Stopped and would Expose you.</p><p>Take 1 Vigor damage per level and Expose nothing instead.</p></div>",
+    "description": "<p><i>You swallow the cost of a failed attack by sheer effort rather than give your enemy the opening.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -33,8 +33,17 @@
       "value": ""
     },
     "freeTalent": "",
-    "automation": "",
-    "rules": [],
+    "automation": "[MANEUVER Hold Fast]",
+    "rules": [
+      {
+        "name": "Hold Fast",
+        "slug": "hold-fast",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Hold Fast]"
+      }
+    ],
     "traits": [],
     "source": "STARWROUGHT Playtest v4.24"
   },
@@ -45,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "840873bca45761ed"
+      "contentHash": "c42128bfa48bb0eb"
     }
   },
   "effects": [],

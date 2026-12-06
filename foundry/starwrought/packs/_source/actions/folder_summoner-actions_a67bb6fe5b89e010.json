@@ -1,0 +1,16 @@
+{
+  "_id": "a67bb6fe5b89e010",
+  "name": "Summoner Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 11,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "ec79da981ae8c0b7"
+    }
+  },
+  "_key": "!folders!a67bb6fe5b89e010"
+}

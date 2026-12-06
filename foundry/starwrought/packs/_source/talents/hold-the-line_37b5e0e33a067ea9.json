@@ -16,7 +16,7 @@
     "prerequisites": "",
     "attribute": "",
     "effect": "Your Intercept also triggers when a creature within your Reach uses any Motion Maneuver, whether or not it leaves your Reach.",
-    "description": "",
+    "description": "<p><i>Nothing moves within your reach without your leave.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -45,7 +45,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "c38561527385d9f3"
+      "contentHash": "de785bad1bfb93b1"
     }
   },
   "effects": [],

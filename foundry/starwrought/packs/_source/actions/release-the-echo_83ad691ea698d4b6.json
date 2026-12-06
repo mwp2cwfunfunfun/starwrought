@@ -1,0 +1,71 @@
+{
+  "_id": "83ad691ea698d4b6",
+  "name": "Release the Echo",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Necromancer Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Death Echo",
+    "requirements": "You hold a Death Echo.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You loose the echo you hold into your next attack.</i></p>",
+    "effect": "<p>Expend your Death Echo before one of your own Strikes or damaging Casts. If that Attack Hits, add +2 damage to one creature Hit.</p>",
+    "automation": "[VISIBLE effect Death Echo]\n[EFFECT REMOVE: Death Echo]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "death-echo",
+            "name": "Death Echo"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Death Echo]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Death Echo",
+          "slug": "death-echo",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: Death Echo]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "249c2e5ca22d4e65",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "2b530162a616ca02"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!83ad691ea698d4b6"
+}

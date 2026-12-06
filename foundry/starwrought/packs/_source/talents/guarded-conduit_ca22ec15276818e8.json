@@ -1,0 +1,90 @@
+{
+  "_id": "ca22ec15276818e8",
+  "name": "Guarded Conduit",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "spellblade",
+    "constellationName": "Spellblade",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Spellbound Edge"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "While you are Preparing a Maneuver and wielding a melee weapon, you gain a +1 Situation bonus to Guard against Blows. This does not permit Guard against Blasts and ends when the preparation ends.",
+    "description": "<p><i>Your weapon keeps your enemies honest while your other hand shapes the working.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT DEF: 1 situation, guard; IF: EFFECT(preparing); IFT: BLOW]",
+    "rules": [
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Guard",
+          "slug": "guard",
+          "type": "constellation"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": {
+          "threat": "blow",
+          "reach": null,
+          "check": null,
+          "name": null
+        },
+        "seen": false,
+        "limit": null,
+        "claim": null,
+        "marked": false,
+        "has": [
+          {
+            "name": "Preparing",
+            "slug": "preparing",
+            "condition": "preparing",
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT DEF: 1 situation, guard; IF: EFFECT(preparing); IFT: BLOW]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "c0896ce7ffd8e58c",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "153b702bb95ea822"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!ca22ec15276818e8"
+}

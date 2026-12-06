@@ -1,0 +1,65 @@
+{
+  "_id": "574bb0d5b4b95ef0",
+  "name": "No Escape",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "hunter",
+    "constellationName": "Hunter",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Hunter Calling"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the No Escape Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>No Escape ❶↺</strong></p><p><strong>Trigger</strong> Your prey Moves away from you.</p><p>Move up to your Speed toward it. This does not provoke Reactions from your prey.</p></div>",
+    "description": "<p><i>When your prey breaks away, you are already moving after it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER No Escape]",
+    "rules": [
+      {
+        "name": "No Escape",
+        "slug": "no-escape",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER No Escape]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ae92852dbc6da00d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9d58b94212656c65"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!574bb0d5b4b95ef0"
+}

@@ -1,0 +1,16 @@
+{
+  "_id": "d08eaf6e346ffb55",
+  "name": "Weaponmaster Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 12,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "8b51bdb8831b3c53"
+    }
+  },
+  "_key": "!folders!d08eaf6e346ffb55"
+}

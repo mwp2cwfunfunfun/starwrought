@@ -1,0 +1,81 @@
+{
+  "_id": "b0a7b5eca089cf72",
+  "name": "Interposing Form",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Summoner Actions",
+    "basic": false,
+    "traits": [
+      "Reaction"
+    ],
+    "prerequisites": "Interposing Form",
+    "requirements": "You have a manifestation.",
+    "trigger": "You or an ally within 3 feet of your manifestation would take damage from a Zoned Attack.",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>Your manifestation takes the blow in someone's place.</i></p>",
+    "effect": "<p>Dismiss the manifestation and reduce that instance of damage by 2 after Protection. This is physical interception, not Resistance.</p>",
+    "automation": "[VISIBLE effect Manifestation]\n[EFFECT REMOVE: Manifestation]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "manifestation",
+            "name": "Manifestation"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Manifestation]"
+      },
+      {
+        "op": "remove",
+        "effect": {
+          "name": "Manifestation",
+          "slug": "manifestation",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": null,
+        "cost": null,
+        "kind": "apply",
+        "line": 2,
+        "text": "[EFFECT REMOVE: Manifestation]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a67bb6fe5b89e010",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "fab6a8377353afc0"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b0a7b5eca089cf72"
+}

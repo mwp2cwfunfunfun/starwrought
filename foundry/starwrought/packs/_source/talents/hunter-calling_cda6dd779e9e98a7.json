@@ -1,0 +1,82 @@
+{
+  "_id": "cda6dd779e9e98a7",
+  "name": "Hunter Calling",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "hunter",
+    "constellationName": "Hunter",
+    "tier": "T",
+    "root": true,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You become Trained in Awareness.<br><br>You gain the Mark Prey Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Mark Prey ❶</strong></p><p>Choose one creature you can see. It is your prey until you Mark another or the encounter ends.</p></div><br><br>The first time each round that you Hit your prey, add 1d8 precision damage. You also always know roughly where your prey is while it is within 60 feet, even while it is Hidden or Undetected. The extra precision damage rises to 2d8 at Expert rank, 3d8 at Master, and 4d8 at Legendary.<br><br>If this is your first Calling, you also gain 10 Vigor and Training in Melee or Ranged.",
+    "description": "<p><i>You choose one quarry from the press of a fight and let nothing pull your attention from it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 1,
+      "mode": "any",
+      "scope": "Defense",
+      "constellation": "awareness"
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[Awareness trained]\n[VIGOR opening 10]\n[MANEUVER Mark Prey]",
+    "rules": [
+      {
+        "n": 1,
+        "scope": "Defense",
+        "constellation": "awareness",
+        "constellationName": "Awareness",
+        "different": false,
+        "when": null,
+        "trained": true,
+        "kind": "grant",
+        "line": 1,
+        "text": "[Awareness trained]"
+      },
+      {
+        "value": 10,
+        "scope": "opening",
+        "kind": "vigor",
+        "line": 2,
+        "text": "[VIGOR opening 10]"
+      },
+      {
+        "name": "Mark Prey",
+        "slug": "mark-prey",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 3,
+        "text": "[MANEUVER Mark Prey]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ae92852dbc6da00d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "33ade3d92551c2f1"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cda6dd779e9e98a7"
+}

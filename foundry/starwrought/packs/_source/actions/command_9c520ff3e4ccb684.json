@@ -1,0 +1,56 @@
+{
+  "_id": "9c520ff3e4ccb684",
+  "name": "Command",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Summoner Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Call Manifestation",
+    "requirements": "You have a manifestation, and it is your Opportunity.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You direct your manifestation to move or to strike.</i></p>",
+    "effect": "<p>Your manifestation either Moves up to its Speed or Strikes an adjacent creature (Zoned Blow, 1d4 damage, using the chosen parent’s attack bonus).</p>",
+    "automation": "[VISIBLE effect Manifestation]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "effect",
+            "slug": "manifestation",
+            "name": "Manifestation"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE effect Manifestation]"
+      }
+    ],
+    "source": "data/actions_calling.xlsx"
+  },
+  "folder": "a67bb6fe5b89e010",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8a1979005c452e7f"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!9c520ff3e4ccb684"
+}

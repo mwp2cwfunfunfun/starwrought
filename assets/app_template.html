@@ -867,8 +867,13 @@ function combatOptions(cn){
   const opts=[...MARTIAL,...magicParents()].filter(t=>new RegExp("\\b"+esc(t)+"\\b","i").test(named));
   return opts.length?opts:[...MARTIAL];
 }
-// Spellblade's Special: Trained in Melee or Ranged as well, by the end of character creation
-const needsMartialToo=cn=>{ const rt=cn&&treeOf(cn).nodes.find(n=>n.root); return !!rt&&/Trained in either Melee or Ranged/i.test(stripT(rt.effect)); };
+// Spellblade's Special: Trained in Melee as well, by the end of character creation. The Root's own
+// Special sentence names which Training it asks for (Melee since 0.52.1; "either Melee or Ranged"
+// before), so the wizard follows the sheet's words and holds no list of its own.
+const martialToo=cn=>{ const rt=cn&&treeOf(cn).nodes.find(n=>n.root);
+  const m=rt&&/\bSpecial\b[^.]*?\bTrained in (?:either )?((?:Melee|Ranged)(?: or (?:Melee|Ranged))?)/i.exec(stripT(rt.effect));
+  return m?MARTIAL.filter(t=>new RegExp("\\b"+t+"\\b","i").test(m[1])):[]; };
+const needsMartialToo=cn=>martialToo(cn).length>0;
 function grantSourceStep(nm){
   const p=wiz.picks, has=(l,n2)=>(l||[]).some(id=>id.endsWith("||"+n2));
   const anc=wiz.ch.ancestry?ancTreeName():null;
@@ -970,8 +975,8 @@ function saveBlockers(){
   if(p.calName){ const co=combatOptions(p.calName);
     if(!p.combat) out.push({step:5,msg:`choose the combat training your Calling grants (${co.join(" or ")})`});
     else if(!co.includes(p.combat)) out.push({step:5,msg:`${p.calName} opens ${co.join(" or ")}, not ${p.combat}`});
-    if(needsMartialToo(p.calName)){ const gch=wizCh(null);
-      if(!MARTIAL.some(t=>rootOwned(gch,t))) out.push({step:7,msg:`${p.calName} must also be Trained in Melee or Ranged by the end of creation: spend a Comet on Melee Training or Ranged Training`}); } }
+    const mt=martialToo(p.calName); if(mt.length){ const gch=wizCh(null);
+      if(!mt.some(t=>rootOwned(gch,t))) out.push({step:7,msg:`${p.calName} must also be Trained in ${mt.join(" or ")} by the end of creation: spend a Comet on ${mt.map(t=>t+" Training").join(" or ")}`}); } }
   const defT=(p.def||[]).map(id=>id.split("||")[0]);
   if(defT.some(t2=>!DEFS.includes(t2)))
     out.push({step:6,msg:"Defense Talent Points go in Awareness, Evade, Guard, or Endure"});
@@ -1372,7 +1377,7 @@ function wCalling(){
     h+=talentPicker([cn], wiz.picks.calling=wiz.picks.calling||[], "calling", 1, ()=>wizCh(null));
     if(sk){ h+=`<div class="callout" style="border-color:#4A7C59"><b>${sk}</b> Training, granted by ${cn} <span class="pill">${(wiz.picks.calSkill||[]).length}/1</span></div>`;
       h+=talentPicker([sk], wiz.picks.calSkill=wiz.picks.calSkill||[], "calSkill", 1, ()=>wizCh(null)); }
-    h+=`<div class="callout" style="border-color:#4A7C59"><b>Combat training</b>, granted by your first Calling: ${co.length>2?"choose the magical discipline it opens":"choose Melee or Ranged"}. The point buys the Training root, and that root is where a ${co.length>2?"specialty's":"Combat Style's"} rank lives. <span class="pill">${p.combat?"granted: "+rootNameOf(p.combat):"choose one"}</span>${needsMartialToo(cn)?`<br><b>${cn}</b> must also be Trained in Melee or Ranged by the end of creation: a Comet on step 7 buys that root.`:""}</div><div class="cards">`;
+    h+=`<div class="callout" style="border-color:#4A7C59"><b>Combat training</b>, granted by your first Calling: ${co.length>2?"choose the magical discipline it opens":"choose Melee or Ranged"}. The point buys the Training root, and that root is where a ${co.length>2?"specialty's":"Combat Style's"} rank lives. <span class="pill">${p.combat?"granted: "+rootNameOf(p.combat):"choose one"}</span>${needsMartialToo(cn)?`<br><b>${cn}</b> must also be Trained in ${martialToo(cn).join(" or ")} by the end of creation: a Comet on step 7 buys that root.`:""}</div><div class="cards">`;
     for(const tr of co){ const t=treeOf(tr), nd=t.nodes.find(n=>n.root), kids=childrenOf(tr);
       h+=`<div class="card ${p.combat===tr?"sel":""}" data-combat="${tr}"><h4>✦ ${nd?nd.name:tr+" Training"}${t.feeds?attrIcon(t.feeds):""}</h4><span class="tag">${catOf(tr)} constellation${kids.length?` · ${kids.length} ${t.category==="Magic"?(kids.length===1?"specialty":"specialties"):"Combat Style"+(kids.length===1?"":"s")}`:""}${t.feeds?" · feeds "+t.feeds:""}</span><p>${stripT(nd?nd.effect:"").slice(0,220)}${stripT(nd?nd.effect:"").length>220?"…":""}</p>${kids.length?`<p class="muted">Groups: ${kids.join(", ")}.</p>`:""}</div>`; }
     h+=`</div>`;

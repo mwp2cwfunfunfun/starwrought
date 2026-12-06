@@ -1,0 +1,16 @@
+{
+  "_id": "5134ddcead9f3a68",
+  "name": "Bravo Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 7,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "28bd3026396ccac7"
+    }
+  },
+  "_key": "!folders!5134ddcead9f3a68"
+}

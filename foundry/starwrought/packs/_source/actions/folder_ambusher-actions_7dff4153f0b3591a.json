@@ -1,0 +1,16 @@
+{
+  "_id": "7dff4153f0b3591a",
+  "name": "Ambusher Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 4,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "84d5440de24a0c31"
+    }
+  },
+  "_key": "!folders!7dff4153f0b3591a"
+}

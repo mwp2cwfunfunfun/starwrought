@@ -1,0 +1,34 @@
+{
+  "_id": "c1f3e2a9e3fe8922",
+  "name": "Berserker",
+  "type": "chassis",
+  "img": "systems/starwrought/assets/constellations/berserker.png",
+  "system": {
+    "kind": "calling",
+    "constellation": "berserker",
+    "attribute": "might",
+    "vigor": 12,
+    "grants": [
+      "Athletics"
+    ],
+    "specialAbility": "<p>Rage ❶: for 10 rounds you gain Temporary Vigor equal to your level + Might, +2 melee damage and a −1 Condition penalty to Evade, and you are Heedless. The damage rises to +4 at Expert, +6 at Master, +8 at Legendary.</p>",
+    "description": "<p>Grants Training in Athletics, and 12 Opening Vigor, added once if it is your first Calling.</p>",
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "646e56ad26c2456d",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "3a267cf82e3cf74c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!c1f3e2a9e3fe8922"
+}

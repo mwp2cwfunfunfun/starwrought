@@ -1,0 +1,65 @@
+{
+  "_id": "cbd908f1d56c2231",
+  "name": "Scar Ward",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "blood-mage",
+    "constellationName": "Blood Mage",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Blood Price"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Scar Ward Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Scar Ward ❶↺</strong></p><p><strong>Trigger</strong> You take damage from a Blast or Blight that you can perceive.</p><p>Lose 2 Vigor (remaining at 1 or more) and reduce that instance of incoming damage by 5 after other mitigation. Vigor paid for this Maneuver is not reduced by its effect.</p></div>",
+    "description": "<p><i>You meet hostile magic with an offering of your own blood, and the worst of it washes past you.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Scar Ward]",
+    "rules": [
+      {
+        "name": "Scar Ward",
+        "slug": "scar-ward",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Scar Ward]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "ff98d604b0d6eadf",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "e5c0f7e9c7c40c75"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cbd908f1d56c2231"
+}

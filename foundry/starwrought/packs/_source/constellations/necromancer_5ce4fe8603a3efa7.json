@@ -1,0 +1,36 @@
+{
+  "_id": "5ce4fe8603a3efa7",
+  "name": "Necromancer",
+  "type": "constellation",
+  "img": "systems/starwrought/assets/constellations/necromancer.png",
+  "system": {
+    "slug": "necromancer",
+    "category": "calling",
+    "attribute": "presence",
+    "parentSlug": "",
+    "group": false,
+    "meta": "Calling • Presence",
+    "flareTrigger": "",
+    "identity": false,
+    "description": "<p>Calling • Presence</p>",
+    "traits": [],
+    "automation": "",
+    "rules": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "76793514487e3ca6"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!5ce4fe8603a3efa7"
+}
