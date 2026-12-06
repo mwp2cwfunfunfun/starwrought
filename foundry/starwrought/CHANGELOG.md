@@ -7,6 +7,43 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.51.1 (2026-12-06): Torchbearer Human's card shows Rallying Word
+
+Built from **Player's Handbook v4.25**. A content release of one cell. No code, no rule and no
+ruling changed.
+
+Mike asked why Glimmerblood Gnome's card had printed its `@Maneuver[Glimmer]` marker raw when
+his other sheets use the same marker. The answer: the marker was replaced by the Maneuver's
+text on every Talent, but a Bloodline's own card was built from a copy of its Root's Effect
+taken before markers were replaced; 0.51.0 mended that. Torchbearer Human was the other
+Bloodline Root that grants a Maneuver, and it carried no marker, because the marker had been
+left off it while the fault stood. Mike: "you change them to use the @Maneuver."
+
+- **Torchbearer Human's Effect now ends with `@Maneuver[Rallying Word]`**
+  (`data/talents_ancestries.xlsx`, Human tab). Its Talent and its Bloodline card both print
+  Rallying Word's text.
+- It was the only one: of the 37 rows that grant a Maneuver, the other 36 already carried the
+  marker.
+- Written at his word, through Excel, with the workbook closed. The file as he saved it is in
+  `backup/pre-0.51.1/`. Compared with it afterwards: that one cell's text, and its row's
+  height, which grew to fit two more lines.
+
+### Checked
+
+- The workbook compared with its backup: one cell's text and that row's height; no filled
+  cell's formatting changed.
+- The full pipeline in the project folder: every step clean, 37 markers expanded (36 before),
+  the self-test (425 checks), the style check, 0 of 415 cells unread. `build_all.mjs --check`
+  exits 0. The smoke test on the rebuilt web app.
+- The built Bloodline card (`packs/_source/chassis/torchbearer-human_*.json`): no raw marker,
+  Rallying Word's block after the paragraph. No chassis source holds a raw marker.
+- The commit proven in a scratch checkout: the full pipeline exits 0 there and changes only the
+  four dated documents and the build report.
+- Not driven in Foundry: the card was read in the built files. The same path was driven live
+  for Glimmerblood Gnome's card in 0.51.0.
+
+---
+
 ## 0.51.0 (2026-12-06): three rulings, and the four Ancestries back
 
 Built from **Player's Handbook v4.25**, with two sentences of Chapter 4 marked as tracked changes

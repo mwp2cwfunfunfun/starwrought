@@ -968,6 +968,21 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.51.1 (Mike, 2026-12-06; no ruling): Torchbearer Human's marker.** A content release of one
+cell: `@Maneuver[Rallying Word]` appended to Torchbearer Human's Effect (`data/talents_ancestries
+.xlsx`, Human tab), at his word ("you change them to use the @Maneuver"), through Excel, the file
+before it in `backup/pre-0.51.1/`. It was the only row of the 37 that grant a Maneuver without
+the marker (left off on 2026-12-05 while a marker on a Bloodline's Root printed raw, which 0.51.0
+mended). **Every row that grants a Maneuver now carries its marker.** No code changed.
+**An Excel save can move a formatted EMPTY cell's style to its row or column**: openpyxl then
+reads the cell as unstyled while Excel still shows the formatting, so compare the formatting of
+FILLED cells, and ask Excel itself (`VerticalAlignment`) before calling an empty cell changed.
+Checked by the workbook compared with its backup (one cell and its row's height), the full
+pipeline in the project folder (37 markers expanded, 425 self-test checks, the style check),
+the built Bloodline card read in the pack sources, and the commit proven in a scratch checkout.
+Not driven in Foundry (the same path was driven for Glimmerblood Gnome in 0.51.0). Committed on
+2026-12-06 at his word ("Yes, release it") and tagged `v0.51.1`. Not pushed until he says.
+
 **0.51.0 (Mike, 2026-12-06; rulings 588 to 595): three rulings, and the four Ancestries back.**
 Asked which decisions were pressing, Mike answered four at once: "I Enabled some more things";
 "the Wound lands"; "any critical hit"; "it should reveal the user". Planned first

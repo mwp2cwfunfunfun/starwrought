@@ -15,7 +15,7 @@
     ],
     "prerequisites": "",
     "attribute": "",
-    "effect": "Eligibility: Torchbearer Human Bloodline chosen at character creation.<br><br>You belong to the Torchbearer Human Bloodline and gain the Rallying Word Maneuver. This Root contributes to your existing Origin rank and does not open a separate proficiency track.",
+    "effect": "Eligibility: Torchbearer Human Bloodline chosen at character creation.<br><br>You belong to the Torchbearer Human Bloodline and gain the Rallying Word Maneuver. This Root contributes to your existing Origin rank and does not open a separate proficiency track.<br><br><div class=\"sw-maneuver-block\"><p><strong>Rallying Word ❶</strong></p><p><strong>Requirements</strong> One other willing, conscious ally within 15 feet can hear and understand you</p><p>Choose one available option:<br>Steady: Reduce the ally's Frightened value by 1, to a minimum of 0. A creature can benefit from this option only once per round, regardless of how many Torchbearers use it.<br>Bolster: In Encounter Mode only, grant Temporary Vigor equal to twice your Origin proficiency bonus: 6 at Trained, 12 at Expert, 18 at Master, and 24 at Legendary. It lasts until encounter end. A creature can receive this option only once per encounter, regardless of the source; a discarded smaller pool still uses that allowance.</p><p>Neither option requires a check. Outside Encounter Mode, Steady can be used when appropriate, but Bolster cannot be used to stockpile protection before an encounter. Neither option grants immunity to an ongoing source that can apply the condition again. This is a separate maneuver from Diplomacy's existing Rally.</p></div>",
     "description": "<p><i>Others draw courage from the way you face hardship. Your voice gives a wavering companion something solid to hold on to, and your conviction helps them find their own.</i></p>",
     "cost": "passive",
     "costMax": "",
@@ -54,7 +54,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "496ea2ad690a5f0e"
+      "contentHash": "a5f325a8d1ad4ee1"
     }
   },
   "effects": [],
