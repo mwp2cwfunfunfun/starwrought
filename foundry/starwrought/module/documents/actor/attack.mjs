@@ -25,6 +25,11 @@ import { PARTS_FLAG, strikePart, withPartMade } from "../../rules/parts.mjs";
 // One writer of that record at a time, and the Blow a part's Strike declared (the review of 0.52.0).
 import { writeParts, noteBlow, liveBlowOf } from "../parts.mjs";
 import { encounterContext } from "../../rules/scene.mjs";
+// WHAT A STRIKE IS PAID AT (0.53.0; ruling 608): the kind's cost and what a Condition adds for the
+// traits of the Strike row and of the weapon; an Intercept as the Reaction it is.
+import { priced, raisesCosts } from "../../rules/cost.mjs";
+import { nativeTraits } from "../../helpers/content.mjs";
+import { answerPrice } from "../../helpers/answers.mjs";
 
 /**
  * The Strikes in the middle of being declared or rolled, as "<actor uuid>|<weapon id>" (0.29.0; the
@@ -155,6 +160,50 @@ export const AttackMixin = Base => class extends Base {
     // The flow's blind roll is the second step of a Strike that paid when it declared (0.5.3).
     const paid = !!(prepared || free || blind);
 
+    // WHAT THIS STRIKE IS PAID AT (0.53.0; ruling 608; Mike: "Heedless' extra action should always
+    // apply to all maneuvers with the Concentrate trait", and of the things that are no rows,
+    // "build them all now"): the kind's own cost, and whatever a Condition of this creature's adds
+    // for the traits of the Strike row and of the weapon. Asked only of a Strike that pays here,
+    // in an encounter (outside one nothing is paid): a finished preparation, a part of a Maneuver,
+    // a free Strike and the flow's blind dice were priced where they were paid. An Intercept is
+    // priced once, as the Reaction it is, by the traits of the Talent that grants it. THIS CLIENT
+    // PRICES ONLY TO DECIDE "PREPARE OR DECLARE" and to pay a Strike with no declaration behind
+    // it: a declared Strike pays the number the attack's record keeps (attack-source.mjs,
+    // `maneuverFrom`), which is also the number a Blow cancelled before any die gives back.
+    const flat = n => ({ n, listed: n, extra: 0, raise: null, words: "", reason: "" });
+    const raising = !paid && !!this.inEncounter && raisesCosts(this);
+    const strikeTraits = (raising && !reactionStrike)
+      ? [...(await nativeTraits(this, "strike")), ...(weapon.system.traits ?? [])] : null;
+    const priceOf = key => {
+      const cost = (SW.STRIKE_KINDS[key] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE]).cost;
+      return strikeTraits ? priced(this, cost, strikeTraits) : flat(cost);
+    };
+    const interceptPrice = () => (raising ? answerPrice(this, { reaction: "intercept" }) : flat(SW.REACTIONS.intercept.cost));
+    // PREPARED WHEN THE KIND IS, OR WHEN ITS PRICE REACHES THREE (ruling 376, by the book): a
+    // Focused Strike with a weapon that carries Concentrate costs three while Heedless. Never a
+    // Reaction's Strike, which answers something already happening and is paid in full.
+    const preparesAt = key => !!this.inEncounter && !paid && !reactionStrike
+      && (!!SW.STRIKE_KINDS[key]?.prepared || (priceOf(key).n >= SW.PREPARED_THRESHOLD));
+    // What a spend says: the kind, what is paid, and why when that is more than the kind's own
+    // cost ("Quick ❷ (Heedless +1): Shortsword"), as a raised row's spend reads.
+    const paidLabel = (key, price = priceOf(key)) => {
+      const kind = SW.STRIKE_KINDS[key] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
+      return `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[price.n] ?? price.n}${(price.extra && price.words) ? ` (${price.words})` : ""}: ${weapon.name}`;
+    };
+    const interceptLabel = (price = interceptPrice()) => {
+      const r = SW.REACTIONS.intercept;
+      return `${game.i18n.localize(r.label)} ${SW.ACTION_GLYPHS[price.n] ?? price.n}${SW.REACTION_GLYPH}${(price.extra && price.words) ? ` (${price.words})` : ""}: ${weapon.name}`;
+    };
+    // What a DECLARED Strike is paid at: the number the attack's record keeps, read by the
+    // coordinator off this creature's own Items and Conditions, so the spend and a cancelled
+    // Blow's return cannot differ. A record with no number is priced here, as before 0.53.0.
+    const recorded = (pub, fallback) => {
+      const kept = pub?.maneuver?.cost;
+      if ((kept === null) || (kept === undefined) || !Number.isFinite(Number(kept))) return fallback;
+      const n = Math.max(0, Number(kept));
+      return { ...fallback, n, extra: Math.max(0, n - fallback.listed), words: String(pub.maneuver.raised ?? "") };
+    };
+
     // WHAT THIS CREATURE CANNOT SEE CANNOT BE AIMED AT (0.48.0; rulings 535 and 554): a target
     // that is Hidden or Undetected to it is dropped for a player, who is told how to guess at a
     // square; the GM is told and the attack goes on, since an adversary's guess is the GM's. Asked
@@ -180,7 +229,7 @@ export const AttackMixin = Base => class extends Base {
     let squarePick;
     let squareAsked = false;
     if (!blind && !reactionStrike && aimed && !aimed.length
-        && !(SW.STRIKE_KINDS[strike].prepared && this.inEncounter && !paid)
+        && !preparesAt(strike)
         && (paid || this.canActNow())) {
       squareAsked = true;
       squarePick = await this.#squareFor({ given: askedSquare, ask: rest.dialog !== false });
@@ -194,7 +243,7 @@ export const AttackMixin = Base => class extends Base {
     // (0.19.0); a Prepared Strike finishing, a free Strike and the flow's blind roll were gated
     // when they began.
     if (!paid && !(await this.mayActNow({
-      label: `${game.i18n.localize(SW.STRIKE_KINDS[strike].label)} ${SW.ACTION_GLYPHS[SW.STRIKE_KINDS[strike].cost]}: ${weapon.name}`,
+      label: paidLabel(strike),
       reaction: !!reactionStrike
     }))) return null;
 
@@ -278,7 +327,8 @@ export const AttackMixin = Base => class extends Base {
     // here with `prepared: true`; the dialog it opens may still change the Strike, and beforeRoll
     // below declares the changed one. Everything else declares now, with no dialog: the Strike
     // kind is the button pressed, and the dialog opens at the roll step with it locked.
-    const preparesNow = SW.STRIKE_KINDS[strike].prepared && this.inEncounter && !paid;
+    // Since 0.53.0 so does a Strike whose price a Condition raised to three (ruling 376).
+    const preparesNow = preparesAt(strike);
     // The declaration is the Maneuver (0.5.3; Mike: "I used a deliberate strike, but I don't think
     // it reduced my actions by 2"): a character's Strike pays when it declares, as an adversary's
     // does, and the flow's roll step pays nothing (`blind` counts as paid below). A Prepared
@@ -313,10 +363,8 @@ export const AttackMixin = Base => class extends Base {
       // ends, as for a Strike at no target, and says what happened.
       if (pub.missed) {
         if (!paid) {
-          const k = SW.STRIKE_KINDS[kindKey] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
-          await this.spendActions(k.cost, {
-            label: `${game.i18n.localize(k.label)} ${SW.ACTION_GLYPHS[k.cost]}: ${weapon.name}`
-          });
+          const price = priceOf(kindKey);
+          await this.spendActions(price.n, { label: paidLabel(kindKey, price) });
         }
         await settleShot();
         await endEventWindows(this, "attack").catch(err => console.error(`STARWROUGHT | what ${this.name}'s attack ends could not be ended`, err));
@@ -331,15 +379,12 @@ export const AttackMixin = Base => class extends Base {
       if (reactionStrike === "intercept") {
         // Intercept ❶↺: the Reaction's own cost, in place of the Strike's, paid as the Blow is
         // declared and returned by the coordinator if the Blow is cancelled before the die.
-        const r = SW.REACTIONS.intercept;
-        await this.spendActions(r.cost, {
-          label: `${game.i18n.localize(r.label)} ${SW.ACTION_GLYPHS[r.cost]}${SW.REACTION_GLYPH}: ${weapon.name}`
-        });
+        // Raised once, as the Reaction it is (0.53.0): the number the record keeps.
+        const price = recorded(pub, interceptPrice());
+        await this.spendActions(price.n, { label: interceptLabel(price) });
       } else {
-        const k = SW.STRIKE_KINDS[kindKey] ?? SW.STRIKE_KINDS[SW.DEFAULT_STRIKE];
-        await this.spendActions(k.cost, {
-          label: `${game.i18n.localize(k.label)} ${SW.ACTION_GLYPHS[k.cost]}: ${weapon.name}`
-        });
+        const price = recorded(pub, priceOf(kindKey));
+        await this.spendActions(price.n, { label: paidLabel(kindKey, price) });
       }
       return pub;
     };
@@ -478,6 +523,14 @@ export const AttackMixin = Base => class extends Base {
       strike,
       // The declared Strike is locked at the roll step, as a paid one always was.
       lockStrike: paid || !!reactionStrike || blind,
+      // What each kind is paid at and whether it is Prepared (0.53.0), for the window's buttons:
+      // only while a Condition of this creature's raises a cost. Null reads as it always did.
+      strikePrices: (raising && !reactionStrike)
+        ? Object.fromEntries(Object.keys(SW.STRIKE_KINDS).map(key => {
+          const price = priceOf(key);
+          return [key, { n: price.n, extra: price.extra, words: price.words, reason: price.reason, prepared: preparesAt(key) }];
+        }))
+        : null,
       prepared,
       asReaction: reactionStrike,
       modifiers,
@@ -509,24 +562,29 @@ export const AttackMixin = Base => class extends Base {
         cfg.subtitle = subtitleFor(cfg.strike);
         // The dialog opened for a Committed Strike, which Prepares, and the player chose a Quick
         // or Focused one instead: with the flow on and a target, that Strike declares.
-        if (declaring && targets.length && !paid && !(kind.prepared && this.inEncounter)) {
+        if (declaring && targets.length && !paid && !preparesAt(cfg.strike)) {
           await declareStrike(cfg.strike);
           return false;
         }
         if ((reactionStrike === "intercept") && !blind) {
           // Intercept ❶↺ with no target to declare at: the Reaction's own cost, in place of the
           // Strike's. (The flow's blind roll paid at the declaration.)
-          const r = SW.REACTIONS.intercept;
-          await this.spendActions(r.cost, {
-            label: `${game.i18n.localize(r.label)} ${SW.ACTION_GLYPHS[r.cost]}${SW.REACTION_GLYPH}: ${weapon.name}`
-          });
+          const price = interceptPrice();
+          await this.spendActions(price.n, { label: interceptLabel(price) });
           await sayStrike();
         } else if (!paid) {
-          if (kind.prepared && this.inEncounter) {
+          const price = priceOf(cfg.strike);
+          if (preparesAt(cfg.strike)) {
             await this.prepare({
               kind: "strike",
               label: `${weapon.name}: ${kindLabel(cfg.strike)}`,
-              cost: kind.cost,
+              cost: price.n,
+              // The kind's own cost, and why this costs more (0.53.0): only when a Condition
+              // raised it, so every other Prepared Strike is stored exactly as before.
+              ...(price.extra ? {
+                listed: price.listed,
+                note: game.i18n.format("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays: SW.ACTION_GLYPHS[price.n] ?? price.n })
+              } : {}),
               weaponId,
               targetTokenId: targetToken?.id ?? "",
               targetUuid: targetToken?.document?.uuid ?? "",
@@ -536,7 +594,7 @@ export const AttackMixin = Base => class extends Base {
             });
             return false;
           }
-          await this.spendActions(kind.cost, { label: `${kindLabel(cfg.strike)}: ${weapon.name}` });
+          await this.spendActions(price.n, { label: paidLabel(cfg.strike, price) });
           await sayStrike();
         }
         // A part of a Maneuver made at no target (0.52.0) is made here, where a Strike with no
@@ -547,7 +605,12 @@ export const AttackMixin = Base => class extends Base {
           // weapons' roll windows, each read as the part when it opened): this one is no part
           // after all, and pays for itself, where through the first cut both were free.
           if (!(await markPart())) {
-            await this.spendActions(kind.cost, { label: `${kindLabel(cfg.strike)}: ${weapon.name}` });
+            // At its own price (0.53.0; the review): it is an ordinary Strike now, so a Condition
+            // raises it as it would any other. Priced here, since a part's Strike was not priced.
+            const late = (this.inEncounter && raisesCosts(this))
+              ? priced(this, kind.cost, [...(await nativeTraits(this, "strike")), ...(weapon.system.traits ?? [])])
+              : flat(kind.cost);
+            await this.spendActions(late.n, { label: paidLabel(cfg.strike, late) });
           }
         }
         // A Strike with no declaration behind it is certain here (0.29.0): its shot leaves the
@@ -685,8 +748,14 @@ export const AttackMixin = Base => class extends Base {
     // A Committed ❸ by an adversary is paid in full here: the Prepared machinery is a weapon's
     // (finishPrepared re-enters rollAttack), and nothing of an adversary's reaches a die.
     const kind = SW.STRIKE_KINDS[strike];
-    await this.spendActions(kind.cost, {
-      label: `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[kind.cost]}: ${item.name}`
+    // WHAT THE RECORD SAYS IT IS PAID AT (0.53.0; ruling 608): the kind's cost, and what a Condition
+    // of the adversary's adds for the traits of its attack row and of its Strike row. Paid in
+    // full, never Prepared, as an adversary's Committed Strike is.
+    const kept = workflow.maneuver?.cost;
+    const due = ((kept !== null) && (kept !== undefined) && Number.isFinite(Number(kept))) ? Math.max(0, Number(kept)) : kind.cost;
+    const why = ((due > kind.cost) && workflow.maneuver?.raised) ? ` (${workflow.maneuver.raised})` : "";
+    await this.spendActions(due, {
+      label: `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[due] ?? due}${why}: ${item.name}`
     });
     // An attack the adversary's Condition forbids is said to the GM, and goes on (0.45.0).
     await this.sayForbidden?.({ word: "strike", name: game.i18n.format("STARWROUGHT.Forbidden.strike", { weapon: item.name }) });

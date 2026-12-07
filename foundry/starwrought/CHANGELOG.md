@@ -7,6 +7,206 @@ handbook on the shelf is newer than `data/SYNC.json`.
 
 ---
 
+## 0.53.0 (2026-12-06): Heedless reaches everything with Concentrate, and the martial Talents
+
+Built from **Player's Handbook v4.25**. No handbook sentence moved.
+
+Mike, of the Callings pass and its report: "Review, reformat (to be like the other talent
+spreadsheets we have recently updates), and add content/automation for everything in
+talents_martial.xlsx. Then enable all of them." He agreed to six calls of Claude's (Second
+Nature, Hunter's Aim, Extravagant Parry, Blood in the Water, and rulings 598 and 603 of 0.52.0,
+which are his now), asked for Bull Rush's cell, and asked of Mark Prey: "why doesn't Heedless'
+extra action reach it? Heedless' extra action should always apply to all maneuvers with the
+Concentrate trait." Planned first (`dazzling-floating-simon.md`).
+
+**No kind, tag, component or hook point is new.** `SUBORDINATE` learns a fifth act, `Interact`.
+Heedless's own line is unchanged: `[EFFECT COST: 1; IF: TRAIT(Concentrate)]`.
+
+### Why Heedless missed Mark Prey
+
+When the cost word was built (0.37.0) the extra action was added in one place, the code that
+charges a plain row. A row whose line acts when it is used (Mark Prey's `MARK`, Well-Read's
+`SUBORDINATE`) pays in another piece of code, and the raise was left out of it on purpose, with
+a build warning instead. That was Claude's reading (rulings 380 to 384), never a rule of Mike's.
+Ruling 608 replaces it.
+
+### The rulings
+
+- **608 (Mike)**: anything that costs actions and carries a trait a Condition's `COST` line names
+  costs that much more, wherever it is paid.
+- **609 (Mike, "Either one, once")**: a row and the Maneuvers it performs cost one more if either
+  carries the trait, and the raise is charged once for the whole use.
+- **610 (Mike, "Build them all now")**: the things that are no rows too: a Strike, a Cast, a
+  drag, a Reaction or a Posture in the Combat window.
+- **611**: a price of three or more is Prepared, by the book, where the thing is chosen before it
+  happens: a row, a raised Focused Strike, a raised Quick Cast, a Reload, a Rush or a Leap
+  selected at a raised price.
+- **612**: paid in full, never Prepared, where it answers something already happening or its
+  Finish would run the use again: a Reaction, a Posture, a card's button, a drag with nothing
+  selected, Recenter, Raise a Shield, the visor, a draw, Gain Control, and a row whose line acts
+  when it is used.
+- **613**: the version does not change. A raised Quick Strike is a Quick Strike, its card says
+  "Quick Strike ❶ (Shortsword; Heedless +1)", and a line that waits on `IF: COST(1)` still reads
+  the 1-action version. The price is settled when the thing is used or declared, and an attack
+  cancelled before any die gives back what was paid.
+- **614**: a part is never raised at its own door (Sudden Charge pays its raise once, at the
+  click). A Riposte is never raised. An Intercept is raised once, as the Reaction it is. An
+  adversary's Reactions are never raised: it owns them with no Talent to carry a trait.
+- **615**: a Posture, which is free, costs its raise (ruling 377). A drag with nothing selected
+  is raised for each Move, Step or Crawl it is charged for. Pass and Close are never raised.
+- **616 (Mike, "+2 on a Riposte")**: Master Cut is "+2 Situation to the attack roll of your
+  Riposte".
+- **617**: `Interact` as a part of a row (the plan he approved). Both of Quick Draw's draws must
+  be made in the Opportunity the row was used in; one item in each hand is not checked.
+
+Rulings 611 to 615 and the limits of 617 are Claude's readings and his to overrule.
+
+### What changes at the table today
+
+Three rows, while Heedless: **Mark Prey** costs ❷, **Well-Read** costs ❶ (once, though both it
+and the Recall Knowledge it performs carry Concentrate), and the new **Aim** costs ❷. Nothing else
+that ships carries Concentrate outside the plain rows, which were raised already. The rest makes
+the rule hold for whatever is tagged later.
+
+### What is reached now
+
+| The thing | While Heedless, if it carries Concentrate |
+|---|---|
+| A row whose line acts when it is used (Mark Prey) | one more, paid in full |
+| A row that performs other Maneuvers or parts (Well-Read) | one more, once for the whole use |
+| A Reaction row; a row paid from a card's button | one more |
+| A Strike with a weapon that carries the trait | Quick ❷; Focused three, so it is Prepared |
+| A Cast of a spell that carries the trait | a Quick Cast three, so it is Prepared |
+| A Reaction or a Posture in the Combat window | a ❶↺ Reaction ❷; a ⓿↺ Posture ❶ |
+| A drag whose row carries the trait | one more for each Move, Step or Crawl charged |
+| A selected Rush, Leap or Squeeze | one more; Prepared when selected if it reaches three |
+| Raise a Shield, the visor, Reload, a draw or a stow, Gain Control | one more, by that row's traits |
+
+The raised cost is shown before it is paid: the "+1" beside a row, beside a weapon's Strike
+pills and a spell's Cast buttons, "costs ❷" on the roll window's Strike kinds, beside each answer
+in the Combat window ("Sidestep ❷↺ (Heedless +1)"), under the Zone picker of a raised Posture,
+and "+1" on the ruler. The spend's card says why.
+
+### The martial Talents
+
+- **`data/talents_martial.xlsx` has the Callings' layout**: Talent, Tier, Root, Prerequisites,
+  Description, Effect, Attribute, Enabled?, Automation. `Requires` moved into `Prerequisites`,
+  `Feeds` is `Attribute` (filled on every row), and the retired `Grants`, `Choice`, `Free Talent`
+  and `Aura` columns are gone. Every Talent has a Description and reads Enabled? Yes.
+- **`data/actions_martial.xlsx` is new**: two tabs, five Maneuvers the Talents grant. Quick Draw
+  ⓿↺ (two free draws or stows), Read the Steel ❶ (names the creature), Reactive Strike ❶↺ (a
+  free Quick Strike), Aim ❶ (Concentrate; puts Aiming on through your next Opportunity) and
+  Loose and Move ⓿ (a free Step, once per round).
+- **Ranged ships**, so a Calling that trains "Melee or Ranged" can pick either.
+- **Three checkboxes in the roll window**: Aim's +1 (while Aiming), Master Cut's +2 on a Riposte,
+  Sure Grip's +2 to Guard against a Disarm.
+- **Rules text changed**, each listed old and new in `martial-fields-report.md` (project root):
+  Feeling says "critically fail to Gain Control" (a plain Failure already leaves the Bind
+  neutral since 0.27.0, so as written it did nothing); Read the Steel says "armor type" (materials
+  left the game with v4.21); Sure Grip's second sentence is plain; Master Cut is ruling 616.
+- **Bull Rush** (`data/actions_skill.xlsx`) performs a Move and then Shove for its two actions.
+
+### A draw or a stow as a part of a row
+
+`[EFFECT SUBORDINATE: Interact]`: while a row's pending part is an Interact, the next draw or
+stow on the Equipment tab is that part, free and with no request to the GM. Quick Draw is two
+such lines. Without it an enabled Quick Draw would post its card and the tab would charge
+anyway.
+
+### Still by hand
+
+- **Turn the Weapon**: the damage type and the smaller die. **Sure Grip**: keeping the weapon.
+- **Read the Steel**: what the GM tells you, and the 1 Protection ignored.
+- **Reactive Strike**: you click the row when its Trigger happens, and its Strike is an ordinary
+  Quick Strike, which the defender may answer with a Reaction (a true Intercept allows a basic
+  Defense only). The disrupted Maneuver.
+- **Feeling** and **Winding**: the Bind's own controls. **Steady Release**: the GM lowers the
+  cover in the Combat window.
+- **Aim**: ticking the box on the Strike it applies to, and choosing the Zone on a Hit.
+- **Loose and Move**: nothing checks that a ranged Strike came first.
+- **Bull Rush**: the extra feet of the push.
+
+### Not built
+
+- A Strike that is a part of a row, raised for the weapon picked afterwards.
+- A row whose line acts when it is used, Prepared at three.
+- `COST` on a Talent's or a Maneuver's own row, and a cost made cheaper.
+- The raised price on the Token HUD's Rush, Leap and Squeeze tooltips.
+- An Intercept for Reactive Strike's part.
+
+### Found by the live drive and by the review, and mended
+
+- **Quick Draw's two parts were run as the Interact Maneuver** (the drive): the engine kept a
+  list of acts of its own that lacked "interact", so the row posted the Interact card twice and
+  the draws were charged. There is one list now, and the self-test sends every act through the
+  engine.
+- **The note under the Zone picker said "A Posture costs nothing"** beside a Posture marked ❶
+  (the drive). It says what a raised Posture costs.
+- **The review** (one reader, the finished change; nine findings, none a wrong payment):
+  an attack outside an encounter kept "Heedless +1" on its card though nothing was paid; with
+  "Track the six-action round" off the tab showed "+1" on drags, Reload and Gain Control, which
+  that setting stops being charged; a raised Posture's unpaid charge was dropped by a reroll;
+  two draws made together took one part; the coordinator could price a Strike by other traits
+  than the declarer on a client that had opened no sheet; a part's Strike that found its part
+  already made paid unraised; the tab did not raise a Reaction row's own cost for its "cannot
+  pay" test; an answer revealed before a Head Wound was charged unraised. All mended.
+- **Stated and not changed**: a player looking at another Combat than the one they fight in pays
+  a raised Focused Strike in full instead of Preparing it; the attack card's answer row prints a
+  Reaction's own glyph (the spend and the Defense card say the price); a Prepared Rush's move
+  card says the Rush's own two actions.
+- **Seen in the last drive, older than this release, and not changed**: a script that creates
+  several Talents of one Constellation on a character in ONE call leaves a Constellation Item
+  for each of them. The sheet and the character wizard add Talents one at a time and are not
+  affected.
+
+### Checked
+
+- **The sheets against their backups** (`backup/pre-0.53.0/`): 61 kept cells of
+  `talents_martial.xlsx` unchanged, 53 written as meant, 12 Attribute cells filled; one cell of
+  `actions_skill.xlsx` changed and 1,014 other filled cells unchanged. Every line read by the
+  system's grammar with no error and no warning.
+- **The self-test** (438 checks), `node --check` on every changed module, the style check and
+  `build_all.mjs --check`.
+- **The full pipeline, in a scratch copy and then in the project folder with Foundry closed**:
+  exit 0, every step clean. 57 of 65 Constellations, 269 of 335 Talents and 162 of 162 actions ship (56, 256 and 157 before), 67 Maneuver markers expanded and none printed raw, no `COST` warning left, 0 of 529 Automation cells unread. The smoke test on the rebuilt web app is clean, and `build_all.mjs --check` exits 0.
+- **The commit proven in a scratch checkout**: the full pipeline exits 0 there and changes only
+  the four dated documents and the build report.
+- **From the shipped compendia, after the release build**: the martial Talents were given to a temporary character from the rebuilt compendium and their rows driven: each Talent granted its row; Aim cost ❷ while Heedless and put Aiming on; Quick Draw's two draws, made together, were free and a third cost ❶; Loose and Move gave a free Step; Read the Steel named the Bandit; Reactive Strike cost ❶, its Quick Strike was free, and cancelling it gave the part back; Bull Rush cost ❷ once, its drag was free and Shove was asked; Aim's and Master Cut's boxes stood in the Strike's roll window.
+- **One independent review** of the finished code change, and its mends (above).
+- **Live in the test world on Foundry 14.371, as the GM and as a player**, with a temporary
+  character and fixtures that carry Concentrate:
+  - Mark Prey 6 to 4 actions; Well-Read 4 to 3, once, and Recall Knowledge's card "As part of
+    Well-Read ❶ (Heedless +1)"; Aim ❷ with Aiming on through the next Opportunity.
+  - A weapon: Quick Strike ❷, the card "Quick Strike ❶ (Drive Sword; Heedless +1)", cancelled,
+    2 returned. Focused Strike Prepared at three (2 spent, 1 reserved) and Finished at the next
+    Opportunity at no further cost.
+  - A spell: a Quick Cast Prepared at three. A Reaction row: ❷ at the click.
+  - The Combat window: "Sidestep ❷↺ (Heedless +1)" and "Give Ground ❶↺ (Heedless +1)" beside
+    an unraised Parry and Set Your Feet; the Posture charged ❶ and the Reaction ❷ as their
+    Defense was rolled.
+  - Drags: a Move of 5 feet for 2 actions; a Rush Prepared when selected and made by the drag
+    at the next Opportunity at no further cost.
+  - Sudden Charge with a raised Move row: raised once to three, Prepared, and at Finish its two
+    drags and its Quick Strike with the Concentrate sword were free.
+  - Quick Draw: two draws made together, both free, a third for ❶. Bull Rush: ❷ once, the drag
+    free, Shove asked and rolled "As part of Bull Rush". Loose and Move: a free Step, and a
+    second use said "Past its limit". Reactive Strike: ❶, its Quick Strike free. Read the Steel
+    named the Bandit. The three checkboxes in their roll windows.
+  - With Heedless off: Mark Prey ❶, Quick Strike ❶, a cancelled Strike returned 1. Outside an
+    encounter: the record kept no raise and the card said none. With tracking off: no mark on
+    drags, Reload, Gain Control and plain rows; the mark kept on a Strike, a Cast, a raised
+    shield, Recenter and a Reaction row.
+  - As the player: the "+1" marks on Tess's sheet, Mark Prey ❷, a raised Quick Strike paid and
+    given back when the GM cancelled it, and "Slip the Line ❷↺ (Heedless +1)" in the player's
+    Combat window, charged 2 as the Defense was rolled.
+  - The world was left as found (452 messages, his Combat active at round 4, every token where
+    it was, the Sync content offer answered No), and Foundry was shut down again.
+- **Not driven**: a reroll of a raised Posture's card; a table with no GM; an adversary's raised Maneuver; Raise a Shield, the visor, Reload
+  and Gain Control with a raising trait; a Leap or a Squeeze selected at a raised price; the
+  ruler's "+1" on screen; the character wizard picking Ranged.
+
+---
+
 ## 0.52.1 (2026-12-06): the Callings
 
 Built from **Player's Handbook v4.25**. A content release. No system code changed, and no

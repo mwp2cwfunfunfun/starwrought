@@ -990,6 +990,7 @@ again'. I don't want to hard-code all of those"; and 2026-12-06, when the Callin
 | `[EFFECT SUBORDINATE: Focused Strike]` | a Focused Strike ❷ |
 | `[EFFECT SUBORDINATE: Move]` | a Move, however short |
 | `[EFFECT SUBORDINATE: Step]` | a Step, and no longer |
+| `[EFFECT SUBORDINATE: Interact]` | a draw or a stow on the Equipment tab (0.53.0) |
 | `[EFFECT SUBORDINATE: <Maneuver>]` | that Maneuver's own use, as above |
 
 ```
@@ -1002,10 +1003,12 @@ Finisher ❶          [VISIBLE effect Panache]
 Opportunist ❶↺      [EFFECT SUBORDINATE: Quick Strike]
 Bull Rush ❷         [EFFECT SUBORDINATE: Move]
                     [EFFECT SUBORDINATE: Shove]
+Quick Draw ⓿↺       [EFFECT SUBORDINATE: Interact]
+                    [EFFECT SUBORDINATE: Interact]
 ```
 
-- **The four acts are read before any Maneuver's name**, so `Move` and `Step` mean the act and
-  never the row of that name. Each takes the components a Maneuver takes (`IF: EFFECT(<name>,
+- **The five acts are read before any Maneuver's name**, so `Move`, `Step` and `Interact` mean
+  the act and never the row of that name. Each takes the components a Maneuver takes (`IF: EFFECT(<name>,
   used)`, `IF: RANK(...)`, `LIMIT:`).
 - **One part to a line.** A row that Moves twice writes the line twice. **Several lines are the
   row's parts, in the order written** (ruling 597).
@@ -1034,6 +1037,11 @@ Bull Rush ❷         [EFFECT SUBORDINATE: Move]
   stays to be made. A movement you selected (a Rush, a Leap, a Squeeze, a Sneak) also goes before
   a Step part. A Move part never gives way: it is a Move however long, up to the Moves the row
   names.
+- **An Interact part** (0.53.0) is your next draw or stow on the Equipment tab: free, and with no
+  request to the GM outside your Opportunity. A small card says what came to hand and whose part
+  it was. One line for each item: Quick Draw, "an item in each hand", is two lines. `draw`,
+  `stow` and the like are told to write `Interact`. That it is one item in each hand is not
+  checked.
 - **A Maneuver part** is used at no cost, as soon as the parts before it are made. If its check
   asks the target to choose a Defense (Shove is "vs Evade or Guard"), the request card goes out as
   for any Maneuver. **It is the Maneuver's cheapest version** (ruling 607): a part with versions
@@ -1065,7 +1073,7 @@ Bull Rush ❷         [EFFECT SUBORDINATE: Move]
 
 Not read yet, each refused or left to the table: what a part CHANGES ("It is Off-Guard to this
 Strike", "this movement does not provoke", a bonus on that one Strike); a Committed Strike, a
-Cast, a Rush, a Leap, a Crawl or a Sneak as a part; a part that exists only at a higher rank
+Cast, a Rush, a Leap, a Crawl or a Sneak as a part; a Reload or a raised shield as a part; a part that exists only at a higher rank
 beside parts that do not (a rank on one line refuses the whole use below that rank); a choice
 between parts; a part made by another creature; a part within a part.
 
@@ -1498,7 +1506,9 @@ of another whose check asks its target to choose, which is refused with the reas
 ### `cost`
 
 A cost raised by a Condition (0.37.0; rulings 375 to 384). Mike, of the Heedless row ("Maneuvers
-with Concentrate take 1 extra action"): "how should we automate Heedless?"
+with Concentrate take 1 extra action"): "how should we automate Heedless?" **Since 0.53.0 it
+reaches everything that costs actions** (ruling 608; Mike, 2026-12-06: "Heedless' extra action
+should always apply to all maneuvers with the Concentrate trait").
 
 ```
 [EFFECT COST: <n>; IF: TRAIT(<Trait>)]
@@ -1530,30 +1540,61 @@ more action`. No hook point: the places that settle a cost ask one reader (`cost
 - **One Condition counts once, its largest line that matches; two Conditions add** (381).
 - **A trait must be carried outright** (384): a Maneuver whose trait is written "Auditory or
   Visual" is neither for a cost.
-- **The raise goes wherever the cost goes** (382). Outside an encounter nothing is paid. With
-  "Track the six-action round" off, rows paid from the tab pay nothing and wear no mark, and
-  Recenter, which pays either way, still pays its raise.
-- **The price is settled at the click.** A request waiting on its target, and a Prepared
-  Maneuver, keep the price they began at, whether the Condition has ended or begun since.
+- **The raise goes wherever the cost goes** (382). Outside an encounter nothing is paid, so
+  nothing is raised, and an attack's card says no reason. With "Track the six-action round" off,
+  rows paid from the tab, drags, a selected Rush, Leap or Squeeze, Reload and Gain Control pay
+  nothing and wear no mark; a Strike, a Cast, a Reaction, a raised shield, the visor and
+  Recenter pay either way, so they still pay their raise and keep their mark.
+- **The price is settled when the thing is used or declared.** A request waiting on its target, a
+  declared attack and a Prepared Maneuver keep the price they began at, whether the Condition
+  has ended or begun since. An attack cancelled before any die gives back what was paid.
 - **The card says why**: the spend reads "Seek ❷ (Heedless +1)", and a Maneuver's own card, a
   Prepared card and Recenter's card carry "Heedless: Concentrate takes 1 extra action, so this
   costs more than its row prints." An adversary's spending is never announced, so its reason is
-  on its Maneuver's card, or beside the cost on the card of its check.
+  on its Maneuver's card, or beside the cost on the card of its check. **A Strike and a Cast keep
+  the kind's own glyph** on the attack's card, with the reason beside the name: "Quick Strike ❶
+  (Shortsword; Heedless +1)". The version does not change.
 - **The sheets show it**: "+1" beside a row's cost on the Maneuvers tab and on an adversary's
   sheet, with the reason on hover; a row that can no longer be paid for is left out, or dimmed;
-  the Recenter button shows what Recenter costs.
+  the Recenter button shows what Recenter costs. Since 0.53.0 also beside a weapon's Strike
+  pills, a spell's Cast buttons and an adversary's attack rows, on the Strike kinds of the roll
+  window ("costs ❷", and "Prepared" where the price reaches three), beside each answer in the
+  Combat window, and on the ruler ("❶ Step +1").
 
-**What it reaches.** A Maneuver paid from its own row on the Maneuvers tab, and Recenter (ruling
-378), whose own code reads its row's traits. It does NOT reach these, which the system pays for
-in its own code, and the build warns when a `COST` line names a trait one of them carries:
+**What it reaches (0.53.0; ruling 608).** Anything that costs actions and carries the trait,
+wherever it is paid. One function prices them all (`priced`, in `module/rules/cost.mjs`):
 
-- Strikes and Casts, and a row with an attack of its own;
-- movement by dragging a token;
-- a Reaction, on a row or among the Reaction Talents of the Combat window;
-- Raise a Shield, the visor, a character's Reload, Gain Control and Pass (an adversary's Reload
-  is a plain row of its sheet, and is raised);
-- a row whose rule acts when it is used or from a card's button (`MARK`, `PERMIT`,
-  `SUBORDINATE`, `REROLL`, a Reaction's `IMMUNE`), and a Maneuver performed as part of another.
+| The thing | The traits read | Three or more |
+|---|---|---|
+| A Maneuver paid from its own row; Recenter | the row's | Prepared (Recenter is paid in full, as before) |
+| A row whose line acts when it is used (`MARK`, `PERMIT`) | the row's | paid in full |
+| A row that performs other Maneuvers, or parts (`SUBORDINATE`) | the row's, and those of everything it performs, **once** for the whole use | Prepared when the row has several parts; a row that performs one Maneuver pays at that Maneuver's roll |
+| A Reaction row; a row paid from a card's button (`REROLL`, a Reaction's `IMMUNE`) | the row's | paid in full |
+| A Strike | the Strike row's and the weapon's (an adversary's attack row's own) | Prepared: a raised Focused Strike |
+| A Cast | the Cast row's and the spell Talent's | Prepared: a raised Quick Cast |
+| Raise a Shield, the visor, Reload, a draw or a stow (the Interact row), the system's own Gain Control | that row's | Reload is Prepared; the others are paid in full |
+| A Reaction or a Posture answered in the Combat window, and an Intercept | the Talent's that grants it | paid in full |
+| A drag (a Move, a Step, a Crawl; a selected Rush, Leap or Squeeze) | the row's the drag is the use of | a selection is Prepared when it is selected; an unselected drag is paid in full |
+
+- **A free thing raised costs ❶** (ruling 377), a Posture too: a ⓿↺ Posture whose Talent carries
+  the trait costs ❶ while the Condition lasts.
+- **A row and what it performs are raised once** (Mike: "either one, once"): Well-Read ⓿, which
+  performs Recall Knowledge, costs ❶ whether the row, Recall Knowledge or both carry Concentrate,
+  and Recall Knowledge's `IF: COST(<n>)` lines still read the version (ruling 380).
+- **A part is never raised at its own door.** A row with parts pays its raise once, at the click,
+  for the row, its Moves and its Strike together.
+- **A drag with nothing selected is raised for each Move, Step or Crawl it is charged for**; a
+  selected Rush, Leap or Squeeze once. Only the charge grows: the cap and the count of Moves are
+  the row's own.
+- **A Riposte is never raised** (it is free: the Parry before it was the Reaction), and an
+  Intercept is raised once, as the Reaction it is. **An adversary's Reactions are never raised**:
+  it owns them with no Talent that could carry a trait. Its Maneuvers and attack rows are.
+- **Never raised**: Pass, which costs nothing, and a Close, which is priced as the Step it is.
+  Outside an encounter nothing is paid, so nothing is raised.
+
+Not built: a Strike that is a part of a row, raised for the weapon picked afterwards; a row whose
+line acts when it is used, Prepared at three; `COST` on a Talent's or a Maneuver's own row; a cost
+made cheaper.
 
 ### `cannot`
 
@@ -1865,7 +1906,7 @@ The words on a **Maneuver's own row**:
 | `[RESOLVE leap]` | SELECTS (0.43.0), after asking which version: Quick Jump ❶ (straight, up to half Speed), Standing Long Jump ❷ (up to Speed), Running Long Jump ❸ (a run-up of more than half Speed, then up to one and a half Speeds), each jump less Load Strain and measured in plain feet. The ❸ version is Prepared when it is selected, and the drag at the next Opportunity is the jump. Listed while not Prone and not Supine |
 | `[RESOLVE squeeze]` | SELECTS (0.43.0): the next drag is the Squeeze, up to half Speed, for ❶. Listed while not Prone and not Supine |
 | `[RESOLVE close]` | nothing is run from the row: the Controller's Step that ends nearer the Bind partner is the Close, and the drag pays. Listed while Controlling |
-| `[RESOLVE recenter]` | closes every Exposed Zone, ends the Bind and ends the Critical Hit effects. The one such row whose cost a Condition's `COST` line can raise (Heedless) |
+| `[RESOLVE recenter]` | closes every Exposed Zone, ends the Bind and ends the Critical Hit effects. Its cost is raised by a Condition's `COST` line (Heedless), as every row's here is since 0.53.0 but Pass and Close |
 | `[RESOLVE pass]` | the character's Pass. Listed in an encounter |
 | `[RESOLVE gain control]` | the Melee check against the Bind partner's Guard, and what its result does to the Bind. Listed while in a Bind and not Controlling. A row can say all of this in its own cell instead, with no `RESOLVE` block (0.46.0) |
 | `[RESOLVE reload]` | loads the weapon in hand at that weapon's own Reload cost, taking ammunition. A character's alone: on an adversary the row is a plain Maneuver. Listed while a weapon in hand is not full |
@@ -2584,8 +2625,7 @@ What the lines do, and what they leave to the table:
   the part is like stays in the Effect's prose: Off-Guard to Opportunist's Strike, Finisher's
   dice, No Escape's "toward it" and "does not provoke", Spellstrike's spell die.
 - **Mark Prey** names the targeted creature. Nothing reads that mark yet: the Hunter's precision
-  damage is by hand. It carries Concentrate, and a cost a Condition raises (Heedless) does not
-  reach a row whose rule acts when it is used; the build says so on each run.
+  damage is by hand. It carries Concentrate, so it costs ❷ while Heedless (0.53.0; ruling 608).
 - **Hold Fast** puts a button where its owner would be Exposed; the Vigor is by hand.
 - **Every Reaction row is clicked by its owner when its Trigger happens.** The `[VISIBLE ...]`
   blocks only say when the row is listed.
@@ -2594,6 +2634,71 @@ What the lines do, and what they leave to the table:
 
 `calling-fields-report.md` in the project root lists each cell old and new, with the word each
 by-hand Effect would need.
+
+### The martial Talents (`data/talents_martial.xlsx`)
+
+Melee and Ranged, written and enabled on 2026-12-06 (0.53.0).
+
+```
+Melee Training (Root)   [RESOLVE intercept]
+Weapon Familiarity      [CHOICE Weapon Group or Technical Weapon]
+Quick Draw              [MANEUVER Quick Draw]
+Turn the Weapon         N/A
+Sure Grip               [EFFECT DEF: 2 situation, guard; IF: CLAIM(against a Disarm of a weapon you are Familiar with)]
+Read the Steel          [MANEUVER Read the Steel]
+Reactive Strike         [MANEUVER Reactive Strike]
+Feeling                 N/A
+Winding                 N/A
+Master Cut              [EFFECT ATK: 2 situation; IF: CLAIM(on a Riposte)]
+
+Ranged Training (Root)  N/A
+Aim                     [MANEUVER Aim]
+                        [EFFECT ATK: 1 situation; IF: EFFECT(Aiming); IF: CLAIM(on your next ranged Strike at the creature you Aimed at)]
+Loose and Move          [MANEUVER Loose and Move]
+Steady Release          N/A
+```
+
+- **Sure Grip, Master Cut and Aim are claims**: a checkbox in the roll window, or the pin on the
+  Talent's row. Aim's box is offered only while the Effect Aiming is on.
+- **By hand**: Turn the Weapon's damage type and smaller die; Sure Grip keeping the weapon in
+  hand; Feeling (on a Critical Failure to Gain Control, press Make neutral); Winding (form the
+  Bind again after your Strike ends it); Steady Release (the GM lowers the cover in the Combat
+  window); Aim's choice of Zone on a Hit.
+
+`martial-fields-report.md` in the project root lists each cell old and new, with the word each
+by-hand Effect would need.
+
+### The martial Talents' Maneuvers (`data/actions_martial.xlsx`)
+
+```
+Quick Draw        ⓿↺   [EFFECT SUBORDINATE: Interact]
+                       [EFFECT SUBORDINATE: Interact]
+Read the Steel    ❶    [VISIBLE creature in sight]
+                       [EFFECT MARK: all]
+Reactive Strike   ❶↺   [VISIBLE melee weapon]
+                       [VISIBLE foe in reach]
+                       [EFFECT SUBORDINATE: Quick Strike]
+Aim               ❶    [VISIBLE ranged weapon]
+                       [VISIBLE foe in sight]
+                       [EFFECT APPLY: Aiming; UNTIL: giver opportunity end]
+Loose and Move    ⓿    [VISIBLE ranged weapon]
+                       [EFFECT SUBORDINATE: Step]
+                       [LIMIT 1 round]
+```
+
+Two tabs, `Melee Actions` and `Ranged Actions`. Every row is typed `Talent Maneuver` and is
+granted by its Talent's `[MANEUVER ...]` block.
+
+- **Quick Draw** is clicked, and the next two draws or stows on the Equipment tab are free.
+- **Read the Steel** names the targeted creature; what it tells and the 1 Protection ignored are
+  by hand.
+- **Reactive Strike** is clicked when its Trigger happens. Its Strike is an ordinary Quick Strike,
+  free, so the defender may answer with a Reaction where a true Intercept allows a basic Defense
+  only. The disrupted Maneuver is by hand.
+- **Aim** carries Concentrate, so it costs ❷ while Heedless. Its Effect lasts through the end of
+  your next Opportunity.
+- **Loose and Move**'s Step is your next drag, free. Nothing checks that a ranged Strike came
+  first.
 
 ### The Cultures' Maneuvers (the Culture Actions tab of `data/actions_origin.xlsx`)
 
@@ -3254,6 +3359,9 @@ Callings' Maneuvers, above). The shapes:
 - A row of three or more is Prepared, and its parts are made at Finish.
 - The row's own `APPLY` and `REMOVE` lines of no degree land when it is used, so a row may spend a
   named Effect and then Strike.
+- Since 0.53.0 a draw or a stow is a part too: `"Draw or stow an item in each hand."` is two
+  `[EFFECT SUBORDINATE: Interact]` lines (Quick Draw). Bull Rush's cell in
+  `data/actions_skill.xlsx` is the Move and the Shove above.
 
 ## 6. Character Effects
 
@@ -3542,11 +3650,13 @@ written on the Maneuver's row.
   check that had no Threshold. A movement row's lines about the mover land with the drag that is
   read as that row (0.43.0).
 - **A Condition may raise what a thing costs** (0.37.0; the `cost` kind). Heedless: a Maneuver
-  with Concentrate takes 1 extra action. The raise is added where a Maneuver's cost is settled
-  (its row on the Maneuvers tab) and by Recenter; a cost raised to three is Prepared. Strikes,
-  Casts, movement, Reactions and the other Maneuvers the system runs itself are not raised. A
-  Maneuver already Prepared is not charged again when the Condition comes on, and nothing is
-  returned when it goes.
+  with Concentrate takes 1 extra action. Since 0.53.0 (ruling 608) the raise is added wherever
+  actions are paid: a row, a Strike, a Cast, a drag, a Reaction or a Posture in the Combat window,
+  and the Maneuvers the system runs itself. A cost raised to three is Prepared where the thing is
+  chosen before it happens (a Maneuver's row, a Strike, a Cast, a Reload, a selected movement);
+  a Reaction, a Posture, a card's button and an unselected drag are paid in full. A Maneuver
+  already Prepared is not charged again when the Condition comes on, and nothing is returned
+  when it goes.
 - **A Condition may take a Defense away** (0.38.0; the `cannot` kind). Grabbed: Evade. It is
   about answering an attack or a Maneuver's check. A Defense rolled for its own sake (the Wind
   check, Initiative with Awareness, a roll from the sheet) is not refused.
@@ -3748,7 +3858,7 @@ written on the Maneuver's row.
 | `COST takes one number and nothing after a comma yet: a Maneuver named as the target is not read yet. ...` / `COST does not take <component>` | a descriptor after a comma, or `FOR:`, `LIMIT:` and the like, on a `COST` |
 | `WARNING: COST with TRAIT(<Trait>): no shipping Maneuver carries the trait "<trait>" outright, so nothing costs more yet (asked by ...)` | not a failure: the line reads and raises nothing. A misspelt trait, or a trait no Maneuver carries written alone |
 | `WARNING: COST with TRAIT(<Trait>): only Maneuvers that cost no actions carry the trait "<trait>" (<names>), so nothing costs more yet (asked by ...)` | not a failure: only Activities or Endeavors carry the trait, and they cost no actions |
-| `WARNING: COST with TRAIT(<Trait>) does not reach <Name> (<why>), ...: a COST line raises a Maneuver paid from its own row, and Recenter (asked by ...)` | not a failure: the things named carry the trait and are paid for in the system's own code, so they cost what they always cost |
+| `WARNING: COST with TRAIT(<Trait>) does not reach <Name> (<why>), ...: a COST line raises whatever is paid in actions (asked by ...)` | not a failure, and a note since 0.53.0: the things named carry the trait and cost no actions (a Talent with no cost of its own), so there is nothing to raise |
 | `WARNING: Recenter: the traits kept for when its row cannot be read (...) differ from the row's (...); update BUILT_IN_TRAITS ...` | not a failure, and Claude's to mend: the row's traits are what the system reads; the kept list only stands in when the row cannot be read |
 | `` `CANNOT:` says what a creature cannot use and is read on a Condition's row for now (the Conditions sheet, as Grabbed's `[EFFECT CANNOT: evade]`); a Talent's or a Maneuver's own is not read yet `` | a `CANNOT` line on a Talent, a Maneuver or a custom effect (0.38.0) |
 | `CANNOT is written \`CANNOT: <Defense>\`, as in \`[EFFECT CANNOT: evade]\`, or with kinds of movement, as in \`[EFFECT CANNOT: move, step]\`: name the Defense (...) or the movement (...)` / `CANNOT names one Defense to a line: write \`[EFFECT CANNOT: evade]\` and a second line for a second Defense` | a `CANNOT` with nothing after it, or with two Defenses however they are joined (`evade, guard`, `evade or guard`, `evade guard`, `evade/guard`), or `all defenses`, `any Defense`, `both evade`. Since 0.45.0 `all`, `both` and `any` with no Defense beside them name nothing, and get the next row's message |
@@ -3869,7 +3979,8 @@ written on the Maneuver's row.
 | `PERMIT does not take UNTIL` / `PERMIT does not take VALUE` / `PERMIT does not take IF: CLAIM(...)` / `PERMIT does not take IFT: TRAIT(...)` / `PERMIT does not take IFT: MARKED` | a component `PERMIT` has no use for: it takes `FOR:`, `LIMIT:` and `IF: RANK(...)` alone |
 | `a permission is given when its Maneuver is used and cannot ride an [AURA ...] block; write it as its own \`[EFFECT PERMIT: move; FOR: allies 0; LIMIT: round]\`` | a `PERMIT` after the ring's semicolon |
 | `a subordinate Maneuver is written \`SUBORDINATE: <Maneuver>\`, as in \`SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter\` (<n> descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, one part to a line)` | no name after `SUBORDINATE:`, or two on one line (`SUBORDINATE: Move, Move`). One part to a line (0.52.0) |
-| `"<name>" names no Maneuver: SUBORDINATE names the Maneuver performed, as in \`SUBORDINATE: Aid; ...\`, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\` or \`Step\`` / `"<Name>" is a Constellation: SUBORDINATE names the Maneuver performed, ...` / `<Name> cannot be its own subordinate: name the Maneuver it performs` | a name no row of a sheet of actions has and that is none of the four acts; a Constellation; the row's own name |
+| `"<name>" names no Maneuver: SUBORDINATE names the Maneuver performed, as in \`SUBORDINATE: Aid; ...\`, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\`, \`Step\` or \`Interact\`` / `"<Name>" is a Constellation: SUBORDINATE names the Maneuver performed, ...` / `<Name> cannot be its own subordinate: name the Maneuver it performs` | a name no row of a sheet of actions has and that is none of the five acts; a Constellation; the row's own name |
+| `"<written>" is an Interact: write \`SUBORDINATE: Interact\`, on a line of its own for each item drawn or stowed` | `draw`, `stow`, `draw or stow` and the like after `SUBORDINATE` (0.53.0): the act is named `Interact` |
 | `"Strike" names no kind of Strike, and the row's one cost must not buy a Strike that costs more than the row does: write \`SUBORDINATE: Quick Strike\` or \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Strike` (0.52.0) |
 | `the two-action Strike is the Focused Strike: write \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Deliberate Strike`, the code's own word for it (0.52.0) |
 | `a Committed Strike is Prepared, and is not performed as part of another Maneuver yet: write \`SUBORDINATE: Quick Strike\` or \`SUBORDINATE: Focused Strike\`` | `SUBORDINATE: Committed Strike` (0.52.0). Not read yet |
@@ -4358,7 +4469,20 @@ that word is the keyword of the `[VISIBLE ...]` block alone (section 2).
   COST(<n>)` lines (607). A Strike at a target holds the rest of the row until its attack is
   complete, so a row of two Strikes makes two. `Strike` alone, `Committed Strike` and a count
   beside an act are refused, each told what to write. The grammar document's gate holds each of
-  the four acts to a row of the `subordinate` section's table.
+  the acts to a row of the `subordinate` section's table.
+- **0.53.0** (2026-12-06): a Condition's `COST` line reaches everything that costs actions, and
+  `Interact` is a fifth act (rulings 608 to 617). No kind, tag, component or hook point is new,
+  and no cell's meaning changes but Heedless's reach. Mike, asked why Heedless missed Mark Prey:
+  "Heedless' extra action should always apply to all maneuvers with the Concentrate trait"
+  (608); of a row and the Maneuvers it performs, "either one, once" (609); of the things that are
+  no rows, "build them all now" (610). One function prices every payment (`priced`): a row whose
+  line acts when it is used, a row with parts, a Reaction row, a card's button, a Strike and a
+  Cast (the attack's record keeps what was paid), Raise a Shield, the visor, Reload, a draw, the
+  system's own Gain Control, a drag, and a Reaction or a Posture answered in the Combat window.
+  Three or more is Prepared where the thing is chosen before it happens, and paid in full where
+  it answers something already happening (611, 612). `[EFFECT SUBORDINATE: Interact]` makes the
+  next draw or stow a free part of the row (617; Quick Draw). The build's "does not reach"
+  warning is a note now, and names only things that cost no actions.
 
 ## 11. The Conditions workbook
 

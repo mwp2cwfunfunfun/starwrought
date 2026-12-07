@@ -50,6 +50,8 @@
 import * as SW from "../config.mjs";
 import { registerCombatTracking } from "./combat.mjs";
 import { cardActions, cardHtml, postCard, ownersOf, tableFor, requireOwner } from "../helpers/cards.mjs";
+// What an Intercept is paid at (0.53.0): its ❶↺ and what a Condition adds for its Talent's traits.
+import { answerPrice } from "../helpers/answers.mjs";
 import { setting } from "../helpers/settings.mjs";
 // Distance, in three dimensions since 0.42.0. A place the token is not at yet (a movement's origin,
 // its end) is `bodyOf(token, waypoint)`; nothing here builds a flat answer of its own.
@@ -73,8 +75,12 @@ import { longestMelee } from "../data/items/weapon-traits.mjs";
 // What a drag is (0.43.0): the two tables and the selection, pure, shared with the ruler.
 import {
   CHOICE_FLAG, PROVOKING_KINDS, CREEP, NO_SPEED, classifyMove, chosenMove, moveCapped, movesAs, selectionFrom, selectionKey,
-  standsStill
+  standsStill, withRaise, chosenCost
 } from "../rules/move-kinds.mjs";
+// WHAT A DRAG IS PAID AT (0.53.0; ruling 608): what the mover's Conditions add for the traits of
+// the row the drag is the use of, as that row is held now (no drag waits on a compendium).
+import { priced, raisesCosts } from "../rules/cost.mjs";
+import { nativeTraitsNow } from "../helpers/content.mjs";
 // 0.48.0: who perceives the mover. A foe that cannot see it is offered no Intercept.
 import { isUnseen } from "../combat/awareness-rules.mjs";
 import { awarenessOf, baselineFor, stateBetween } from "../helpers/awareness.mjs";
@@ -132,6 +138,28 @@ function rememberMove(id, move) {
  */
 export function movementReadAs(id) {
   return id ? (madeAs.get(id) ?? null) : null;
+}
+
+/**
+ * WHAT THIS MOVER'S CONDITIONS ADD TO ONE USE OF THE ROW A DRAG IS THE USE OF (0.53.0; ruling 608):
+ * by the traits of the Move, Step, Crawl, Rush, Leap or Squeeze row, the mover's own before the
+ * Basic one as it is held now, else the traits the system keeps for the word. The one answer the
+ * charge and the ruler share, so the squares, the label and the pips agree. Nothing while no
+ * Condition raises a cost; never throws.
+ * @param {Actor|null} actor
+ * @param {string} kind  What the drag is read as.
+ * @returns {{extra: number, words: string, reason: string}}
+ */
+export function dragRaise(actor, kind) {
+  const none = { extra: 0, words: "", reason: "" };
+  if (!actor || !kind || (kind === "none") || (kind === "sneak")) return none;
+  try {
+    if (!raisesCosts(actor)) return none;
+    const price = priced(actor, 0, nativeTraitsNow(actor, kind));
+    return price.extra ? { extra: price.extra, words: price.words, reason: price.reason } : none;
+  } catch {
+    return none;
+  }
 }
 
 /** Register the hooks that charge a drag and offer the Intercept; the round's own hooks first. */
@@ -594,6 +622,16 @@ function onTokenMoves(token, movement, options) {
     const classified = classifyMove(feet.cost, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });
     move = held ? asManeuverMove(classified, held, { cannot: lying.cannot }) : classified;
   }
+  // WHAT A CONDITION ADDS (0.53.0; ruling 608): a drag whose row carries a trait the mover's
+  // Condition names costs that much more for each use it is charged for, in `charge` alone, so
+  // the cap and the count of Moves are the row's own (../rules/move-kinds.mjs, `withRaise`). Paid
+  // in full, never Prepared: an unselected drag has already happened, and a selected one whose
+  // price reached three was Prepared when it was selected (documents/actor/moving.mjs). Only
+  // while actions are counted: with the setting off a drag spends nothing.
+  if (move && (move.kind !== "none") && setting("trackActions", true)) {
+    const raise = dragRaise(actor, move.kind);
+    if (raise.extra) move = withRaise(move, raise.extra, raise);
+  }
 
   // A DRAG THE MOVER'S CONDITION FORBIDS IS REFUSED (0.45.0, rulings 488 to 490; through 0.44.0
   // a Supine mover's, by name: ruling 454, the Supine row's "You may not take Move actions").
@@ -807,7 +845,8 @@ async function useRow(actor, move, selection) {
   // that waits on a result does not silence the Rush card's reminder (the review of 0.43.0).
   const waits = rule => [].concat(rule.when ?? []).some(w => !!w?.outcome);
   const carries = lines.some(rule => (rule.op === "apply") && (rule.who !== "target") && !waits(rule));
-  const cost = (move.kind === "leap") ? move.version : (move.kind === "rush") ? SW.RUSH_COST : 1;
+  // The version of the Maneuver, never a raised price (ruling 380).
+  const cost = chosenCost(move.kind, move.version);
   return { carries, words: await row.applyOnUse(actor, { cost }) };
 }
 
@@ -1119,7 +1158,8 @@ function moveLabel(move, feet) {
     sneak: "STARWROUGHT.Actions.sneakSpend",
     move: "STARWROUGHT.Actions.moveSpend"
   }[move.kind] ?? "STARWROUGHT.Actions.moveSpend";
-  return format(key, { feet: Math.round(feet), moves: move.moves });
+  // A raised drag says why (0.53.0): "... (Heedless +1)".
+  return `${format(key, { feet: Math.round(feet), moves: move.moves })}${(move.raised && move.raisedWords) ? ` (${move.raisedWords})` : ""}`;
 }
 
 /** A move by name, for a card with nothing else to say: "Step", "Rush", "Leap: Quick Jump". */
@@ -1156,7 +1196,8 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
   const notes = [];
   // What the mover pays here: everything, or what lies beyond the Move the Maneuver's click paid.
   const paid = maneuver?.paid === true;
-  const cost = paid ? (move.charge ?? move.actions) : move.actions;
+  // A raised drag (0.53.0) prints what was spent, and a note below says why.
+  const cost = (paid || move.raised) ? (move.charge ?? move.actions) : move.actions;
   switch (move.kind) {
     case "crawl":
       // The final Legs Wound: Prone, cannot Stand, half the Speed the legs had an action (PHB
@@ -1194,7 +1235,7 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
       glyph = g[move.actions] ?? g[1];
       title = `${localize("STARWROUGHT.Actions.leapTitle")}: ${escapeHTML(version)}`;
       text = format((move.prepaid > 0) ? "STARWROUGHT.Actions.leapTextPaid" : "STARWROUGHT.Actions.leapText", {
-        name, feet: rounded, version: escapeHTML(version), cost: move.actions
+        name, feet: rounded, version: escapeHTML(version), cost: move.raised ? cost : move.actions
       });
       notes.push(localize("STARWROUGHT.Actions.leapNote"));
       break;
@@ -1229,6 +1270,10 @@ function announceMove(actor, move, feet, numbers, maneuver = null, { close = fal
       // Said of a drag that is more than one Maneuver; one that makes two Move parts of a Maneuver is not (0.52.0).
       if (moveCapped(move)) notes.push(localize("STARWROUGHT.Actions.moveChainNote"));
       break;
+  }
+  // A Condition raised what the drag cost (0.53.0; ruling 608): why, and what it came to.
+  if (move.raised) {
+    notes.unshift(format("STARWROUGHT.Cost.raisedTo", { reason: escapeHTML(move.raisedWhy || move.raisedWords || ""), pays: g[move.charge] ?? String(move.charge) }));
   }
   // A selected drag that broke its limits, charged all the same with "Cap moves" off (ruling 462).
   if (move.broke) notes.push(escapeHTML(brokeWords(move)));
@@ -1335,11 +1380,15 @@ function postInterceptCard({ foe, mover, actor, move, reach }) {
   const foeActor = foe.actor;
   const names = { foe: escapeHTML(foe.name), mover: escapeHTML(mover.name) };
   const g = SW.ACTION_GLYPHS;
-  const cost = `${g[1]}${SW.REACTION_GLYPH}`;
+  // WHAT THE INTERCEPT IS PAID AT (0.53.0; ruling 608): its ❶↺, and what a Condition of the foe's
+  // adds for the traits of the Talent that grants it. An adversary's is never raised.
+  const price = answerPrice(foeActor, { reaction: "intercept" });
+  const cost = `${g[price.n] ?? price.n}${SW.REACTION_GLYPH}`;
   // A Rush and a Leap are named; a Squeeze is a Move through a narrow place.
   const textKey = { rush: "STARWROUGHT.Intercept.rushText", leap: "STARWROUGHT.Intercept.leapText" }[move.kind] ?? "STARWROUGHT.Intercept.moveText";
   const lines = [format(textKey, { ...names, reach })];
   const notes = [localize("STARWROUGHT.Intercept.note")];
+  if (price.extra) notes.push(format("STARWROUGHT.Cost.raisedTo", { reason: escapeHTML(price.reason), pays: cost }));
   if (move.kind === "rush") notes.push(format("STARWROUGHT.Intercept.rushNote", names));
   const buttons = [];
 

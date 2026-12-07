@@ -414,6 +414,8 @@ def why(message, text, data, vocab, item_name=""):
         return "mis-typed", "write `[EFFECT SUBORDINATE: Focused Strike]`"
     if "a committed strike is prepared, and is not performed as part of another maneuver yet" in low:
         return "not yet readable", "a Committed Strike is not read as a part yet: a part is a Quick Strike or a Focused Strike"
+    if "is an interact: write `subordinate: interact`" in low:
+        return "wrong shape", "a draw or a stow as a part is the act: write `[EFFECT SUBORDINATE: Interact]`, once for each item"
     if "one part to a line: a row that performs" in low:
         part = re.search(r"writes `SUBORDINATE: ([^`]+)` on a line of its own", message)
         return "wrong shape", (f"write `[EFFECT SUBORDINATE: {part.group(1)}]` once for each, on lines of their own" if part
@@ -423,7 +425,7 @@ def why(message, text, data, vocab, item_name=""):
         near = close(quoted.group(1).strip(), action_names + ["Quick Strike", "Focused Strike", "Move", "Step"]) if quoted else None
         if near:
             return "mis-typed", f"did you mean \"{near}\"?"
-        return "names nothing", "no row of a sheet of actions has that name; SUBORDINATE names a Maneuver by the name its row prints, or one of `Quick Strike`, `Focused Strike`, `Move` or `Step`"
+        return "names nothing", "no row of a sheet of actions has that name; SUBORDINATE names a Maneuver by the name its row prints, or one of `Quick Strike`, `Focused Strike`, `Move`, `Step` or `Interact`"
     if "a row that performs two writes two lines, one part to a line" in low:
         return "wrong shape", "one part to a line: write `[EFFECT SUBORDINATE: ...]` once for each part, in the order they are made"
     for pattern, what in NAME_PATTERNS:

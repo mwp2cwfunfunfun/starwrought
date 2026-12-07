@@ -29,6 +29,8 @@
 
 import * as SW from "../config.mjs";
 import { REACTION_FAMILY, POSTURE_WORD, nativeWordOf, nativeEntry } from "../rules/native.mjs";
+// What an answer is paid at (0.53.0): its listed cost and what a Condition adds for its Talent's traits.
+import { priced } from "../rules/cost.mjs";
 
 /**
  * The two Defenses that answer a Blow, in display order: the default `permitted` list. A spell's
@@ -372,6 +374,47 @@ export function isLegalAnswer(actor, defense, { reaction = null, posture = null 
   return legal.none;
 }
 
+/**
+ * The Talent an answer rides on (0.53.0): the Posture's own Item, else the Item that carries the
+ * Reaction (`ownedReactions`: the Talent, or the Training root for a Reaction a root grants). Null
+ * for an adversary, which owns every answer with no Talent behind it.
+ * @param {Actor|null} actor
+ * @param {{reaction?: string|null, posture?: {talentId?: string, key?: string|null}|null}} [answer]
+ * @returns {Item|null}
+ */
+export function answerItem(actor, { reaction = null, posture = null } = {}) {
+  if (typeof actor?.items?.get !== "function") return null;
+  const named = posture?.talentId ? actor.items.get(posture.talentId) : null;
+  if (named) return named;
+  const key = reaction ?? posture?.key ?? null;
+  if (!key) return null;
+  // The prepared record, else the Talents themselves (the review of 0.53.0): while Reactions are
+  // blocked (a Head Wound) the prepared record is empty, and an answer revealed before the Wound
+  // came is still charged, so it is still priced by the Talent that grants it.
+  const id = actor.system?.reactions?.owned?.[key] ?? ownedReactions(actor)[key];
+  return id ? (actor.items.get(id) ?? null) : null;
+}
+
+/**
+ * WHAT AN ANSWER IS PAID AT (0.53.0; ruling 608; Mike: "build them all now"): the Reaction's listed
+ * cost (a Posture's is nought) and whatever the defender's Conditions add for the traits of the
+ * Talent that grants it. So a Posture whose Talent carries Concentrate costs ❶ while Heedless
+ * (ruling 377: a free Maneuver raised costs one). AN ADVERSARY'S ANSWERS ARE NEVER RAISED: it owns
+ * them with no Talent that could carry a trait. Asked where an answer is charged (dice/check.mjs),
+ * where it is shown (the Combat window, the cards), and for an Intercept, which is a Reaction
+ * (documents/actor/attack.mjs; combat/attack-coordinator.mjs).
+ * @param {Actor|null} actor
+ * @param {{reaction?: string|null, posture?: object|null}} [answer]
+ * @returns {{n: number, listed: number, extra: number, raise: object, words: string, reason: string}}
+ */
+export function answerPrice(actor, { reaction = null, posture = null } = {}) {
+  const listed = reaction ? (Number(SW.REACTIONS[reaction]?.cost) || 0) : 0;
+  // Outside an encounter nothing is paid, so nothing is raised: the answer is shown at its own cost.
+  if (actor?.inEncounter === false) return priced(null, listed, []);
+  const item = answerItem(actor, { reaction, posture });
+  return priced(actor, listed, item?.system?.traits ?? []);
+}
+
 /** A Talent's name without the glyphs it carries: "Slip the Line ❶↺" reads "Slip the Line". */
 export function bareName(name) {
   return String(name ?? "").replace(/[⓿❶❷❸❹❺❻↺◆◇★]/g, "").replace(/\s{2,}/g, " ").trim();
@@ -386,19 +429,27 @@ export function bareName(name) {
  * @returns {string}
  */
 export function describeAnswer({ reaction = null, posture = null } = {}, actor = null) {
+  // WHAT IT IS PAID AT (0.53.0; ruling 608), where the creature is known: a Reaction or a Posture
+  // whose Talent carries a trait the creature's Condition names says what it costs now, and why
+  // ("Parry ❷↺ (Heedless +1)"; "Give Ground ⓿↺ (Expose Legs) · costs ❶ (Heedless +1)").
+  const price = (actor && (reaction || posture)) ? answerPrice(actor, { reaction, posture }) : null;
+  const why = price?.extra ? ` (${price.words})` : "";
   if (reaction && SW.REACTIONS[reaction]) {
     const r = SW.REACTIONS[reaction];
     return game.i18n.format("STARWROUGHT.Attack.answerReaction", {
       name: game.i18n.localize(r.label),
-      glyph: `${SW.ACTION_GLYPHS[r.cost] ?? ""}${SW.REACTION_GLYPH}`
+      glyph: `${SW.ACTION_GLYPHS[price?.extra ? price.n : r.cost] ?? ""}${SW.REACTION_GLYPH}${why}`
     });
   }
   if (posture) {
     const name = bareName(postureName(actor, posture) ?? "");
-    const glyph = `${SW.ACTION_GLYPHS[0]}${SW.REACTION_GLYPH}`;
+    const glyph = `${SW.ACTION_GLYPHS[price?.extra ? price.n : 0] ?? ""}${SW.REACTION_GLYPH}${why}`;
     const zone = postureZone(actor, posture);
     if (!zone) return game.i18n.format("STARWROUGHT.Attack.answerReaction", { name, glyph });
-    return game.i18n.format("STARWROUGHT.Attack.answerPosture", { name, zone: game.i18n.localize(SW.ZONES[zone]?.label ?? zone) });
+    const said = game.i18n.format("STARWROUGHT.Attack.answerPosture", { name, zone: game.i18n.localize(SW.ZONES[zone]?.label ?? zone) });
+    return price?.extra
+      ? `${said} · ${game.i18n.format("STARWROUGHT.Cost.costs", { pays: SW.ACTION_GLYPHS[price.n] ?? price.n })}${why}`
+      : said;
   }
   return game.i18n.localize("STARWROUGHT.Attack.answerNone");
 }

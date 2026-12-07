@@ -145,6 +145,8 @@
               <a class="sw-cast-button" data-action="castSpell" data-cast="{{c.key}}" data-tooltip="{{c.hint}}"><span class="sw-action-glyph">{{swCostPips c.glyph}}</span></a>
               {{/each}}
             </span>
+            {{!-- A Condition raises the cost of a Cast of it (0.53.0; Heedless and a spell that carries Concentrate). --}}
+            {{#if talent.spell.raise}}<span class="sw-cost-raise" data-tooltip="{{talent.spell.raise.tip}}" aria-label="{{talent.spell.raise.tip}}">+{{talent.spell.raise.n}}</span>{{/if}}
             {{/if}}
             <a data-action="itemChat" data-tooltip="STARWROUGHT.Sheet.toChat"><i class="fa-solid fa-comment"></i></a>
             {{#if @root.isGM}}

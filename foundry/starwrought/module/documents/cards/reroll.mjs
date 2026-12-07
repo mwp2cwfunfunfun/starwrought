@@ -18,6 +18,8 @@ import { resolveActor, SOCKET, replyTo } from "./shared.mjs";
 import { gainControlThreshold, gainControlForReroll, appliesForReroll } from "./gain-control.mjs";
 // 0.34.0: an adversary's number for a check, which a player's roll for its Maneuver was read against.
 import { checkRequestThreshold } from "./check-request.mjs";
+// What a row paid from this button is paid at (0.53.0; ruling 608).
+import { priced, raisesCosts } from "../../rules/cost.mjs";
 
 const REROLL_REFUSALS = {
   noCard: "STARWROUGHT.Reroll.refusedNoCard",
@@ -109,9 +111,15 @@ export async function rerollByRule(message, flags, button) {
   // The cost in the Talent's name (the Reaction half's own when it has one), paid in an encounter.
   const own = item.system.reactionCost;
   const key = (item.system.reaction && own !== undefined && own !== null && own !== "") ? own : item.system.cost;
-  const n = SW.actionCostValue(key);
-  if (n && roller.inEncounter && (typeof roller.spendActions === "function")) {
-    await roller.spendActions(n, { label: `${SW.plainName(item.name)} ${item.system.glyph ?? ""}`.trim() });
+  // PRICED AT THE CLICK (0.53.0; ruling 608): its cost, and what a Condition of the roller's adds
+  // for the traits the Talent or the row carries. Paid in full, never Prepared.
+  const price = priced(roller, SW.actionCostValue(key), (roller.inEncounter && raisesCosts(roller)) ? (item.system.traits ?? []) : []);
+  if (price.n && roller.inEncounter && (typeof roller.spendActions === "function")) {
+    await roller.spendActions(price.n, {
+      label: price.extra
+        ? `${SW.plainName(item.name)} ${SW.ACTION_GLYPHS[price.n] ?? price.n}${item.system.reaction ? SW.REACTION_GLYPH : ""} (${price.words})`
+        : `${SW.plainName(item.name)} ${item.system.glyph ?? ""}`.trim()
+    });
   }
   // A Maneuver's row paid from this button (Quick Tongue) is used here, so this is where it is
   // counted against its `[LIMIT ...]` (0.44.0). A Talent carries no such block: nothing is counted.

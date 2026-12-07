@@ -1,0 +1,65 @@
+{
+  "_id": "9ec016014a2b96cb",
+  "name": "Quick Draw",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Melee Training"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Quick Draw Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Quick Draw ⓿↺</strong></p><p>Draw or stow an item, weapon or shield in each hand, or one that needs both hands.</p></div>",
+    "description": "<p><i>Your hand finds the hilt before the thought is finished.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Quick Draw]",
+    "rules": [
+      {
+        "name": "Quick Draw",
+        "slug": "quick-draw",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Quick Draw]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "bd7b1ffbc097e7e4"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!9ec016014a2b96cb"
+}

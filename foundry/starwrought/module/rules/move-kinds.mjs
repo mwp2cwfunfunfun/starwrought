@@ -268,6 +268,50 @@ export function chosenLimits(selection, numbers = {}) {
   }
 }
 
+/**
+ * The kinds of movement a preparation may carry (0.53.0). Through 0.52.1 the one movement that was
+ * ever Prepared was the Running Long Jump (ruling 458); since 0.53.0 any selected movement whose
+ * price a Condition raised to three is (ruling 608: a Rush while Heedless, when the Rush row
+ * carries Concentrate). Never a Sneak, which is paid as it is rolled.
+ */
+export const PREPARED_MOVEMENTS = Object.freeze(["rush", "leap", "squeeze"]);
+
+/**
+ * What a selected movement costs before any raise: a Leap's version, a Rush's two, a Squeeze's one.
+ * @param {string} kind
+ * @param {number|null} [version]
+ * @returns {number}
+ */
+export function chosenCost(kind, version = null) {
+  if (kind === "leap") return leapVersion(version);
+  if (kind === "sneak") return sneakVersion(version);
+  return (kind === "rush") ? RUSH_COST : 1;
+}
+
+/**
+ * A DRAG AS A CONDITION PRICES IT (0.53.0; ruling 608; Mike: "Heedless' extra action should always
+ * apply to all maneuvers with the Concentrate trait"). `extra` is what the mover's Conditions add
+ * to ONE use of the row the drag is the use of. A selected Rush, Leap or Squeeze is one use; a
+ * drag with nothing selected is one use for each Move, Step or Crawl it is charged for.
+ *
+ * ONLY `charge` GROWS. `actions`, `moves` and `prepaid` stay the row's own, so the cap, the count
+ * of Moves and the version a row's `IF: COST(<n>)` lines read are what they were (ruling 380). A
+ * drag that is charged nothing (a Move its Maneuver paid for, a Prepared movement, a Sneak) is
+ * not raised: what paid for it was priced where it paid.
+ * @param {object|null} move                 `classifyMove`'s, `chosenMove`'s, `asManeuverMove`'s or `asPartMove`'s answer.
+ * @param {number} extra                     What one use costs more.
+ * @param {{words?: string, reason?: string}} [why]  "Heedless +1", and the reason as a sentence.
+ * @returns {object|null}  The move, with `charge`, `raised` (how much was added) and the words.
+ */
+export function withRaise(move, extra, { words = "", reason = "" } = {}) {
+  const add = Math.max(0, Math.floor(Number(extra) || 0));
+  if (!move || (move.kind === "none") || !add) return move;
+  const due = Math.max(0, Math.floor(Number(move.charge ?? move.actions) || 0));
+  if (!due) return move;
+  const raised = add * ((move.chosen === true) ? 1 : due);
+  return { ...move, charge: due + raised, raised, raisedWords: String(words ?? ""), raisedWhy: String(reason ?? "") };
+}
+
 /** A Leap's version as one of the three; anything else is the Quick Jump. */
 export function leapVersion(version) {
   const n = Math.floor(Number(version));
@@ -295,7 +339,7 @@ export function chosenMove(feet, selection, numbers = {}, { straight = true, dis
   const leap = kind === "leap";
   const sneak = kind === "sneak";
   const version = leap ? leapVersion(selection.version) : sneak ? sneakVersion(selection.version) : null;
-  const actions = (leap || sneak) ? version : (kind === "rush") ? RUSH_COST : 1;
+  const actions = chosenCost(kind, version);
   const { limit, least } = chosenLimits({ kind, version }, numbers);
   const plain = Number.isFinite(distance) ? Number(distance) : Number(feet) || 0;
   const measured = leap ? plain : (Number(feet) || 0);
@@ -382,11 +426,16 @@ export function selectionFrom({ tokenId, record = null, preparing = null, encoun
     };
     if (!spent(selectionKey(tokenId, selection))) return selection;
   }
-  // The one movement that is ever Prepared is the Running Long Jump (ruling 458): any other word
-  // on a preparation is nothing the system wrote, and is read as nothing.
-  if (preparing && (preparing.movement === "leap") && (preparing.ready === true)) {
+  // A MOVEMENT THAT WAS PREPARED: the Running Long Jump (ruling 458), and since 0.53.0 a Rush, a
+  // Leap or a Squeeze whose price a Condition raised to three. Any other word on a preparation is
+  // nothing the system wrote, and is read as nothing. THE VERSION IS THE ONE THE PREPARATION KEPT
+  // (`listed`, the Maneuver's own cost), never the raised price it was paid at; a preparation with
+  // none is the Running Long Jump, as every Prepared Leap was through 0.52.1.
+  if (preparing && PREPARED_MOVEMENTS.includes(preparing.movement) && (preparing.ready === true)) {
+    const kind = preparing.movement;
+    const version = (kind === "leap") ? (Number.isInteger(preparing.listed) ? leapVersion(preparing.listed) : RUNNING_LEAP) : null;
     const selection = {
-      source: "prepared", kind: "leap", version: RUNNING_LEAP, cost: RUNNING_LEAP,
+      source: "prepared", kind, version, cost: chosenCost(kind, version),
       itemUuid: String(preparing.itemUuid ?? ""), name: String(preparing.label ?? ""), nonce: "", prepaid: true, card: ""
     };
     if (!spent(selectionKey(tokenId, selection))) return selection;

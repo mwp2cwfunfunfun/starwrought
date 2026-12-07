@@ -44,6 +44,8 @@ import { MOVE_RECORD_FLAG, MOVE_USED_FLAG, MOVE_USED_KEPT, moveRecord, recordLiv
 import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, PROVOKING_KINDS, MOVEMENT_ROWS, SNEAK_VERSIONS, CREEP, MOVES_AS, movesAs, sneakVersion, lyingOf, classifyMove, moveCapped, chosenLimits, leapVersion, chosenMove, choiceRecord, choiceLive, selectionKey, selectionFrom } from "../foundry/starwrought/module/rules/move-kinds.mjs";
 // 0.49.1: Speed 0 means no movement at all.
 import { NO_SPEED, standsStill } from "../foundry/starwrought/module/rules/move-kinds.mjs";
+// 0.53.0: a drag as a Condition prices it, and the movements a preparation may carry.
+import { withRaise, chosenCost, PREPARED_MOVEMENTS } from "../foundry/starwrought/module/rules/move-kinds.mjs";
 import { RUSH_COST, crawlFeet, CRAWL_DIVISOR } from "../foundry/starwrought/module/config.mjs";
 import { splitOperands, rankMeets, whoMatches, compare, needsMoment, hasTrait, traitKey, againstHolds, markedHolds, readTargetName, readUntil, untilWords, readBonusType, effectHolds, readsOtherEffects, effectConditions, emptyOps } from "../foundry/starwrought/module/rules/operators.mjs";
 // 0.22.0: what a Maneuver gives. The table, the pending result and the window are pure data, and
@@ -84,6 +86,8 @@ import {
 // checks the build runs.
 import { AttackWorkflow, ACTIONS, OUTSTANDING_KINDS } from "../foundry/starwrought/module/combat/attack-workflow.mjs";
 import { legalAnswers, isLegalAnswer, unusableReason, usableAnswers, refusedDefense, reactionKeyOf, isGenericPostureFor, ownedReactions, postureRule, reactionRunBy, postureDefenseOf } from "../foundry/starwrought/module/helpers/answers.mjs";
+// 0.53.0: what an answer is paid at, and the Talent it rides on.
+import { answerItem, answerPrice } from "../foundry/starwrought/module/helpers/answers.mjs";
 // The Bind's rules (0.27.0): pure, so every decision the callers write is checked here.
 import {
   usesBoundImplement, attackBindPlan, movementBindPlan, bindOffer, gainControlOutcome, bindLineOutcome,
@@ -118,7 +122,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 // 0.37.0: a cost raised by a Condition.
 import { COST_RAISE_MAX } from "../foundry/starwrought/module/rules/kinds/cost.mjs";
-import { costRaise, carriesTrait, raiseWords, raiseReason, costRoad, rowRaise, raisedCosts, costCensus, builtInTraitNotes, paidElsewhere, nativeOf, KEPT_TRAITS } from "../foundry/starwrought/module/rules/cost.mjs";
+import { costRaise, carriesTrait, raiseWords, raiseReason, costRoad, rowRaise, raisedCosts, costCensus, builtInTraitNotes, paidElsewhere, nativeOf, KEPT_TRAITS, priced, raisesCosts } from "../foundry/starwrought/module/rules/cost.mjs";
 import { unusableDefenses, reasonOf, EVADE_BY_HAND } from "../foundry/starwrought/module/rules/cannot.mjs";
 // 0.45.0: what a Condition forbids. The kinds of movement a creature cannot make, the only
 // Maneuvers a `MUST` leaves it, and the guard that keeps the code's own Prone and Supine rules
@@ -3868,7 +3872,7 @@ check("subordinate: the refusals, each by its message", () => {
   must(subError("[EFFECT SUBORDINATE: Aid]", { resolve, itemType: "talent" }) === "SUBORDINATE is written on the Maneuver's own row: it is the Maneuver that using that row performs as part of itself", "in a Talent's cell");
   must(subError("[EFFECT SUBORDINATE:]").startsWith("a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`"), "no Maneuver");
   must(subError("[EFFECT SUBORDINATE: Aid, Search]") === `a subordinate Maneuver is written \`SUBORDINATE: <Maneuver>\`, as in ${PIF_EXAMPLE} (2 descriptors given, 1 wanted: the Maneuver performed; a row that performs two writes two lines, one part to a line)`, "two Maneuvers on one line");
-  must(subError("[EFFECT SUBORDINATE: Aidd]") === `"Aidd" names no Maneuver: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\` or \`Step\``, "an unknown Maneuver");
+  must(subError("[EFFECT SUBORDINATE: Aidd]") === `"Aidd" names no Maneuver: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}, or one of \`Quick Strike\`, \`Focused Strike\`, \`Move\`, \`Step\` or \`Interact\``, "an unknown Maneuver");
   must(subError("[EFFECT SUBORDINATE: Stealth]") === `"Stealth" is a Constellation: SUBORDINATE names the Maneuver performed, as in ${PIF_EXAMPLE}`, "a Constellation");
   must(subError("[EFFECT SUBORDINATE: Pay It Forward]", { ...onRowOf, itemName: "Pay It Forward ⓿" }) === "Pay It Forward cannot be its own subordinate: name the Maneuver it performs", "itself");
   must(subError("[EFFECT SUBORDINATE: Aid; IF: RANK(roll = trained)]").startsWith("SUBORDINATE acts when the Maneuver is used, before any roll of its own"), "the rank rolled");
@@ -4668,7 +4672,7 @@ check("reload on the tab: ammunition carried, and the weapon's own cost (0.42.0;
   must(/const carried = items\.filter\(i => i\.type === "gear"\)\.map\(/.test(sit), "ammunition is counted over every piece of gear, wherever it is carried, and not only what is in hand");
   must(/const pieces = w\.system\.takesAmmunition \? ammunitionCarried\(w\.system\.group, carried\) : null;/.test(sit) && /ammunition: \(pieces === null\) \? null : \(pieces > 0\),/.test(sit), "each weapon in hand says whether it is fed, or that nothing is counted for it");
   must(/reloadCost: Math\.max\(0, Number\(w\.system\.reloadCost\) \|\| 0\)/.test(sit), "and what its own Reload costs");
-  must(/weaponCost: !!native\?\.resolver\?\.weaponCost/.test(sit) && /row\.costs = costsFor\(row, situation\);[\s\S]{0,600}?const status = maneuverStatus\(row, situation\);/.test(sit), "the tab hands the row's costs through costsFor before it judges the row");
+  must(/weaponCost: !!native\?\.resolver\?\.weaponCost/.test(sit) && /const judged = costsFor\(row, situation\);\s*row\.costs = \(row\.weaponCost && \(judged !== row\.costs\)\) \? raisedCosts\(judged, raise\.extra\) : judged;[\s\S]{0,900}?const status = maneuverStatus\(row, situation\);/.test(sit), "the tab hands the row's costs through costsFor before it judges the row, and a weapon's cost wears the raise (0.53.0)");
   must(/const carried = ammunitionCarried\(sys\.group, stacks\) \?\? 0;/.test(code(text("module/apps/actor-sheet.mjs"))), "the Loaded chip's tooltip counts with the same function, so the chip and the tab cannot disagree");
   // Reload itself is as it was: what it may load is not narrowed by ammunition (ruling 448).
   same(reloadOptions([{ id: "x", name: "Shortbow", held: true, takesAmmunition: true, full: false, ammunition: false }]).map(w => w.id), ["x"], "Reload still offers a weapon you carry nothing for: it loads it and warns");
@@ -6404,13 +6408,27 @@ check("cost: one function says which rows a raise reaches, for the charge, the t
   // A rule that acts when the row is used takes the use only on an owned row; one that acts from a card pays there.
   const marked = maneuverData("Oathbound ❶", { rules: [{ kind: "mark" }] });
   same([road(marked, { owned: true }), road(marked, { owned: false }), road(maneuverData("Quick Tongue ❶", { rules: [{ kind: "reroll" }] }), { owned: true })], ["use", "row", "elsewhere"], "a use rule, owned and not; a card rule");
-  same(Object.entries(RESOLVERS).filter(([, r]) => r.raised).map(([word]) => word), ["recenter"], "the one word whose own code asks");
+  same(Object.entries(RESOLVERS).filter(([, r]) => r.raised).map(([word]) => word), ["recenter"], "the one word whose road is Recenter's");
+  // 0.53.0 (ruling 608): every road that pays actions is reached, but for the two words a raise never reaches.
+  same(Object.entries(RESOLVERS).filter(([, r]) => r.unraised).map(([word]) => word).sort(), ["close", "pass"], "the two words a raise never reaches by the row's own traits");
+  const reached = (item, options) => costRoad(item, options).reached;
+  same([
+    reached(maneuverData("Seek ❶")), reached(maneuverData("Recenter ❶")), reached(maneuverData("Raise a Shield ❶")), reached(maneuverData("Strike")), reached(maneuverData("Rush")),
+    reached(maneuverData("Reload", { cost: "0", costMax: "6" })), reached(maneuverData("Cast")), reached(maneuverData("Move")), reached(maneuverData("Lunge", { attack: { enabled: true } })),
+    reached(maneuverData("Flinch", { reaction: true })), reached(maneuverData("Oathbound ❶", { rules: [{ kind: "mark" }] }), { owned: true }),
+    reached(maneuverData("Pass")), reached(maneuverData("Close")), reached(maneuverData("Search", { cost: "passive" })), reached(null)
+  ], [true, true, true, true, true, true, true, true, true, true, true, false, false, false, false], "reached: whatever pays actions; not: Pass, Close, a passive row, nothing");
   same([paidElsewhere(maneuverData("Cast")), paidElsewhere(maneuverData("Seek")), paidElsewhere(maneuverData("Lunge", { attack: { enabled: true } }))], ["STARWROUGHT.Cost.paidBySpell", null, "STARWROUGHT.Cost.paidByAttack"], "`paidElsewhere`, now this module's");
   seeded(() => {
     const heedless = creature({ statuses: ["heedless"] });
     const raise = (name, system, options) => rowRaise(heedless, maneuverData(name, { traits: ["Concentrate"], ...system }), options);
-    same([raise("Seek").extra, raise("Recenter").extra, raise("Raise a Shield").extra, raise("Flinch", { reaction: true }).extra, raise("Search", { cost: "passive" }).extra, raise("Oathbound", { rules: [{ kind: "mark" }] }, { owned: true }).extra, raise("Feint", { traits: ["Mental"] }).extra],
-      [1, 1, 0, 0, 0, 0, 0], "raised: a row and Recenter; not: another built-in, a Reaction, a passive row, a use rule, another trait");
+    same([raise("Seek").extra, raise("Recenter").extra, raise("Raise a Shield").extra, raise("Flinch", { reaction: true }).extra, raise("Search", { cost: "passive" }).extra, raise("Oathbound", { rules: [{ kind: "mark" }] }, { owned: true }).extra, raise("Feint", { traits: ["Mental"] }).extra, raise("Pass").extra, raise("Close").extra],
+      [1, 1, 1, 1, 0, 1, 0, 0, 0], "raised (0.53.0): a row, Recenter, another built-in, a Reaction, a use rule; not: a passive row, another trait, Pass, Close");
+    // THE TRAITS OF THE USE (his answer: "either one, once"): a row that performs a Maneuver is
+    // raised for that Maneuver's traits too, on the `use` road alone.
+    const wellRead = maneuverData("Well-Read", { cost: "0", rules: [{ kind: "subordinate", to: { slug: "recall-knowledge", name: "Recall Knowledge", type: "action" } }] });
+    same([rowRaise(heedless, wellRead, { owned: true }).extra, rowRaise(heedless, wellRead, { owned: true, traits: ["Concentrate"] }).extra, rowRaise(heedless, wellRead, { owned: true, traits: ["Concentrate", "Concentrate"] }).extra, rowRaise(heedless, maneuverData("Feint", { traits: ["Mental"] }), { traits: ["Concentrate"] }).extra],
+      [0, 1, 1, 0], "a row with no trait of its own is raised for what it performs, once however many carry it; a plain row reads its own traits");
     same([rowRaise(null, maneuverData("Seek", { traits: ["Concentrate"] })).extra, rowRaise(creature({}), maneuverData("Seek", { traits: ["Concentrate"] })).extra], [0, 0], "nobody, and a creature with no Condition");
   }, heedlessRows());
   same([raisedCosts([1, 2], 1), raisedCosts([0], 1), raisedCosts([], 1), raisedCosts([2], 0), raisedCosts([2], -3)], [[2, 3], [1], [], [2], [2]], "the costs the tab compares, each with the raise on it");
@@ -6428,22 +6446,29 @@ check("cost: the build says what a COST line cannot reach, and holds Recenter's 
   same(costCensus({ asked, rows: [seek, maneuverData("Recenter ❶", { traits: ["Concentrate"] }), maneuverData("Search", { cost: "passive", traits: ["Concentrate"] })] }), [], "rows the raise reaches, and a passive one: nothing to say");
   same(costCensus({ asked: [{ trait: "concentrat", name: "Concentrat", source: "Conditions / Heedless" }], rows: [seek] }),
     ['COST with TRAIT(Concentrat): no shipping Maneuver carries the trait "concentrat" outright, so nothing costs more yet (asked by Conditions / Heedless)'], "a misspelt trait");
+  // 0.53.0 (ruling 608): a raise reaches whatever is paid in actions, so little is left to name.
   same(costCensus({
     asked,
     rows: [seek, maneuverData("Raise a Shield ❶", { traits: ["Concentrate"] }), maneuverData("Flinch ❶↺", { reaction: true, traits: ["Concentrate"] }), maneuverData("Oathbound ❶", { rules: [{ kind: "mark" }], traits: ["Concentrate"] }), maneuverData("Cast", { traits: ["Concentrate"] })],
-    others: [{ name: "Bolt ❷", what: "a Talent", traits: ["Concentrate"] }, { name: "Dagger", what: "a weapon", traits: ["Agile"] }]
-  }), ["COST with TRAIT(Concentrate) does not reach Raise a Shield (the system pays for it in its own code), Flinch (it is a Reaction), Oathbound (its rule acts when it is used), Cast (it is paid for elsewhere), Bolt (a Talent): a COST line raises a Maneuver paid from its own row, and Recenter (asked by Conditions / Heedless)"],
+    others: [{ name: "Bolt ❷", what: "a Talent", traits: ["Concentrate"], reached: true }, { name: "Dagger", what: "a weapon", traits: ["Concentrate"], reached: true }]
+  }), [], "a built-in, a Reaction, a row with a use rule, the Cast row, a spell and a weapon are all reached: nothing to say");
+  same(costCensus({
+    asked,
+    rows: [seek, maneuverData("Pass", { cost: "0", traits: ["Concentrate"] }), maneuverData("Close", { traits: ["Concentrate"] })],
+    others: [{ name: "Lore Mastery", what: "a Talent that costs no actions", traits: ["Concentrate"], reached: false }]
+  }), ["COST with TRAIT(Concentrate) does not reach Pass (a Pass costs nothing and is never raised), Close (a Close is priced as the Step it is), Lore Mastery (a Talent that costs no actions): a COST line raises whatever is paid in actions (asked by Conditions / Heedless)"],
   "what the raise does not reach, each with why");
   same(costCensus({ asked: [], rows: [seek] }), [], "no COST line, nothing to say");
   // The review of 0.37.0. A BASIC row with a use rule is used from the compendium and charged as a
   // row, so it is reached; the same row granted by a Talent (owned when used) is not.
   const oath = system => maneuverData("Oathbound ❶", { rules: [{ kind: "mark" }], traits: ["Concentrate"], ...system });
-  same([costCensus({ asked, rows: [oath({ basic: true })] }), costCensus({ asked, rows: [oath({ basic: false })] }).length], [[], 1], "a basic row with a use rule is reached; a granted one is named");
+  same([costCensus({ asked, rows: [oath({ basic: true })] }), costCensus({ asked, rows: [oath({ basic: false })] })], [[], []], "a row with a use rule is reached, basic or granted (0.53.0: Mark Prey)");
   same(costCensus({ asked, rows: [maneuverData("Search", { cost: "passive", traits: ["Concentrate"] })] }),
     ['COST with TRAIT(Concentrate): only Maneuvers that cost no actions carry the trait "concentrate" (Search), so nothing costs more yet (asked by Conditions / Heedless)'], "a trait only passive rows carry");
-  same(costCensus({ asked, others: [{ name: "Bolt ❷", what: "a Talent", traits: ["Concentrate"] }] }),
-    ["COST with TRAIT(Concentrate) does not reach Bolt (a Talent): a COST line raises a Maneuver paid from its own row, and Recenter (asked by Conditions / Heedless)"], "a trait only a Talent carries is named once, not called a misspelling");
-  must(/does not reach Reload \(for a character, the system pays for it in its own code; an adversary's is raised\)/.test(costCensus({ asked, rows: [maneuverData("Reload", { cost: "0", costMax: "6", traits: ["Concentrate"] })] })[0] ?? ""), "Reload is a character's built-in and an adversary's row");
+  same(costCensus({ asked, others: [{ name: "Bolt ❷", what: "a Talent", traits: ["Concentrate"], reached: true }] }), [], "a trait only a spell carries is reached, and is not called a misspelling");
+  same(costCensus({ asked, others: [{ name: "Old Habit", what: "a Talent that costs no actions", traits: ["Concentrate"] }] }),
+    ["COST with TRAIT(Concentrate) does not reach Old Habit (a Talent that costs no actions): a COST line raises whatever is paid in actions (asked by Conditions / Heedless)"], "a trait only a Talent with no cost carries is named once, not called a misspelling");
+  same(costCensus({ asked, rows: [maneuverData("Reload", { cost: "0", costMax: "6", traits: ["Concentrate"] })] }), [], "Reload is raised where the weapon's cost is paid");
   // A Maneuver named for something every object has is no row of the tables.
   same([paidElsewhere(maneuverData("Constructor")), costRoad(maneuverData("Constructor")).road, costRoad(maneuverData("toString")).road], [null, "row", "row"], "an inherited name is neither paid elsewhere nor a built-in");
   // Recenter's stand-in traits and its row.
@@ -6455,6 +6480,184 @@ check("cost: the build says what a COST line cannot reach, and holds Recenter's 
   must(!!file, "the Recenter row ships");
   const shipped = JSON.parse(readFileSync(`${folder}${file}`, "utf8"));
   same(builtInTraitNotes([shipped]), [], `the traits kept for Recenter (${KEPT_TRAITS.recenter.join(", ")}) are level with the shipped row (${(shipped.system?.traits ?? []).join(", ")})`);
+  // 0.53.0: every word the system pays for in its own code keeps its row's traits, for when the
+  // row cannot be read (a Strike, a Cast, a drag, a Reload, a raised shield).
+  same(Object.keys(KEPT_TRAITS).sort(), ["cast", "crawl", "gain-control", "leap", "lower-the-visor", "move", "raise-a-shield", "raise-the-visor", "recenter", "reload", "rush", "squeeze", "step", "strike"], "the words that keep traits");
+  const everyRow = readdirSync(folder).filter(name => name.endsWith(".json")).map(name => JSON.parse(readFileSync(`${folder}${name}`, "utf8"))).filter(doc => doc?.type === "action");
+  same(builtInTraitNotes(everyRow), [], "the traits kept for every such word are level with the shipped rows");
+});
+
+check("cost: one price for anything that costs actions (0.53.0; ruling 608)", () => {
+  seeded(() => {
+    const heedless = creature({ statuses: ["heedless"] });
+    const calm = creature({});
+    same([raisesCosts(heedless), raisesCosts(calm), raisesCosts(null)], [true, false, false], "a creature whose Condition carries a COST line, one with none, nobody");
+    const price = priced(heedless, 1, ["Concentrate"]);
+    same([price.n, price.listed, price.extra, price.words, price.reason, price.raise.by.length], [2, 1, 1, "Heedless +1", "Heedless: Concentrate takes 1 extra action", 1], "paid, listed, the raise and its words");
+    same([priced(heedless, 0, ["Concentrate"]).n, priced(heedless, 2, ["Concentrate"]).n, priced(heedless, 1, ["Motion"]).n, priced(heedless, 1, []).n, priced(heedless, 1, null).n, priced(calm, 1, ["Concentrate"]).n, priced(null, 2, ["Concentrate"]).n],
+      [1, 3, 1, 1, 1, 1, 2], "a free thing raised costs 1; two becomes three; another trait, no traits, nobody: the listed cost");
+    // ONCE: the traits of a row and of what it performs are one list.
+    same(priced(heedless, 0, ["Concentrate", "Auditory", "Concentrate"]).n, 1, "a use whose row and whose part both carry the trait is raised once");
+    same([priced(heedless, -2, ["Concentrate"]).listed, priced(heedless, 2.9, ["Concentrate"]).listed, priced(heedless, "x", ["Concentrate"]).listed], [0, 2, 0], "a listed cost that is no whole number");
+  }, heedlessRows());
+  // What Node cannot drive is held to its source: the use road prices once, for the row and what it
+  // performs; never for a part or a Finish; and the lines that wait on a cost read the version.
+  const item = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/documents/item.mjs", import.meta.url)), "utf8");
+  must(/if \(!partOf && !prepared && tracked && raisesCosts\(actor\)\) \{\s*const asked = priced\(actor, listed, await useTraits\(actor, this, uses\.filter\(u => u\.perform\)\.map\(u => u\.perform\)\)\);/.test(item), "`#useWithRules` prices the use once, for the row and what it performs, and never for a part or a Finish");
+  must(/\.\.\.\(\(listed !== cost\) \? \{ listed \} : \{\}\),\s*\.\.\.\(\(applyCost !== undefined\) \? \{ own: \(\) => this\.applyOnUse\(actor, \{ cost: applyCost \?\? \(listed \|\| null\) \}\) \} : \{\}\)/.test(item), "a lone subordinate is handed the parent's listed cost beside the raised one, for its `IF: COST` lines");
+  must(/\.\.\.\(\(listed !== cost\) \? \{ listed \} : \{\}\),\s*\.\.\.\(raise\?\.extra \? \{ note: raisedLine\(\{ raise \}\) \} : \{\}\)/.test(item), "a row with parts that is Prepared at a raised price keeps both numbers and says why");
+  const content = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/helpers/content.mjs", import.meta.url)), "utf8");
+  must(/export async function useTraits\(actor, item, performs = performsOf\(item\)\)/.test(content) && /const out = \[\.\.\.\(item\?\.system\?\.traits \?\? \[\]\)\];/.test(content), "one function answers the traits of a use: the row's own, then what it performs");
+});
+
+/** Read a module of the system as text, for the 0.53.0 source pins. */
+const costSource = path => readFileSync(fileURLToPath(new URL(`../foundry/starwrought/module/${path}`, import.meta.url)), "utf8");
+/** The same with its comments out, so a pin holds the code alone. */
+const costCode = path => costSource(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+check("cost: a Strike and a Cast are priced, and the attack's record keeps what was paid (0.53.0; ruling 608)", () => {
+  // The record: `cost` and `raised` ride on the Maneuver, and nothing else of it moved.
+  const raised = AttackWorkflow.create(flowSpec({ weaponId: "w1", weaponName: "Shortsword", strike: "quick", cost: 2, raised: "Heedless +1" }));
+  same([raised.maneuver.cost, raised.maneuver.raised, raised.maneuver.strike], [2, "Heedless +1", "quick"], "what was paid, why, and the kind it still is (ruling 380)");
+  const plain = AttackWorkflow.create(flowSpec({ weaponId: "w1", weaponName: "Shortsword", strike: "quick" }));
+  same([plain.maneuver.cost, plain.maneuver.raised], [null, ""], "a record with no number keeps none: it is worked out as before 0.53.0");
+  const free = AttackWorkflow.create(flowSpec({ weaponId: "w1", weaponName: "Shortsword", strike: "quick", cost: 0, raised: "<b>x</b>" }));
+  same([free.maneuver.cost, free.maneuver.raised], [0, "bx/b"], "nought is a number, and the words are plain text");
+  same([AttackWorkflow.create(flowSpec({ weaponId: "w1", strike: "quick", cost: -3 })).maneuver.cost, AttackWorkflow.create(flowSpec({ weaponId: "w1", strike: "quick", cost: "x" })).maneuver.cost], [0, null], "never below nought, and never a word");
+  // The source, which Node cannot import (it reaches the canvas): the coordinator's client reads
+  // the price off the attacker's own Items and Conditions, the record keeps it, `costOf` returns
+  // it, and the card keeps the kind's own glyph with the reason beside the name.
+  const source = costCode("combat/attack-source.mjs");
+  must(/const fighting = \(inEncounter === null\) \? !!attacker\.inEncounter : !!inEncounter;\s*const paidAt = \(listed, traits\) => \{\s*const price = priced\(fighting \? attacker : null, listed, traits\);\s*return \{ paid: price\.n, raised: price\.extra \? price\.words : "" \};/.test(source), "`resolveSource` prices with the one function, off the attacker, and only for a fighter in a running Combat (the review: the record said \"Heedless +1\" of an attack that cost nothing)");
+  must(/\{ inEncounter: fighting, thrown: !!thrown \}/.test(source), "by the same word the shot is counted by");
+  must(/\.\.\.paidAt\(castKind\.cost, \[\.\.\.listOf\(rowTraits\), \.\.\.listOf\(talent\.system\?\.traits\)\]\)/.test(source), "a Cast: the Cast row's traits and the spell's own");
+  must(/const price = \(reaction === "riposte"\) \? \{ paid: 0, raised: "" \}\s*: paidAt\(listed, \(reaction === "intercept"\)\s*\? listOf\(reactionTraits\)/.test(source), "a Riposte is never raised; an Intercept is raised once, as the Reaction it is; a Strike by its row's traits and the weapon's");
+  must(/cost: \(payload\.prepared \|\| payload\.free \|\| \(source\.reaction === "riposte"\)\) \? 0 : Math\.max\(0, Number\(source\.paid \?\? source\.cost\) \|\| 0\),/.test(source), "the record's cost: nought for a finished preparation, a free Strike (a part) and a Riposte");
+  must(/const kept = maneuver\.cost;\s*if \(\(kept !== null\) && \(kept !== undefined\) && Number\.isFinite\(Number\(kept\)\)\) return Math\.max\(0, Number\(kept\)\);/.test(source), "`costOf` returns what the record says was paid, so a cancelled Blow gives back what was spent");
+  must(/text: `\$\{kindLabel\} \$\{glyph\}\$\{inBrackets\(name, m\.raised\)\}`/.test(source.replace(/const text = /, "text: ")), "the card keeps the kind's own glyph and says the reason beside the name");
+  const attack = costCode("documents/actor/attack.mjs");
+  must(/const raising = !paid && !!this\.inEncounter && raisesCosts\(this\);/.test(attack) && /\[\.\.\.\(await nativeTraits\(this, "strike"\)\), \.\.\.\(weapon\.system\.traits \?\? \[\]\)\]/.test(attack), "a Strike is priced only where it pays here, by the Strike row's traits and the weapon's");
+  must(/const preparesAt = key => !!this\.inEncounter && !paid && !reactionStrike\s*&& \(!!SW\.STRIKE_KINDS\[key\]\?\.prepared \|\| \(priceOf\(key\)\.n >= SW\.PREPARED_THRESHOLD\)\);/.test(attack), "Prepared when the kind is, or when its price reaches three; never a Reaction's Strike");
+  same((attack.match(/SW\.STRIKE_KINDS\[[a-zA-Z.]+\]\.prepared && this\.inEncounter/g) ?? []).length, 0, "no place decides Prepare from the kind alone any more");
+  must(/const price = recorded\(pub, priceOf\(kindKey\)\);\s*await this\.spendActions\(price\.n, \{ label: paidLabel\(kindKey, price\) \}\);/.test(attack), "a declared Strike pays the number the record keeps");
+  must(/const price = recorded\(pub, interceptPrice\(\)\);/.test(attack), "and so does an Intercept");
+  must(/const due = \(\(kept !== null\) && \(kept !== undefined\) && Number\.isFinite\(Number\(kept\)\)\) \? Math\.max\(0, Number\(kept\)\) : kind\.cost;/.test(attack), "an adversary's attack row pays the record's number, in full");
+  const cast = costCode("documents/actor/cast.mjs");
+  must(/priced\(this, kind\.cost, \[\.\.\.\(await nativeTraits\(this, "cast"\)\), \.\.\.\(talent\.system\.traits \?\? \[\]\)\]\)/.test(cast)
+    && /const prepares = pays && !!this\.inEncounter && \(!!kind\.prepared \|\| \(price\.n >= SW\.PREPARED_THRESHOLD\)\);/.test(cast), "a Cast is priced the same way, and a Quick Cast raised to three is Prepared");
+  const coordinator = costCode("combat/attack-coordinator.mjs");
+  must(/rowTraits: nativeTraitsNow\(attacker, payload\.talentId \? "cast" : "strike"\),/.test(coordinator), "the coordinator hands the row's traits as they are held now");
+  const dialog = costCode("dice/check/dialog.mjs");
+  must(/prepared: price \? !!price\.prepared : \(kind\.prepared && actor\.inEncounter && !cfg\.prepared\),/.test(dialog), "the roll window's kind buttons follow the price");
+});
+
+check("cost: the rows the system runs itself, Reaction rows and card buttons are priced where they pay (0.53.0)", () => {
+  const content = costCode("helpers/content.mjs");
+  must(/export async function nativePrice\(actor, word, listed, row = null\) \{\s*if \(!actor\?\.inEncounter \|\| !raisesCosts\(actor\)\) return priced\(null, listed, \[\]\);\s*return priced\(actor, listed, await nativeTraits\(actor, word, row\)\);/.test(content), "a system-run row's price: in an encounter alone, by its row's traits");
+  must(/export async function rowPrice\(actor, slug, listed\)/.test(content), "and a row no word runs, found by its name");
+  const item = costCode("documents/item.mjs");
+  must(/const price = raised \? await nativePrice\(this\.actor, "raise-a-shield", 1, row\) : null;/.test(item), "Raise a Shield; lowering is free");
+  must(/const price = await nativePrice\(this\.actor, next \? "lower-the-visor" : "raise-the-visor", 1, row\);/.test(item), "the visor, by the row of the way it goes");
+  const carrying = costCode("documents/actor/carrying.mjs");
+  must(/const price = \(prepared \|\| !counted\) \? null : await nativePrice\(this, "reload", n, item\);/.test(carrying)
+    && /\.\.\.\(raisedTo \? \{ listed: n, note: raisedTo \} : \{\}\)/.test(carrying), "Reload: the weapon's cost raised, and Prepared at three with the weapon's own cost kept");
+  must(/const price = \(free \|\| !counted\) \? null : await nativePrice\(this, "gain-control", 1, item\);/.test(costCode("documents/actor/bind.mjs")), "the system's own Gain Control; a free attempt is never raised");
+  must(/const price = priced\(roller, SW\.actionCostValue\(key\), \(roller\.inEncounter && raisesCosts\(roller\)\) \? \(item\.system\.traits \?\? \[\]\) : \[\]\);/.test(costCode("documents/cards/reroll.mjs")), "a reroll's button, priced at the click");
+  must(/const price = priced\(preventer, Number\(button\.dataset\.cost\) \|\| 0, \(preventer\.inEncounter && raisesCosts\(preventer\)\) \? \(item\.system\.traits \?\? \[\]\) : \[\]\);/.test(costCode("documents/cards/position.mjs")), "the Expose button, priced at the click and not when the card was posted");
+  // Every word the cost road calls reached is priced somewhere: the ones never raised say so.
+  same(Object.entries(RESOLVERS).filter(([, resolver]) => resolver.unraised === true).map(([word]) => word).sort(), ["close", "pass"], "the two words that are never raised");
+  // THE SHEET'S MARK FOLLOWS THE CHARGE (the review of 0.53.0): the words whose payment is counted
+  // only while the round is tracked say so, the road hands it on, and the sheet shows no raise for
+  // one of them with the setting off. The others pay whatever the setting says.
+  same(Object.entries(RESOLVERS).filter(([, resolver]) => resolver.tracked === true).map(([word]) => word).sort(),
+    ["crawl", "gain-control", "leap", "move", "reload", "rush", "squeeze", "step"], "the words the setting gates");
+  const roadOf = (name, system = {}, options = {}) => costRoad({ type: "action", name, system: { cost: "1", traits: [], rules: [], ...system } }, options);
+  same([roadOf("Move").tracked, roadOf("Rush").tracked, roadOf("Reload").tracked, roadOf("Gain Control").tracked], [true, true, true, true], "a drag, a selection, Reload and Gain Control");
+  same([roadOf("Strike").tracked, roadOf("Cast").tracked, roadOf("Raise a Shield").tracked, roadOf("Recenter").tracked, roadOf("Sure Seat", { reaction: true }).tracked], [false, false, false, false, false], "a Strike, a Cast, a raised shield, Recenter and a Reaction row pay whatever the setting says");
+  same([roadOf("Seek").tracked, roadOf("Seek").road], [true, "row"], "and a row paid from its own row is gated, as it always was");
+  const situation = costCode("helpers/situation.mjs");
+  must(/if \(!tracking && raise\.tracked\) return \{ extra: 0, by: \[\], road: raise\.road, tracked: true \};/.test(situation), "the sheet asks the road, never a list of roads of its own");
+  must(/\? SW\.actionCostValue\(own\) \+ Math\.max\(0, Math\.floor\(Number\(extra\) \|\| 0\)\) : null,/.test(situation), "and a Reaction half's own cost is raised for the tab's \"cannot pay\" test, as it is where it pays");
+  // The Basic Maneuvers are held from ready on (the review's finding 5).
+  const main = readFileSync(fileURLToPath(new URL("../foundry/starwrought/starwrought.mjs", import.meta.url)), "utf8");
+  must(/const holdBasicActions = \(\) => loadBasicActions\(\)\.catch\(/.test(main) && /holdBasicActions\(\);\s*for \(const hook of \["createItem", "updateItem", "deleteItem"\]\)/.test(main)
+    && /invalidateBasicActions\(\); invalidateExplorationActivities\(\); holdBasicActions\(\);/.test(main), "the rows the coordinator, the ruler and the drag read with no wait are loaded at ready and again whenever they are forgotten");
+});
+
+check("cost: a drag is raised in its charge alone, and a selection raised to three is Prepared (0.53.0)", () => {
+  const move = classifyMove(20, { speed: 6, step: 3, crawl: 3 });
+  const dear = withRaise(move, 1, { words: "Heedless +1", reason: "Heedless: Concentrate takes 1 extra action" });
+  same([move.kind, move.actions, move.moves], ["move", 4, 4], "four Moves' worth");
+  same([dear.actions, dear.moves, dear.charge, dear.raised, dear.raisedWords], [4, 4, 8, 4, "Heedless +1"], "one more for each Move charged; `actions` and `moves` are the row's own, so the cap and the count are what they were");
+  same(moveCapped(dear), moveCapped(move), "the cap reads the same drag");
+  const step = withRaise(classifyMove(3, { speed: 6, step: 3, crawl: 3 }), 1);
+  same([step.kind, step.actions, step.charge, step.raised], ["step", 1, 2, 1], "a Step");
+  const rush = chosenMove(15, { kind: "rush" }, { speed: 6, step: 3, rush: 18 });
+  same([withRaise(rush, 1).actions, withRaise(rush, 1).charge, withRaise(rush, 1).raised, withRaise(rush, 2).charge], [2, 3, 1, 4], "a selected Rush is one use: raised once, whatever it costs");
+  const prepaid = chosenMove(15, { kind: "rush", prepaid: true }, { speed: 6, step: 3, rush: 18 });
+  must(withRaise(prepaid, 1) === prepaid, "a drag that is charged nothing (Prepared, a Maneuver's Move, a Sneak) is not raised: what paid was priced where it paid");
+  must((withRaise(move, 0) === move) && (withRaise(null, 1) === null) && (withRaise({ kind: "none", actions: 0, moves: 0 }, 1).charge === undefined), "nothing added, nobody, a refused drag");
+  same([chosenCost("rush"), chosenCost("squeeze"), chosenCost("leap", 2), chosenCost("leap", 9), chosenCost("sneak", 2)], [2, 1, 2, 1, 2], "what a selected movement costs before any raise");
+  same([...PREPARED_MOVEMENTS], ["rush", "leap", "squeeze"], "the movements a preparation may carry: never a Sneak");
+  // The doors, held to their source.
+  const movement = costCode("documents/movement.mjs");
+  must(/if \(move && \(move\.kind !== "none"\) && setting\("trackActions", true\)\) \{\s*const raise = dragRaise\(actor, move\.kind\);\s*if \(raise\.extra\) move = withRaise\(move, raise\.extra, raise\);/.test(movement), "the charge prices the drag once it is read, only while actions are counted");
+  must(/const price = priced\(actor, 0, nativeTraitsNow\(actor, kind\)\);/.test(movement), "by the traits of the row the drag is the use of, as it is held now");
+  const ruler = costCode("canvas/ruler.mjs");
+  must(/const raise = facts\.raise\(move\.kind\);\s*return raise\.extra \? withRaise\(move, raise\.extra, raise\) : move;/.test(ruler) && /if \(!raises\.has\(kind\)\) raises\.set\(kind, dragRaise\(actor, kind\)\);/.test(ruler), "the ruler prices through the same two functions, once a tick for each kind");
+  const moving = costCode("documents/actor/moving.mjs");
+  must(/const due = priceOf\(cost\);\s*if \(\(due\.n >= SW\.PREPARED_THRESHOLD\) && counted && item\) \{/.test(moving) && /\.\.\.\(due\.extra \? \{ listed: cost \} : \{\}\),/.test(moving), "a selection whose price reaches three is Prepared, and keeps its version");
+});
+
+check("cost: an answer is paid at its price, a Posture too (0.53.0; ruling 608 with 377)", () => {
+  seeded(() => {
+    const withItems = (list, extra = {}) => {
+      const items = [...list];
+      items.get = id => items.find(i => i.id === id) ?? null;
+      const actor = creature({ statuses: ["heedless"], items, ...extra });
+      actor.inEncounter = true;
+      actor.type = "character";
+      actor.system.reactions = { owned: ownedReactions(actor) };
+      return actor;
+    };
+    const parry = { id: "p1", type: "talent", name: "Parry ❶↺", system: { traits: ["Concentrate"], rules: [] } };
+    const plainParry = { id: "p2", type: "talent", name: "Parry ❶↺", system: { traits: [], rules: [] } };
+    const flat = { id: "d1", type: "talent", name: "Drop Flat ⓿↺", system: { traits: ["Concentrate"], rules: [] } };
+    const fighter = withItems([parry, flat]);
+    same([answerItem(fighter, { reaction: "parry" })?.id, answerItem(fighter, { posture: { talentId: "d1" } })?.id, answerItem(fighter, { reaction: "sidestep" }), answerItem(null, { reaction: "parry" })], ["p1", "d1", null, null], "the Talent an answer rides on");
+    const paid = answerPrice(fighter, { reaction: "parry" });
+    same([paid.n, paid.listed, paid.extra, paid.words], [2, 1, 1, "Heedless +1"], "a Reaction whose Talent carries the trait costs one more");
+    const stance = answerPrice(fighter, { posture: { talentId: "d1", key: "drop-flat" } });
+    same([stance.n, stance.listed, stance.extra], [1, 0, 1], "a Posture, which is free, costs its raise (ruling 377)");
+    same(answerPrice(withItems([plainParry]), { reaction: "parry" }).n, 1, "a Talent without the trait is not raised");
+    const outside = withItems([parry]);
+    outside.inEncounter = false;
+    same(answerPrice(outside, { reaction: "parry" }).n, 1, "outside an encounter nothing is paid, so nothing is raised");
+    // An adversary owns every answer with no Talent behind it: never raised.
+    const adversary = creature({ statuses: ["heedless"] });
+    adversary.type = "npc";
+    adversary.inEncounter = true;
+    same([answerPrice(adversary, { reaction: "parry" }).n, answerPrice(adversary, { reaction: "intercept" }).n], [1, 1], "an adversary's Reactions are never raised");
+  }, heedlessRows());
+  const dice = costCode("dice/check.mjs");
+  must(/static async chargeReaction\(actor, key, \{ posture = null \} = \{\}\) \{/.test(dice) && /const price = answerPrice\(actor, reaction \? \{ reaction: key \} : \{ posture: stance \}\);\s*if \(!price\.n\) return true;/.test(dice), "one charger, for a Reaction or a Posture, at its price");
+  must(/const postureDue = !reaction && !!posture && \(rerollOf \? \(postureOwed === true\) : \(\(answerDue\?\.n \?\? 0\) > 0\)\);/.test(dice), "a Posture is charged only where its price is above nought; a reroll neither invents a charge nor forgets one that was owed (the review)");
+  must(/postureOwed: \(flags\.answerDue === true\) && !!flags\.posture\?\.talentId && !flags\.reaction,/.test(dice) && /answerDue: cfg\.answerCost\?\.due === true,/.test(costCode("dice/check/card.mjs")), "the first card says whether its answer was owed, and the reroll reads it");
+  same((dice.match(/cfg\.answerCost = \{ n: price\.n, extra: price\.extra, words: price\.words, due: true \};/g) ?? []).length, 2, "where the defender rolls, both answers are marked owed as they are charged");
+  // Finding 8 of the review: while Reactions are blocked the prepared record is empty, and an
+  // answer revealed before the Head Wound is still priced by its Talent.
+  seeded(() => {
+    const items = [{ id: "p1", type: "talent", name: "Parry ❶↺", system: { traits: ["Concentrate"], rules: [] } }];
+    items.get = id => items.find(i => i.id === id) ?? null;
+    const hurt = creature({ statuses: ["heedless"], items });
+    hurt.inEncounter = true;
+    hurt.type = "character";
+    hurt.system.reactions = { owned: {}, blocked: "STARWROUGHT.Reaction.headWound" };
+    same([answerItem(hurt, { reaction: "parry" })?.id, answerPrice(hurt, { reaction: "parry" }).n], ["p1", 2], "an answer already revealed is priced by its Talent though Reactions are blocked now");
+  }, heedlessRows());
+  must(/\} else if \(\(cfg\.kind === "defense"\) && cfg\.posture\?\.talentId\) \{/.test(dice), "and where the defender rolls, before the die");
+  must(/const posture = SW\.REACTIONS\[key\] \? null : \(message\.flags\?\.\[SW\.SYSTEM_ID\]\?\.posture \?\? null\);/.test(costCode("documents/cards/position.mjs")), "the card's button charges a Posture that owes its price");
+  must(/reactionDue: \(!!reaction \|\| \(!!cfg\.posture\?\.talentId && \(cfg\.answerCost\?\.due === true\)\)\)/.test(costCode("dice/check/card.mjs")), "and the card offers it");
 });
 
 /* -------------------------------------------- */
@@ -7031,7 +7234,7 @@ check("resolve: the block wins over the name, and a row with no block is still r
   const named = rowOf("Recenter ❶", { traits: ["Concentrate"] });
   same([builtInTraitNotes([named, gather]).length, builtInTraitNotes([named]).length], [1, 0], "the declared row is the one held to the kept traits");
   must(/^Gather Yourself: the traits kept for when its row cannot be read \(concentrate\) differ from the row's \(none\); update the "recenter" entry's traits/.test(builtInTraitNotes([named, gather])[0]), `and the note names it: ${builtInTraitNotes([named, gather])[0]}`);
-  same(Object.keys(KEPT_TRAITS), ["recenter"], "the one word whose traits are kept");
+  must(Object.keys(KEPT_TRAITS).includes("recenter") && (KEPT_TRAITS.recenter.join() === "Concentrate"), "Recenter's traits are kept (with every word the system pays for in its own code, since 0.53.0)");
 });
 
 check("resolve: a Talent is the Reaction its row declares, and the general Posture has a word (rulings 408, 416 and 419)", () => {
@@ -7837,7 +8040,13 @@ check("movement: the selection is one record, live in the Opportunity it was mad
   // preparation's cost says.
   same([choiceLive({ ...record, kind: "stroll" }, encounter), selectionFrom({ tokenId: "t1", record: { ...record, kind: "stroll" }, encounter }), selectionFrom({ tokenId: "t1", record: { ...record, tokenId: null }, encounter })],
     [false, null, null], "a record of no kind the system selects, or for no token, is read as nothing");
-  same([selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "rush" }, encounter }), selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "squeeze" }, encounter })], [null, null], "a preparation of any other movement is none");
+  // Since 0.53.0 (ruling 608) a Rush, a Leap or a Squeeze whose price a Condition raised to three
+  // is Prepared too, with its version kept; a Sneak never is, and any other word is nothing.
+  same([selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "sneak" }, encounter }), selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "stroll" }, encounter })], [null, null], "a preparation of a Sneak, or of no movement the system Prepares, is none");
+  const rushed = selectionFrom({ tokenId: "t1", preparing: { ...preparing, movement: "rush", cost: 3, listed: 2 }, encounter });
+  same([rushed.kind, rushed.version, rushed.cost, rushed.prepaid], ["rush", null, 2, true], "a Prepared Rush is the Rush, at the Rush's own cost, already paid");
+  const hop = selectionFrom({ tokenId: "t1", preparing: { ...preparing, cost: 3, listed: 2 }, encounter });
+  same([hop.kind, hop.version, hop.cost], ["leap", 2, 2], "a Leap Prepared at a raised price keeps the version it was selected as");
   const odd = selectionFrom({ tokenId: "t1", preparing: { ...preparing, cost: 7 }, encounter });
   same([odd.kind, odd.version, odd.cost], ["leap", 3, 3], "and a Prepared Leap is the Running Long Jump");
   same(CHOICE_FLAG, "movementChoice", "the flag's name");
@@ -7989,7 +8198,8 @@ check("movement: what Node cannot drive is held to its source, and every string 
   const sweep = code(text("module/rules/effects-state.mjs"));
   must(/!choiceLive\(flags\[CHOICE_FLAG\], encounter\)/.test(sweep), "a selection is taken off its holder when its Opportunity ends, beside the Move Together record");
   const moving = code(text("module/documents/actor/moving.mjs"));
-  must(/movement: kind, note: /.test(moving) && /if \(prepared\) \{[\s\S]*?return null;\s*\}/.test(moving), "the Running Long Jump is Prepared with its `movement`, and Finish coming back asks nothing and settles nothing");
+  must(/if \(\(due\.n >= SW\.PREPARED_THRESHOLD\) && counted && item\) \{/.test(moving) && /itemUuid: item\.uuid, movement: kind,/.test(moving) && /if \(prepared\) \{[\s\S]*?return null;\s*\}/.test(moving),
+    "a selected movement whose price reaches three (the Running Long Jump; a raised Rush since 0.53.0) is Prepared with its `movement`, and Finish coming back asks nothing and settles nothing");
   must(/if \(CHOOSING\.has\(this\.uuid\)\) return null;\s*CHOOSING\.add\(this\.uuid\);\s*try \{\s*return await this\.#choose\(\{ kind, item, token, prepared \}\);\s*\} finally \{\s*CHOOSING\.delete\(this\.uuid\);/.test(moving),
     "one selection at a time for a mover: a second click while the Leap's window is open opens no second one (the review of 0.43.0)");
   must(/const now = encounterContext\(\);\s*if \(\(now\.combat !== encounter\.combat\) \|\| \(now\.round !== encounter\.round\) \|\| \(now\.combatant !== encounter\.combatant\)\) \{/.test(moving), "and the window's answer is refused when the Opportunity moved on under it");
@@ -8332,12 +8542,14 @@ check("limit: what Node cannot drive is held to its source: every place a use is
   // The creature aimed at is read where the latch is made, before any dialog (the review of 0.44.0).
   must(/let tallied = false;\s*const aimed = \(\(\) => \{\s*if \(bindUse\) return bindUse\.token\?\.uuid \?\? bindUse\.partner\.uuid;\s*const targets = \[\.\.\.\(game\.user\?\.targets \?\? \[\]\)\];\s*return \(targets\.length === 1\) \? \(targets\[0\]\?\.document\?\.uuid \?\? null\) : null;\s*\}\)\(\);\s*const tally = async \(\) => \{\s*if \(tallied \|\| !actor \|\| elsewhere\) return;\s*tallied = true;\s*await actor\.countUse\?\.\(this, \{ target: aimed, quiet: prepared === true \}\);\s*\};/.test(item), "the use's own latch, with the creature it was aimed at read at the click (and, 0.45.0, quiet at a Finish, which was said where it was Prepared; 0.46.0, the Bind partner for a row that sets the Bind)");
   // A Reaction is counted where it pays, whatever it cost.
-  must(/if \(n\) \{\s*await actor\.spendActions\(n, \{ label: `\$\{plain\} \$\{this\.system\.glyph \?\? ""\}`\.trim\(\) \}\);\s*\}\s*await tally\(\);/.test(item), "a Reaction, at its click, outside the payment");
+  // Since 0.53.0 at its price (ruling 608): what the row costs and what a Condition adds for its traits.
+  must(/const price = priced\(actor, SW\.actionCostValue\(key\), \(actor\.inEncounter && raisesCosts\(actor\)\) \? \(this\.system\.traits \?\? \[\]\) : \[\]\);/.test(item)
+    && /if \(price\.n\) \{\s*await actor\.spendActions\(price\.n, \{[\s\S]{0,260}?\}\);\s*\}\s*await tally\(\);/.test(item), "a Reaction, at its click, outside the payment");
   // Every rolled use is wrapped, and the count is the last thing before the die.
   must(/if \(rolls\) \{\s*const callers = config\.beforeRoll;/.test(item), "every rolled use is wrapped, a Finish and a rolled Reaction among them");
   must(/if \(plan\.n\) await actor\.spendActions\(plan\.n, \{ label \}\);\s*if \(partOf\) await this\.#subordinateStood\(actor, partOf\);\s*await tally\(\);\s*return true;/.test(item), "at the roll: paid, the parent's part filed, then counted");
   // The no-check path: outside the payment, so a free row and a Finish count.
-  must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
+  must(/if \(why\) lines\.push\(raisedLine\(plan\)\);\s*\}\s*if \(reactionPrice\) lines\.push\(raisedLine\(reactionPrice\)\);\s*await tally\(\);/.test(item), "a use with no roll, outside the `if (plan.n ...)` block");
   // A subordinate's parent is counted wherever what it handed over is filed.
   must(/async #subordinateStood\(actor, partOf\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(partOf\?\.parent\) await actor\.countUse\?\.\(partOf\.parent, \{ quiet: true \}\);\s*await this\.#fileSubordinateMarks\(actor, partOf\);/.test(item), "the parent of a subordinate, with its marks (quiet since 0.45.0: the subordinate's own use is the one a Condition's MUST is asked of)");
   same((item.match(/await this\.#subordinateStood\(actor, (?:how\.)?partOf\)/g) ?? []).length, 6, "in the six places a subordinate stands: at its roll, with no roll, where a player rolls against it, where the players roll for an adversary's Seek or Hide, where an adversary's Sneak is selected (0.48.0), and where a paid part's request goes out (0.52.0)");
@@ -12272,7 +12484,7 @@ check("rulings 588 to 590 (0.51.0): a Wound lands on a creature already Dying, a
 /* -------------------------------------------- */
 
 import {
-  PARTS_FLAG, PART_STATES, ACTS, readAct, partFrom, isLoneManeuver, partsRecord, pendingIndex, partsLive, movementPart, strikePart,
+  PARTS_FLAG, PART_STATES, PART_ACTS, ACTS, readAct, partFrom, isLoneManeuver, partsRecord, pendingIndex, partsLive, movementPart, strikePart, interactPart,
   startablePart, withPartMade, withPartsMade, withPartBack, stepYields, pendingParts, partNames, asPartMove
 } from "../foundry/starwrought/module/rules/parts.mjs";
 import { partsCensus } from "./lib/parts_build.mjs";
@@ -12288,8 +12500,8 @@ const chargeRecord = () => partsRecord({
   parts: suddenCharge.system.rules.map(rule => partFrom(rule.to))
 });
 
-check("parts: SUBORDINATE reads the four acts before any Maneuver's name, stores each whole, and says what it does (rulings 596, 597)", () => {
-  same(Object.keys(ACTS), ["quick-strike", "focused-strike", "move", "step"], "the four acts");
+check("parts: SUBORDINATE reads the five acts before any Maneuver's name, stores each whole, and says what it does (rulings 596, 597; Interact since 0.53.0)", () => {
+  same(Object.keys(ACTS), ["quick-strike", "focused-strike", "move", "step", "interact"], "the five acts");
   const act = cell => giveRule(cell).to;
   same(act("[EFFECT SUBORDINATE: Quick Strike]"), { name: "Quick Strike", slug: "quick-strike", type: "act", act: "strike", strike: "quick" }, "a Quick Strike");
   same(act("[EFFECT subordinate: focused strike ❷]"), { name: "Focused Strike", slug: "focused-strike", type: "act", act: "strike", strike: "deliberate" }, "a Focused Strike: case blind, glyphs free, and the code's own key for its kind");
@@ -12318,11 +12530,45 @@ check("parts: SUBORDINATE reads the four acts before any Maneuver's name, stores
   for (const [written, name] of [["Move twice", "Move"], ["2 Moves", "Move"], ["3 moves", "Move"], ["Move three times", "Move"], ["Moves", "Move"], ["two Steps", "Step"], ["Quick Strikes", "Quick Strike"], ["Step x2", "Step"]]) {
     must(subError(`[EFFECT SUBORDINATE: ${written}]`) === `one part to a line: a row that performs ${name} more than once writes \`SUBORDINATE: ${name}\` on a line of its own for each time`, `a count beside the act: "${written}"`);
   }
-  for (const offered of ["Quick Strike", "Focused Strike", "Move", "Step"]) {
+  for (const offered of ["Quick Strike", "Focused Strike", "Move", "Step", "Interact"]) {
     must(parseAutomation(`[EFFECT SUBORDINATE: ${offered}]`, onRowOf).errors.length === 0, `what a refusal says to write reads: ${offered}`);
   }
   same([readAct("Aid"), readAct(""), readAct("Strike Hard"), readAct("Rush")], [null, null, null, null], "anything else is left to the resolver");
   must(subError("[EFFECT SUBORDINATE: Quick Strike]", { resolve, itemType: "talent" }).startsWith("SUBORDINATE is written on the Maneuver's own row"), "an act is refused off a Maneuver's row as a Maneuver is");
+});
+
+check("parts: Interact is a part, made by a draw or a stow (0.53.0; Quick Draw)", () => {
+  const cell = "[EFFECT SUBORDINATE: Interact]\n[EFFECT SUBORDINATE: Interact]";
+  const quickDraw = maneuverWith("Quick Draw ⓿↺", cell, { id: "qd1" });
+  same(quickDraw.system.rules.map(rule => rule.to), [
+    { name: "Interact", slug: "interact", type: "act", act: "interact" },
+    { name: "Interact", slug: "interact", type: "act", act: "interact" }
+  ], "two lines, two Interact parts, read before the Interact row's name");
+  same(quickDraw.system.rules.map(summarize)[0], "makes an Interact as part of this Maneuver, at this Maneuver's own cost", "its summary, with the right article");
+  same(partFrom({ slug: "interact", name: "Interact", act: "interact" }), { act: "interact", strike: null, slug: "interact", name: "Interact", state: "pending" }, "a part of its own kind, never a Maneuver part");
+  must(!isLoneManeuver(quickDraw.system.rules.map(rule => partFrom(rule.to))) && !isLoneManeuver([partFrom({ slug: "interact", act: "interact" })]), "so a row of one Interact is performed part by part, paid at the click");
+  // The near misses, each told the line that reads.
+  for (const written of ["draw", "Stow", "draw or stow", "draw a weapon", "stow an item"]) {
+    must(subError(`[EFFECT SUBORDINATE: ${written}]`) === `"${written}" is an Interact: write \`SUBORDINATE: Interact\`, on a line of its own for each item drawn or stowed`, `"${written}" is told the act`);
+  }
+  must(subError("[EFFECT SUBORDINATE: Interact twice]") === "one part to a line: a row that performs Interact more than once writes `SUBORDINATE: Interact` on a line of its own for each time", "a count beside it");
+  // The record: the first pending Interact, forward only, live for the Opportunity alone.
+  const record = partsRecord({ nonce: "q1", name: "Quick Draw", itemUuid: "Actor.tess.Item.qd1", tokenId: "t", ...PARTS_NOW, during: PARTS_NOW.combatant, parts: quickDraw.system.rules.map(rule => partFrom(rule.to)) });
+  same([interactPart(record, { encounter: PARTS_NOW })?.index, startablePart(record), movementPart(record, { tokenId: "t", encounter: PARTS_NOW }), strikePart(record, { strike: "quick", encounter: PARTS_NOW })],
+    [0, null, null, null], "the first draw is the first part; nothing starts by itself, and no drag or Strike is a part of it");
+  const one = withPartMade(record, 0);
+  same([interactPart(one, { encounter: PARTS_NOW })?.index, partsLive(one, PARTS_NOW)], [1, true], "the second draw is the second part");
+  const both = withPartMade(one, 1);
+  same([interactPart(both, { encounter: PARTS_NOW }), partsLive(both, PARTS_NOW)], [null, false], "a third draw is no part, and pays for itself");
+  same(interactPart(record, { encounter: { ...PARTS_NOW, combatant: "cmb-wren" } }), null, "nor a draw once the Opportunity the row was used in has ended");
+  same(interactPart(null, { encounter: PARTS_NOW }), null, "nor with no record");
+  // Forward only: a draw made first passes over the Step before it.
+  const mixed = partsRecord({ nonce: "m1", name: "Draw and Go", itemUuid: "x", tokenId: "t", ...PARTS_NOW, during: PARTS_NOW.combatant, parts: [partFrom({ slug: "step", act: "step" }), partFrom({ slug: "interact", act: "interact" })] });
+  same(withPartMade(mixed, interactPart(mixed, { encounter: PARTS_NOW }).index).parts.map(part => part.state), ["skipped", "done"], "a draw made before the Step passes the Step over");
+  // The door, held to its source: the gate and the action are skipped for a part, and for nothing else.
+  const carrying = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/documents/actor/carrying.mjs", import.meta.url)), "utf8");
+  must(/const part = await this\.#interactAsPart\(\);\s*if \(part\) \{[\s\S]{0,700}?\} else \{[\s\S]{0,700}?const price = await rowPrice\(this, "interact", 1\);[\s\S]{0,200}?if \(!\(await this\.mayActNow\(\{ label: paying \}\)\)\) return;\s*await this\.spendActions\(price\.n, \{ label: paying \}\);/.test(carrying), "a draw that is a part passes no gate and pays nothing; any other is gated and paid, at the Interact row's price");
+  must(/if \(!interactPart\(record, \{ encounter \}\)\) return null;/.test(carrying) && /written = await writeParts\(this, now => \{\s*if \(!now \|\| \(now\.nonce !== record\.nonce\)\) return null;\s*const at = interactPart\(now, \{ encounter \}\);\s*return at \? withPartMade\(now, at\.index\) : null;/.test(carrying), "the part is found where the record is written, through the one writer, so two draws made together take two parts (the review of 0.53.0)");
 });
 
 check("parts: the use hook answers one perform for each line, in the order written, and a row with parts draws a Use control", () => {
@@ -12338,6 +12584,20 @@ check("parts: the use hook answers one perform for each line, in the order writt
   must(!isLoneManeuver(parts), "a row with an act, or more than one part, is performed part by part");
   const lone = ruleUses(holdingUsed(), payItForward, pifContext()).map(u => partFrom(u.perform));
   same([lone.map(p => p.act), isLoneManeuver(lone)], [["maneuver"], true], "one part that is a Maneuver is the road Pay It Forward has always taken");
+  // EVERY ACT COMES THROUGH THE ENGINE AS ITSELF (0.53.0; found by the live drive): the engine kept
+  // a list of acts of its own that lacked "interact", so Quick Draw's two parts were performed as
+  // the Interact Maneuver and its draws were charged. One row for each act a line may name.
+  for (const act of Object.values(ACTS)) {
+    const row = maneuverWith(`Each ${act.name} ❶`, `[EFFECT SUBORDINATE: ${act.name}]`, { id: `each-${act.slug}` });
+    const [u] = ruleUses(mover([row]), row, pifContext());
+    const part = partFrom(u.perform);
+    same([u.refuse, part.act, part.strike], ["", act.act, act.strike], `${act.name} is its own part through the engine`);
+  }
+  same([...new Set(Object.values(ACTS).map(a => a.act))].sort(), [...PART_ACTS].sort(), "the acts a line may name are the acts a part may be");
+  const engineSrc = readFileSync(fileURLToPath(new URL("../foundry/starwrought/module/rules/engine.mjs", import.meta.url)), "utf8");
+  must(/import \{ PART_ACTS \} from "\.\/parts\.mjs";/.test(engineSrc) && /const act = PART_ACTS\.includes\(u\.perform\?\.act\) \? u\.perform\.act : null;/.test(engineSrc), "and the engine reads that one list, never one of its own");
+  const quickDraw = maneuverWith("Quick Draw ⓿↺", "[EFFECT SUBORDINATE: Interact]\n[EFFECT SUBORDINATE: Interact]", { id: "qd1" });
+  same(ruleUses(mover([quickDraw]), quickDraw, pifContext()).map(u => partFrom(u.perform).act), ["interact", "interact"], "Quick Draw's two parts are Interacts, never the Interact Maneuver");
   const strikeOnly = maneuverWith("Opportunist ❶↺", "[EFFECT SUBORDINATE: Quick Strike]", { id: "op1" });
   must(!isLoneManeuver(ruleUses(mover([strikeOnly]), strikeOnly, pifContext()).map(u => partFrom(u.perform))), "one part that is a Strike is not");
   const two = maneuverWith("Bull Rush ❷", "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Search]", { id: "br1" });
@@ -12506,6 +12766,7 @@ check("parts: each new message meets a hint of the red-cell tool, and its row of
     [subError("[EFFECT SUBORDINATE: Deliberate Strike]"), "the two-action Strike is the Focused Strike", "the two-action strike is the focused strike"],
     [subError("[EFFECT SUBORDINATE: Committed Strike]"), "a Committed Strike is Prepared, and is not performed as part of another Maneuver yet", "a committed strike is prepared, and is not performed as part of another maneuver yet"],
     [subError("[EFFECT SUBORDINATE: Move twice]"), "one part to a line: a row that performs", "one part to a line: a row that performs"],
+    [subError("[EFFECT SUBORDINATE: draw or stow]"), "is an Interact: write `SUBORDINATE: Interact`", "is an interact: write `subordinate: interact`"],
     [subError("[EFFECT SUBORDINATE: Aidd]"), "names no Maneuver: SUBORDINATE names the Maneuver performed", "names no maneuver: subordinate names the maneuver performed"],
     [subError("[EFFECT SUBORDINATE: Move, Move]"), "a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`", "a row that performs two writes two lines, one part to a line"]
   ];
@@ -12515,7 +12776,7 @@ check("parts: each new message meets a hint of the red-cell tool, and its row of
     must(report.includes(words), `build_report.py has a row for: ${words}`);
   }
   // What a hint says to write is a line that reads on a Maneuver's row.
-  for (const offered of [...tool.matchAll(/`(\[EFFECT SUBORDINATE: (?:Quick Strike|Focused Strike|Move|Step)\])`/g)].map(m => m[1])) {
+  for (const offered of [...tool.matchAll(/`(\[EFFECT SUBORDINATE: (?:Quick Strike|Focused Strike|Move|Step|Interact)\])`/g)].map(m => m[1])) {
     must(parseAutomation(offered, onRowOf).errors.length === 0, `the hint's line reads: ${offered}`);
   }
   // The older SUBORDINATE messages, which had no row before 0.52.0, share one.
@@ -12548,7 +12809,8 @@ check("parts: what Node cannot drive is held to its source (the use, the Strike,
   // road; anything else is paid at the click and performed part by part.
   const item = code(text("module/documents/item.mjs"));
   must(/const parts = uses\.filter\(u => u\.perform\)\.map\(u => partFrom\(u\.perform\)\);/.test(item), "the parts are the hook's answers, in order");
-  must(/const preparing = prepared \|\| \(!!actor\?\.inEncounter && setting\("trackActions", true\) && \(n >= SW\.PREPARED_THRESHOLD\)\);\s*if \(isLoneManeuver\(parts\) && !preparing\) return this\.#performSubordinate\(actor, uses, \{ gate, named, cost: n, dialog, applyCost \}\);\s*return this\.#performParts\(actor, uses, parts, \{ gate, named, cost: n, dialog, applyCost, prepared, encounter \}\);/.test(item),
+  must(/const preparing = prepared \|\| \(tracked && \(n >= SW\.PREPARED_THRESHOLD\)\);\s*if \(isLoneManeuver\(parts\) && !preparing\) return this\.#performSubordinate\(actor, uses, \{ gate, named, cost: n, listed, dialog, applyCost \}\);\s*return this\.#performParts\(actor, uses, parts, \{ gate, named, cost: n, listed, raise: price\.raise, dialog, applyCost, prepared, encounter \}\);/.test(item)
+    && /const tracked = !!actor\?\.inEncounter && setting\("trackActions", true\);/.test(item),
     "one Maneuver under three actions keeps its road; a Strike, a Move, a Step, several parts and a row of three or more are performed part by part");
   must(!/Subordinate\.oneOnly/.test(item) && !("STARWROUGHT.Subordinate.oneOnly" in lang), "a second SUBORDINATE line is no longer passed over");
   const perform = item.slice(item.indexOf("async #performParts("), item.indexOf("async advanceParts("));
@@ -12593,7 +12855,7 @@ check("parts: what Node cannot drive is held to its source (the use, the Strike,
   must(/if \(liveBlowOf\(actor\) && left\.length\) \{\s*ui\.notifications\.info\(F\("STARWROUGHT\.Parts\.restByHand"/.test(outside), "outside an encounter a declared Strike stops the run, and what is left is said");
   must(/if \(\(after\?\.nonce !== record\.nonce\) \|\| \(after\.parts\?\.\[next\.index\]\?\.state === "pending"\)\) return null;/.test(advance), "a part that was not made (a closed window) stops the chain");
   // The row's own APPLY and REMOVE lines land on the old road too, where the subordinate stands.
-  must(/\.\.\.\(\(applyCost !== undefined\) \? \{ own: \(\) => this\.applyOnUse\(actor, \{ cost: applyCost \?\? \(cost \|\| null\) \}\) \} : \{\}\)/.test(item), "the old road hands its own lines to the subordinate's use");
+  must(/\.\.\.\(\(applyCost !== undefined\) \? \{ own: \(\) => this\.applyOnUse\(actor, \{ cost: applyCost \?\? \(listed \|\| null\) \}\) \} : \{\}\)/.test(item), "the old road hands its own lines to the subordinate's use, read at the row's listed cost (0.53.0)");
   must(/if \(typeof partOf\?\.own === "function"\) \{/.test(item) && /if \(typeof partOf\.own === "function"\) \{/.test(item), "which runs them where it stands, with a roll and with a use rule");
   // A paid part may wait on its target's answer; an unpaid subordinate still may not.
   must(/if \(how\.partOf && \(how\.partOf\.paid !== true\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.format\("STARWROUGHT\.CheckRequest\.notAsPart"/.test(item)
@@ -12606,8 +12868,8 @@ check("parts: what Node cannot drive is held to its source (the use, the Strike,
   const declared = attack.slice(attack.indexOf("const declareStrike = async"), attack.indexOf("if (declaring && targets.length && !preparesNow) return declareStrike(strike);"));
   must(/if \(!pub\) return pub;\s*if \(part && !pub\.missed\) noteBlow\(this, pub\);\s*await sayStrike\(\);\s*await markPart\(\);/.test(declared),
     "made as the Strike is declared, and the Blow noted BEFORE the mark, which starts the next part (the review)");
-  must(/if \(part && !blind\) \{\s*await sayStrike\(\);\s*if \(!\(await markPart\(\)\)\) \{\s*await this\.spendActions\(kind\.cost, \{ label: `\$\{kindLabel\(cfg\.strike\)\}: \$\{weapon\.name\}` \}\);\s*\}\s*\}/.test(attack),
-    "at no target it is made where the Strike is certain, and a Strike that found the part already made pays for itself (the review)");
+  must(/if \(part && !blind\) \{\s*await sayStrike\(\);\s*if \(!\(await markPart\(\)\)\) \{\s*const late = \(this\.inEncounter && raisesCosts\(this\)\)\s*\? priced\(this, kind\.cost, \[\.\.\.\(await nativeTraits\(this, "strike"\)\), \.\.\.\(weapon\.system\.traits \?\? \[\]\)\]\)\s*: flat\(kind\.cost\);\s*await this\.spendActions\(late\.n, \{ label: paidLabel\(cfg\.strike, late\) \}\);\s*\}\s*\}/.test(attack),
+    "at no target it is made where the Strike is certain, and a Strike that found the part already made pays for itself, at its own price (the reviews of 0.52.0 and 0.53.0)");
   must(/if \(part\) \{\s*const standing = liveBlowOf\(this\);\s*if \(standing && \(standing\.pending \|\| standing\.maneuver\?\.partOf\)\) \{\s*ui\.notifications\.warn\(game\.i18n\.format\("STARWROUGHT\.Parts\.strikeUnderWay"/.test(attack),
     "one part's Blow at a time: a second part's Strike is refused while the first is being answered (the review)");
   must(/part: part \? \{ nonce: String\(part\.record\?\.nonce \?\? ""\), index: part\.index \} : null/.test(declared), "the declaration says which part of which use");

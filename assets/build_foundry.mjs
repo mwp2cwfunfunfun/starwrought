@@ -2165,18 +2165,25 @@ if (automationTally.traitsAsked.size || automationTally.immuneAsked.size) {
 }
 
 // The COST census (0.37.0): a `COST` line's trait that no shipping Maneuver carries outright (a
-// misspelling), and one carried by something the raise does not reach: a Maneuver the system pays
-// for in its own code, a Reaction, a Talent, a weapon (module/rules/cost.mjs, `costRoad`). And
-// whether the traits kept for Recenter, for when its row cannot be read, still match its row.
+// misspelling), and one carried by something the raise does not reach (module/rules/cost.mjs,
+// `costRoad`). Since 0.53.0 (ruling 608) a raise reaches whatever is paid in actions, so what is
+// left to name is Pass, Close, and a Talent that costs none: a weapon is raised at its Strike, a
+// spell at its Cast, a Reaction or a Posture where it is answered, a Talent with a cost in its name
+// where it is used. And whether the traits kept for each word the system pays for in its own code,
+// for when its row cannot be read, still match its row.
 {
   const others = [];
   // Enabled rows only, as the Talents below: a weapon that does not ship carries nothing in play.
   for (const weapon of equipment?.weapons ?? []) {
-    if (weapon.enabled !== false) others.push({ name: weapon.name ?? "", what: "a weapon", traits: splitTraits(weapon.traits) });
+    if (weapon.enabled !== false) others.push({ name: weapon.name ?? "", what: "a weapon", traits: splitTraits(weapon.traits), reached: true });
   }
   for (const tree of Object.values(trees)) {
     for (const node of tree.nodes ?? []) {
-      if ((node.enabled !== false) && (node.traits ?? []).length) others.push({ name: node.name ?? "", what: "a Talent", traits: node.traits });
+      if ((node.enabled === false) || !(node.traits ?? []).length) continue;
+      // A Talent costs actions when it is a spell, or carries a cost in its name (a Reaction, a
+      // Posture, a Talent used as a Maneuver).
+      const paid = !!node.spell || /[\u24FF\u2776-\u277B]/.test(String(node.name ?? ""));
+      others.push({ name: node.name ?? "", what: paid ? "a Talent" : "a Talent that costs no actions", traits: node.traits, reached: paid });
     }
   }
   const shipping = packs.actions ?? [];

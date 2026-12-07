@@ -1,0 +1,16 @@
+{
+  "_id": "16a780eebafb1959",
+  "name": "Ranged Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 14,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "ca5a2c172c95b0e0"
+    }
+  },
+  "_key": "!folders!16a780eebafb1959"
+}

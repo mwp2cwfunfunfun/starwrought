@@ -13,6 +13,8 @@ import { resolveActor, resolveTokenDoc, ownedActor, zoneFrom, resolveTargets, SO
 import { promptForZone } from "../../apps/zone-picker.mjs";
 // Parry's free Gain Control (0.27.0): whether this card's attempt has been made already.
 import { answerTo } from "./gain-control.mjs";
+// What a Reaction paid from a card's button is paid at (0.53.0; ruling 608).
+import { priced, raisesCosts } from "../../rules/cost.mjs";
 
 /**
  * Expose a Zone on an actor from a card: the attacker after a Miss or a Weighted Graze (the
@@ -226,8 +228,10 @@ export async function chargeReactionFromCard(message, button) {
   const actor = ownedActor(button);
   if (!actor) return;
   const key = button.dataset.reaction;
-  if (!SW.REACTIONS[key]) return;
-  const charged = await SwCheck.chargeReaction(actor, key);
+  // A Posture a Condition raised owes its price too (0.53.0): the card's flags name it.
+  const posture = SW.REACTIONS[key] ? null : (message.flags?.[SW.SYSTEM_ID]?.posture ?? null);
+  if (!SW.REACTIONS[key] && !posture?.talentId) return;
+  const charged = await SwCheck.chargeReaction(actor, SW.REACTIONS[key] ? key : null, { posture });
   if (!charged) return;
   button.closest("[data-sw-widget='reaction']")?.remove();
   if (message.isAuthor || game.user.isGM) {
@@ -261,9 +265,16 @@ export async function preventExposeFromCard(message, flags, button) {
   const live = preventersFor(body, "expose", { token: body.tokenOnScene?.() ?? null }).reactions
     .find(p => (p.item?.id === item.id) && (p.owner === preventer)) ?? null;
   if (!live) return ui.notifications.warn(game.i18n.format("STARWROUGHT.Position.preventOutOfReach", { talent: SW.plainName(item.name), name: body.name }));
-  const cost = Number(button.dataset.cost) || 0;
+  // PRICED AT THE CLICK (0.53.0; ruling 608), not when the card was posted: the cost the card
+  // kept, and what a Condition of the preventer's adds NOW for the traits its Talent or row carries.
+  const price = priced(preventer, Number(button.dataset.cost) || 0, (preventer.inEncounter && raisesCosts(preventer)) ? (item.system.traits ?? []) : []);
+  const cost = price.n;
   const talent = SW.plainName(item.name);
-  if (cost) await preventer.spendActions(cost, { label: `${talent} ${SW.ACTION_GLYPHS[cost] ?? ""}${SW.REACTION_GLYPH}` });
+  if (cost) {
+    await preventer.spendActions(cost, {
+      label: `${talent} ${SW.ACTION_GLYPHS[cost] ?? ""}${SW.REACTION_GLYPH}${price.extra ? ` (${price.words})` : ""}`
+    });
+  }
   // A Maneuver's row paid from this button is used here: counted against its `[LIMIT ...]`
   // (0.44.0). A Talent carries no such block: nothing is counted.
   await preventer.countUse?.(item);

@@ -1,0 +1,16 @@
+{
+  "_id": "05f172d6ee21ee08",
+  "name": "Ranged",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 0,
+  "color": "#3b2f63",
+  "flags": {
+    "starwrought": {
+      "contentHash": "5a4bbb3525459b9f"
+    }
+  },
+  "_key": "!folders!05f172d6ee21ee08"
+}

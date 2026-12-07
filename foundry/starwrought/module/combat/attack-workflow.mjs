@@ -202,7 +202,13 @@ export class AttackWorkflow {
         spell,
         // The attack's traits (0.14.0): the weapon's, the attack Item's or the spell Talent's, as
         // declared, for the Automation rules' `IF(Trait=...)` on the defender's side.
-        traits: Array.isArray(maneuver?.traits) ? maneuver.traits.map(t => String(t)) : []
+        traits: Array.isArray(maneuver?.traits) ? maneuver.traits.map(t => String(t)) : [],
+        // 0.53.0: what the declaration was paid at, a Condition's raise included, and why (the
+        // words a card prints). The attacker pays this number and a Blow cancelled before any die
+        // returns it (attack-source.mjs, `maneuverFrom` and `costOf`). Null on a record with none.
+        cost: ((maneuver?.cost !== null) && (maneuver?.cost !== undefined) && Number.isFinite(Number(maneuver.cost)))
+          ? Math.max(0, Number(maneuver.cost)) : null,
+        raised: (typeof maneuver?.raised === "string") ? maneuver.raised.replace(/[<>&"]/g, "").slice(0, 120) : ""
       },
       targets: targets.map((target, index) => {
         const snapshot = {

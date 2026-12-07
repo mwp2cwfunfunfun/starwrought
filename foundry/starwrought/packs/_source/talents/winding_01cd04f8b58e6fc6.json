@@ -1,0 +1,56 @@
+{
+  "_id": "01cd04f8b58e6fc6",
+  "name": "Winding",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Weapon Familiarity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "While you Control a foe's weapon, your Committed Strike ❸ against that foe is not Weighted, and your Strikes against that foe do not end the Bind.",
+    "description": "<p><i>You cut from the bind without leaving it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "",
+    "rules": [],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "5d8bf51d9ba6e20e"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!01cd04f8b58e6fc6"
+}

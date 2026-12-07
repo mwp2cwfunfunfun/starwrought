@@ -61,7 +61,8 @@ THE WORKBOOKS' NAMES (Mike, 2026-11-15; system 0.30.0)
     talents_combat_styles, talents_magic, talents_martial (weapons.xlsx until the rename);
     actions_basic, actions_origin, actions_skill (Mike's three since 2026-11-20; they were
     actions_maneuvers, actions_activities and actions_endeavors until then), and
-    actions_calling (2026-12-06: the Maneuvers the Callings' Talents grant).
+    actions_calling (2026-12-06: the Maneuvers the Callings' Talents grant), and
+    actions_martial (2026-12-06, 0.53.0: the Maneuvers the Melee and Ranged Talents grant).
   backgrounds.xlsx, languages.xlsx, equipment.xlsx and conditions.xlsx kept their names.
   THE NAME OF A TALENT WORKBOOK DECIDES THE CATEGORY OF ITS CONSTELLATIONS (0.40.0; it was the
   index's Category column until then), read with the talents_ prefix removed:
@@ -158,7 +159,12 @@ THE CONDITIONS WORKBOOK (Mike, 2026-11-18; system 0.33.0)
                  Heedless. While a creature has the Condition, a Maneuver that carries the trait
                  costs that many more actions (a cost that reaches three is Prepared). A whole
                  number from 1 to 6, one trait named by one word, and on a Condition's row alone
-                 for now. It reaches Maneuvers paid from their own row, and Recenter.
+                 for now. SINCE 0.53.0 IT REACHES EVERYTHING THAT COSTS ACTIONS (Mike: "Heedless'
+                 extra action should always apply to all maneuvers with the Concentrate trait"):
+                 a Maneuver's row, a Strike with a weapon that carries the trait, a Cast of a spell
+                 that does, a Reaction or a Posture whose Talent does, a drag whose row does, and
+                 Reload, Raise a Shield, the visor, a draw and Gain Control by their rows. A row and
+                 the Maneuvers it performs are raised once together. Pass is never raised.
                  A DEFENSE TAKEN AWAY (0.38.0): [EFFECT CANNOT: evade] on Grabbed. Whoever has
                  the Condition cannot answer an attack, or a Maneuver's check, with that Defense:
                  it is greyed out in the Combat window and struck through on the sheet. One
@@ -599,7 +605,7 @@ BACKGROUNDS (backgrounds.xlsx)
   to assets/backgrounds.json with its flag. The converter WARNS when an enabled Background grants
   a Skill whose constellation root is disabled, since that Training point has nowhere to land.
 
-ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, actions_calling.xlsx; PHB v4.24's three kinds)
+ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, actions_calling.xlsx, actions_martial.xlsx; PHB v4.24's three kinds)
   A SHEET OF ACTIONS IS ANY TAB WHOSE ROW 1 HAS A NAME COLUMN headed Action, Activity or Endeavor
   ("Action Name" reads; "Action Type" is the Type column and never the name), in any workbook
   (0.40.0; through 0.39.0 a workbook needed a  Name | Type | Category  index to be read at all, so
@@ -704,7 +710,8 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, 
     its GIVE lines, or no Aid gives a result to use up.
     A STRIKE OR A MOVE AS A PART, AND SEVERAL PARTS IN ORDER (0.52.0; rulings 596 to 607; Mike,
     2026-12-06: "Build the word first"). In place of a Maneuver's name a SUBORDINATE line may name
-    one of four acts: Quick Strike, Focused Strike, Move, Step. One part to a line; a row that
+    one of five acts: Quick Strike, Focused Strike, Move, Step, and since 0.53.0 Interact (a draw
+    or a stow on the Equipment tab). One part to a line; a row that
     Moves twice writes the line twice; several lines are the row's parts, in the order written:
           [EFFECT SUBORDINATE: Move]
           [EFFECT SUBORDINATE: Move]
@@ -714,11 +721,14 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, 
           [EFFECT SUBORDINATE: Quick Strike]         Opportunist, Cost ❶↺ (a Reaction row)
           [EFFECT SUBORDINATE: Move]
           [EFFECT SUBORDINATE: Shove]                Bull Rush, Cost 2
+          [EFFECT SUBORDINATE: Interact]
+          [EFFECT SUBORDINATE: Interact]             Quick Draw, Cost ⓿↺: two free draws or stows
     In Foundry such a row pays its printed cost when it is used, and nothing else is paid: the
     weapon chooser opens for a Strike part (the Strike is free, and its card says whose part it
     is), the next drag is a Move or Step part (already paid), a Maneuver part is used at no cost.
     In order, never backwards; what is left is lost when the Opportunity ends; a row costing 3 or
-    more is Prepared and its parts are made at Finish. The row's own APPLY and REMOVE lines with
+    more is Prepared and its parts are made at Finish. An Interact part is the next draw or stow
+    on the Equipment tab, free and with no request to the GM. The row's own APPLY and REMOVE lines with
     no IF: RESULT run when it is used. A Strike at a target holds the next part until its attack
     is complete, so two Quick Strike lines make two Strikes; one cancelled before any die comes
     back. A Step part is a Step: a longer drag, or a movement selected first, is an ordinary one
@@ -967,6 +977,9 @@ ACTIONS WORKBOOKS (actions_basic.xlsx, actions_origin.xlsx, actions_skill.xlsx, 
     Constellation and its granting Talent under Prerequisites, and granted by that Talent's
     [MANEUVER ...] block. A Talent the book prints as an action ("Finisher" with a cost glyph in
     its name) is a plain Talent there and a row here.
+    actions_martial.xlsx (2026-12-06, 0.53.0, in the same format) holds the five Maneuvers the
+    Melee and Ranged Talents of talents_martial.xlsx grant, on the tabs Melee Actions (Quick Draw,
+    Read the Steel, Reactive Strike) and Ranged Actions (Aim, Loose and Move).
     Which workbook or tab a row sits on decides nothing but its group when the row has no Category
     cell: the row's Type cell says what it is, and its Constellation cell what it rolls.
     History: maneuvers.xlsx was scaffolded once from the roster's Maneuver tables (2026-10-01) by

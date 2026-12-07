@@ -1,0 +1,79 @@
+{
+  "_id": "f5d98b80dbd0afd2",
+  "name": "Sure Grip",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Weapon Familiarity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain a +2 Situation bonus to your Guard against a Disarm of a weapon you are Familiar with. When a Disarm would take a Familiar weapon from your grip, you keep hold of it and your grip is loosened instead.",
+    "description": "<p><i>Your weapon stays in your hand when a lesser grip would have lost it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[EFFECT DEF: 2 situation, guard; IF: CLAIM(against a Disarm of a weapon you are Familiar with)]",
+    "rules": [
+      {
+        "value": 2,
+        "type": "situation",
+        "to": {
+          "name": "Guard",
+          "slug": "guard",
+          "type": "constellation"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": {
+          "text": "against a Disarm of a weapon you are Familiar with"
+        },
+        "marked": false,
+        "kind": "bonus",
+        "line": 1,
+        "text": "[EFFECT DEF: 2 situation, guard; IF: CLAIM(against a Disarm of a weapon you are Familiar with)]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a0f939582b07a011"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!f5d98b80dbd0afd2"
+}

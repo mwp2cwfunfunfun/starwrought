@@ -32,7 +32,9 @@ import * as SW from "../config.mjs";
 import { AttackWorkflow, ACTIONS, TERMINAL_PHASES } from "./attack-workflow.mjs";
 import { renderAttackCard, updateAttackCard, mayControl } from "./attack-card.mjs";
 import { SwCheck } from "../dice/check.mjs";
-import { isLegalAnswer, refusedDefense, postureName, postureBonus, postureZone, postureRule } from "../helpers/answers.mjs";
+import { isLegalAnswer, refusedDefense, postureName, postureBonus, postureZone, postureRule, answerItem } from "../helpers/answers.mjs";
+// The traits of the Strike or the Cast row, for what a declaration is paid at (0.53.0).
+import { nativeTraitsNow } from "../helpers/content.mjs";
 import { gapBetween } from "../canvas/geometry.mjs";
 // COVER (0.47.0; walls since 0.48.0): what the system finds between two creatures, one finder for
 // an attack and for hiding.
@@ -1062,8 +1064,13 @@ export class AttackCoordinator {
     // The encounter this attack belongs to (0.23.0, ruling 237), by membership. It also says
     // whether a Strike uses a shot (0.29.0): only in an encounter.
     const combatId = AttackCoordinator.#combatOf(attacker);
+    // WHAT IT IS PAID AT (0.53.0; ruling 608) is read here too: the traits of the Strike or the
+    // Cast row (the attacker's own, else the Basic Maneuver as it is held now), and for an
+    // Intercept the traits of the Talent that grants the Reaction.
     const source = resolveSource(attacker, payload, {
-      attackerToken, targetDoc: targets[0].tokenDoc ?? null, inEncounter: !!combatId
+      attackerToken, targetDoc: targets[0].tokenDoc ?? null, inEncounter: !!combatId,
+      rowTraits: nativeTraitsNow(attacker, payload.talentId ? "cast" : "strike"),
+      reactionTraits: (payload.reaction === "intercept") ? (answerItem(attacker, { reaction: "intercept" })?.system?.traits ?? []) : []
     });
     if (source.error) return { ok: false, reason: source.error, reasonData: source.errorData };
     const maneuver = maneuverFrom(source, payload);

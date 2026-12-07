@@ -1,0 +1,16 @@
+{
+  "_id": "3055a69d267b50d7",
+  "name": "Melee Actions",
+  "type": "Item",
+  "description": "",
+  "folder": null,
+  "sorting": "a",
+  "sort": 13,
+  "color": "#5a4a1e",
+  "flags": {
+    "starwrought": {
+      "contentHash": "3b3ff7afef1e1c2f"
+    }
+  },
+  "_key": "!folders!3055a69d267b50d7"
+}

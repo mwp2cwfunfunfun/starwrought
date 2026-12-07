@@ -1,0 +1,65 @@
+{
+  "_id": "cd8fa4c27edd3733",
+  "name": "Loose and Move",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "ranged",
+    "constellationName": "Ranged",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Ranged Training"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Loose and Move Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Loose and Move ⓿</strong></p><p><strong>Requirements</strong> You have just made a ranged Strike.</p><p>Step.</p></div>",
+    "description": "<p><i>You are already moving as the string comes back to rest.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Loose and Move]",
+    "rules": [
+      {
+        "name": "Loose and Move",
+        "slug": "loose-and-move",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Loose and Move]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "05f172d6ee21ee08",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "c5120e80d2538231"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!cd8fa4c27edd3733"
+}

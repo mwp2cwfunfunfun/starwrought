@@ -33,13 +33,25 @@
  *                  replaces these: the sheet is the author.
  *   characterOnly  the behaviour is a CHARACTER'S alone: for any other actor the row is used as a
  *                  plain Maneuver (Reload loads a weapon Item, and an adversary has none).
- *   raised         its own code asks whether a Condition raises its cost (0.37.0, ruling 378).
+ *   raised         Recenter's mark (0.37.0, ruling 378): the one entry whose code asked whether a
+ *                  Condition raises its cost, through 0.52.1. Since 0.53.0 (ruling 608) EVERY
+ *                  entry's payment asks, wherever it is made (../rules/cost.mjs, `priced`), and
+ *                  this mark only names the road Recenter's cost takes (`costRoad`).
+ *   unraised       the two words a raise never reaches (0.53.0): Pass, which is no Maneuver and
+ *                  costs nothing, and Close, which is the Step the drag is read as, so the Step
+ *                  row's traits are the ones read.
+ *   tracked        its payment is counted only while "Track the six-action round" is on (the
+ *                  drags, a selected Rush, Leap or Squeeze, Reload, Gain Control), so with the
+ *                  setting off a sheet shows no raise for it (0.53.0, the review;
+ *                  ../rules/cost.mjs, `costRoad`). The other entries pay whatever the setting says.
  *   weaponCost     it pays THE WEAPON'S cost and not the row's own (0.42.0, ruling 449: Reload,
  *                  whose row prints only the range the book's weapons span), so the Maneuvers
  *                  tab judges "can it be paid" by the weapon in hand (`costsFor` in
  *                  ../rules/visible.mjs).
  *   traits         the traits the book gives it, standing in when its row cannot be read; the
- *                  build holds them to the shipped row.
+ *                  build holds them to the shipped row. Kept for every word whose payment is
+ *                  made in the system's own code (0.53.0): a Strike, a Cast, a drag, a Reload, a
+ *                  raised shield (../helpers/content.mjs, `nativeTraits`).
  *   awareness      (0.48.0) the row is used as a PLAIN row (it has neither `run` nor `elsewhere`),
  *                  and its roll, or its use, is then settled against every creature concerned by
  *                  the one writer of awareness: `seek`, `hide`, `point-out` or `sneak`.
@@ -65,6 +77,8 @@
  * @property {readonly string[]} [visible]
  * @property {boolean} [characterOnly]
  * @property {boolean} [raised]
+ * @property {boolean} [unraised]
+ * @property {boolean} [tracked]
  * @property {boolean} [weaponCost]
  * @property {readonly string[]} [traits]
  * @property {"seek"|"hide"|"point-out"|"sneak"} [awareness]
@@ -96,14 +110,15 @@ export const RESOLVERS = Object.freeze({
   strike: Object.freeze({
     run: (actor, item, options) => ((actor.type === "character") && (typeof actor.strikeWith === "function")
       ? actor.strikeWith({ strike: options?.strike, ...((options?.dialog === undefined) ? {} : { dialog: options.dialog }) })
-      : item.toMessage({ actor }))
+      : item.toMessage({ actor })),
+    traits: Object.freeze(["Attack"])
   }),
 
   /**
    * Cast: the spell's own Cast pays (documents/actor/cast.mjs), so the row shows its card. Listed
    * while the character has a spell to cast, which is what the Cast asks of the Talent.
    */
-  cast: Object.freeze({ elsewhere: "STARWROUGHT.Cost.paidBySpell", visible: Object.freeze(["spell"]) }),
+  cast: Object.freeze({ elsewhere: "STARWROUGHT.Cost.paidBySpell", visible: Object.freeze(["spell"]), traits: Object.freeze(["Attack"]) }),
 
   /**
    * Move, Step, Crawl: moving the token pays, as the Move, Step or Crawl the drag is read as
@@ -112,9 +127,9 @@ export const RESOLVERS = Object.freeze({
    * are listed unless a Condition of the mover's forbids them (0.45.0); Crawl while it is Prone,
    * which is when a drag is a Crawl.
    */
-  move: Object.freeze({ elsewhere: BY_MOVING }),
-  step: Object.freeze({ elsewhere: BY_MOVING }),
-  crawl: Object.freeze({ elsewhere: BY_MOVING, visible: Object.freeze(["prone"]) }),
+  move: Object.freeze({ elsewhere: BY_MOVING, tracked: true, traits: Object.freeze(["Motion"]) }),
+  step: Object.freeze({ elsewhere: BY_MOVING, tracked: true, traits: Object.freeze([]) }),
+  crawl: Object.freeze({ elsewhere: BY_MOVING, tracked: true, visible: Object.freeze(["prone"]), traits: Object.freeze(["Motion"]) }),
 
   /**
    * Rush ❷, Leap ❶ to ❸, Squeeze ❶ (0.43.0; rulings 453, 455 and 458; Mike: a drag is a Crawl, a
@@ -127,22 +142,23 @@ export const RESOLVERS = Object.freeze({
    * `prepared` is Finish coming back for that one, which is told to drag. Through 0.42.0 a long
    * straight drag was a Rush by itself and these three rows only showed their cards.
    */
-  rush: Object.freeze({ run: selects("rush") }),
-  leap: Object.freeze({ run: selects("leap") }),
-  squeeze: Object.freeze({ run: selects("squeeze") }),
+  rush: Object.freeze({ run: selects("rush"), tracked: true, traits: Object.freeze(["Motion"]) }),
+  leap: Object.freeze({ run: selects("leap"), tracked: true, traits: Object.freeze(["Motion"]) }),
+  squeeze: Object.freeze({ run: selects("squeeze"), tracked: true, traits: Object.freeze(["Motion"]) }),
 
   /**
    * Close ❶ (0.27.0, ruling 277): the Controller's Step toward the foe whose weapon it Controls
    * IS the Close, so the drag pays and keeps the Bind (documents/movement.mjs,
-   * `settleBindOnMove`). Listed while you Control a foe's weapon.
+   * `settleBindOnMove`). Listed while you Control a foe's weapon. Never raised by its own
+   * traits (0.53.0): the drag is priced as the Step it is.
    */
-  close: Object.freeze({ elsewhere: "STARWROUGHT.Cost.paidByClosing", visible: Object.freeze(["controlling"]) }),
+  close: Object.freeze({ elsewhere: "STARWROUGHT.Cost.paidByClosing", visible: Object.freeze(["controlling"]), unraised: true }),
 
   /**
    * Recenter ❶ (PHB v4.10): the actor's own method, which spends the action and posts the card.
    * The row is handed on (0.37.0): its traits say whether a Condition raises the cost (Heedless:
-   * Recenter carries Concentrate). The one entry whose own code asks about a raise; the rest pay
-   * their fixed cost, and the build warns if a `COST` line names a trait one of them carries.
+   * Recenter carries Concentrate). The first entry whose own code asked about a raise; since
+   * 0.53.0 every entry's payment does.
    * THE ROW IS THE AUTHORITY for the traits: the actor's own copy, else the Basic Maneuver, is
    * read first (`SwActor#recenterCost`), and `traits` stands in only when no row can be read.
    */
@@ -162,7 +178,7 @@ export const RESOLVERS = Object.freeze({
    * the door that only shows the card. Pass is not a Maneuver: no gate, no cost. Listed for a
    * fighter in a running encounter.
    */
-  pass: Object.freeze({ run: (actor, item) => actor.pass({ item }), visible: Object.freeze(["encounter"]) }),
+  pass: Object.freeze({ run: (actor, item) => actor.pass({ item }), visible: Object.freeze(["encounter"]), unraised: true }),
 
   /**
    * Gain Control ❶ (0.27.0; rulings 274, 275, 280): the actor's own method, which finds the Bind
@@ -172,7 +188,9 @@ export const RESOLVERS = Object.freeze({
    */
   "gain-control": Object.freeze({
     run: (actor, item, options) => actor.gainControl({ item, ...((options?.dialog === undefined) ? {} : { dialog: options.dialog }) }),
-    visible: Object.freeze(["bind", "not controlling"])
+    visible: Object.freeze(["bind", "not controlling"]),
+    tracked: true,
+    traits: Object.freeze(["Attack"])
   }),
 
   /**
@@ -190,7 +208,9 @@ export const RESOLVERS = Object.freeze({
     run: (actor, item, options) => actor.reloadWeapon({ item, prepared: options?.prepared === true }),
     characterOnly: true,
     weaponCost: true,
-    visible: Object.freeze(["weapon unloaded"])
+    tracked: true,
+    visible: Object.freeze(["weapon unloaded"]),
+    traits: Object.freeze(["Manipulate"])
   }),
 
   /**
@@ -200,15 +220,17 @@ export const RESOLVERS = Object.freeze({
    * says "you must be wielding it". Listed while a shield is in hand.
    */
   "raise-a-shield": Object.freeze({
-    run: async actor => {
+    // The row is handed on (0.53.0): its traits say whether a Condition raises the cost.
+    run: async (actor, item) => {
       const shield = actor.items.find(i => (i.type === "shield") && i.system.held);
       if (!shield) {
         ui.notifications.warn(game.i18n.format("STARWROUGHT.Actions.noShieldHeld", { name: actor.name }));
         return null;
       }
-      return shield.raise();
+      return shield.raise({ row: item });
     },
-    visible: Object.freeze(["shield"])
+    visible: Object.freeze(["shield"]),
+    traits: Object.freeze([])
   }),
 
   /**
@@ -218,8 +240,8 @@ export const RESOLVERS = Object.freeze({
    * rows yet; these entries are what they will run, and the Equipment tab's control runs the same
    * method today.
    */
-  "lower-the-visor": Object.freeze({ run: async actor => visorOf(actor)?.toggleVisor(true) ?? null }),
-  "raise-the-visor": Object.freeze({ run: async actor => visorOf(actor)?.toggleVisor(false) ?? null }),
+  "lower-the-visor": Object.freeze({ run: async (actor, item) => visorOf(actor)?.toggleVisor(true, { row: item }) ?? null, traits: Object.freeze([]) }),
+  "raise-the-visor": Object.freeze({ run: async (actor, item) => visorOf(actor)?.toggleVisor(false, { row: item }) ?? null, traits: Object.freeze([]) }),
 
   /**
    * Seek ❶, Hide ❶ and Point Out ❶ (0.48.0; rulings 533 to 560; Mike: "Ideally it would be on an

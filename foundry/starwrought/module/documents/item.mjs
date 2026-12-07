@@ -7,14 +7,16 @@ import { SwCheck } from "../dice/check.mjs";
 import { parseAutomation, ruleEntries } from "../rules/grammar.mjs";
 // content.mjs imports config.mjs alone at module scope (its other imports are dynamic), so this
 // closes no circle; a static import of this file from there would, and must not be added.
-import { resolveRuleTarget, findManeuver } from "../helpers/content.mjs";
+import { resolveRuleTarget, findManeuver, useTraits, nativePrice } from "../helpers/content.mjs";
 import { relation as tokenRelation } from "../rules/scene.mjs";
 import { usableByRule } from "../rules/engine.mjs";
 // Where a Maneuver's cost is settled (0.23.0, `paidElsewhere`), and what a Condition adds to it
 // (0.37.0, `rowRaise`): one module, shared with the Maneuvers tab and the build.
 // What the system's own code runs for a row (0.40.0, `nativeOf`): the word its `[RESOLVE ...]`
 // block declares, else the word its name is, and the entry of documents/maneuvers.mjs behind it.
-import { paidElsewhere, rowRaise, raiseWords, raiseReason, nativeOf } from "../rules/cost.mjs";
+// What ANY use is paid at (0.53.0, `priced`): a row whose line acts when it is used, a Reaction
+// row and the system's own Maneuvers ask it where they pay, as a plain row's plan always has.
+import { paidElsewhere, rowRaise, raiseWords, raiseReason, nativeOf, priced, raisesCosts } from "../rules/cost.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A check read against another creature's Threshold (0.15.0; shared with Gain Control since 0.27.0).
 import { readTargetThreshold } from "../helpers/threshold-read.mjs";
@@ -56,6 +58,18 @@ function raisedBy(plan) {
 /** The same, as the sentence a card's own line says: "Heedless: Concentrate takes 1 extra action, so ...". */
 function raisedLine(plan) {
   return plan?.raise?.extra ? game.i18n.format("STARWROUGHT.Cost.raised", { reason: raiseReason(plan.raise) }) : "";
+}
+
+/** The glyph a one-action Maneuver the system runs prints on its own card: ❶, or what it was paid at (0.53.0). */
+function paidGlyphOf(price) {
+  return price?.extra ? (SW.ACTION_GLYPHS[price.n] ?? String(price.n)) : SW.ACTION_GLYPHS[1];
+}
+
+/** That card's last line when a Condition raised the cost (0.53.0): why, and what it came to. */
+function raisedNote(price) {
+  if (!price?.extra) return "";
+  const line = game.i18n.format("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays: SW.ACTION_GLYPHS[price.n] ?? price.n });
+  return `<p class="sw-card-note">${foundry.utils.escapeHTML(line)}</p>`;
 }
 
 /** A Sneak's two versions by name, for the cost picker: the Quick Sneak at one action, the Creep at two. */
@@ -349,6 +363,8 @@ export class SwItem extends Item {
     // card, the spend card, the overspend card and a check's request all print, so the reason
     // reaches each of them from here.
     const why = raisedBy(plan);
+    // A Reaction row a Condition raised (0.53.0): what it was paid at, for its own card's line.
+    let reactionPrice = null;
     const label = partOf ? String(partOf.label ?? plain)
       : `${plain} ${plan.n ? (SW.ACTION_GLYPHS[plan.n] ?? "") : (this.system.glyph ?? "")}${why ? ` (${why})` : ""}`.trim();
     // The check this Maneuver rolls (0.34.0): its `[CHECK ...]` block, else the three stored
@@ -389,10 +405,18 @@ export class SwItem extends Item {
       // button would both pay.
       const own = this.system.reactionCost;
       const key = (own !== undefined && own !== null && own !== "") ? own : this.system.cost;
-      const n = SW.actionCostValue(key);
-      if (n) {
+      // PAID IN FULL, RAISED BY ITS OWN TRAITS (0.53.0; ruling 608): a Reaction row that carries
+      // Concentrate costs one more while Heedless, and a free one costs ❶ (ruling 377). Never
+      // Prepared: it answers something already happening.
+      const price = priced(actor, SW.actionCostValue(key), (actor.inEncounter && raisesCosts(actor)) ? (this.system.traits ?? []) : []);
+      if (price.extra) reactionPrice = price;
+      if (price.n) {
         // The plain name, so the glyph appended here is the only one (0.5.1, T16).
-        await actor.spendActions(n, { label: `${plain} ${this.system.glyph ?? ""}`.trim() });
+        await actor.spendActions(price.n, {
+          label: price.extra
+            ? `${plain} ${SW.ACTION_GLYPHS[price.n] ?? price.n}${SW.REACTION_GLYPH} (${price.words})`
+            : `${plain} ${this.system.glyph ?? ""}`.trim()
+        });
       }
       // Counted here whatever it cost (0.44.0): this is where a Reaction becomes final, and a
       // roll dialog closed afterwards gives neither the action nor the use back.
@@ -524,6 +548,8 @@ export class SwItem extends Item {
       // nothing.
       if (why) lines.push(raisedLine(plan));
     }
+    // A Reaction row paid above at a raised price says why on its own card too (0.53.0).
+    if (reactionPrice) lines.push(raisedLine(reactionPrice));
     // Counted here (0.44.0), outside the payment: a free row, a Finish and a use with "Track the
     // six-action round" off pay nothing and are uses all the same.
     await tally();
@@ -988,11 +1014,29 @@ export class SwItem extends Item {
     const uses = ruleUses(actor, this, { target, encounter, scene: sceneContextFor(actor), nonce: foundry.utils.randomID(), cannot: cannotOf(actor) });
     const refused = uses.find(u => u.refuse);
     if (refused) return void ui.notifications.warn(refused.refuse);
-    const named = label || `${SW.plainName(this.name)} ${this.system.glyph ?? ""}`.trim();
     const own = this.system.reactionCost;
     const key = (this.system.reaction && own !== undefined && own !== null && own !== "") ? own : this.system.cost;
     // A subordinate is paid at its parent's listed cost and never its own (0.25.0, ruling 245).
-    const n = partOf ? Math.max(0, Number(partOf.cost) || 0) : SW.actionCostValue(key);
+    const listed = partOf ? Math.max(0, Number(partOf.cost) || 0) : SW.actionCostValue(key);
+    // WHAT THIS USE IS PAID AT (0.53.0; ruling 608; Mike: "Heedless' extra action should always
+    // apply to all maneuvers with the Concentrate trait"). Through 0.52.1 a row whose line acts
+    // when it is used paid its printed cost whatever its traits (Mark Prey), because the raise
+    // lived in the plain row's plan alone. THE USE IS RAISED ONCE, for the row's own traits and
+    // the traits of everything it performs (helpers/content.mjs, `useTraits`; his answer: "either
+    // one, once"). Never for a use that is itself a part (its parent priced it) and never at
+    // Finish (the price was settled when it was Prepared). Only where actions are counted.
+    const tracked = !!actor?.inEncounter && setting("trackActions", true);
+    let price = { n: listed, listed, extra: 0, raise: null };
+    if (!partOf && !prepared && tracked && raisesCosts(actor)) {
+      const asked = priced(actor, listed, await useTraits(actor, this, uses.filter(u => u.perform).map(u => u.perform)));
+      if (asked.extra) price = asked;
+    }
+    const n = price.n;
+    // The gate, the spend and every card name the use by what is paid, with the reason beside it
+    // ("Mark Prey ❷ (Heedless +1)"), as a plain row's label has since 0.37.0.
+    const named = price.extra
+      ? `${SW.plainName(this.name)} ${SW.ACTION_GLYPHS[n] ?? n} (${price.words})`
+      : (label || `${SW.plainName(this.name)} ${this.system.glyph ?? ""}`.trim());
     // This use performs another Maneuver as part of itself (0.25.0): before the gate and before
     // any payment, since both belong to the subordinate's roll.
     if (uses.some(u => u.perform)) {
@@ -1004,9 +1048,10 @@ export class SwItem extends Item {
       const parts = uses.filter(u => u.perform).map(u => partFrom(u.perform));
       // A row of three or more is Prepared (ruling 605), whatever its parts: through 0.51.1 such
       // a row was refused. Its one Maneuver is then performed at Finish, the cost already paid.
-      const preparing = prepared || (!!actor?.inEncounter && setting("trackActions", true) && (n >= SW.PREPARED_THRESHOLD));
-      if (isLoneManeuver(parts) && !preparing) return this.#performSubordinate(actor, uses, { gate, named, cost: n, dialog, applyCost });
-      return this.#performParts(actor, uses, parts, { gate, named, cost: n, dialog, applyCost, prepared, encounter });
+      // A cost a Condition raised to three is Prepared as any other (0.53.0; ruling 376).
+      const preparing = prepared || (tracked && (n >= SW.PREPARED_THRESHOLD));
+      if (isLoneManeuver(parts) && !preparing) return this.#performSubordinate(actor, uses, { gate, named, cost: n, listed, dialog, applyCost });
+      return this.#performParts(actor, uses, parts, { gate, named, cost: n, listed, raise: price.raise, dialog, applyCost, prepared, encounter });
     }
     if (gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
 
@@ -1014,11 +1059,16 @@ export class SwItem extends Item {
     // Talent used this way carries no LIMIT block, and nothing is counted for it.
     await actor.countUse?.(this);
     const lines = [];
-    if (n && actor.inEncounter && setting("trackActions", true) && (typeof actor.spendActions === "function")) {
+    // A ROW WHOSE LINE ACTS WHEN IT IS USED IS PAID IN FULL, never Prepared, even at three (two
+    // Conditions on Mark Prey): its Finish would run the whole use again, the gate, the count and
+    // the kinds' own writes with it (the second reader of 0.53.0's design).
+    if (n && tracked && (typeof actor.spendActions === "function")) {
       await actor.spendActions(n, { label: named, announce: false });
       if (actor.announcesSpends) {
         lines.push(`${game.i18n.format("STARWROUGHT.Actions.spent", { name: actor.name, spent: n })} ${actor.actionsLeftLine?.() ?? ""}`.trim());
       }
+      // The card's head prints the row's own cost: say why more was spent, for an adversary too.
+      if (price.extra) lines.push(raisedLine(price));
     }
     const update = {};
     const warns = [];
@@ -1053,7 +1103,8 @@ export class SwItem extends Item {
     }
     // A Maneuver with a use rule and APPLY lines of no degree (0.32.0): they stand with the use.
     // (`applyCost` is handed over only by a Maneuver's row; a Talent used this way has no such line.)
-    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (n || null) })));
+    // The lines read the VERSION used, never a raised price (ruling 380).
+    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (listed || null) })));
     return this.toMessage({ actor, lines, warns });
   }
 
@@ -1085,7 +1136,7 @@ export class SwItem extends Item {
    * @param {number|null} [options.applyCost]  What the row's own `IF: COST(<n>)` lines read (0.52.0);
    *        undefined when the row carries no APPLY or REMOVE line.
    */
-  async #performSubordinate(actor, uses, { gate, named, cost, dialog, applyCost = undefined }) {
+  async #performSubordinate(actor, uses, { gate, named, cost, listed = cost, dialog, applyCost = undefined }) {
     const performs = uses.filter(u => u.perform);
     const perform = performs[0].perform;
     const F = (key, data) => game.i18n.format(key, data);
@@ -1126,10 +1177,15 @@ export class SwItem extends Item {
       // `own` (0.52.0): this row's own APPLY and REMOVE lines of no degree, which land where the
       // subordinate's use stands, as the count and the marks do. Through 0.51.1 a row with a
       // SUBORDINATE line never ran them.
+      // `listed` (0.53.0): only when a Condition raised this use. `cost` is then what the
+      // subordinate pays, and `listed` the parent's own cost, which the subordinate's `IF:
+      // COST(<n>)` lines go on reading (ruling 380: the version, never a raised price). With no
+      // raise the two are one number and the road is as it was.
       partOf: {
         label: named, cost, marks, gated: gate === true, note: F("STARWROUGHT.Subordinate.partOf", { parent: named }),
         traits: [...(this.system.traits ?? [])], parent: this,
-        ...((applyCost !== undefined) ? { own: () => this.applyOnUse(actor, { cost: applyCost ?? (cost || null) }) } : {})
+        ...((listed !== cost) ? { listed } : {}),
+        ...((applyCost !== undefined) ? { own: () => this.applyOnUse(actor, { cost: applyCost ?? (listed || null) }) } : {})
       }
     });
   }
@@ -1163,7 +1219,7 @@ export class SwItem extends Item {
    * @param {boolean} [options.prepared]  Finish, coming back: the cost is paid and nothing is gated.
    * @param {object|null} [options.encounter]  `encounterContext()` as the use began.
    */
-  async #performParts(actor, uses, parts, { gate, named, cost, dialog, applyCost = undefined, prepared = false, encounter = null }) {
+  async #performParts(actor, uses, parts, { gate, named, cost, listed = cost, raise = null, dialog, applyCost = undefined, prepared = false, encounter = null }) {
     const F = (key, data) => game.i18n.format(key, data);
     const plain = SW.plainName(this.name);
     // AN UNLINKED TOKEN IS ITS OWN ACTOR (as for a selected movement, documents/actor/moving.mjs):
@@ -1204,9 +1260,14 @@ export class SwItem extends Item {
     // wait for Finish at the next Opportunity. The gate is passed here, where the cost is paid.
     if (counted && (cost >= SW.PREPARED_THRESHOLD) && !prepared) {
       if (gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
+      // A price a Condition raised (0.53.0): the preparation keeps BOTH numbers, as a plain row's
+      // does, `cost` what is paid and `listed` the row's own, which Finish hands back for the
+      // row's `IF: COST(<n>)` lines; and its card says why.
       return actor.prepare({
         kind: "maneuver", label: plain, cost, itemUuid: this.uuid,
-        targetUuid: SwCheck.currentTarget()?.document?.uuid ?? ""
+        targetUuid: SwCheck.currentTarget()?.document?.uuid ?? "",
+        ...((listed !== cost) ? { listed } : {}),
+        ...(raise?.extra ? { note: raisedLine({ raise }) } : {})
       });
     }
     if (!prepared && gate && (typeof actor.mayActNow === "function") && !(await actor.mayActNow({ label: named }))) return null;
@@ -1219,6 +1280,8 @@ export class SwItem extends Item {
       if (actor.announcesSpends) {
         lines.push(`${F("STARWROUGHT.Actions.spent", { name: actor.name, spent: cost })} ${actor.actionsLeftLine?.() ?? ""}`.trim());
       }
+      // The card's head prints the row's own cost: say why more was spent.
+      if (raise?.extra) lines.push(raisedLine({ raise }));
     }
     const update = {};
     const warns = [];
@@ -1241,7 +1304,7 @@ export class SwItem extends Item {
       }
     }
     // The row's own APPLY and REMOVE lines of no degree stand with the use (Finisher's Panache).
-    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (cost || null) })));
+    if (applyCost !== undefined) lines.push(...(await this.applyOnUse(actor, { cost: applyCost ?? (listed || null) })));
     // A FINISH settles its preparation here, before a part is started (the caller settles again,
     // which changes nothing): the Strike a ❹ row names is not made by a creature still Preparing.
     if (prepared) {
@@ -1319,7 +1382,8 @@ export class SwItem extends Item {
         const next = startablePart(record);
         if (!next) {
           const first = pendingParts(record)[0];
-          ui.notifications.info(F("STARWROUGHT.Parts.dragNext", { name: record.name, part: first?.name ?? "" }));
+          // A Move or a Step waits for its drag; an Interact (0.53.0) for a draw or a stow.
+          ui.notifications.info(F((first?.act === "interact") ? "STARWROUGHT.Parts.interactNext" : "STARWROUGHT.Parts.dragNext", { name: record.name, part: first?.name ?? "" }));
           return null;
         }
         // The part is marked by the one writer, on the record as it stands when its turn comes.
@@ -1424,7 +1488,7 @@ export class SwItem extends Item {
         // A STRIKE THAT WAS DECLARED WAITS FOR ITS DEFENDERS (the review of 0.52.0), and there is
         // no record here to come back to: what is left is said, and made by hand. Started now, a
         // second Strike would have replaced the first.
-        const left = parts.slice(index + 1).filter(p => p.act !== "move" && p.act !== "step");
+        const left = parts.slice(index + 1).filter(p => p.act !== "move" && p.act !== "step" && p.act !== "interact");
         if (liveBlowOf(actor) && left.length) {
           ui.notifications.info(F("STARWROUGHT.Parts.restByHand", { name: named, parts: partNames(left) }));
           return;
@@ -1964,18 +2028,24 @@ export class SwItem extends Item {
    * A raised shield is a rigid implement: it can Parry, Bind and Gain Control. Lowering it is
    * free: you simply stop.
    */
-  async raise() {
+  async raise({ row = null } = {}) {
     if (!this.actor) return;
     if (!this.system.held) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Actions.notHeld", { name: this.name }));
     }
     const raised = !this.system.raised;
+    const name = game.i18n.localize("STARWROUGHT.Action.raiseShield");
+    // WHAT RAISING IT COSTS (0.53.0; ruling 608): one action, and what a Condition of the bearer's
+    // adds for the traits of the Raise a Shield row (the row the use came from, else the bearer's
+    // own or the Basic one). Paid in full, never Prepared. Lowering is free.
+    const price = raised ? await nativePrice(this.actor, "raise-a-shield", 1, row) : null;
+    const label = price?.extra ? `${name} ${SW.ACTION_GLYPHS[price.n] ?? price.n} (${price.words})` : name;
     // Raising is a Maneuver and passes the Opportunity gate (0.19.0); lowering is free and does not.
     if (raised && (typeof this.actor.mayActNow === "function")
-      && !(await this.actor.mayActNow({ label: game.i18n.localize("STARWROUGHT.Action.raiseShield") }))) return null;
+      && !(await this.actor.mayActNow({ label }))) return null;
     if (raised) {
       // The card below carries the actions-left line, so the spend itself posts nothing.
-      await this.actor.spendActions(1, { label: game.i18n.localize("STARWROUGHT.Action.raiseShield"), announce: false });
+      await this.actor.spendActions(price.n, { label, announce: false });
       // A Maneuver the bearer's Condition forbids is said, and goes on (0.45.0). Lowering is free.
       await this.actor.sayForbidden?.({ word: "raise-a-shield", name: game.i18n.localize("STARWROUGHT.Action.raiseShield") });
     }
@@ -1983,10 +2053,10 @@ export class SwItem extends Item {
     const left = raised ? (this.actor.actionsLeftLine?.() ?? "") : "";
     return ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      content: `<div class="starwrought action-card"><h3><span class="sw-spend-glyph">❶</span> ${game.i18n.localize("STARWROUGHT.Action.raiseShield")}</h3>
+      content: `<div class="starwrought action-card"><h3><span class="sw-spend-glyph">${paidGlyphOf(price)}</span> ${name}</h3>
         <p>${game.i18n.format(raised ? "STARWROUGHT.Action.raiseShieldOn" : "STARWROUGHT.Action.raiseShieldOff", {
           name: this.actor.name, shield: this.name, bonus: this.system.bonus
-        })}${left ? ` <strong class="sw-actions-left">${left}</strong>` : ""}</p></div>`
+        })}${left ? ` <strong class="sw-actions-left">${left}</strong>` : ""}</p>${raisedNote(price)}</div>`
     });
   }
 
@@ -2001,7 +2071,7 @@ export class SwItem extends Item {
    * piece without the trait, or one not worn, is told and nothing changes.
    * @param {boolean} [lowered]  The state to set; omitted, the visor flips.
    */
-  async toggleVisor(lowered) {
+  async toggleVisor(lowered, { row = null } = {}) {
     if (!this.actor || (this.type !== "armor")) return null;
     if (!this.system.visored) {
       ui.notifications.warn(game.i18n.format("STARWROUGHT.Actions.noVisor", { name: this.name }));
@@ -2014,20 +2084,24 @@ export class SwItem extends Item {
     const next = (lowered === undefined) ? !this.system.lowered : !!lowered;
     if (next === !!this.system.lowered) return null;
     const label = game.i18n.localize(next ? "STARWROUGHT.Action.lowerVisor" : "STARWROUGHT.Action.raiseVisor");
+    // WHAT IT COSTS (0.53.0; ruling 608): one action, and what a Condition of the wearer's adds
+    // for the traits of the row (Lower the Visor or Raise the Visor). Paid in full.
+    const price = await nativePrice(this.actor, next ? "lower-the-visor" : "raise-the-visor", 1, row);
+    const paying = price.extra ? `${label} ${SW.ACTION_GLYPHS[price.n] ?? price.n} (${price.words})` : label;
     // A single action, so a Maneuver: the Opportunity gate (0.19.0).
-    if ((typeof this.actor.mayActNow === "function") && !(await this.actor.mayActNow({ label }))) return null;
+    if ((typeof this.actor.mayActNow === "function") && !(await this.actor.mayActNow({ label: paying }))) return null;
     // The card below carries the actions-left line, so the spend itself posts nothing.
-    await this.actor.spendActions(1, { label, announce: false });
+    await this.actor.spendActions(price.n, { label: paying, announce: false });
     // A Maneuver the wearer's Condition forbids is said, and goes on (0.45.0).
     await this.actor.sayForbidden?.({ word: next ? "lower-the-visor" : "raise-the-visor", name: label });
     await this.update({ "system.lowered": next });
     const left = this.actor.actionsLeftLine?.() ?? "";
     return ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      content: `<div class="starwrought action-card"><h3><span class="sw-spend-glyph">❶</span> ${label}</h3>
+      content: `<div class="starwrought action-card"><h3><span class="sw-spend-glyph">${paidGlyphOf(price)}</span> ${label}</h3>
         <p>${game.i18n.format(next ? "STARWROUGHT.Action.visorLowered" : "STARWROUGHT.Action.visorRaised", {
           name: this.actor.name, piece: this.name
-        })}${left ? ` <strong class="sw-actions-left">${left}</strong>` : ""}</p></div>`
+        })}${left ? ` <strong class="sw-actions-left">${left}</strong>` : ""}</p>${raisedNote(price)}</div>`
     });
   }
 

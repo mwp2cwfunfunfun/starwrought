@@ -1,5 +1,80 @@
 # The automation framework (system 0.9.0; the first kind, `bonus`, 0.10.0; Fantasy Grounds' shape, 0.16.0; every line in brackets, 0.17.0; the `substitute` kind, 0.21.0; the `give` and `alter` kinds, 0.22.0; the `permit` kind, 0.24.0; the `subordinate` kind, 0.25.0; the `visible` kind, 0.28.0; Effects read by name, 0.31.0; the `apply` kind, 0.32.0; the Conditions workbook, 0.33.0; the `check` kind, 0.34.0; immunity to a trait, 0.35.0; a bare CHECK is every roll, 0.36.0; the `cost` kind, 0.37.0; the `cannot` kind, 0.38.0; the `resolve` kind, and `VISIBLE` as the keyword of the kind of 0.28.0, 0.40.0; the Activity words, the `travel` and `initiative` kinds, 0.41.0; the `limit` kind, 0.44.0; what a Condition forbids, `CANNOT` for movement and the `must` kind, 0.45.0; `APPLY` sets the Bind, and Gain Control from its cell, 0.46.0; cover: a window that ends at an event, and the `cover` kind, 0.47.0; awareness: the pair read at the roll, `IFT: X`, and four `RESOLVE` words that are plain rows, 0.48.0; `RESOLVE` on a Condition's row, and `SPEED` there as the Speed itself, 0.49.0)
 
+**0.53.0 (2026-12-06).** ONE PRICE FOR ANYTHING THAT COSTS ACTIONS, AND `Interact` AS A PART
+(rulings 608 to 617; no kind, tag, component or hook point is new). Mike, asked why Heedless
+missed Mark Prey: "Heedless' extra action should always apply to all maneuvers with the
+Concentrate trait"; of a row and what it performs, "either one, once"; of the things that are no
+rows, "build them all now".
+
+- **ONE FUNCTION PRICES EVERY PAYMENT: `priced(actor, listed, traits)` in `cost.mjs`** (pure over
+  `costRaise`): `{ n, listed, extra, raise, words, reason }`. `raisesCosts(actor)` is asked first
+  by a place that must look a row up before it knows its traits. **A new place that pays actions
+  asks `priced`, keeps `listed` beside `n`, and never hands a raised number to a row's `IF:
+  COST(<n>)` lines** (ruling 380 stands: the version does not change).
+- **THE TRAITS OF A USE are one function, `useTraits(actor, item, performs)` in
+  `helpers/content.mjs`**: the row's own, then those of everything it performs (a Maneuver by
+  its row; a Strike, a Move or a Step by the row the system runs for it; an Interact by the row
+  of that name). The charge (`SwItem##useWithRules`) and the Maneuvers tab
+  (`helpers/situation.mjs`, `resolveUseTraits`) both ask it, so "either one, once" is the same
+  answer in both. `nativeTraits(actor, word, row)` (async) and `nativeTraitsNow(actor, word)`
+  (sync, for a drag's hook, the ruler and the coordinator) answer a system-run row's traits: the
+  actor's own row, the Basic one, else the traits `RESOLVERS` keeps for the word, which the
+  self-test holds level with the shipped rows. `nativePrice` and `rowPrice` price one.
+- **`costRoad` SAYS WHAT IS REACHED**: every road but `passive`, and but a word whose resolver
+  is `unraised` (Pass, which costs nothing; Close, priced as the Step it is). In the 0.37.0
+  paragraph below read "`rowRaise` raises only on `row` and `recenter`" and "`##useWithRules`,
+  the Reaction branch and `partOf` are NOT raised" as true through 0.52.1.
+- **WHERE EACH THING IS PRICED.** A row: `##chargePlan` (as before), and `#useWithRules` for a row
+  whose line acts when it is used or that performs something (only when it is no part and no
+  Finish; the raised total goes to `#performSubordinate` with the parent's listed cost as
+  `partOf.listed`, and to `#performParts`, whose `prepare` keeps `listed`). A Reaction row: the
+  Reaction branch of `##useManeuver`. A Strike and a Cast: `documents/actor/attack.mjs` and
+  `cast.mjs` price to decide "Prepare or declare" (`preparesAt`: the kind is Prepared, or its
+  price reaches three), **and the attack's record keeps what was paid** (`maneuver.cost`,
+  `maneuver.raised`; `resolveSource` and `maneuverFrom` in `combat/attack-source.mjs`, read on
+  the coordinator's client off the attacker's own Items and Conditions), which the declarer pays
+  and `costOf` returns for a cancelled Blow. Raise a Shield and the visor: `SwItem#raise`,
+  `#toggleVisor`. Reload, a draw or a stow: `documents/actor/carrying.mjs`. The system's own Gain
+  Control: `documents/actor/bind.mjs`. A card's button: `documents/cards/reroll.mjs` and
+  `position.mjs`, at the click. A drag: `withRaise(move, extra)` in `move-kinds.mjs` (pure; only
+  `charge` grows), applied in `documents/movement.mjs` and `canvas/ruler.mjs` through the one
+  `dragRaise(actor, kind)`. An answer: `answerPrice` and `answerItem` in `helpers/answers.mjs`,
+  charged by the one `SwCheck.chargeReaction(actor, key, { posture })`.
+- **THREE OR MORE**: Prepared where the thing is chosen before it happens (a row, a Strike, a
+  Cast, a Reload, a selected movement: `PREPARED_MOVEMENTS` in `move-kinds.mjs`, with the version
+  kept as `listed` on the preparation, which `selectionFrom` reads); paid in full where it
+  answers something already happening or its Finish would run the use again (a Reaction, a
+  Posture, a card's button, an unselected drag, a row whose line acts when it is used).
+- **`Interact` IS A FIFTH ACT** (`parts.mjs`: `ACTS.interact`, `PART_ACTS`, `interactPart`): the
+  next draw or stow on the Equipment tab is the part, marked in `setCarryState`
+  (`documents/actor/carrying.mjs`) through the one writer, free and ungated.
+- **The build**: `costCensus` warns only of a trait nothing that costs actions carries, and
+  NOTES a thing that carries it and costs none (a Talent with no cost of its own).
+- **WHAT THE LIVE DRIVE AND THE REVIEW ADDED, and a later change must keep.** (1) **THE ACTS A
+  PART MAY BE ARE ONE LIST, `PART_ACTS` in `parts.mjs`**, which `ruleUses` (`engine.mjs`) reads:
+  the engine had a list of its own that lacked "interact", so Quick Draw's two parts were
+  performed as the Interact Maneuver and its draws were charged (found by the drive; the
+  self-test now sends every act of `ACTS` through the engine). (2) **A PRICE IS ASKED IN AN
+  ENCOUNTER ALONE, BY THE SAME WORD THE PAYMENT IS COUNTED BY**: `resolveSource` prices for a
+  fighter in a running Combat (`fighting`, the word the shot uses), so an attack outside one
+  keeps no raise and says none. (3) **`costRoad` ANSWERS `tracked`**: the payment is counted
+  only while "Track the six-action round" is on (a row, a row whose line acts when it is used,
+  and the words `RESOLVERS` marks `tracked`: the drags, a selected Rush, Leap or Squeeze,
+  Reload, Gain Control), and `shownRaise` shows no mark for one of those with the setting off;
+  a new word that pays under `counted` gets the mark. (4) **A reroll neither invents a
+  Posture's charge nor forgets one**: the card keeps `answerDue`, and `rerollCard` hands it on
+  as `postureOwed`. (5) **The Basic Maneuvers are held from ready on** (`holdBasicActions` in
+  `starwrought.mjs`, again whenever the list is forgotten), so `nativeTraitsNow` reads the rows
+  the declarer reads. (6) `#interactAsPart` finds its part INSIDE the writer's callback, so two
+  draws made together take two parts. (7) `answerItem` falls back to `ownedReactions` when the
+  prepared record lacks the key (Reactions blocked by a Head Wound after the reveal). (8) A
+  Reaction half's own cost is raised for the tab's "cannot pay" test. **Stated and not
+  changed**: the declarer decides "Prepare or declare" by the Combat its client VIEWS, the
+  coordinator by membership, so a player looking at another Combat pays a raised Focused Strike
+  in full; a selection is priced by the row clicked and its drag by the row found, which differ
+  only where a creature has two rows for one word; the attack card's answer row prints a
+  Reaction's own glyph, and the spend and the Defense card say the price.
+
 **0.49.0 (2026-12-04).** `RESOLVE` ON A CONDITION'S ROW, AND SLOWED AS ITS ROW SAYS (rulings 561
 to 570; no kind and no hook point is new; thirty-three kinds). Mike, deleting the Conditions
 sheet's System column: "since we have [RESOLVE] grammar for this now", then by question "Also
@@ -965,7 +1040,7 @@ root is the design record; the rulings are in the 0.9.0 and 0.10.0 changelog ent
 | `kinds/must.mjs` | The `must` kind (0.45.0): the only Maneuvers a creature that has a Condition may use, by the tag `MUST` on a Condition's row (`[EFFECT MUST: escape]`; stored `{ kind: "must", only: [{ slug, name }] }`; `onlyNames`). No hook, and no import that reaches the registry. |
 | `clock.mjs` | Rounds counted from a moment (0.39.0), pure and importing nothing: `stampOf` and `momentIn` (the Combat, the fighter whose Opportunity is running, that fighter's Initiative, the round), `standIn(stamp, order)` (who counts for an anchor that is out of the fight: the next after its place, ties by id, the unrolled last), `roundsPassed(stamp, change, order)`, and for a window `isRoundWindow`, `roundWindowOver`, `endsInRound`; for a Condition's own value `fadeOf`, `fadesOf`, `fadesDisagree` (what its row says: `UNTIL: each round -1`), `clockOf(moment, holder)`, `clockRuns(clock, combat, holders)`, `sameClock`, `tickFade`. `given.mjs`, `applied.mjs`, `effects-state.mjs`, `scene.mjs`, `documents/actor/conditions.mjs` and the Conditions build import it. |
 | `cannot.mjs` | The reader of it (0.38.0): `unusableDefenses(actor)` (each Defense's Condition, or null), `reasonOf(item, held)`, and `EVADE_BY_HAND`, the old rule as a guard for a Condition with no row. Since 0.45.0 also what a creature cannot DO: `forbiddenMoves(actor)` (with the guard: the code's Prone and Supine rules until a registered sheet says a movement word), `onlyManeuvers(actor)`, `mustAllows`, `rowForbidden`, `blockedByMust`, `cannotWalk`, `MOVES_BY_HAND`, `MUST_BLOCKS`. Imports the registry first, then the engine, `condition-set.mjs`, `effect-list.mjs`, `move-kinds.mjs` and the config. The two Defense passes, the two Reactions passes, the movement hook, the Maneuvers tab and the Conditions build import it. |
-| `cost.mjs` | The reader and the reach of it (0.37.0): `costRaise(actor, traits)` with `carriesTrait`, `raiseWords` and `raiseReason`; `costRoad(item, { actorType, owned })` (the road a Maneuver's cost takes) and `rowRaise` (the one answer the charge and the sheets share); `raisedCosts`; the build's `costCensus` and `builtInTraitNotes`; `paidElsewhere`. Imports the registry first, then the engine, `immunity.mjs`, the config and `documents/maneuvers.mjs` (which imports nothing). |
+| `cost.mjs` | The reader and the reach of it (0.37.0): `costRaise(actor, traits)` with `carriesTrait`, `raiseWords` and `raiseReason`; since 0.53.0 `priced(actor, listed, traits)`, the one price every payment asks, and `raisesCosts`; `costRoad(item, { actorType, owned })` (the road a Maneuver's cost takes) and `rowRaise` (the one answer the charge and the sheets share); `raisedCosts`; the build's `costCensus` and `builtInTraitNotes`; `paidElsewhere`. Imports the registry first, then the engine, `immunity.mjs`, the config and `documents/maneuvers.mjs` (which imports nothing). |
 | `kinds/check.mjs` | The `check` kind (0.34.0): the check a Maneuver rolls, by the block `[CHECK <Constellation> or <Constellation> vs <Defense> or <Defense>]` on the Maneuver's own row (`relevant` on the left for any Constellation, a number on the right for a fixed Threshold). No hook: `SwItem` reads the plan. |
 | `check.mjs` | The pure half of it (0.34.0): `readCheck`, `checkWords` and `checkSummary`, `defenseKeyOf`, `planOf(rules, stored)` (the row's rule, else the three stored fields), `storedCheck(plan)` (what the build writes back into those fields), `userPicks(plan)` and `targetPicks(plan)` (who is asked). Imports `syntax.mjs` and the config. |
 | `check-request.mjs` | The pure half of the two card flows (0.34.0): `usableDefenses(named, unavailable)`, `validAnswer(request, answer, { ownsTarget, ownsUser, isGM })`, `standingAnswer(request, answers)` (the first valid one), `requestState` (open, answered, rolled, withdrawn, lapsed), `userDegree(degree)` (a player's roll read from the adversary's side) and `adversaryCheck(typed, shift)` (an adversary's number: blank 10, plus what its Conditions move). Imports the config alone; `documents/cards/check-request.mjs` and the npc model import it. |

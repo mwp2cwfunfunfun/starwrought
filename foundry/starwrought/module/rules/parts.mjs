@@ -13,11 +13,18 @@
  *   [EFFECT SUBORDINATE: Move]
  *   [EFFECT SUBORDINATE: Quick Strike]            Sudden Charge ❷
  *
- * FOUR ACTS a line may name, read before any Maneuver's name (`ACTS`, `readAct`): `Quick Strike`,
- * `Focused Strike`, `Move`, `Step`. They are the system's own acts, each made by its usual door
- * (the weapon's Strike, a drag of the token), and as a part each costs nothing: the row's printed
- * cost is the only one paid (the Subordinate Maneuver rule, ruling 245). SEVERAL LINES ON ONE ROW
- * ARE ITS PARTS, IN THE ORDER WRITTEN (ruling 597).
+ * FIVE ACTS a line may name, read before any Maneuver's name (`ACTS`, `readAct`): `Quick Strike`,
+ * `Focused Strike`, `Move`, `Step`, and since 0.53.0 `Interact`. They are the system's own acts,
+ * each made by its usual door (the weapon's Strike, a drag of the token, a draw or a stow on the
+ * Equipment tab), and as a part each costs nothing: the row's printed cost is the only one paid
+ * (the Subordinate Maneuver rule, ruling 245). SEVERAL LINES ON ONE ROW ARE ITS PARTS, IN THE
+ * ORDER WRITTEN (ruling 597).
+ *
+ * `Interact` (0.53.0; Quick Draw: "draw or stow an item ... in each hand" as a free Reaction):
+ * while a row's pending part is an Interact, the creature's next draw or stow is that part, free
+ * and with no request to the GM (documents/actor/carrying.mjs, `setCarryState`). Through 0.52.1 a
+ * draw always cost an action and, outside the Opportunity, waited for the GM, so a row that said
+ * "draw as a free Reaction" could only post its card.
  *
  * ONE RECORD, ON THE USER'S OWN ACTOR, `flags.starwrought.parts` (an unlinked token is its own
  * actor, as for a selected movement):
@@ -29,7 +36,7 @@
  *                            // running when the row was used (a Reaction row's is somebody else's)
  *     parts: [{ act, strike, slug, name, state }] }
  *
- * `act` is "strike", "move", "step" or "maneuver"; `strike` the kind of a Strike part ("quick",
+ * `act` is "strike", "move", "step", "interact" or "maneuver"; `strike` the kind of a Strike part ("quick",
  * or "deliberate", which a reader sees as Focused); `state` is "pending", "done" or "skipped".
  *
  * It is LIVE only while that Combat, that round and that Opportunity are current, the same test a
@@ -64,8 +71,17 @@ export const ACTS = Object.freeze({
   "quick-strike": Object.freeze({ slug: "quick-strike", name: "Quick Strike", act: "strike", strike: "quick" }),
   "focused-strike": Object.freeze({ slug: "focused-strike", name: "Focused Strike", act: "strike", strike: "deliberate" }),
   move: Object.freeze({ slug: "move", name: "Move", act: "move", strike: null }),
-  step: Object.freeze({ slug: "step", name: "Step", act: "step", strike: null })
+  step: Object.freeze({ slug: "step", name: "Step", act: "step", strike: null }),
+  interact: Object.freeze({ slug: "interact", name: "Interact", act: "interact", strike: null })
 });
+
+/**
+ * The acts a part may be, beside a Maneuver. THE ONE LIST (0.53.0): the engine keeps a `use`
+ * hook's `act` only when it is one of these (rules/engine.mjs, `ruleUses`), and through the first
+ * cut of 0.53.0 the engine had a list of its own that lacked "interact", so Quick Draw's two parts
+ * were performed as the Interact Maneuver and its draws were charged. A new act joins here alone.
+ */
+export const PART_ACTS = Object.freeze(["strike", "move", "step", "interact"]);
 
 /** The two lines a Strike part may be written as, for a refusal to show. */
 const STRIKE_LINES = "`SUBORDINATE: Quick Strike` or `SUBORDINATE: Focused Strike`";
@@ -97,8 +113,12 @@ export function readAct(written) {
   if (text === "committed strike") {
     return { refuse: `a Committed Strike is Prepared, and is not performed as part of another Maneuver yet: write ${STRIKE_LINES}` };
   }
+  // Drawing and stowing are the Interact (0.53.0): the act is named, never what it does.
+  if (/^(?:a |an )?(?:draw|stow|draw or stow|stow or draw|draw and stow)(?: an? (?:item|weapon|shield))?$/.test(text)) {
+    return { refuse: `"${String(written).trim()}" is an Interact: write \`SUBORDINATE: Interact\`, on a line of its own for each item drawn or stowed` };
+  }
   // A count beside the act: one part to a line.
-  const counted = text.match(/^(?:(\d+|two|three|four|twice|thrice)\s+)?(moves?|steps?|quick strikes?|focused strikes?)(?:\s+(twice|thrice|(?:two|three|four|\d+) times|x\s*\d+|\d+))?$/);
+  const counted = text.match(/^(?:(\d+|two|three|four|twice|thrice)\s+)?(moves?|steps?|interacts?|quick strikes?|focused strikes?)(?:\s+(twice|thrice|(?:two|three|four|\d+) times|x\s*\d+|\d+))?$/);
   if (counted && (counted[1] || counted[3] || /s$/.test(counted[2]))) {
     const one = counted[2].replace(/s$/, "");
     const name = ACTS[one.replace(/ /g, "-")]?.name ?? one;
@@ -114,7 +134,7 @@ export function readAct(written) {
  * @returns {{act: string, strike: string|null, slug: string, name: string, state: string}}
  */
 export function partFrom(perform) {
-  const act = ["strike", "move", "step"].includes(perform?.act) ? perform.act : "maneuver";
+  const act = PART_ACTS.includes(perform?.act) ? perform.act : "maneuver";
   return {
     act,
     strike: (act === "strike") ? String(perform?.strike ?? "quick") : null,
@@ -221,9 +241,22 @@ export function strikePart(record, { strike = "", encounter = null } = {}) {
 }
 
 /**
+ * The part a draw or a stow would be (0.53.0): the first pending Interact part of a live record.
+ * Null with none. Forward only, as every part: an Interact made first passes over the parts
+ * before it.
+ * @param {object|null} record
+ * @param {{encounter: object|null}} facts
+ * @returns {{index: number, part: object}|null}
+ */
+export function interactPart(record, { encounter = null } = {}) {
+  if (!partsLive(record, encounter)) return null;
+  return findPart(record, p => p.act === "interact");
+}
+
+/**
  * What the system starts next by itself: the first pending part when it is a Strike or a Maneuver
- * (the chooser opens; the Maneuver is used). A Move or a Step waits for its drag, so the answer is
- * null while one is first.
+ * (the chooser opens; the Maneuver is used). A Move or a Step waits for its drag and an Interact
+ * for its draw or stow, so the answer is null while one is first.
  * @param {object|null} record
  * @returns {{index: number, part: object}|null}
  */

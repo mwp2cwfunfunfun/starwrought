@@ -9,7 +9,7 @@
 import * as SW from "../config.mjs";
 import { actionsContext, bindContext, vigorContext, zoneWounds, rulesPageOf, recenterButton } from "../helpers/actor-context.mjs";
 // 0.37.0: what a Condition adds to an ability's cost (Heedless), as the charge itself reads it.
-import { raiseMark, shownRaise } from "../helpers/situation.mjs";
+import { raiseMark, shownRaiseOf, actRaiseMark } from "../helpers/situation.mjs";
 import { standsStill } from "../rules/move-kinds.mjs";
 import { effectReadAs, effectAppliedTag, conditionInfo } from "../helpers/effects.mjs";
 import { openRulesPage } from "../documents/chat.mjs";
@@ -217,6 +217,8 @@ export class SwNpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...atk,
         threshold: typed,
         moved,
+        // What a Condition adds to a Strike with this row (0.53.0; ruling 608): the mark beside its pills.
+        strikeRaise: actRaiseMark(actor, "strike", actor.items.get(atk.id)?.system?.traits ?? atk.traits ?? [], Object.values(SW.STRIKE_KINDS).map(k => k.cost)),
         inEffect: moved ? game.i18n.format("STARWROUGHT.Conditions.inEffect", { n: atk.inEffect }) : "",
         inEffectHint: moved ? game.i18n.format("STARWROUGHT.Conditions.inEffectHint", { typed, n: atk.inEffect, by: movedBy(sys.attackModifiers) }) : ""
       };
@@ -237,9 +239,9 @@ export class SwNpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // What a Condition adds to each ability's cost (0.37.0; Heedless), by Item id: the mark beside
     // its pips, from the function the Maneuvers tab asks (helpers/situation.mjs, `shownRaise`:
     // the charge's own answer, and no mark where the tracking setting means nothing is charged).
-    context.raiseByItem = Object.fromEntries(context.abilities
-      .map(i => [i.id, raiseMark(shownRaise(actor, i, { owned: true }), SW.actionCostOptions(i.system ?? {}))])
-      .filter(([, mark]) => mark));
+    // Since 0.53.0 a row that performs other Maneuvers is priced with their traits too (`shownRaiseOf`).
+    const raises = await Promise.all(context.abilities.map(async i => [i.id, raiseMark(await shownRaiseOf(actor, i, { owned: true }), SW.actionCostOptions(i.system ?? {}))]));
+    context.raiseByItem = Object.fromEntries(raises.filter(([, mark]) => mark));
     // What Recenter costs now, for its button.
     context.recenter = await recenterButton(actor);
     // AURAS (0.5.1): the ring toggle beside each ability row that carries an aura, by Item id.

@@ -1,13 +1,43 @@
 [
+  {
+    "id": "0.53.0-claudes-readings",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Rules",
+    "where": "module/rules/cost.mjs (priced, costRoad); module/documents/actor/attack.mjs, cast.mjs, moving.mjs, carrying.mjs; module/documents/movement.mjs; module/helpers/answers.mjs; foundry/starwrought/CHANGELOG.md (0.53.0)",
+    "question": "Readings 0.53.0 makes under Mike's rulings 608 to 610 (Heedless reaches everything with Concentrate; a row and what it performs once; build them all now). 611: a price of three or more is Prepared where the thing is chosen before it happens (a row, a raised Focused Strike, a raised Quick Cast, a raised Reload, a Rush or a Leap selected at a raised price). 612: paid in full, never Prepared, where it answers something already happening or its Finish would run the use again: a Reaction, a Posture, a card's button, an unselected drag, Recenter, Raise a Shield, the visor, a draw, Gain Control, and a row whose line acts when it is used (Mark Prey raised to three by two Conditions pays three). 613: the version does not change (a raised Quick Strike is a Quick Strike, and IF: COST(1) reads the 1-action version); the price is settled when the thing is used or declared; a cancelled attack gives back what was paid. 614: a part is never raised at its own door (Sudden Charge pays its raise once, at the click); a Riposte is never raised; an Intercept is raised once, as the Reaction it is; an adversary's Reactions are never raised, having no Talent to carry a trait. 615: a Posture, which is free, costs its raise (377); a drag with nothing selected is raised for each Move, Step or Crawl it is charged for; Pass and Close are never raised; a raised Posture with no action left is used anyway and the overspend is said. 617 (the limits of Interact as a part): both of Quick Draw's draws must be made in the Opportunity the row was used in; one item in each hand is not checked.",
+    "recommendation": "Keep them. The two to look at are 612 (a raised Reaction is paid in full, however much) and 615 (a long unselected drag costs one more for EACH Move).",
+    "decidedBy": ""
+  },
+  {
+    "id": "martial-pass-2026-12-06",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Data",
+    "where": "data/talents_martial.xlsx; data/actions_martial.xlsx (new); data/actions_skill.xlsx (Bull Rush); martial-fields-report.md",
+    "question": "The martial pass (Mike: \"Review, reformat ... and add content/automation for everything in talents_martial.xlsx. Then enable all of them\") changed rules text, each listed old and new in martial-fields-report.md. Of substance: Feeling says \"critically fail to Gain Control\" where it said \"Misses\" (a plain Failure already leaves the Bind neutral since 0.27.0); Read the Steel says \"armor type\" where it said \"material\"; Sure Grip's second sentence is plain; Reactive Strike's row makes an ordinary free Quick Strike, which the defender may answer with a Reaction, where a true Intercept allows a basic Defense only; Aim lasts through the end of the user's next Opportunity and carries Concentrate; Loose and Move is once per round by its LIMIT block and checks nothing about the Strike before it; Quick Draw's row makes the next two draws or stows free. Master Cut's +2 on a Riposte is Mike's answer.",
+    "recommendation": "Keep them. The one to look at is Reactive Strike: it is weaker for its user than an Intercept until a word says a part's Strike is one.",
+    "decidedBy": ""
+  },
+  {
+    "id": "0.53.0-not-built",
+    "since": "2026-12-06",
+    "status": "open",
+    "category": "Automation",
+    "where": "module/rules/cost.mjs; module/documents/actor/attack.mjs; foundry/starwrought/CHANGELOG.md (0.53.0), Not built",
+    "question": "Not built by 0.53.0: a Strike that is a part of a row, raised for the weapon picked afterwards (the row's raise is settled at the click, before the weapon is known); a row whose line acts when it is used, Prepared at three; COST on a Talent's or a Maneuver's own row, and a cost made cheaper; the raised price on the Token HUD's Rush, Leap and Squeeze tooltips and on a Talent's own window; an Intercept for Reactive Strike's part. Stated by the review and not changed: the declarer decides \"Prepare or declare\" by the Combat its client views and the coordinator by membership, so a player looking at another Combat than the one they fight in pays a raised Focused Strike in full; the attack card's answer row prints a Reaction's own glyph, while the spend and the Defense card say the price; a Prepared Rush's move card says the Rush's own two actions.",
+    "recommendation": "One at a time, from the row that wants it. None bites on shipped content: nothing that ships carries Concentrate but plain rows, Mark Prey, Well-Read and Aim.",
+    "decidedBy": ""
+  },
 {
 "id": "callings-pass-2026-12-06",
 "since": "2026-12-06",
-"status": "open",
+"status": "decided",
 "category": "Data",
 "where": "data/talents_callings.xlsx; data/actions_calling.xlsx (new); data/actions_skill.xlsx (Feint, Demoralize); assets/roster.json (callings); calling-fields-report.md",
 "question": "The Callings pass (Mike's \"Go\", 2026-12-06) changed rules text on the Calling Talents, each listed with its old and new text in calling-fields-report.md. The changes of substance: Opportunist makes a Quick Strike, once per round; Bleeding Wound does not stack with itself; Moment of Clarity ends Heedless for the rest of the Rage; Blood Price, Death Echo, Spellbound Edge, Spellshaping and Call Manifestation gained their Expert, Master and Legendary increases; Scar Ward reduces damage by 5 (was 3); Opportune Parry is a Parry with a free Gain Control attempt (was Control outright); Extravagant Parry is one case, +2 with a free hand or a Parry weapon (the +1 case is gone); Hunter's Aim is a standing rule once per round (was a 2-action Maneuver); Hobbling Strike and Grave Pressure make the target Slowed 2; Guarded Conduit holds while anything is Prepared; Far Reaching doubles the range Spellshaping adds; the Weaponmaster's +2 is a Condition bonus to attack rolls with a chosen Weapon Group, with a further Group at each rank; Second Nature is +1 damage with those Groups, +2, +3, +4 by rank (his text gave +2, +3, +4, +5 as specialization damage). Twenty-five Maneuvers the Talents grant are rows of the new workbook, and Feint and Demoralize put Panache on a Bravo. All 55 rows read Enabled? Yes, so nine more Callings ship once this is built. Built and released as system 0.52.1.",
 "recommendation": "Keep them. Three to look at: Second Nature's numbers (one lower than his at every rank), Hunter's Aim as a standing rule, and Extravagant Parry's single case. Mark Prey keeps his Concentrate trait, so the build warns on each run that Heedless's raise does not reach it: leave it or take the trait off. Blood in the Water puts Heedless back on a Berserker who had used Moment of Clarity in the same Rage: a word that renews an Effect only where it is still on would mend it.",
-"decidedBy": ""
+"decidedBy": "Mike, 2026-12-06: \"I agree\" to Second Nature (+1 to +4), Hunter's Aim (a standing rule, once per round), Extravagant Parry (one case, +2) and Blood in the Water (left putting Heedless back). The other changes stand as calling-fields-report.md lists them, his to change at any time."
 },
   {
     "id": "0.52.0-claudes-readings",
@@ -15,7 +45,7 @@
     "status": "open",
     "category": "Rules",
     "where": "module/rules/parts.mjs; module/documents/parts.mjs; module/documents/item.mjs (#performParts, advanceParts); module/documents/movement.mjs; foundry/starwrought/CHANGELOG.md (0.52.0)",
-    "question": "Eleven readings 0.52.0 makes under Mike's \"Build the word first\" (ruling 596). 597: several SUBORDINATE lines on a row are its parts, in the order written. 598: forward only: a later part may be made first, and the parts passed over are then gone. 599: a row with a Strike, a Move or a Step as a part, or with more than one part, pays its printed cost at the click, and each part costs nothing. 600: a part is used up when it is made, with one way back: a Strike part whose attack is cancelled before any die is thrown comes back, as an ordinary Strike gets its actions back. 601: what is left of a row's parts is lost when the Opportunity it was used in ends. 602: clicking the row again while parts remain goes on with them and pays nothing (once every part is made, the click is a new use). 603: a Step part is a Step, and a drag that is longer, or a movement selected first, is an ordinary one that pays for itself and leaves the Step to be made. THE PLAN MIKE APPROVED SAID SUCH A DRAG IS REFUSED; the review found that a mover with a Step still to make could then make no other movement until the Opportunity ended, since nothing gives a row's parts up. 604: one row's parts stand at a time; a second such row gives up what was left of the first, and says so. 605: a row of three or more is Prepared and its parts are made at Finish (such a row was refused through 0.51.1), which holds for a row whose one part is a Maneuver too. 606: a row with a SUBORDINATE line applies its own APPLY and REMOVE lines of no degree, where through 0.51.1 it applied none. 607: a Maneuver that is one of several parts is its cheapest version to its IF: COST(n) lines (Bull Rush's Shove is Shove at 1, as Mike's own row says), while a row whose ONE part is a Maneuver still reads the row's own cost, as since 0.32.0.",
+    "question": "RULINGS 598 AND 603 ARE MIKE'S SINCE 2026-12-06 (\"I agree\"); the rest stand as Claude's readings. Eleven readings 0.52.0 makes under Mike's \"Build the word first\" (ruling 596). 597: several SUBORDINATE lines on a row are its parts, in the order written. 598: forward only: a later part may be made first, and the parts passed over are then gone. 599: a row with a Strike, a Move or a Step as a part, or with more than one part, pays its printed cost at the click, and each part costs nothing. 600: a part is used up when it is made, with one way back: a Strike part whose attack is cancelled before any die is thrown comes back, as an ordinary Strike gets its actions back. 601: what is left of a row's parts is lost when the Opportunity it was used in ends. 602: clicking the row again while parts remain goes on with them and pays nothing (once every part is made, the click is a new use). 603: a Step part is a Step, and a drag that is longer, or a movement selected first, is an ordinary one that pays for itself and leaves the Step to be made. THE PLAN MIKE APPROVED SAID SUCH A DRAG IS REFUSED; the review found that a mover with a Step still to make could then make no other movement until the Opportunity ended, since nothing gives a row's parts up. 604: one row's parts stand at a time; a second such row gives up what was left of the first, and says so. 605: a row of three or more is Prepared and its parts are made at Finish (such a row was refused through 0.51.1), which holds for a row whose one part is a Maneuver too. 606: a row with a SUBORDINATE line applies its own APPLY and REMOVE lines of no degree, where through 0.51.1 it applied none. 607: a Maneuver that is one of several parts is its cheapest version to its IF: COST(n) lines (Bull Rush's Shove is Shove at 1, as Mike's own row says), while a row whose ONE part is a Maneuver still reads the row's own cost, as since 0.32.0.",
     "recommendation": "Keep all eleven. Three to look at: 603, which differs from the approved plan (say so if a longer drag should be refused after all, and a way to give parts up comes with it); 598 (no going back to a part passed over); and 607, where the two roads now differ: bringing the single-part road into line (the part's cheapest version there too) would let the two COST(0) lines on Demoralize go, and is a change to shipped behaviour for a row of cost 2 or more whose one part has versions.",
     "decidedBy": ""
   },
@@ -180,12 +210,12 @@
   {
     "id": "skills-pass-well-read-heedless",
     "since": "2026-12-05",
-    "status": "open",
+    "status": "decided",
     "category": "Automation",
     "where": "data/actions_skill.xlsx Lore Actions, Well-Read; data/conditions.xlsx, Heedless",
     "question": "Well-Read carries Concentrate and, since the skills pass, performs Recall Knowledge as part of itself. A row whose rule acts when it is used is not raised by a COST line, so Heedless does not make Well-Read cost an action, and the build warns each run.",
     "recommendation": "Leave it: the other choice is a row that only shows its card. Say if Heedless should reach a row that performs another Maneuver.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-06; rulings 608 and 609: \"Heedless' extra action should always apply to all maneuvers with the Concentrate trait\", and of a row and the Maneuvers it performs, \"either one, once\". Built in 0.53.0: Well-Read costs 1 while Heedless."
   },
   {
     "id": "skills-pass-battle-cry-cost",
@@ -880,12 +910,12 @@
   {
     "id": "drilled-weapon-familiarity",
     "since": "2026-10-01",
-    "status": "open",
+    "status": "decided",
     "category": "Data",
     "where": "data/talents_martial.xlsx Melee",
     "question": "Drilled is enabled while the Weapon Familiarity it hands over free is not, and its Choice column is retired in favour of [CHOICE Weapon Group or Technical Weapon].",
     "recommendation": "Enable Weapon Familiarity and move the Choice cell into its Automation block.",
-    "decidedBy": ""
+    "decidedBy": "Mike, 2026-12-06: \"enable all of them\". Weapon Familiarity is enabled and its Choice is in its Automation cell since 0.53.0."
   },
   {
     "id": "track-actions-scope",

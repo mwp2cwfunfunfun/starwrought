@@ -968,6 +968,101 @@ spending into the template and holding Next until named, `onCreateItem` promptin
 Talent or the template Constellation and deleting it on Cancel, **Name this Lore** on a template's
 Constellations row and "Lore (unnamed)" there and on the party's Skills grid.
 
+**0.53.0 (Mike, 2026-12-06; rulings 608 to 617): Heedless reaches everything with Concentrate,
+`Interact` as a part, and the martial sheets.** His message: "Review, reformat (to be
+like the other talent spreadsheets we have recently updates), and add content/automation for
+everything in talents_martial.xlsx. Then enable all of them", "I agree" to six calls (Second
+Nature, Hunter's Aim, Extravagant Parry, Blood in the Water, **and rulings 598 and 603 of 0.52.0,
+which are HIS now**), Bull Rush's cell, and of Mark Prey: **"Heedless' extra action should
+always apply to all maneuvers with the Concentrate trait"** (608). By question: a row and what
+it performs, **"Either one, once"** (609); the things that are no rows, **"Build them all now"**
+(610); Master Cut **"+2 on a Riposte"** (616). Planned first (`dazzling-floating-simon.md`).
+**No kind, tag, component or hook point is new; `SUBORDINATE` reads a FIFTH ACT, `Interact`.**
+**WHY IT MISSED MARK PREY**: 0.37.0 added the raise in `##chargePlan` alone and left the other
+roads out on purpose (rulings 380 to 384, Claude's); **in the 0.37.0 paragraph below read
+"`rowRaise` raises on `row` and `recenter` alone" and the "NOT raised, on purpose" list as true
+through 0.52.1.** **ONE FUNCTION PRICES EVERY PAYMENT: `priced(actor, listed, traits)` in
+`module/rules/cost.mjs`** (pure over `costRaise`: `{ n, listed, extra, raise, words, reason }`;
+`priced(null, ...)` is the unraised answer), with `raisesCosts(actor)` asked first where a row
+must be looked up. **A new place that pays actions asks `priced`, keeps `listed` beside `n`, and
+never hands a raised number to `IF: COST(<n>)`** (613; ruling 380 stands). **`costRoad` answers
+`{ road, reached, tracked }`**: reached on every road but `passive` and but a word whose
+`RESOLVERS` entry is `unraised` (Pass, Close); **`tracked`** (the review) means the payment is
+counted only while "Track the six-action round" is on (a row, a row whose line acts when used,
+and the words marked `tracked` in `module/documents/maneuvers.mjs`: move, step, crawl, rush,
+leap, squeeze, reload, gain-control), and `shownRaise` (`module/helpers/situation.mjs`) shows no
+mark for one of those with the setting off; **a new word that pays under `counted` gets the
+mark.** `RESOLVERS` keeps `traits` for every word whose payment is in the system's own code
+(`KEPT_TRAITS`; the build holds them level with the shipped rows). **THE TRAITS OF A USE** are
+`useTraits(actor, item, performs)` in `module/helpers/content.mjs` (the row's and those of
+everything it performs: a Maneuver by its row, a Strike, a Move or a Step by the row the system
+runs for it, an Interact by the row of that name), asked by the charge (`SwItem##useWithRules`)
+and by the tab (`resolveUseTraits`, `performsOf`), so "either one, once" is one answer;
+`nativeTraits(actor, word, row)` (async), **`nativeTraitsNow(actor, word)`** (no read: the
+coordinator, the ruler, the drag's hook), `nativePrice`, `rowPrice`; **the Basic Maneuvers are
+held from ready on** (`holdBasicActions` in `starwrought.mjs`, again whenever forgotten).
+**WHERE EACH THING IS PRICED**: a row whose line acts when used, or that performs something, in
+`#useWithRules` (no part, no Finish; the raised total to `#performSubordinate` with
+`partOf.listed`, and to `#performParts`, whose `prepare` keeps `listed`); a Reaction row in the
+Reaction branch of `##useManeuver`; Raise a Shield and the visor in `SwItem#raise({ row })` and
+`#toggleVisor(lowered, { row })`; **a Strike and a Cast** in `module/documents/actor/attack.mjs`
+(`priceOf`, `preparesAt`: the kind is Prepared OR its price reaches three, `paidLabel`,
+`recorded`) and `cast.mjs`, **the declarer pricing only to decide "Prepare or declare", and THE
+ATTACK'S RECORD KEEPING WHAT WAS PAID** (`maneuver.cost`, `maneuver.raised`; `paidAt` in
+`resolveSource`, `maneuverFrom`, `costOf` in `module/combat/attack-source.mjs`, priced on the
+coordinator's client ONLY FOR A FIGHTER IN A RUNNING COMBAT, `fighting`, the word the shot
+uses), which the declarer pays and a cancelled Blow returns; `describe()` keeps the kind's own
+glyph ("Quick Strike ❶ (Shortsword; Heedless +1)"); Reload and a draw in
+`module/documents/actor/carrying.mjs`; Gain Control in `bind.mjs`; a card's button in
+`module/documents/cards/reroll.mjs` and `position.mjs`, at the click; **a drag** through
+`withRaise(move, extra)` in `module/rules/move-kinds.mjs` (pure; only `charge` grows, once for a
+selection and once for each Move, Step or Crawl of an unselected drag; a prepaid drag untouched)
+and the one `dragRaise(actor, kind)` in `module/documents/movement.mjs`, which the ruler asks
+too; a selection whose price reaches three is Prepared when selected
+(`PREPARED_MOVEMENTS`, `chosenCost`, the version kept as `listed`, read by `selectionFrom`;
+`module/documents/actor/moving.mjs`); **an answer** through `answerItem` and `answerPrice` in
+`module/helpers/answers.mjs` (the Talent that grants it; an adversary's never), charged by the
+one `SwCheck.chargeReaction(actor, key, { posture })`, a Posture only where its price is above
+nought, with the card's flag `answerDue` and `postureOwed` on a reroll. **Readings, Claude's and
+his to overrule**: 611 (three or more is Prepared where the thing is chosen before it happens),
+612 (paid in full where it answers something already happening or its Finish would run the use
+again: a Reaction, a Posture, a card's button, an unselected drag, Recenter, Raise a Shield, the
+visor, a draw, Gain Control, a row whose line acts when used), 613, 614 (a part is never raised
+at its own door; a Riposte never; an Intercept once, as the Reaction it is; an adversary's
+Reactions never), 615 (a Posture costs its raise; Pass and Close never), 617 (the limits of
+Interact as a part). **`Interact` AS A PART**: `ACTS.interact`, **`PART_ACTS`, THE ONE LIST OF
+THE ACTS A PART MAY BE, exported from `module/rules/parts.mjs` and read by `ruleUses` in
+`engine.mjs`** (the engine's own list lacked "interact", so Quick Draw's parts were performed as
+the Interact Maneuver: found by the live drive; **a new act joins `ACTS` and `PART_ACTS` and
+nothing else**), `interactPart`, and `#interactAsPart` in `carrying.mjs`, which finds its part
+INSIDE the writer's callback. **THE SHEETS** (written at his word through Excel, the files
+before them in `backup/pre-0.53.0/`): `data/talents_martial.xlsx` in the Callings' layout
+(Talent, Tier, Root, Prerequisites, Description, Effect, Attribute, Enabled?, Automation), all
+14 Talents enabled, so **Ranged ships**; **`data/actions_martial.xlsx`, NEW** (Melee Actions:
+Quick Draw, Read the Steel, Reactive Strike; Ranged Actions: Aim, Loose and Move); Bull Rush's
+cell in `data/actions_skill.xlsx` (`SUBORDINATE: Move`, then `SUBORDINATE: Shove`);
+`martial-fields-report.md` lists every cell old and new. Rules text changed: Feeling
+("critically fail to Gain Control"), Read the Steel ("armor type"), Sure Grip, Master Cut.
+**What the review added (one reader, nine low findings, all mended)** is in the 0.53.0 changelog
+entry and `module/rules/README.md`; stated and not changed: the declarer decides "Prepare or
+declare" by the Combat its client VIEWS and the coordinator by membership; the attack card's
+answer row prints a Reaction's own glyph. **Live-drive facts**: the join form's select is found
+with `document.querySelector('select')` (it has no `name` to rely on); `sessionStorage`
+survives a reload of the pane tab and holds the baseline of message ids across it; a player
+with no character gets a `UserConfig` window at join, closed without saving; a Reaction or a
+Posture is picked in the Combat window by `input[type="radio"][value="reaction:<key>"]` or
+`[value="posture:<talent id>"]`, the Zone by `select[data-field="zone"]`, then
+`button[data-action="commit"]`; `shownRaise(actor, item, { owned, tracking })` takes the
+setting as an option, so the tab's marks are checked without changing the world setting.
+**The first drive used fixtures with the martial rows' cells** (the compiled packs were still
+0.52.1's); after the release build the martial Talents were given to a temporary character from the rebuilt compendium and their rows driven: each Talent granted its row; Aim cost ❷ while Heedless and put Aiming on; Quick Draw's two draws, made together, were free and a third cost ❶; Loose and Move gave a free Step; Read the Steel named the Bandit; Reactive Strike cost ❶, its Quick Strike was free, and cancelling it gave the part back; Bull Rush cost ❷ once, its drag was free and Shove was asked; Aim's and Master Cut's boxes stood in the Strike's roll window. **57 of 65 Constellations, 269 of 335
+Talents and 162 actions ship** (56, 256 and 157 before). Checked by the self-test (438 checks),
+`node --check`, the style check, the full pipeline in a scratch checkout and then in the
+project folder with Foundry closed (67 markers expanded, 0 of 529 cells unread), the smoke test
+on the rebuilt web app, `build_all.mjs --check`, and the commit proven in a scratch checkout.
+Committed on 2026-12-06 at his word ("Release it") and tagged `v0.53.0`. Not pushed until he
+says.
+
 **0.52.1 (Mike, 2026-12-06; no ruling): the Callings.** A content release, at his "Release it":
 the Callings pass (the first bullet of Known outstanding work has what was written and what a
 later cell must keep) built by the full pipeline and committed, with two Lore paragraphs of his
@@ -1010,7 +1105,7 @@ characters), and Foundry was shut down. Checked by the full pipeline in the proj
 (every step clean, 432 self-test checks, the style check, 0 of 506 cells unread), the smoke test
 on the rebuilt web app,
 `build_all.mjs --check`, and the commit proven in a scratch checkout. Committed on 2026-12-06 at
-his word ("Release it") and tagged `v0.52.1`. Not pushed until he says (0.52.0 is unpushed too).
+his word ("Release it") and tagged `v0.52.1`. Pushed on 2026-12-06, with 0.52.0, at his word.
 
 **0.52.0 (Mike, 2026-12-06; rulings 596 to 607): a row performs a Strike or a Move, and several
 parts in order.** Mike asked for the Callings pass; six Calling Maneuvers Strike or Move as part of
@@ -4564,7 +4659,9 @@ name stops the build. **Mike restructured the actions workbooks again on 2026-11
 and `actions_basic.xlsx`, `actions_origin.xlsx` and `actions_skill.xlsx` replace them (no index
 tab; read by the converter since 0.40.0; **committed and built since 0.50.0**, when the three
 old workbooks left git). **Since 0.52.1 `actions_calling.xlsx` is the fourth**: the Maneuvers
-the Callings' Talents grant, one tab for each Calling that has any.
+the Callings' Talents grant, one tab for each Calling that has any. **Since 0.53.0
+`actions_martial.xlsx` is the fifth**: the five Maneuvers the Melee and Ranged Talents grant
+(tabs Melee Actions and Ranged Actions).
 This section and Known outstanding work name the files as they are NOW.
 **The dated release paragraphs under Standing design rules and the Cleared paragraphs name them
 as they were then**: read `data/maneuvers.xlsx` there as `data/actions_maneuvers.xlsx`, and so on.
@@ -4858,6 +4955,28 @@ content build writes them again.
 
 ## Known outstanding work
 
+- **0.53.0 leaves to the table or to Mike** (Heedless reaches everything with Concentrate;
+  the martial sheets): **nothing waits for him to type.** On the server, after the push, he
+  updates STARWROUGHT from Setup, opens the world and answers Yes to the Sync content question.
+  Rulings 611 to 615 and the limits of 617 are Claude's readings and
+  his to overrule (`assets/open_decisions.json`, `0.53.0-claudes-readings`); the two to know
+  are 612 (a raised Reaction, Posture or card button is paid in full, however much) and 615 (a
+  long drag with nothing selected costs one more for EACH Move). The martial pass's changes to
+  rules text are in `martial-fields-report.md` and the row `martial-pass-2026-12-06`; the one
+  to know is Reactive Strike, whose Strike is an ordinary free Quick Strike and no true
+  Intercept. Not built (`0.53.0-not-built`): a part's Strike raised for the weapon picked
+  afterwards; a row whose line acts when it is used, Prepared at three; `COST` on a Talent's or
+  a Maneuver's own row; the raised price on the Token HUD's tooltips. Not driven live: a reroll of
+  a raised Posture's card, a table with no GM, an adversary's raised Maneuver, Raise a Shield,
+  the visor, Reload and Gain Control with a raising trait, a Leap or a Squeeze selected at a
+  raised price, the ruler's "+1" on screen, the character wizard picking Ranged. The test world
+  was driven on 0.53.0 with a GM tab and a player tab (**Foundry was started for it and shut
+  down again**) and left as found (452 messages, his Combat with testpc8 active at round 4 and
+  the game paused, every token where it was, the Bandit Prone, Tess as she was), **its pending
+  "Sync content" offer closed and NOT applied**, and no fixture added; the world's own version
+  stamp reads 0.53.0 now. After the release build the martial Talents were given to a temporary character from the rebuilt compendium and their rows driven: each Talent granted its row; Aim cost ❷ while Heedless and put Aiming on; Quick Draw's two draws, made together, were free and a third cost ❶; Loose and Move gave a free Step; Read the Steel named the Bandit; Reactive Strike cost ❶, its Quick Strike was free, and cancelling it gave the part back; Bull Rush cost ❷ once, its drag was free and Shove was asked; Aim's and Master Cut's boxes stood in the Strike's roll window. **Bullets below that say Ranged, Weapon Familiarity or Reactive
+  Strike are off, that Heedless does not reach Mark Prey or Well-Read, or that Bull Rush
+  performs nothing, describe the time before 0.53.0.**
 - **The Callings pass (2026-12-06; released as 0.52.1; no code, no ruling).** Part 2 of `dazzling-floating-simon.md`, started at his "Go". His ask: "go through
   all of talents_callings.xlsx. Fill in any descriptions that are missing, add in Automation
   language where possible. If you strongly recommend changing a talent ... do so. Do not leave
@@ -6545,6 +6664,35 @@ content build writes them again.
   counter-scale is capped at 4×, and the pane's smallest zoom (0.57 on the test scene) was the only
   one driven.
 
+Cleared 2026-12-06 (Heedless reaches everything with Concentrate, `Interact` as a part, and the
+martial sheets, system 0.53.0; rulings 608 to 617 in the 0.53.0 changelog entry; planned in
+`dazzling-floating-simon.md`, Mike's answers: "Either one, once", "Build them all now", "+2 on a
+Riposte"): Heedless's extra action reaching a plain row and Recenter alone, so that Mark Prey
+and Well-Read cost what they print, now anything that costs actions and carries the trait,
+wherever it is paid, through one price function: a row whose line acts when it is used, a row
+that performs others (once for the whole use), a Reaction row, a card's button, a Strike by its
+weapon, a Cast by its spell, an answer in the Combat window by its Talent, a drag by its row,
+and Reload, Raise a Shield, the visor, a draw and Gain Control; a price of three Prepared where
+the thing is chosen before it happens; the attack's record keeping what was paid, so a
+cancelled Blow returns it; Quick Draw, which would have posted its card and charged the draws
+anyway, now two free draws through a fifth act, `Interact`; `data/talents_martial.xlsx` in the
+Callings' layout with every Talent described and enabled, so Ranged ships; five Maneuvers in
+the new `data/actions_martial.xlsx`; Bull Rush performing a Move and then Shove. Found by the
+live drive and mended: the engine kept a list of acts of its own that lacked "interact", and
+the Zone picker's note said a raised Posture costs nothing. Checked by 438 self-test checks,
+`node --check` on every changed module, the style check, the sheets compared with their
+backups, the full pipeline in a scratch checkout and then in the project folder with Foundry
+closed, the smoke test on the rebuilt web app, `build_all.mjs --check`, one independent review
+of the finished change (nine low findings, none a wrong payment, all mended), live in the test
+world on Foundry 14.371 as the GM and as a player with fixtures that carry Concentrate, the
+martial rows then driven from the shipped compendia, and the commit proven in a scratch
+checkout (the 0.53.0 changelog entry lists what, and what was not driven). Not built, and said
+so: a part's Strike raised for the weapon picked afterwards, a row whose line acts when it is
+used Prepared at three, `COST` on a Talent's or a Maneuver's own row. `data/SYNC.json` is
+untouched. Committed on 2026-12-06 at his word ("Release it") and tagged `v0.53.0`: the three
+workbooks, everything the build wrote, the code and the records. Left out: the two dated copies
+of the build report he keeps. Not pushed until he says.
+
 Cleared 2026-12-06 (the Callings, system 0.52.1; no ruling; Part 2 of
 `dazzling-floating-simon.md`, written at Mike's "Go" and released at his "Release it"): 49 Calling
 Talents with an empty, highlighted Description and nine Callings that did not ship, now every
@@ -6564,7 +6712,7 @@ Moment of Clarity. Not built, and said so: words for damage, Vigor and Protectio
 that offers a Reaction row, a mark read from another row. `data/SYNC.json` is untouched.
 Committed on 2026-12-06 at his word and tagged `v0.52.1`: the three workbooks, his save of
 `data/talents_ancestries.xlsx`, everything the build wrote, and the records. Left out: the two
-dated copies of the build report he keeps. Not pushed until he says.
+dated copies of the build report he keeps. Pushed on 2026-12-06 at his word.
 
 Cleared 2026-12-06 (a row performs a Strike or a Move, system 0.52.0; rulings 596 to 607 in the
 0.52.0 changelog entry; planned in `dazzling-floating-simon.md`, Part 1, Mike's "Build the word
@@ -6592,7 +6740,7 @@ part, and his workbooks were not converted, built, staged or written (his saves 
 style check, `build_all.mjs --check` and a build of the pack sources, which changes nothing
 there). Committed on 2026-12-06 at his word and tagged `v0.52.0`: the code, the records and
 the build report. Left out: his saves of the two workbooks, and the two dated copies of the
-build report he keeps. Not pushed until he says. Part 2, the Callings pass, waits for his "go".
+build report he keeps. Pushed on 2026-12-06 at his word, with 0.52.1 (Part 2, the Callings pass).
 
 Cleared 2026-12-06 (three rulings and the four Ancestries, system 0.51.0; rulings 588 to 595 in
 the 0.51.0 changelog entry and `v4.25-sync-report.md`; planned in `dazzling-floating-simon.md`,

@@ -39,7 +39,9 @@ import { ammunitionCarried } from "../data/items/weapon-traits.mjs";
 import { effectsOn, conditionIdsFor } from "../rules/effect-list.mjs";
 // 0.37.0: what a Condition adds to a row's cost (Heedless), the one function the charge asks too.
 // 0.40.0: what the system's own code runs for a row (`nativeOf`), by the word the row declares.
-import { rowRaise, raisedCosts, raiseReason, nativeOf } from "../rules/cost.mjs";
+import { rowRaise, raisedCosts, raiseReason, nativeOf, raisesCosts, priced } from "../rules/cost.mjs";
+// The traits of a use (0.53.0): a row's own and those of what it performs, as the charge reads them.
+import { useTraits, performsOf, nativeTraitsNow } from "./content.mjs";
 import { setting } from "./settings.mjs";
 // 0.44.0: a row that is used up says how often it may be used ("Used: once a round").
 import { limitWords } from "../rules/limit.mjs";
@@ -150,6 +152,9 @@ export function situationOf(actor) {
   let near;
   let looked = false;
   let forbids = null;
+  // The traits of each row's USE (0.53.0), for the rows that perform other Maneuvers: filled by
+  // `resolveUseTraits` before the rows are judged, since reading another row may read the pack.
+  const performed = new Map();
   // WHAT IT HAS TO HIDE BEHIND (0.48.0) is worked out only when a row asks (`[VISIBLE concealment
   // or cover]`, Hide's), and then once: it is a wall test for every creature that can locate it.
   let hiding;
@@ -227,7 +232,8 @@ export function situationOf(actor) {
     }),
     encounter,
     // What a Condition adds to a row's cost (0.37.0), asked for each row as it is judged.
-    raiseOf: (item, owned) => shownRaise(actor, item, { owned }),
+    raiseOf: (item, owned) => shownRaise(actor, item, { owned, traits: performed.get(item) ?? null }),
+    performed,
     // What the character's Conditions forbid (0.45.0; rules/cannot.mjs): a kind of movement a
     // `CANNOT` names, or every row a `MUST` does not. Read once for the tab, and only when a
     // row is judged.
@@ -260,8 +266,8 @@ export function situationOf(actor) {
  * @param {Item} item  An action Item, owned or straight from the compendium.
  * @param {object} [options]
  * @param {number} [options.extra]  What a Condition adds to each cost the row may be paid at
- *        (0.37.0; `rowRaise`): the "cannot pay" test compares the raised costs. A Reaction half's
- *        own cost is never raised (the Reaction's road is not reached).
+ *        (0.37.0; `rowRaise`): the "cannot pay" test compares the raised costs, and since 0.53.0
+ *        a Reaction half's own cost too, since a Reaction row is raised where it pays.
  * @returns {{slug: string, native: string|null, visible: object[], mode: string, reaction: boolean, costs: number[], reactionCost: number|null, weaponCost: boolean}}
  *   `weaponCost` (0.42.0): the row pays THE WEAPON'S cost and not its own (Reload), so the tab
  *   judges it by the weapon in hand (`costsFor` in rules/visible.mjs). Read off the word the row
@@ -294,7 +300,8 @@ export function maneuverRow(item, { extra = 0 } = {}) {
     mode,
     reaction: !!sys.reaction || traits.includes("reaction") || !!String(sys.trigger ?? "").trim(),
     costs: raisedCosts(SW.actionCostOptions(sys), extra),
-    reactionCost: (sys.reaction && (own !== undefined) && (own !== null) && (own !== "")) ? SW.actionCostValue(own) : null,
+    reactionCost: (sys.reaction && (own !== undefined) && (own !== null) && (own !== ""))
+      ? SW.actionCostValue(own) + Math.max(0, Math.floor(Number(extra) || 0)) : null,
     weaponCost: !!native?.resolver?.weaponCost
   };
 }
@@ -305,6 +312,9 @@ export function maneuverRow(item, { extra = 0 } = {}) {
  * off a Maneuver's row pays nothing, so it is not raised and wears no mark (the review of 0.37.0:
  * the mark promised a cost the table had switched off). Recenter pays whatever the setting says,
  * so its raise stands (ruling 382). The one function the Maneuvers tab and the adversary sheet ask.
+ * Since 0.53.0 (the review) the road says which payments the setting gates (`tracked`: a row, a row
+ * whose line acts when it is used, the drags, a selected Rush, Leap or Squeeze, Reload, Gain
+ * Control); a Strike, a Cast, a Reaction row, a raised shield and the visor keep their mark.
  * @param {object|null} actor
  * @param {object} item
  * @param {object} [options]
@@ -312,10 +322,50 @@ export function maneuverRow(item, { extra = 0 } = {}) {
  * @param {boolean} [options.tracking]  The `trackActions` setting; read here when not given.
  * @returns {{extra: number, by: object[], road: string}}
  */
-export function shownRaise(actor, item, { owned = !!item?.actor, tracking = !!setting("trackActions", true) } = {}) {
-  const raise = rowRaise(actor, item, { owned });
-  if (!tracking && (raise.road === "row")) return { extra: 0, by: [], road: raise.road };
+export function shownRaise(actor, item, { owned = !!item?.actor, tracking = !!setting("trackActions", true), traits = null } = {}) {
+  const raise = rowRaise(actor, item, { owned, traits });
+  if (!tracking && raise.tracked) return { extra: 0, by: [], road: raise.road, tracked: true };
   return raise;
+}
+
+/**
+ * THE TRAITS OF EACH ROW'S USE, read before the rows are judged (0.53.0; Mike: a row that performs
+ * other Maneuvers costs more "if either one" carries the trait, "once"). `statusOf` is not async
+ * and a performed row may have to be read from the pack, so the sheet's own row builder asks this
+ * first and the answers ride on the situation (`performed`), where `raiseOf` finds them. Only for
+ * an OWNED row that performs something, and only while a Condition raises a cost at all: every
+ * other row is priced by its own traits, as the charge prices it (rules/cost.mjs, `rowRaise`).
+ * @param {object|null} actor
+ * @param {object} situation  `situationOf(actor)`.
+ * @param {Iterable<object>} items  The character's own action Items.
+ * @returns {Promise<void>}
+ */
+export async function resolveUseTraits(actor, situation, items) {
+  if (!actor || !(situation?.performed instanceof Map) || !raisesCosts(actor)) return;
+  for (const item of items ?? []) {
+    if (!performsOf(item).length) continue;
+    try {
+      situation.performed.set(item, await useTraits(actor, item));
+    } catch (error) {
+      console.error(`STARWROUGHT | ${item?.name}: what it performs could not be read for its cost`, error);
+    }
+  }
+}
+
+/**
+ * `shownRaise` for one row with what it performs read first (0.53.0): for a sheet that has no
+ * situation to carry the answers (the adversary's).
+ * @param {object|null} actor
+ * @param {object} item
+ * @param {object} [options]
+ * @returns {Promise<{extra: number, by: object[], road: string}>}
+ */
+export async function shownRaiseOf(actor, item, options = {}) {
+  let traits = null;
+  if (actor && raisesCosts(actor) && performsOf(item).length) {
+    try { traits = await useTraits(actor, item); } catch { traits = null; }
+  }
+  return shownRaise(actor, item, { ...options, traits });
 }
 
 /**
@@ -339,6 +389,24 @@ export function raiseMark(raise, options) {
 }
 
 /**
+ * The "+1" beside a weapon's Strike pills, a spell's Cast buttons and an adversary's attack row
+ * (0.53.0; ruling 608): what this creature's Conditions add to a Strike with THIS weapon or a
+ * Cast of THIS spell, by the traits of the Strike or the Cast row (as it is held now) and the
+ * thing's own. In an encounter alone, since outside one nothing is paid; whatever the tracking
+ * setting says, since a Strike and a Cast are paid whatever it says. Null when nothing is raised.
+ * @param {object|null} actor
+ * @param {"strike"|"cast"} word   The row the act is priced as.
+ * @param {string[]} traits       The weapon's, the attack row's or the spell Talent's traits.
+ * @param {number[]} costs        The costs its buttons print (the three Strikes, the three Casts).
+ * @returns {{n: number, tip: string}|null}
+ */
+export function actRaiseMark(actor, word, traits, costs) {
+  if (!actor?.inEncounter || !raisesCosts(actor)) return null;
+  const price = priced(actor, 0, [...nativeTraitsNow(actor, word), ...(Array.isArray(traits) ? traits : [])]);
+  return raiseMark(price.raise, costs);
+}
+
+/**
  * Does this Maneuver apply now for this character, and if not, why not, in the viewer's language?
  * @param {Item} item
  * @param {object} situation  `situationOf(actor)`, read once for the whole tab.
@@ -354,7 +422,10 @@ export function statusOf(item, situation, { owned = !!item?.actor } = {}) {
   const row = maneuverRow(item, { extra: raise.extra });
   // Reload costs what the weapon's Reload costs (0.42.0, ruling 449): the row's printed cost is
   // the range the book's weapons span, so the "cannot pay" test reads the weapons in hand.
-  row.costs = costsFor(row, situation);
+  // A row that pays the weapon's cost is raised on that cost (0.53.0): `costsFor` hands back the
+  // weapons' own Reload costs, which carry no raise.
+  const judged = costsFor(row, situation);
+  row.costs = (row.weaponCost && (judged !== row.costs)) ? raisedCosts(judged, raise.extra) : judged;
   // The row's `[LIMIT ...]` and where the character stands against it (0.44.0), as plain data:
   // `maneuverStatus` stays pure. A limit counted for each target is `known: false` here, since
   // the tab cannot tell whom the player will name (ruling 480).

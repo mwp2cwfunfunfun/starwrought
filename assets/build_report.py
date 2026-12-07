@@ -586,11 +586,15 @@ RULES = [
     (r"a Committed Strike is Prepared, and is not performed as part of another Maneuver yet", "Fix", "Automation cell",
      "A part is a Quick Strike or a Focused Strike for now: name one of the two. If the row should make a Committed Strike as a "
      "part, tell Claude and the word is planned; mark the cell N/A meanwhile."),
+    # 0.53.0: drawing and stowing as a part of a row (Quick Draw).
+    (r"is an Interact: write `SUBORDINATE: Interact`", "Fix", "Automation cell",
+     "A draw or a stow made as part of a row is written as the act: [EFFECT SUBORDINATE: Interact], once for each item "
+     "drawn or stowed (Quick Draw writes it twice, one for each hand)."),
     (r"one part to a line: a row that performs", "Fix", "Automation cell",
      "Write the line once for each part, in the order the parts are made: two lines of [EFFECT SUBORDINATE: Move] for \"Move twice\"."),
     (r"names no Maneuver: SUBORDINATE names the Maneuver performed", "Fix", "Automation cell",
      "SUBORDINATE names a Maneuver by the name its row prints on a sheet of actions, or one of Quick Strike, Focused Strike, "
-     "Move or Step. Mend the name, or add the row."),
+     "Move, Step or Interact. Mend the name, or add the row."),
     (r"a subordinate Maneuver is written `SUBORDINATE: <Maneuver>`|is a Constellation: SUBORDINATE names|cannot be its own subordinate"
      r"|SUBORDINATE is written on the Maneuver's own row|SUBORDINATE does not take|SUBORDINATE acts when the Maneuver is used"
      r"|a subordinate Maneuver is performed when its Maneuver is used|a subordinate Maneuver is an effect",
@@ -694,10 +698,9 @@ RULES = [
     (r"COST with TRAIT\(.+\): (?:no shipping Maneuver carries the trait|only Maneuvers that cost no actions carry the trait)", "Fix", "Automation",
      "No shipping Maneuver that costs actions carries that trait written alone, so the line raises nothing. Check the spelling "
      "against the Traits column of the Maneuvers (Concentrate), or leave it: it holds once such a Maneuver ships."),
-    (r"COST with TRAIT\(.+\) does not reach", "Decision", "Automation",
-     "The raise is read where a Maneuver is paid from its own row, and by Recenter. The things named are paid for in the system's "
-     "own code (a Strike, a Cast, a Reaction, a built-in) and cost what they always cost. Say if one of them should be raised too, "
-     "and Claude will plan it; otherwise nothing to do."),
+    (r"COST with TRAIT\(.+\) does not reach", "Note", "Automation",
+     "Since 0.53.0 a raise reaches whatever is paid in actions, wherever it is paid. The things named cost none: a Pass, a Close "
+     "(priced as the Step it is), or a Talent with no cost of its own. Nothing to do, unless one of them was meant to cost actions."),
     (r"the traits kept for when its row cannot be read", "Fix", "Build",
      "Claude: bring the `traits` of that word's entry in RESOLVERS (foundry/starwrought/module/documents/maneuvers.mjs) level with the row's Traits cell. "
      "Nothing for Mike to do: the row is what the system reads, and the kept list only stands in when the row cannot be read."),

@@ -56,6 +56,7 @@ import { isInitLine } from "./activity.mjs";
 import { buildTable, sameGiven, givenCarrier, GIVE_DEGREES } from "./given.mjs";
 // 0.24.0: the owner's rank against an alteration's condition, when a Maneuver is used (pure).
 import { rankMeets } from "./operators.mjs";
+import { PART_ACTS } from "./parts.mjs";
 // 0.35.0: immunity to a trait. The word the `prevent` hook point is asked with, and the reading
 // of a thing's traits as groups of alternatives (pure).
 import { TRAIT as TRAIT_IMMUNITY } from "./kinds/prevent.mjs";
@@ -1220,8 +1221,9 @@ export function ruleUses(actor, item, context = {}) {
       // kind; Mike's Subordinate Maneuver rule). The Item's own use then posts no card and pays
       // nothing itself: documents/item.mjs hands the cost and the marks to the subordinate's use.
       // 0.52.0: a part may be one of the system's own acts, a Strike of a kind, a Move or a Step
-      // (rules/parts.mjs), and a row's answers are its parts in the order of its lines.
-      const act = ["strike", "move", "step"].includes(u.perform?.act) ? u.perform.act : null;
+      // (rules/parts.mjs), and a row's answers are its parts in the order of its lines. The acts
+      // are that module's list (`PART_ACTS`, 0.53.0: an Interact too), never one kept here.
+      const act = PART_ACTS.includes(u.perform?.act) ? u.perform.act : null;
       const perform = (u.perform && (typeof u.perform === "object") && u.perform.slug)
         ? {
           slug: String(u.perform.slug), name: String(u.perform.name ?? u.perform.slug),

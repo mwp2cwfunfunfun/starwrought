@@ -1,0 +1,88 @@
+{
+  "_id": "b3fd49fc63063d94",
+  "name": "Aim",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ranged Actions",
+    "basic": false,
+    "traits": [
+      "Concentrate"
+    ],
+    "prerequisites": "Aim",
+    "requirements": "You are wielding a ranged weapon.",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You hold the shot until the target fills your eye.</i></p>",
+    "effect": "<p>Choose one creature you can Observe within your weapon's range. Your next ranged Strike against it before the end of your next Opportunity gains a +1 Situation bonus, and on a Hit you may choose the Zone it strikes.</p>",
+    "automation": "[VISIBLE ranged weapon]\n[VISIBLE foe in sight]\n[EFFECT APPLY: Aiming; UNTIL: giver opportunity end]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "weapon",
+            "reach": "ranged"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ranged weapon]"
+      },
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "enemy",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 2,
+        "text": "[VISIBLE foe in sight]"
+      },
+      {
+        "op": "apply",
+        "effect": {
+          "name": "Aiming",
+          "slug": "aiming",
+          "condition": null
+        },
+        "who": "self",
+        "when": null,
+        "until": {
+          "who": "giver",
+          "n": 1,
+          "edge": "end"
+        },
+        "cost": null,
+        "kind": "apply",
+        "line": 3,
+        "text": "[EFFECT APPLY: Aiming; UNTIL: giver opportunity end]"
+      }
+    ],
+    "source": "data/actions_martial.xlsx"
+  },
+  "folder": "16a780eebafb1959",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "a16387db41909342"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!b3fd49fc63063d94"
+}

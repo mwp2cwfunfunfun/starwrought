@@ -81,7 +81,7 @@ import { plainName, slugify } from "../../config.mjs";
 const SHAPE = "SUBORDINATE: <Maneuver>";
 const EXAMPLE = "SUBORDINATE: Aid; IF: EFFECT(Aid, used); LIMIT: encounter";
 /** The acts a line may name in place of a Maneuver (0.52.0), for a message to show. */
-const ACTS_SAID = "`Quick Strike`, `Focused Strike`, `Move` or `Step`";
+const ACTS_SAID = "`Quick Strike`, `Focused Strike`, `Move`, `Step` or `Interact`";
 
 /** The card kinds a roll that uses up a result may post: a check, a Strike or Cast, a Defense roll. */
 const ROLL_CARDS = Object.freeze(["check", "attack", "defense"]);
@@ -156,7 +156,7 @@ export default {
     const tail = summarizeOperators({ when: rule?.when, used: rule?.used });
     const limit = rule?.limit ? (rule.limit.per === "round" ? ", once a round" : ", once an encounter") : "";
     // An act (0.52.0) is made, a Maneuver performed: "makes a Quick Strike as part of this Maneuver".
-    const what = (rule?.to?.type === "act") ? `makes a ${rule.to.name}` : `performs ${rule?.to?.name ?? "a Maneuver"}`;
+    const what = (rule?.to?.type === "act") ? `makes ${/^[aeiou]/i.test(String(rule.to.name)) ? "an" : "a"} ${rule.to.name}` : `performs ${rule?.to?.name ?? "a Maneuver"}`;
     return `${what} as part of this Maneuver, at this Maneuver's own cost${tail ? `, ${tail}` : ""}${limit}`;
   },
 

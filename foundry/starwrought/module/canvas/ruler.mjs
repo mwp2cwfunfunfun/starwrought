@@ -28,11 +28,11 @@
 import * as SW from "../config.mjs";
 import {
   movementNumbers, classifyMove, moveCapped, moveCapApplies, maneuverMoveOf,
-  selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle, isStepPart
+  selectionOf, lyingFor, dragIsRead, refusalBinds, movementReadAs, chosenName, brokeLabel, kindTitle, isStepPart, dragRaise
 } from "../documents/movement.mjs";
 // 0.52.0: a Step that is a part of the mover's Maneuver gives way to a drag that is no Step.
 import { stepYields } from "../rules/parts.mjs";
-import { chosenMove, movesAs, NO_SPEED } from "../rules/move-kinds.mjs";
+import { chosenMove, movesAs, NO_SPEED, withRaise } from "../rules/move-kinds.mjs";
 import { setting } from "../helpers/settings.mjs";
 // A Move made as part of a Maneuver (0.24.0): the ruler prices the drag as the charge will.
 import { asManeuverMove } from "../rules/maneuver-move.mjs";
@@ -185,8 +185,14 @@ export function registerMoveRuler() {
       // 0.49.1: a Sneak is a Move to whatever forbids movement, and the ruler asked for "sneak").
       const barred = !!facts.selection && (lying.legless || !!lying.cannot[movesAs(facts.selection.kind)]);
       const selection = ((offered && !stepPart) || barred) ? null : facts.selection;
+      // WHAT A CONDITION ADDS (0.53.0; ruling 608), as the charge will add it: `raised` rides to the
+      // label and the budget test below, and nothing else of the move changes.
+      const priced = move => {
+        const raise = facts.raise(move.kind);
+        return raise.extra ? withRaise(move, raise.extra, raise) : move;
+      };
       if (selection) {
-        return { ...chosenMove(travelled, selection, numbers, { straight, distance }), feet: travelled, held: false };
+        return { ...priced(chosenMove(travelled, selection, numbers, { straight, distance })), feet: travelled, held: false };
       }
       if (travelled <= 0) return null;
       const classified = classifyMove(travelled, numbers, { terrain, cannot: lying.cannot, legless: lying.legless });
@@ -204,7 +210,7 @@ export function registerMoveRuler() {
         if (lying.still) return null;
         return { ...classifyMove(travelled, numbers, { terrain, legless: lying.legless }), feet: travelled, held: false };
       }
-      return { ...read, feet: travelled, held: !!held };
+      return { ...priced(read), feet: travelled, held: !!held };
     }
 
     /**
@@ -222,7 +228,18 @@ export function registerMoveRuler() {
       // Whether a refusal would bind is asked only of a mover that something forbids.
       const forbids = lying.legless || Object.values(lying.cannot).some(Boolean);
       // A Step part does not set a selection aside (0.52.0): `selectionOf` reads through it.
-      this.#facts = { lying, held, selection: (held && !isStepPart(held)) ? null : selectionOf(doc), binds: forbids && refusalBinds(doc) };
+      const selection = (held && !isStepPart(held)) ? null : selectionOf(doc);
+      // What the mover's Conditions add to a drag of each kind (0.53.0), asked once a tick for
+      // each kind, and only where the drag would be charged: a free drag is raised by nothing.
+      const raises = new Map();
+      const none = { extra: 0, words: "", reason: "" };
+      const charged = setting("trackActions", true) && (!!held || !!selection || dragIsRead(doc));
+      const raise = kind => {
+        if (!charged) return none;
+        if (!raises.has(kind)) raises.set(kind, dragRaise(actor, kind));
+        return raises.get(kind);
+      };
+      this.#facts = { lying, held, selection, binds: forbids && refusalBinds(doc), raise };
       queueMicrotask(() => { this.#facts = null; });
       return this.#facts;
     }
@@ -345,16 +362,18 @@ function labelFor(move, refusal = null) {
   // The Move a Maneuver's click paid for (0.24.0), or the Leap that was paid for when it was
   // Prepared (0.43.0): said, so the glyph is not read as a second charge.
   const paid = (move.prepaid > 0) ? ` · ${L("STARWROUGHT.Actions.movePaidLabel")}` : "";
+  // What a Condition adds (0.53.0): "❶ Step +1", "❷ Rush +1", "❶×2 +2".
+  const more = move.raised ? ` +${move.raised}` : "";
   if (move.chosen) {
     const name = (move.kind === "leap") ? `${L("STARWROUGHT.Actions.leapTitle")}: ${chosenName(move)}`
       : (move.kind === "sneak") ? `${L("STARWROUGHT.Actions.sneakTitle")}: ${chosenName(move)}` : chosenName(move);
     // A broken limit is said whether or not the drop is refused: with the cap off it still lands.
     const why = move.broke ? ` · ${brokeLabel(move)}` : "";
-    return `${g[move.actions] ?? move.actions} ${name}${paid}${why}`;
+    return `${g[move.actions] ?? move.actions} ${name}${more}${paid}${why}`;
   }
-  if (move.kind === "step") return `${g[1]} ${L("STARWROUGHT.Actions.stepTitle")}${paid}`;
+  if (move.kind === "step") return `${g[1]} ${L("STARWROUGHT.Actions.stepTitle")}${more}${paid}`;
   const glyph = move.moves > 1 ? `${g[1]}×${move.moves}` : g[1];
-  const name = (move.kind === "crawl") ? ` ${L("STARWROUGHT.Actions.crawlTitle")}` : "";
+  const name = `${(move.kind === "crawl") ? ` ${L("STARWROUGHT.Actions.crawlTitle")}` : ""}${more}`;
   if (refusal === "cap") return `${glyph}${name} · ${L("STARWROUGHT.Actions.moveCapLabel")}`;
   // A drag that is not the Step its Maneuver still names (0.52.0, ruling 603; rules/parts.mjs):
   // it pays for itself and the Step stays to be made, said before the player lets go.

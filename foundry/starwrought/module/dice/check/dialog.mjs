@@ -10,6 +10,8 @@
 import * as SW from "../../config.mjs";
 import { strikeCanCrit } from "./strike.mjs";
 import { substitutionLine } from "./modifiers.mjs";
+// What a Reaction offered in the Defense roll's window is paid at (0.53.0; ruling 608).
+import { answerPrice } from "../../helpers/answers.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const { renderTemplate } = foundry.applications.handlebars;
@@ -110,15 +112,25 @@ export async function prompt(cfg, parts) {
   }
 
   // The three Strikes, with Committed marked as the one that waits for the next Opportunity.
-  const strikes = isAttack ? Object.entries(SW.STRIKE_KINDS).map(([key, kind]) => ({
-    key,
-    label: game.i18n.localize(kind.label),
-    glyph: SW.ACTION_GLYPHS[kind.cost],
-    hint: game.i18n.localize(`STARWROUGHT.Strike.${key}Hint`),
-    active: key === cfg.strike,
-    prepared: kind.prepared && actor.inEncounter && !cfg.prepared,
-    canCrit: strikeCanCrit(key, cfg.item)
-  })) : [];
+  // WHAT EACH IS PAID AT (0.53.0; ruling 608): while a Condition of the attacker's raises a cost
+  // the caller hands `strikePrices` (documents/actor/attack.mjs), and a kind says what it costs
+  // and is Prepared when its price reaches three. The kind keeps its own glyph: the version does
+  // not change (ruling 380).
+  const strikes = isAttack ? Object.entries(SW.STRIKE_KINDS).map(([key, kind]) => {
+    const price = cfg.strikePrices?.[key] ?? null;
+    const hint = game.i18n.localize(`STARWROUGHT.Strike.${key}Hint`);
+    const pays = price?.extra ? (SW.ACTION_GLYPHS[price.n] ?? `${price.n}`) : "";
+    return {
+      key,
+      label: game.i18n.localize(kind.label),
+      glyph: SW.ACTION_GLYPHS[kind.cost],
+      pays,
+      hint: pays ? `${hint} ${game.i18n.format("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays })}` : hint,
+      active: key === cfg.strike,
+      prepared: price ? !!price.prepared : (kind.prepared && actor.inEncounter && !cfg.prepared),
+      canCrit: strikeCanCrit(key, cfg.item)
+    };
+  }) : [];
 
   // The Reactions this defender owns, offered only against an Attack Threshold: a Defense rolled
   // for its own sake (Endure against a poison) has nothing to React to, and a Defense answering
@@ -133,15 +145,21 @@ export async function prompt(cfg, parts) {
     ? Object.entries(SW.REACTIONS)
       .filter(([, reaction]) => (reaction.kind === "reaction") && (reaction.defense === cfg.slug))
       .filter(([key]) => (actor.type === "npc") || (key in owned))
-      .map(([key, reaction]) => ({
+      .map(([key, reaction]) => {
+        // What it is paid at (0.53.0; ruling 608): its cost and what a Condition adds for its Talent's traits.
+        const price = answerPrice(actor, { reaction: key });
+        const pays = `${SW.ACTION_GLYPHS[price.extra ? price.n : reaction.cost] ?? ""}${SW.REACTION_GLYPH}`;
+        const base = game.i18n.localize(`${reaction.label}Hint`);
+        return {
         key,
         label: game.i18n.localize(reaction.label),
-        glyph: `${SW.ACTION_GLYPHS[reaction.cost]}${SW.REACTION_GLYPH}`,
-        hint: game.i18n.localize(`${reaction.label}Hint`),
+        glyph: pays,
+        hint: price.extra ? `${base} ${game.i18n.format("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays })}` : base,
         defense: reaction.defense ? game.i18n.localize(SW.DEFENSES[reaction.defense].label) : "",
         active: key === cfg.reaction,
         warn: reaction.rigid && !actor.rigidImplement
-      }))
+        };
+      })
     : [];
 
   // A Strike made as part of another Maneuver (PHB v4.21, The Attack): the owned Talents and

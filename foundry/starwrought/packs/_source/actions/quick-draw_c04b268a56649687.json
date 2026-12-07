@@ -1,0 +1,75 @@
+{
+  "_id": "c04b268a56649687",
+  "name": "Quick Draw",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": true,
+    "reactionCost": "",
+    "category": "Melee Actions",
+    "basic": false,
+    "traits": [
+      "Reaction",
+      "Manipulate"
+    ],
+    "prerequisites": "Quick Draw",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>Steel is in your hand, or out of it, before anyone has marked the motion.</i></p>",
+    "effect": "<p>Draw or stow an item, weapon or shield in each hand, or one that needs both hands.</p>",
+    "automation": "[EFFECT SUBORDINATE: Interact]\n[EFFECT SUBORDINATE: Interact]",
+    "rules": [
+      {
+        "to": {
+          "name": "Interact",
+          "slug": "interact",
+          "type": "act",
+          "act": "interact"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 1,
+        "text": "[EFFECT SUBORDINATE: Interact]"
+      },
+      {
+        "to": {
+          "name": "Interact",
+          "slug": "interact",
+          "type": "act",
+          "act": "interact"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Interact]"
+      }
+    ],
+    "source": "data/actions_martial.xlsx"
+  },
+  "folder": "3055a69d267b50d7",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "dc989a599b610aeb"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!c04b268a56649687"
+}

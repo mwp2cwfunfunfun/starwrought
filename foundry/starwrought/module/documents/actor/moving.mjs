@@ -19,8 +19,11 @@
 
 import * as SW from "../../config.mjs";
 import { setting } from "../../helpers/settings.mjs";
-import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, NO_SPEED, choiceRecord, choiceLive, leapVersion } from "../../rules/move-kinds.mjs";
+import { CHOICE_FLAG, CHOSEN_KINDS, LEAP_VERSIONS, RUNNING_LEAP, NO_SPEED, PREPARED_MOVEMENTS, choiceRecord, choiceLive, leapVersion, chosenCost } from "../../rules/move-kinds.mjs";
 import { encounterContext } from "../../rules/scene.mjs";
+// WHAT A SELECTED MOVEMENT WILL BE PAID AT (0.53.0; ruling 608): its row's cost, and what a
+// Condition of the mover's adds for the row's traits.
+import { priced, raisesCosts } from "../../rules/cost.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -45,9 +48,11 @@ export const MovingMixin = Base => class extends Base {
       return { kind: record.kind, version: record.version ?? null, prepared: false, ready: true, paid: record.paid === true };
     }
     const prep = this.system?.actions?.preparing;
-    if (prep && CHOSEN_KINDS.includes(prep.movement)) {
+    if (prep && PREPARED_MOVEMENTS.includes(prep.movement)) {
       return {
-        kind: prep.movement, version: (prep.movement === "leap") ? leapVersion(prep.cost) : null,
+        // The version the preparation kept (0.53.0), never the raised price it was paid at; one
+        // with none is the Running Long Jump, the only Prepared movement through 0.52.1.
+        kind: prep.movement, version: (prep.movement === "leap") ? (Number.isInteger(prep.listed) ? leapVersion(prep.listed) : RUNNING_LEAP) : null,
         prepared: true, ready: prep.ready === true
       };
     }
@@ -176,14 +181,25 @@ export const MovingMixin = Base => class extends Base {
       }
     }
 
+    // WHAT IT WILL BE PAID AT (0.53.0; ruling 608): the row's cost for the version selected, and
+    // what a Condition of the mover's adds for the row's traits (Heedless: one more for a row that
+    // carries Concentrate). A PRICE OF THREE OR MORE IS PREPARED (ruling 376, by the book), as the
+    // Running Long Jump always was: a Rush while Heedless, when the Rush row carries the trait.
+    // Only while actions are counted; and the raise of a selection that is NOT Prepared is read
+    // again when the drag is made, since the drag is the use (documents/movement.mjs).
+    const counted = !!this.system.actions && !!setting("trackActions", true);
+    const rowTraits = (counted && raisesCosts(this))
+      ? [...(item?.system?.traits ?? (await (await import("../../helpers/content.mjs")).nativeTraits(this, kind)))] : null;
+    const priceOf = n => (rowTraits ? priced(this, n, rowTraits) : priced(null, n, []));
     let version = null;
     if (kind === "leap") {
-      const counted = !!this.system.actions && !!setting("trackActions", true);
       const numbers = movementNumbers(this);
       const reach = n => ((n === RUNNING_LEAP) ? numbers.speed : 0) + (Number(numbers.leap?.[n]) || 0);
       const { pickCost } = await import("../../apps/cost-picker.mjs");
       version = await pickCost({
         name: plain, options: [...LEAP_VERSIONS], prepare: counted, prepareHint: "STARWROUGHT.Movement.prepareHint",
+        // Each version with what it will cost, and why (0.53.0).
+        extra: priceOf(0).extra, why: priceOf(0).reason,
         names: Object.fromEntries(LEAP_VERSIONS.map(n => [n, F("STARWROUGHT.Movement.leapOption", { version: chosenName({ kind, version: n }), feet: reach(n) })]))
       });
       if (version === null) return null;
@@ -193,20 +209,29 @@ export const MovingMixin = Base => class extends Base {
       if ((now.combat !== encounter.combat) || (now.round !== encounter.round) || (now.combatant !== encounter.combatant)) {
         return void ui.notifications.warn(F("STARWROUGHT.Movement.turnMoved", { what: plain }));
       }
-      // PREPARED, BY THE BOOK (ruling 458): the gate is passed and two actions are paid now, as
-      // for every Maneuver of three. It needs the row, which is what Finish uses again; with no
-      // such row in the world or the pack (it ships) the Leap is selected like the others.
-      if ((version === RUNNING_LEAP) && counted && item) {
-        if (!(await this.mayActNow({ label: `${plain} ${SW.ACTION_GLYPHS[version] ?? ""}`.trim() }))) return null;
-        await clearChoice(this);
-        return this.prepare({
-          kind: "maneuver", label: `${plain}: ${chosenName({ kind, version })}`, cost: version,
-          itemUuid: item.uuid, movement: kind, note: L("STARWROUGHT.Movement.preparedNote")
-        });
-      }
     }
 
-    const cost = (kind === "leap") ? version : (kind === "rush") ? SW.RUSH_COST : 1;
+    const cost = chosenCost(kind, version);
+    // PREPARED, BY THE BOOK (ruling 458; since 0.53.0 for any selected movement whose price reaches
+    // three): the gate is passed and two actions are paid now, as for every Maneuver of three, and
+    // the mover's drag at its next Opportunity is the movement, already paid. It needs the row,
+    // which is what Finish uses again; with no such row in the world or the pack (they ship) the
+    // movement is selected like the others. The preparation keeps the VERSION (`listed`) beside
+    // what it was paid at, only when a Condition raised it: a Running Long Jump is stored as before.
+    const due = priceOf(cost);
+    if ((due.n >= SW.PREPARED_THRESHOLD) && counted && item) {
+      const paying = `${plain} ${SW.ACTION_GLYPHS[due.n] ?? ""}${due.extra ? ` (${due.words})` : ""}`.trim();
+      if (!(await this.mayActNow({ label: paying }))) return null;
+      await clearChoice(this);
+      const said = (kind === "leap") ? `${plain}: ${chosenName({ kind, version })}` : plain;
+      return this.prepare({
+        kind: "maneuver", label: said, cost: due.n, itemUuid: item.uuid, movement: kind,
+        ...(due.extra ? { listed: cost } : {}),
+        note: due.extra
+          ? `${L("STARWROUGHT.Movement.preparedNote")} ${F("STARWROUGHT.Cost.raisedTo", { reason: due.reason, pays: SW.ACTION_GLYPHS[due.n] ?? due.n })}`
+          : L("STARWROUGHT.Movement.preparedNote")
+      });
+    }
     const record = choiceRecord({
       nonce: foundry.utils.randomID(), kind, version, cost, itemUuid: item?.uuid ?? "", name: plain,
       tokenId: doc.id, combat: encounter.combat, round: encounter.round, during: encounter.combatant

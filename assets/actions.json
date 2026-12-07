@@ -2,6 +2,7 @@
  "source": [
   "actions_basic.xlsx",
   "actions_calling.xlsx",
+  "actions_martial.xlsx",
   "actions_origin.xlsx",
   "actions_skill.xlsx"
  ],
@@ -3819,6 +3820,329 @@
    ]
   },
   {
+   "name": "Quick Draw",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction",
+    "Manipulate"
+   ],
+   "prerequisites": "Quick Draw",
+   "requirements": "",
+   "trigger": "",
+   "description": "<i>Steel is in your hand, or out of it, before anyone has marked the motion.</i>",
+   "effect": "Draw or stow an item, weapon or shield in each hand, or one that needs both hands.",
+   "automation": "[EFFECT SUBORDINATE: Interact]\n[EFFECT SUBORDINATE: Interact]",
+   "constellation": "Melee",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Melee Actions",
+   "workbook": "actions_martial.xlsx",
+   "rules": [
+    {
+     "to": {
+      "name": "Interact",
+      "slug": "interact",
+      "type": "act",
+      "act": "interact"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 1,
+     "text": "[EFFECT SUBORDINATE: Interact]"
+    },
+    {
+     "to": {
+      "name": "Interact",
+      "slug": "interact",
+      "type": "act",
+      "act": "interact"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Interact]"
+    }
+   ]
+  },
+  {
+   "name": "Read the Steel",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Read the Steel",
+   "requirements": "",
+   "trigger": "",
+   "description": "<i>You study how the armor sits and where it gaps.</i>",
+   "effect": "Study one creature you can see. Until the end of the encounter you know the Protection and the armor type of each of its Zones, and your Strikes against it ignore 1 Protection.",
+   "automation": "[VISIBLE creature in sight]\n[EFFECT MARK: all]",
+   "constellation": "Melee",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Melee Actions",
+   "workbook": "actions_martial.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "any",
+       "range": "sight"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE creature in sight]"
+    },
+    {
+     "who": "all",
+     "until": "encounter",
+     "when": null,
+     "kind": "mark",
+     "line": 2,
+     "text": "[EFFECT MARK: all]"
+    }
+   ]
+  },
+  {
+   "name": "Reactive Strike",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": true,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Reaction"
+   ],
+   "prerequisites": "Reactive Strike",
+   "requirements": "You are wielding a melee weapon in which you are at least Expert.",
+   "trigger": "An Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach.",
+   "description": "<i>The opening lasts a heartbeat. That is long enough.</i>",
+   "effect": "Make a Quick Strike against the triggering creature, as an Intercept. On a Critical Hit, the triggering Maneuver is disrupted: it fails, and any actions still to come in it are lost.",
+   "automation": "[VISIBLE melee weapon]\n[VISIBLE foe in reach]\n[EFFECT SUBORDINATE: Quick Strike]",
+   "constellation": "Melee",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Melee Actions",
+   "workbook": "actions_martial.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "weapon",
+       "reach": "melee"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE melee weapon]"
+    },
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "reach"
+      }
+     ],
+     "kind": "visible",
+     "line": 2,
+     "text": "[VISIBLE foe in reach]"
+    },
+    {
+     "to": {
+      "name": "Quick Strike",
+      "slug": "quick-strike",
+      "type": "act",
+      "act": "strike",
+      "strike": "quick"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 3,
+     "text": "[EFFECT SUBORDINATE: Quick Strike]"
+    }
+   ]
+  },
+  {
+   "name": "Aim",
+   "type": "Talent Maneuver",
+   "cost": "1",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [
+    "Concentrate"
+   ],
+   "prerequisites": "Aim",
+   "requirements": "You are wielding a ranged weapon.",
+   "trigger": "",
+   "description": "<i>You hold the shot until the target fills your eye.</i>",
+   "effect": "Choose one creature you can Observe within your weapon's range. Your next ranged Strike against it before the end of your next Opportunity gains a +1 Situation bonus, and on a Hit you may choose the Zone it strikes.",
+   "automation": "[VISIBLE ranged weapon]\n[VISIBLE foe in sight]\n[EFFECT APPLY: Aiming; UNTIL: giver opportunity end]",
+   "constellation": "Ranged",
+   "frequency": "",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Ranged Actions",
+   "workbook": "actions_martial.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "weapon",
+       "reach": "ranged"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE ranged weapon]"
+    },
+    {
+     "any": [
+      {
+       "test": "near",
+       "who": "enemy",
+       "range": "sight"
+      }
+     ],
+     "kind": "visible",
+     "line": 2,
+     "text": "[VISIBLE foe in sight]"
+    },
+    {
+     "op": "apply",
+     "effect": {
+      "name": "Aiming",
+      "slug": "aiming",
+      "condition": null
+     },
+     "who": "self",
+     "when": null,
+     "until": {
+      "who": "giver",
+      "n": 1,
+      "edge": "end"
+     },
+     "cost": null,
+     "kind": "apply",
+     "line": 3,
+     "text": "[EFFECT APPLY: Aiming; UNTIL: giver opportunity end]"
+    }
+   ]
+  },
+  {
+   "name": "Loose and Move",
+   "type": "Talent Maneuver",
+   "cost": "0",
+   "costMax": "",
+   "costMode": "to",
+   "reaction": false,
+   "reactionCost": "",
+   "enabled": true,
+   "traits": [],
+   "prerequisites": "Loose and Move",
+   "requirements": "You have just made a ranged Strike.",
+   "trigger": "",
+   "description": "<i>The shot is away and you are no longer where you stood.</i>",
+   "effect": "Step.",
+   "automation": "[VISIBLE ranged weapon]\n[EFFECT SUBORDINATE: Step]\n[LIMIT 1 round]",
+   "constellation": "Ranged",
+   "frequency": "Once per round",
+   "range": "",
+   "target": "",
+   "duration": "",
+   "speed": "",
+   "category": "",
+   "check": "",
+   "initiative": "",
+   "costDefaulted": false,
+   "sheet": "Ranged Actions",
+   "workbook": "actions_martial.xlsx",
+   "rules": [
+    {
+     "any": [
+      {
+       "test": "weapon",
+       "reach": "ranged"
+      }
+     ],
+     "kind": "visible",
+     "line": 1,
+     "text": "[VISIBLE ranged weapon]"
+    },
+    {
+     "to": {
+      "name": "Step",
+      "slug": "step",
+      "type": "act",
+      "act": "step"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Step]"
+    },
+    {
+     "n": 1,
+     "per": "round",
+     "target": false,
+     "kind": "limit",
+     "line": 3,
+     "text": "[LIMIT 1 round]"
+    }
+   ]
+  },
+  {
    "name": "Move Together",
    "type": "Talent Maneuver",
    "cost": "1",
@@ -6503,7 +6827,7 @@
    "trigger": "",
    "description": "<i>You drive forward with the force of your approach behind your hands.</i>",
    "effect": "Move in a straight line up to your Speed, then Shove ❶ a creature within reach, with the following additional effects:<br>   <b>Critical Succes</b>s Add 1 foot to the Shove results for every foot you Moved.<br>   <b>Success</b> Add 1 foot to the Shove results for every 2 feet you Moved.",
-   "automation": "",
+   "automation": "[EFFECT SUBORDINATE: Move]\n[EFFECT SUBORDINATE: Shove]",
    "constellation": "Athletics",
    "frequency": "",
    "range": "",
@@ -6515,7 +6839,36 @@
    "initiative": "",
    "costDefaulted": false,
    "sheet": "Athletics Actions",
-   "workbook": "actions_skill.xlsx"
+   "workbook": "actions_skill.xlsx",
+   "rules": [
+    {
+     "to": {
+      "name": "Move",
+      "slug": "move",
+      "type": "act",
+      "act": "move"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 1,
+     "text": "[EFFECT SUBORDINATE: Move]"
+    },
+    {
+     "to": {
+      "name": "Shove",
+      "slug": "shove",
+      "type": "action"
+     },
+     "used": null,
+     "limit": null,
+     "when": null,
+     "kind": "subordinate",
+     "line": 2,
+     "text": "[EFFECT SUBORDINATE: Shove]"
+    }
+   ]
   },
   {
    "name": "Reliable Anchor",

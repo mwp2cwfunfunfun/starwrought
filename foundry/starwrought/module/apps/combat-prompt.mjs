@@ -38,7 +38,7 @@ import * as SW from "../config.mjs";
 import { AttackCoordinator } from "../combat/attack-coordinator.mjs";
 import { AttackWorkflow } from "../combat/attack-workflow.mjs";
 import { mayControl, statusLine } from "../combat/attack-card.mjs";
-import { legalAnswers, describeAnswer, postureNeedsZone, refusedDefense, unusableReason } from "../helpers/answers.mjs";
+import { legalAnswers, describeAnswer, postureNeedsZone, refusedDefense, unusableReason, answerPrice } from "../helpers/answers.mjs";
 import { describe, meleeAnswers } from "../combat/attack-source.mjs";
 import { threatContext } from "../rules/scene.mjs";
 // 0.47.0: a pairing's cover, in words, as a bonus on the numbers shown, and as the GM's control.
@@ -633,7 +633,8 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const r of legal.reactions) {
       answers.push({
         value: `reaction:${r}`,
-        label: glyphed(describeAnswer({ reaction: r })),
+        // With the defender, so a Reaction a Condition raised says what it costs now (0.53.0).
+        label: glyphed(describeAnswer({ reaction: r }, actor)),
         hint: game.i18n.localize(`${SW.REACTIONS[r].label}Hint`),
         active: draft.answer === `reaction:${r}`,
         reaction: true
@@ -687,6 +688,10 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       answers: chosen ? answers : [],
       zones,
       zone: draft.zone,
+      // What the Zone picker says of a Posture (0.53.0; ruling 615): "costs nothing", unless a
+      // Condition of the defender's raises it for a trait its Talent carries, and then what it
+      // costs and why, so the note under the picker never contradicts the option above it.
+      postureHint: SwCombatPrompt.#postureHint(actor, posture),
       // Why no Reaction is offered: a Head Wound, or the Head's Critical Hit effect until a
       // Recenter (0.26.0), which blocks them the same way and is not a Wound.
       // Since 0.45.0 also a Condition whose `MUST` holds the creature to a basic Defense
@@ -711,6 +716,21 @@ export class SwCombatPrompt extends HandlebarsApplicationMixin(ApplicationV2) {
       // and Commit waits for it too; a Posture that names its Zone or none waits for nothing.
       disabled: !chosen || (needsZone && !draft.zone)
     };
+  }
+
+  /**
+   * The note under the Zone picker (0.53.0): a Posture costs nothing, unless a Condition raises it.
+   * @param {Actor} actor         The defender.
+   * @param {object|null} posture The Posture picked, or null.
+   * @returns {string}
+   */
+  static #postureHint(actor, posture) {
+    const price = posture ? answerPrice(actor, { posture }) : null;
+    if (!(price?.n > 0)) return game.i18n.localize("STARWROUGHT.Prompt.postureHint");
+    return game.i18n.format("STARWROUGHT.Prompt.postureHintRaised", {
+      pays: SW.ACTION_GLYPHS[price.n] ?? String(price.n),
+      why: price.words || price.reason || ""
+    });
   }
 
   /** The locked mode: committed, waiting on the rest. */

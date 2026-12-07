@@ -43,7 +43,7 @@
       {{#each strikes as |s|}}
       <label class="sw-dialog-option {{#if s.active}}sw-active{{/if}}" data-tooltip="{{s.hint}}">
         <input type="radio" name="strike" value="{{s.key}}" {{#if s.active}}checked{{/if}}>
-        <span>{{s.glyph}} {{s.label}}{{#if s.prepared}} · {{localize "STARWROUGHT.Strike.preparedTag"}}{{/if}}</span>
+        <span>{{s.glyph}} {{s.label}}{{#if s.pays}} · {{localize "STARWROUGHT.Cost.costs" pays=s.pays}}{{/if}}{{#if s.prepared}} · {{localize "STARWROUGHT.Strike.preparedTag"}}{{/if}}</span>
       </label>
       {{/each}}
       {{/if}}

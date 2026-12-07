@@ -27,6 +27,9 @@ import { gapBetween } from "../canvas/geometry.mjs";
 import { usesBoundImplement } from "./bind-rules.mjs";
 // AMMUNITION (0.29.0), pure: whether this Strike uses a shot from a ranged weapon.
 import { shotPlan } from "../data/items/weapon-traits.mjs";
+// WHAT THE ATTACK IS PAID AT (0.53.0; ruling 608), pure: its listed cost and what the attacker's
+// Conditions add for the traits it carries.
+import { priced } from "../rules/cost.mjs";
 
 const localize = key => game.i18n.localize(key);
 
@@ -47,10 +50,27 @@ export const SOURCES = Object.freeze(["weapon", "attack", "spell"]);
  * @param {object} [context]
  * @param {TokenDocument|null} [context.attackerToken]  For the thrown inference.
  * @param {TokenDocument|null} [context.targetDoc]      The first target, the reference for reach.
- * @returns {object} the source, or `{ error }` with a REASONS key (noWeapon, noSpell, npcCast)
+ * @param {string[]} [context.rowTraits]       (0.53.0) The traits of the Strike or the Cast row, as
+ *        the caller read them (helpers/content.mjs, `nativeTraitsNow`): this module reads no row.
+ * @param {string[]} [context.reactionTraits]  (0.53.0) For an Intercept: the traits of the Talent
+ *        that grants the Reaction (helpers/answers.mjs, `answerItem`).
+ * @returns {object} the source, or `{ error }` with a REASONS key (noWeapon, noSpell, npcCast).
+ *          `cost` is the listed cost; `paid` what it is paid at, and `raised` why, when a Condition
+ *          of the attacker's raises it (0.53.0): read here, off the attacker's own Items and
+ *          Conditions on the coordinator's client, as the cost always was.
  */
-export function resolveSource(attacker, payload = {}, { attackerToken = null, targetDoc = null, inEncounter = null } = {}) {
+export function resolveSource(attacker, payload = {}, { attackerToken = null, targetDoc = null, inEncounter = null, rowTraits = [], reactionTraits = [] } = {}) {
   const reaction = REACTION_STRIKES.includes(payload.reaction) ? payload.reaction : null;
+  const listOf = traits => (Array.isArray(traits) ? traits.map(t => String(t)).filter(Boolean) : []);
+  // IN AN ENCOUNTER ALONE (the review of 0.53.0): outside one nothing is paid, so nothing is raised,
+  // and the record must not say "Heedless +1" of an attack that cost nothing. The caller's word
+  // (the coordinator's: is the attacker a fighter in a running Combat, by membership), as for the
+  // shot below; with none given, the Combat this client views.
+  const fighting = (inEncounter === null) ? !!attacker.inEncounter : !!inEncounter;
+  const paidAt = (listed, traits) => {
+    const price = priced(fighting ? attacker : null, listed, traits);
+    return { paid: price.n, raised: price.extra ? price.words : "" };
+  };
 
   if (payload.talentId) {
     const talent = attacker.items.get(payload.talentId);
@@ -79,6 +99,8 @@ export function resolveSource(attacker, payload = {}, { attackerToken = null, ta
       reaction: null, basicOnly: false,
       strike: null, cast,
       cost: castKind.cost,
+      // A Cast is the Cast row's traits and the spell's own (0.53.0).
+      ...paidAt(castKind.cost, [...listOf(rowTraits), ...listOf(talent.system?.traits)]),
       glyph,
       label: `${name}: ${localize(castKind.label)} ${glyph}`.trim(),
       spell: {
@@ -129,12 +151,21 @@ export function resolveSource(attacker, payload = {}, { attackerToken = null, ta
   // another scene must not make a player's bow bottomless.
   const plan = weapon ? shotPlan(
     { takes: !!weapon.system.takesAmmunition, shots: Number(weapon.system.shots) || 0 },
-    { inEncounter: (inEncounter === null) ? !!attacker.inEncounter : !!inEncounter, thrown: !!thrown }
+    { inEncounter: fighting, thrown: !!thrown }
   ) : { uses: false, warn: false };
   const shot = !!plan.uses;
   const unloaded = !!plan.warn;
 
   const name = weapon?.name ?? attackItem?.name ?? attackRow?.name ?? "";
+  // Intercept pays its own ❶↺ in place of the Strike's cost; the Riposte was paid by its Parry.
+  const listed = (reaction === "intercept") ? SW.REACTIONS.intercept.cost : (reaction ? 0 : strikeKind.cost);
+  // WHAT IT IS PAID AT (0.53.0): a Strike is the Strike row's traits and the weapon's (an attack
+  // row's own); an Intercept is the Reaction it is, raised once, by its Talent's traits; a Riposte
+  // is free and never raised.
+  const price = (reaction === "riposte") ? { paid: 0, raised: "" }
+    : paidAt(listed, (reaction === "intercept")
+      ? listOf(reactionTraits)
+      : [...listOf(rowTraits), ...listOf(weapon?.system?.traits ?? attackItem?.system?.traits ?? attackRow?.traits)]);
   const glyph = SW.ACTION_GLYPHS[strikeKind.cost] ?? "";
   const reactionLabel = reaction ? `${localize(SW.REACTIONS[reaction].label)}: ` : "";
   return {
@@ -151,8 +182,8 @@ export function resolveSource(attacker, payload = {}, { attackerToken = null, ta
     // Reaction Strike answers with a basic Defense alone.
     basicOnly: !!reaction,
     strike, cast: null,
-    // Intercept pays its own ❶↺ in place of the Strike's cost; the Riposte was paid by its Parry.
-    cost: (reaction === "intercept") ? SW.REACTIONS.intercept.cost : (reaction ? 0 : strikeKind.cost),
+    cost: listed,
+    ...price,
     glyph,
     label: `${name}: ${reactionLabel}${localize(strikeKind.label)} ${glyph}`.trim(),
     spell: null
@@ -200,7 +231,14 @@ export function maneuverFrom(source, payload = {}) {
     threat: source.threat,
     defenses: [...source.defenses],
     spell: source.spell ? { ...source.spell } : null,
-    traits: traitsOf(source)
+    traits: traitsOf(source),
+    // WHAT THE DECLARATION IS PAID AT (0.53.0; ruling 608): the number the attacker's client pays
+    // once the declaration stands and the number a Blow cancelled before any die gives back
+    // (`costOf`), so the two cannot differ. Nought for a finished preparation (paid when it was
+    // Prepared), a free Strike and a Riposte. `raised` says why it is more than the kind's own
+    // cost ("Heedless +1"), for the cards; the kind keeps its own glyph (ruling 380).
+    cost: (payload.prepared || payload.free || (source.reaction === "riposte")) ? 0 : Math.max(0, Number(source.paid ?? source.cost) || 0),
+    raised: (payload.prepared || payload.free) ? "" : String(source.raised ?? "")
   };
 }
 
@@ -232,6 +270,10 @@ export function traitsOf(source) {
  */
 export function costOf(maneuver) {
   if (!maneuver || maneuver.prepared || maneuver.free) return 0;
+  // What the record says was paid (0.53.0), a Condition's raise included. A record from before
+  // 0.53.0 carries no number, and is worked out as it always was.
+  const kept = maneuver.cost;
+  if ((kept !== null) && (kept !== undefined) && Number.isFinite(Number(kept))) return Math.max(0, Number(kept));
   if (maneuver.reaction === "intercept") return Number(SW.REACTIONS.intercept.cost) || 0;
   if (maneuver.reaction) return 0;
   if (maneuver.source === "spell") return Number(SW.CAST_KINDS[maneuver.spell?.cast]?.cost) || 0;
@@ -300,9 +342,17 @@ export function controlledPenaltyFor(attacker, attackName, rowCount = 0) {
   return usesBoundImplement(bind, { source: "attack", name: attackName ?? "", rowCount });
 }
 
+/** " (Longsword)", or " (Longsword; Heedless +1)" when a Condition raised what it cost (0.53.0). */
+function inBrackets(name, raised) {
+  const inside = [name, raised].map(part => String(part ?? "").trim()).filter(Boolean);
+  return inside.length ? ` (${inside.join("; ")})` : "";
+}
+
 /**
  * How the Maneuver is named on the card and in the prompt: "Focused Strike ❷ (Longsword)",
  * "Intercept ❶↺: Quick Strike (Spear)", "Focused Cast ❸ (Flame Seed), a Blast".
+ * A RAISED COST KEEPS THE KIND'S OWN GLYPH (0.53.0; ruling 380: the version does not change), with
+ * the reason beside the name: "Quick Strike ❶ (Shortsword; Heedless +1)".
  * @param {object} maneuver
  * @returns {{kindLabel: string, glyph: string, name: string, threatLabel: string, text: string}}
  */
@@ -315,7 +365,7 @@ export function describe(maneuver) {
     // "Quick Cast", "Focused Cast": the Cast labels already carry the word.
     const kindLabel = localize(castKind.label);
     const threatLabel = localize(SW.THREATS[m.threat]?.label ?? "STARWROUGHT.Threat.label");
-    return { kindLabel, glyph, name, threatLabel, text: `${kindLabel} ${glyph}${name ? ` (${name})` : ""}, ${threatLabel}`.trim() };
+    return { kindLabel, glyph, name, threatLabel, text: `${kindLabel} ${glyph}${inBrackets(name, m.raised)}, ${threatLabel}`.trim() };
   }
   const strike = SW.STRIKE_KINDS[m.strike] ?? null;
   const glyph = strike ? (SW.ACTION_GLYPHS[strike.cost] ?? "") : (m.glyph ?? "");
@@ -325,7 +375,7 @@ export function describe(maneuver) {
     kindLabel = `${localize(r.label)} ${SW.ACTION_GLYPHS[r.cost] ?? ""}${SW.REACTION_GLYPH}: ${kindLabel}`;
   }
   const threatLabel = localize(SW.THREATS.blow.label);
-  const text = `${kindLabel} ${glyph}${name ? ` (${name})` : ""}`.trim();
+  const text = `${kindLabel} ${glyph}${inBrackets(name, m.raised)}`.trim();
   // A Strike made as part of a Maneuver says whose (0.52.0): "..., as part of Sudden Charge".
   const whose = m.partOf ? game.i18n.format("STARWROUGHT.Parts.strikeOf", { strike: text, parent: String(m.partOf) }) : text;
   return { kindLabel, glyph, name, threatLabel, text: whose };

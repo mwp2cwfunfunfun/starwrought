@@ -1,0 +1,64 @@
+{
+  "_id": "a38a4cf61af03efb",
+  "name": "Read the Steel",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "1",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Melee Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Read the Steel",
+    "requirements": "",
+    "trigger": "",
+    "frequency": "",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>You study how the armor sits and where it gaps.</i></p>",
+    "effect": "<p>Study one creature you can see. Until the end of the encounter you know the Protection and the armor type of each of its Zones, and your Strikes against it ignore 1 Protection.</p>",
+    "automation": "[VISIBLE creature in sight]\n[EFFECT MARK: all]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "near",
+            "who": "any",
+            "range": "sight"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE creature in sight]"
+      },
+      {
+        "who": "all",
+        "until": "encounter",
+        "when": null,
+        "kind": "mark",
+        "line": 2,
+        "text": "[EFFECT MARK: all]"
+      }
+    ],
+    "source": "data/actions_martial.xlsx"
+  },
+  "folder": "3055a69d267b50d7",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "7012f2f83aea2c7c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!a38a4cf61af03efb"
+}

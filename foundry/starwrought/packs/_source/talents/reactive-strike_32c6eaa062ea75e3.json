@@ -1,0 +1,65 @@
+{
+  "_id": "32c6eaa062ea75e3",
+  "name": "Reactive Strike",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "E",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Weapon Familiarity"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Your Intercept ❶↺ also triggers when an Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach. You gain the Reactive Strike Maneuver for those triggers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Reactive Strike ❶↺</strong></p><p><strong>Trigger</strong> An Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach.</p><p><strong>Requirements</strong> You are wielding a melee weapon in which you are at least Expert.</p><p>Make a Quick Strike against the triggering creature, as an Intercept. On a Critical Hit, the triggering Maneuver is disrupted: it fails, and any actions still to come in it are lost.</p></div>",
+    "description": "<p><i>A reaching hand or a turned back within your reach is an invitation you accept.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Reactive Strike]",
+    "rules": [
+      {
+        "name": "Reactive Strike",
+        "slug": "reactive-strike",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Reactive Strike]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "fdbee73ce2d36b0c"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!32c6eaa062ea75e3"
+}

@@ -1,37 +1,54 @@
 /**
  * Where a Maneuver's cost is settled, and whether a Condition raises it (0.37.0; rulings 375 to
- * 384). The `cost` kind (./kinds/cost.mjs) reads the line that says how many more actions a thing
- * with a trait costs a creature; this module asks it of a creature (`costRaise`) and says WHICH
- * THINGS that reaches, in one place, for three readers that must agree:
+ * 384; the reach of a raise since 0.53.0, ruling 608). The `cost` kind (./kinds/cost.mjs) reads the
+ * line that says how many more actions a thing with a trait costs a creature; this module asks it
+ * of a creature (`costRaise`), prices a thing (`priced`), and says WHICH THINGS a raise reaches, in
+ * one place, for three readers that must agree:
  *
- *  - the charge (`SwItem##chargePlan`, documents/item.mjs): what a use is paid at;
+ *  - the charge: wherever actions are paid (the list under THE ROADS);
  *  - the Maneuvers tab and the adversary sheet (helpers/situation.mjs): the "+1" beside a row's
  *    cost, and whether the row can still be paid for;
  *  - the build (assets/build_foundry.mjs): its warning when a `COST` line names a trait carried
- *    by a row the raise does not reach.
+ *    by something the raise does not reach.
  *
  * So the tab never promises a raise the system does not charge (the second reader of the design,
  * 2026-11-19).
+ *
+ * MIKE'S RULING (2026-12-06; 608): "Heedless' extra action should always apply to all maneuvers
+ * with the Concentrate trait." Through 0.52.1 a raise reached a plain row and Recenter alone (my
+ * readings, rulings 380 to 384), so Mark Prey, whose `MARK` line acts when the row is used, cost
+ * its printed ❶ while Heedless. Since 0.53.0 ANYTHING THAT COSTS ACTIONS AND CARRIES THE TRAIT IS
+ * RAISED, WHEREVER IT IS PAID, and a row that performs other Maneuvers is raised ONCE for its own
+ * traits and theirs together (his answer: "either one, once"; helpers/content.mjs, `useTraits`).
  *
  * WHAT THE SYSTEM RUNS FOR A ROW is asked here too, since 0.40.0 (`nativeOf`): the word the row
  * declares with `[RESOLVE <word>]`, else the word its name is while shipped rows carry no block
  * (./native.mjs), and the entry of documents/maneuvers.mjs that word names.
  *
- * THE ROADS, in the order `SwItem##useManeuver` takes them:
- *   builtin    the system runs the Maneuver in its own code and pays there (Raise a Shield, Reload,
- *              Gain Control, Strike, Pass). NOT REACHED, except Recenter, whose own method asks
- *              (`SwActor#recenterCost`): road `recenter`.
- *   use        an owned row whose rule acts when it is used (MARK, PERMIT, SUBORDINATE): paid in
- *              `##useWithRules`, which has no Prepared branch. Not reached.
- *   elsewhere  paid by the drag or the spell (a `RESOLVERS` entry with `elsewhere`), by an attack
- *              of the row's own, or from a button on a card (a REROLL, a Reaction's IMMUNE). Not
- *              reached.
- *   reaction   a Reaction pays its own half at the click. Not reached.
+ * THE ROADS, in the order `SwItem##useManeuver` takes them, each with WHERE ITS PRICE IS ASKED:
+ *   builtin    the system runs the Maneuver in its own code and pays there: Raise a Shield and the
+ *              visor (`SwItem#raise`, `#toggleVisor`), Reload (`SwActor#reloadWeapon`), the
+ *              system's own Gain Control (documents/actor/bind.mjs), Strike (the weapon's Strike,
+ *              documents/actor/attack.mjs), Rush, Leap and Squeeze (selected, then the drag).
+ *              Reached. PASS IS NOT: it is no Maneuver and costs nothing (`unraised`).
+ *   recenter   Recenter's own method (`SwActor#recenterCost`), since 0.37.0.
+ *   use        an owned row whose rule acts when it is used (MARK, PERMIT, SUBORDINATE): priced
+ *              in `##useWithRules`, for the row and what it performs together. Paid in full even
+ *              at three: its Finish would run the whole use again.
+ *   elsewhere  paid by the drag (documents/movement.mjs), by the spell (documents/actor/cast.mjs),
+ *              by an attack of the row's own (`attackWith`), or from a button on a card
+ *              (documents/cards/reroll.mjs, position.mjs): each prices where it pays. CLOSE IS
+ *              NOT REACHED BY ITS OWN TRAITS: the drag is priced as the Step it is (`unraised`).
+ *   reaction   a Reaction pays its own half at the click (`##useManeuver`), priced there.
  *   passive    an Activity or an Endeavor costs no actions. Nothing to raise.
  *   row        everything else: `##chargePlan` settles the cost, and the raise is added there.
  *
- * A Maneuver performed as part of another is paid at its parent's listed cost and is not raised
- * either (`partOf`, which never comes through `##chargePlan`).
+ * AND WHAT IS NO ROW: a weapon's Strike and a spell's Cast (the Strike or Cast row's traits and
+ * the weapon's or the spell's), a Reaction or a Posture answered in the Combat window (the Talent
+ * that grants it; helpers/answers.mjs), a token drag (the row the drag is read as).
+ *
+ * A THING MADE AS PART OF A ROW IS NEVER RAISED AT ITS OWN DOOR: the row's click priced the use
+ * for all of it (`partOf`, a part's free Strike, a prepaid drag).
  *
  * THE READER LIVES HERE TOO (`costRaise`, with `carriesTrait`, `raiseWords` and `raiseReason`),
  * not in the kind's file: it reads the actor's rule index, which is the engine's, and the engine
@@ -167,6 +184,44 @@ export function raiseReason(raise) {
 }
 
 /**
+ * Does any Condition on this creature raise a cost at all (0.53.0)? Asked first by the places that
+ * must look a row up before they can know its traits (a Strike's row, a drag's row, what a row
+ * performs): with no `COST` line in play nothing is looked up for nothing.
+ * @param {object|null} actor
+ * @returns {boolean}
+ */
+export function raisesCosts(actor) {
+  if (!actor) return false;
+  try {
+    return (rulesOfKind(actor, "cost") ?? []).some(({ rule, item }) => !!rule && isConditionCarrier(item));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * WHAT A THING IS PAID AT (0.53.0; ruling 608; Mike, 2026-12-06: "Heedless' extra action should
+ * always apply to all maneuvers with the Concentrate trait"): its listed cost, and whatever this
+ * creature's Conditions add for the traits it carries. The one function every place that pays
+ * actions asks: a row (`SwItem##chargePlan`, `#useWithRules`), a Strike and a Cast
+ * (documents/actor/attack.mjs, cast.mjs; the attack record keeps the answer), a Reaction or a
+ * Posture (helpers/answers.mjs), a drag (documents/movement.mjs), and the system's own Maneuvers.
+ *
+ * `n` is what is paid; `listed` is the VERSION, which every reading of "which version was used"
+ * keeps (`IF: COST(<n>)`, a Strike's kind, a Cast's kind: ruling 380). A raise of nought answers
+ * the listed cost with `raise.extra === 0`, so a caller may test `price.extra`.
+ * @param {object|null} actor
+ * @param {number} listed  The thing's own cost.
+ * @param {string[]|null|undefined} traits  The traits of the thing, and of whatever it performs.
+ * @returns {{n: number, listed: number, extra: number, raise: {extra: number, by: object[]}, words: string, reason: string}}
+ */
+export function priced(actor, listed, traits) {
+  const base = Math.max(0, Math.floor(Number(listed) || 0));
+  const raise = costRaise(actor, Array.isArray(traits) ? traits : []);
+  return { n: base + raise.extra, listed: base, extra: raise.extra, raise, words: raiseWords(raise), reason: raiseReason(raise) };
+}
+
+/**
  * Is this Maneuver's cost taken somewhere other than its own row (0.23.0, ruling 235)? The i18n
  * key of the line its card says, or null. By the word the row is run by (`nativeOf`: Cast, Close,
  * Move, Step and Crawl; Rush, Leap and Squeeze select since 0.43.0 and are run, not paid elsewhere);
@@ -211,55 +266,71 @@ function actsOnUse(item) {
  * @param {boolean} [options.owned]  Is the Item on an actor? Only an OWNED row with a use rule is
  *        paid in `##useWithRules`; a Basic Maneuver used straight from the compendium is charged
  *        as a row. Defaults to whether the Item has an `actor`.
- * @returns {{road: "builtin"|"recenter"|"use"|"elsewhere"|"reaction"|"passive"|"row"|"none", reached: boolean}}
+ * @returns {{road: "builtin"|"recenter"|"use"|"elsewhere"|"reaction"|"passive"|"row"|"none", reached: boolean, tracked: boolean}}
+ *          `reached` (0.53.0): every road that pays actions, but for the two words a raise never
+ *          reaches by the row's own traits (`unraised` in documents/maneuvers.mjs: Pass and Close).
+ *          `tracked` (0.53.0, the review): the payment is counted only while "Track the six-action
+ *          round" is on, so with the setting off nothing is raised and a sheet shows no mark: a row
+ *          paid from its own row, a row whose line acts when it is used, and the words the table
+ *          marks so (the drags, a selected Rush, Leap or Squeeze, Reload, Gain Control). A Strike,
+ *          a Cast, a Reaction, a raised shield, the visor and Recenter pay whatever the setting says.
  */
 export function costRoad(item, { actorType = "character", owned = !!item?.actor } = {}) {
-  if (!item || (item.type !== "action")) return { road: "none", reached: false };
+  if (!item || (item.type !== "action")) return { road: "none", reached: false, tracked: false };
   const native = nativeOf(item, { actorType });
+  const never = native?.resolver?.unraised === true;
+  const tracked = native?.resolver?.tracked === true;
   if (native?.runs) {
-    return native.resolver.raised ? { road: "recenter", reached: true } : { road: "builtin", reached: false };
+    return native.resolver.raised ? { road: "recenter", reached: true, tracked: false } : { road: "builtin", reached: !never, tracked };
   }
-  if (owned && actsOnUse(item)) return { road: "use", reached: false };
-  if (paidElsewhere(item)) return { road: "elsewhere", reached: false };
-  if (item.system?.reaction === true) return { road: "reaction", reached: false };
-  if (!actionCostOptions(item.system ?? {}).length) return { road: "passive", reached: false };
-  return { road: "row", reached: true };
+  if (owned && actsOnUse(item)) return { road: "use", reached: true, tracked: true };
+  // Paid elsewhere by the row's word (a drag), by an attack of its own or from a card's button:
+  // only the word says whether the setting gates it.
+  if (paidElsewhere(item)) return { road: "elsewhere", reached: !never, tracked };
+  if (item.system?.reaction === true) return { road: "reaction", reached: true, tracked: false };
+  if (!actionCostOptions(item.system ?? {}).length) return { road: "passive", reached: false, tracked: false };
+  return { road: "row", reached: true, tracked: true };
 }
 
 /**
  * What a Condition adds to this Maneuver's cost for this creature now: nothing on a road the raise
- * does not reach, else `costRaise` of the row's own traits. The one function the charge and the
+ * does not reach, else `costRaise` of the row's traits. The one function the charge and the
  * sheets share.
  * @param {object|null} actor
  * @param {object} item
  * @param {object} [options]
  * @param {boolean} [options.owned]
- * @returns {{extra: number, by: object[], road: string}}
+ * @param {string[]|null} [options.traits]  THE TRAITS OF THE USE (0.53.0), for an owned row that
+ *        performs other Maneuvers as part of itself: its own and theirs (helpers/content.mjs,
+ *        `useTraits`, which reads the rows and so cannot be asked from here). Read on the `use`
+ *        road alone; without them, and on every other road, the row's own traits.
+ * @returns {{extra: number, by: object[], road: string, tracked: boolean}}  `tracked`: `costRoad`'s.
  */
-export function rowRaise(actor, item, { owned = !!item?.actor } = {}) {
-  const { road, reached } = costRoad(item, { actorType: actor?.type ?? "character", owned });
-  if (!reached || !actor) return { extra: 0, by: [], road };
-  return { ...costRaise(actor, item.system?.traits ?? []), road };
+export function rowRaise(actor, item, { owned = !!item?.actor, traits = null } = {}) {
+  const { road, reached, tracked } = costRoad(item, { actorType: actor?.type ?? "character", owned });
+  if (!reached || !actor) return { extra: 0, by: [], road, tracked };
+  const read = ((road === "use") && Array.isArray(traits)) ? traits : (item.system?.traits ?? []);
+  return { ...costRaise(actor, read), road, tracked };
 }
 
-/** Why a road is not reached, in the build's words. */
-const ROAD_WHY = Object.freeze({
-  builtin: "the system pays for it in its own code",
-  use: "its rule acts when it is used",
-  elsewhere: "it is paid for elsewhere",
-  reaction: "it is a Reaction"
+/** Why a word is never raised by its row's own traits, in the build's words (`unraised`). */
+const NEVER_WHY = Object.freeze({
+  pass: "a Pass costs nothing and is never raised",
+  close: "a Close is priced as the Step it is"
 });
 
 /**
  * What the build says of the `COST` lines (0.37.0): a trait nothing shipping carries outright (a
  * misspelling, or content not written yet), and a trait carried by something the raise does not
- * reach (the roads above; a Talent, a weapon). Warnings, never failures: the cells read.
+ * reach. Since 0.53.0 that is little: Pass, Close, and a Talent that costs no actions. Warnings,
+ * never failures: the cells read.
  * @param {object} args
  * @param {Array<{trait: string, name: string, source: string}>} [args.asked]  Every COST rule.
  * @param {object[]} [args.rows]    The shipping action documents, `{ name, type, system }`.
- * @param {Array<{name: string, what: string, traits: string[]}>} [args.others]  Whatever else
- *        carries traits and is paid for in the system's own code: Talents (spells, Reactions) and
- *        weapons, each with what it is in words ("a Talent").
+ * @param {Array<{name: string, what: string, traits: string[], reached?: boolean}>} [args.others]
+ *        Whatever else carries traits: weapons and Talents, each with what it is in words. `reached`
+ *        (0.53.0): it costs actions somewhere the raise is asked (a weapon's Strike, a spell's Cast,
+ *        a Reaction, a Talent used as a Maneuver); without it the thing is named as not reached.
  * @returns {string[]}
  */
 export function costCensus({ asked = [], rows = [], others = [] } = {}) {
@@ -283,12 +354,15 @@ export function costCensus({ asked = [], rows = [], others = [] } = {}) {
       const { road, reached: ok } = costRoad(row, { owned: row?.system?.basic !== true });
       if (ok) reached += 1;
       else if (road === "passive") free.push(plainName(row.name ?? ""));
-      // A built-in that is a character's alone (Reload) is a plain row, and raised, for an adversary.
-      else if ((road === "builtin") && nativeOf(row)?.resolver.characterOnly) missed.push(`${plainName(row.name ?? "")} (for a character, ${ROAD_WHY.builtin}; an adversary's is raised)`);
-      else if (ROAD_WHY[road]) missed.push(`${plainName(row.name ?? "")} (${ROAD_WHY[road]})`);
+      else {
+        const word = nativeOf(row)?.word ?? "";
+        missed.push(`${plainName(row.name ?? "")} (${NEVER_WHY[word] ?? "it is never raised"})`);
+      }
     }
     for (const other of others) {
-      if (carriesTrait(other?.traits, trait)) missed.push(`${plainName(other.name ?? "")} (${other.what ?? "paid in the system's own code"})`);
+      if (!carriesTrait(other?.traits, trait)) continue;
+      if (other.reached === true) reached += 1;
+      else missed.push(`${plainName(other.name ?? "")} (${other.what ?? "it costs no actions"})`);
     }
     const by = sources.length ? ` (asked by ${sources.join(", ")})` : "";
     if (!reached && !missed.length) {
@@ -297,15 +371,16 @@ export function costCensus({ asked = [], rows = [], others = [] } = {}) {
         : `COST with TRAIT(${name}): no shipping Maneuver carries the trait "${trait}" outright, so nothing costs more yet${by}`);
     }
     if (missed.length) {
-      warnings.push(`COST with TRAIT(${name}) does not reach ${missed.join(", ")}: a COST line raises a Maneuver paid from its own row, and Recenter${by}`);
+      warnings.push(`COST with TRAIT(${name}) does not reach ${missed.join(", ")}: a COST line raises whatever is paid in actions${by}`);
     }
   }
   return warnings;
 }
 
 /**
- * The traits the system keeps for the words whose own code asks about a raise (a `RESOLVERS`
- * entry's `traits`: what stands in when the row cannot be read), by word.
+ * The traits the system keeps for the words whose payment is made in its own code (a `RESOLVERS`
+ * entry's `traits`: what stands in when the row cannot be read), by word. Recenter alone through
+ * 0.52.1; since 0.53.0 every word a Strike, a Cast, a drag, a Reload or a shield is priced by.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
 export const KEPT_TRAITS = Object.freeze(Object.fromEntries(

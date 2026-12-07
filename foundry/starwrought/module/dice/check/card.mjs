@@ -223,11 +223,17 @@ export async function cardContext(result, position) {
     // committed one on an attack card. The ❶ is charged to the defender when the attack resolves;
     // when the rolling client does not own them, the card offers the button to whoever does.
     reaction: cfg.reaction ?? "",
+    // AT ITS PRICE (0.53.0; ruling 608): "Parry ❷↺ (Heedless +1)", and a Posture a Condition
+    // raised says what it cost. `answerCost` is the caller's (dice/check.mjs), from `answerPrice`.
     reactionLabel: reaction
-      ? `${game.i18n.localize(reaction.label)} ${SW.ACTION_GLYPHS[reaction.cost]}${SW.REACTION_GLYPH}`
-      : postureLabel,
+      ? `${game.i18n.localize(reaction.label)} ${SW.ACTION_GLYPHS[cfg.answerCost?.extra ? cfg.answerCost.n : reaction.cost]}${SW.REACTION_GLYPH}${cfg.answerCost?.extra ? ` (${cfg.answerCost.words})` : ""}`
+      : ((postureLabel && cfg.answerCost?.extra)
+        ? `${postureLabel} · ${game.i18n.format("STARWROUGHT.Cost.costs", { pays: SW.ACTION_GLYPHS[cfg.answerCost.n] ?? cfg.answerCost.n })} (${cfg.answerCost.words})`
+        : postureLabel),
     reactionNote: cfg.reactionNote ?? "",
-    reactionDue: !!reaction && !cfg.reactionCharged && (cfg.kind === "attack") && !!position?.defenderUuid,
+    // The button for whoever owns the defender: a Reaction's charge, and a Posture's when it owes one.
+    reactionDue: (!!reaction || (!!cfg.posture?.talentId && (cfg.answerCost?.due === true)))
+      && !cfg.reactionCharged && (cfg.kind === "attack") && !!position?.defenderUuid,
     position,
     outcomes: cfg.outcomes ?? null,
     // A Constellation Flares on a Critical Success or Critical Failure on a roll with
@@ -276,6 +282,10 @@ export function cardFlags(result, position) {
     defense: cfg.defense ?? null,
     reaction: cfg.reaction ?? null,
     reactionCharged: !!cfg.reactionCharged,
+    // Was the answer owed anything when this die landed (0.53.0)? A Reaction always; a Posture only
+    // while a Condition raised its price above nought. A reroll reads it, so a Posture's charge
+    // that was never made is still owed and one that was never due is not invented.
+    answerDue: cfg.answerCost?.due === true,
     attackerUuid: position?.attackerUuid ?? null,
     defenderUuid: position?.defenderUuid ?? null
   };

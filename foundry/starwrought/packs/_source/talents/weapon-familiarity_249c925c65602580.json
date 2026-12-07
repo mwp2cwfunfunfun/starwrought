@@ -1,0 +1,63 @@
+{
+  "_id": "249c925c65602580",
+  "name": "Weapon Familiarity",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Melee Training"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "Choose a Weapon Group or a Technical weapon. You are Familiar with weapons in that group or that Technical weapon.",
+    "description": "<p><i>You have trained with one family of weapons until its weight and balance hold no surprises.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "Weapon Group or Technical Weapon",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[CHOICE Weapon Group or Technical Weapon]",
+    "rules": [
+      {
+        "prompt": "Weapon Group or Technical Weapon",
+        "kind": "choice",
+        "line": 1,
+        "text": "[CHOICE Weapon Group or Technical Weapon]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "9256293ce47c53ab"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!249c925c65602580"
+}

@@ -103,7 +103,7 @@ import { registerHandlebarsHelpers, preloadTemplates } from "./module/helpers/ha
 import {
   loadConstellationIndex, refreshConstellationRegistry, checkContent, checkSceneGrid, rulesVersion,
   loadChassisIndex, invalidateChassisIndex, chassisByName,
-  invalidateBasicActions, loadTerrainKinds, unarmedStrikeData, findNative,
+  invalidateBasicActions, loadBasicActions, loadTerrainKinds, unarmedStrikeData, findNative,
   // THE CONDITIONS (0.33.0): the workbook's rows, the palette's list, and putting them to work.
   loadConditions, conditionsReady, applyConditions, statusEffectList
 } from "./module/helpers/content.mjs";
@@ -367,10 +367,18 @@ Hooks.once("ready", async () => {
   // both whenever an unowned action changes, so a GM's new, edited, re-flagged or deleted Basic
   // Action or Activity reaches the sheets without a reload, whether or not a sheet is open. Owned
   // copies are a character's own and never in either list, so they do not count.
+  // HELD FROM READY ON, AND READ AGAIN AS SOON AS IT IS FORGOTTEN (0.53.0; the review): the attack
+  // coordinator, the ruler and the drag's hook price a Strike, a Cast and a drag with no read
+  // (`nativeTraitsNow`), from the Basic Maneuvers as they are held. Through the first cut nothing
+  // loaded the list until a character sheet was opened, so on a client that had opened none the
+  // coordinator fell back to the traits the system keeps for the word while the declarer read the
+  // row, and the two could disagree about a world Strike or Cast row that carries other traits.
+  const holdBasicActions = () => loadBasicActions().catch(err => console.error("STARWROUGHT | the Basic Maneuvers could not be read", err));
+  holdBasicActions();
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
     Hooks.on(hook, item => {
       if (item.parent) return;
-      if (item.type === "action") { invalidateBasicActions(); invalidateExplorationActivities(); }
+      if (item.type === "action") { invalidateBasicActions(); invalidateExplorationActivities(); holdBasicActions(); }
       // A GM's new or edited world chassis is read on the next sheet render.
       if (item.type === "chassis") { invalidateChassisIndex(); loadChassisIndex(); }
     });

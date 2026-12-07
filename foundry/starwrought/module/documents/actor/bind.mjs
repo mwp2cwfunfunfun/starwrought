@@ -21,6 +21,8 @@ import { setting } from "../../helpers/settings.mjs";
 import { cellRunWordOf, MANEUVER_FAMILY } from "../../rules/native.mjs";
 // 0.47.0: the system's own Gain Control is an attack, for what lasts `UNTIL: attack`.
 import { endEventWindows } from "../../rules/effects-state.mjs";
+// What the system's own Gain Control is paid at (0.53.0; ruling 608).
+import { nativePrice } from "../../helpers/content.mjs";
 
 /** The fighters with a Gain Control under way on this client, by uuid: one at a time each. */
 const GAINING = new Set();
@@ -336,8 +338,12 @@ export const BindMixin = Base => class extends Base {
     // name and text are the card's.
     const plain = item ? SW.plainName(item.name) : L("STARWROUGHT.GainControl.label");
     const counted = this.inEncounter && !!this.system.actions && setting("trackActions", true);
-    const cost = (free || !counted) ? 0 : 1;
-    const label = `${plain} ${SW.ACTION_GLYPHS[free ? 0 : 1]}`;
+    // WHAT IT IS PAID AT (0.53.0; ruling 608): one action, and what a Condition of this fighter's
+    // adds for the traits of the Gain Control row (Attack, as it ships). Paid in full. A free
+    // attempt (a Parry's) is never raised: the Parry was the Reaction.
+    const price = (free || !counted) ? null : await nativePrice(this, "gain-control", 1, item);
+    const cost = price ? price.n : 0;
+    const label = `${plain} ${SW.ACTION_GLYPHS[free ? 0 : (price?.extra ? price.n : 1)]}${price?.extra ? ` (${price.words})` : ""}`;
     const gated = !free && (typeof this.mayActNow === "function");
     const warnings = (isLarger(partner.system?.size, this.system.size)
       && (sizeGap(partner.system?.size, this.system.size) > SW.GAIN_CONTROL_SIZE_GAP))

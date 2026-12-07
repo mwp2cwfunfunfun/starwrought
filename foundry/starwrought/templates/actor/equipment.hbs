@@ -61,6 +61,8 @@
             <a class="sw-strike-button sw-strike-committed" data-action="strike" data-strike="committed"
                data-tooltip="{{localize 'STARWROUGHT.Strike.committedHint'}}"><span class="sw-action-glyph">{{swCostPips (swStrikeGlyph "committed")}}</span> <span class="sw-strike-word">{{localize "STARWROUGHT.Strike.committed"}}</span></a>
           </span>
+          {{!-- A Condition raises the cost of a Strike with it (0.53.0; Heedless and a weapon that carries Concentrate). --}}
+          {{#if thing.strikeRaise}}<span class="sw-cost-raise" data-tooltip="{{thing.strikeRaise.tip}}" aria-label="{{thing.strikeRaise.tip}}">+{{thing.strikeRaise.n}}</span>{{/if}}
           {{/if}}
           {{!-- A natural weapon is always in hand (0.29.0): a fist is not put away. --}}
           {{#unless thing.natural}}

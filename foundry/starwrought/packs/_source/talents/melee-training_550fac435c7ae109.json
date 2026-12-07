@@ -14,7 +14,7 @@
     "prerequisites": "",
     "attribute": "",
     "effect": "You are Trained in Melee. Strikes and other Maneuvers involving melee weapons are usually Melee checks. <br><br>Special Intuitive weapons use your full Melee Proficiency Bonus. Practiced or Technical weapons do not; see Chapter 5: Equipment for rules on Weapon Traits.<br><br>You gain the Intercept ❶↺ Reaction:<br>Requirements You are wielding a melee weapon.<br>Trigger A foe moves from outside your Total Reach to inside it, or attempts to Strike you with an Unwieldy weapon from inside its Unwieldy distance.<br><br>Make a Quick Strike against them. If it is a Critical Hit, their action is interrupted.",
-    "description": "",
+    "description": "<p><i>You know how to stand in a fight with a weapon in your hand, and how to punish anyone who walks into its reach.</i></p>",
     "cost": "passive",
     "costMax": "",
     "costMode": "to",
@@ -52,7 +52,7 @@
   },
   "flags": {
     "starwrought": {
-      "contentHash": "4907f97af7aead50"
+      "contentHash": "5c0fecb923600b06"
     }
   },
   "effects": [],

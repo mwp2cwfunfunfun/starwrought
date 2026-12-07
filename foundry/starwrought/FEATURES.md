@@ -14,11 +14,12 @@ to 336, the 0.34.0 entry 337 to 349, the 0.35.0 entry 350 to 360, the 0.35.1 ent
 428, the 0.41.0 entry 429 to 440, the 0.42.0 entry 441 to 452, the 0.43.0 entry 453 to
 469, the 0.44.0 entry 470 to 487, the 0.45.0 entry 488 to 502, the 0.46.0 entry 503 to
 515, the 0.47.0 entry 516 to 532, the 0.48.0 entry 533 to 560, the 0.49.0 entry 561 to
-573, the 0.49.1 entry 572 and 574 to 577, and the 0.52.0 entry 596 to 606). Since
+573, the 0.49.1 entry 572 and 574 to 577, the 0.52.0 entry 596 to 607, and the 0.53.0 entry
+608 to 617). Since
 v4.25 the handbook no longer prints what each Talent and each Maneuver says, and since
 2026-11-15 it no longer prints the armor, shield and weapon tables either: `data/*.xlsx` is
 their only source. Since 2026-11-18 `data/conditions.xlsx` is the only source for a Condition
-too (section 5). System version **0.52.1**.
+too (section 5). System version **0.53.0**.
 Developed against **Foundry VTT v14**, which is the manifest's verified version.
 
 This file is about behaviour, not content. What is *in* the compendia is listed in
@@ -3856,10 +3857,34 @@ narrow meaning meanwhile.
   hover, and a row that can no longer be paid for is left out or dimmed; both sheets' Recenter
   buttons show the raised cost. One Condition counts once; two add. Nothing is paid outside an
   encounter; with the tracking setting off the tab's rows pay nothing and wear no mark, and
-  Recenter still pays its raise. Not reached, and the build warns when a `COST` line names a trait one carries:
-  Strikes, Casts, movement, Reactions, the other Maneuvers the system runs itself (Raise a
-  Shield, the visor, Reload, Gain Control, Pass), a row whose rule acts when it is used or from
-  a card's button, and a Maneuver performed as part of another.
+  Recenter still pays its raise.
+- **It reaches everything that costs actions** (0.53.0; rulings 608 to 615; Mike: "Heedless'
+  extra action should always apply to all maneuvers with the Concentrate trait", and of the
+  things that are no rows, "build them all now"). While Heedless:
+  - a row whose line acts when it is used costs one more (Mark Prey ❶ becomes ❷);
+  - a row that performs other Maneuvers or parts costs one more **once**, whether the row, what
+    it performs, or both carry the trait (Well-Read ⓿ becomes ❶; Mike: "either one, once");
+  - a Reaction row, and a row paid from a card's button, cost one more;
+  - a Strike with a weapon that carries the trait costs one more: a Quick Strike ❷, and a
+    Focused Strike three, so it is Prepared and Finished at the next Opportunity;
+  - a Cast of a spell that carries the trait: a Quick Cast three, so it is Prepared;
+  - a Reaction or a Posture in the Combat window whose Talent carries the trait: a ❶↺ Reaction
+    ❷, and a ⓿↺ Posture ❶;
+  - a drag whose row carries the trait: one more for each Move, Step or Crawl charged, and once
+    for a selected Rush, Leap or Squeeze, which is Prepared when it is selected if its price
+    reaches three;
+  - Raise a Shield, the visor, Reload, a draw or a stow and Gain Control, by their rows' traits.
+  The raised cost is shown before it is paid: the "+1" beside a row, beside a weapon's Strike
+  pills and a spell's Cast buttons, "costs ❷" on the roll window's Strike kinds, beside each
+  answer in the Combat window, and "+1" on the ruler. The spend's card says why. An attack keeps
+  the kind's own glyph ("Quick Strike ❶ (Shortsword; Heedless +1)"), and an attack cancelled
+  before any die gives back what was paid. Never raised: Pass, a Riposte, a part of a row at its
+  own door, an adversary's Reactions. Outside an encounter nothing is paid, so nothing is raised.
+  With "Track the six-action round" off, rows paid from the tab, drags, a selected Rush, Leap or
+  Squeeze, Reload and Gain Control pay nothing and wear no mark; a Strike, a Cast, a Reaction, a
+  raised shield, the visor and Recenter pay either way. **At the table today this changes Mark
+  Prey, Well-Read and the new Aim**: nothing else that ships carries Concentrate outside the
+  plain rows.
 - **A Condition may take a Defense away** (0.38.0; rulings 385 to 392; Mike: "Grabbed currently
   is hard-coded to 'cannot Evade' ... I would like to make that an automation grammar to prevent
   the use of a Defense"). The `cannot` kind, on a Condition's row alone: `[EFFECT CANNOT:
@@ -4213,6 +4238,17 @@ of its own. (Through 0.51.1 a Strike, a movement row, a parent of three or more 
 `SUBORDINATE` line were refused too: see the next paragraph. Step two of named Effects came with
 0.31.0 and 0.32.0.)
 
+**A draw or a stow as a part** (0.53.0; ruling 617). `[EFFECT SUBORDINATE: Interact]` is a fifth
+act: while a row's pending part is an Interact, the next draw or stow on the Equipment tab is that
+part, free, with no request to the GM outside the Opportunity, and a small card says what came to
+hand. Quick Draw ⓿↺ is two such lines. That it is one item in each hand is not checked.
+
+**The martial Talents ship** (0.53.0): Melee and Ranged, fourteen Talents, all enabled, with five
+Maneuvers they grant in the new `data/actions_martial.xlsx` (Quick Draw, Read the Steel, Reactive
+Strike, Aim, Loose and Move). Ranged ships, so a Calling that trains "Melee or Ranged" can pick
+either. Sure Grip, Master Cut and Aim are checkboxes in the roll window; what stays by hand is in
+`martial-fields-report.md`. Bull Rush performs a Move and then Shove.
+
 **A row performs a Strike or a Move, and several parts in order** (0.52.0; rulings 596 to 607).
 Mike, 2026-12-03, of Close: "maybe a future maneuver says 'step, then strike, then step again'. I
 don't want to hard-code all of those"; and 2026-12-06, when the Callings' Maneuvers needed it:
@@ -4538,9 +4574,10 @@ before; the sources and the index are.
   lines on nine rows of Mike's sheet use words that are still not built (`ACTIONS`, `DROP`,
   `IFT: X`, `APPLY` and `REMOVE` on a Condition's row, a `SPEED` that drops): each is skipped
   and listed.
-- **What `COST` leaves to the table** (0.37.0): a Strike, a Cast, a drag, a Reaction and the
-  Maneuvers the system runs itself (but Recenter) cost what they always cost, whatever their
-  traits; the price is settled at the click, so a Maneuver already Prepared, or waiting on its
+- **What `COST` leaves to the table** (0.37.0; since 0.53.0 it reaches everything that costs
+  actions): a Strike that is a part of a row is not raised for the weapon picked afterwards; a
+  row whose line acts when it is used is paid in full, never Prepared; the price is settled when
+  the thing is used or declared, so a Maneuver already Prepared, or waiting on its
   target's answer, is not charged again when the Condition comes on, and nothing is returned
   when it goes; getting Heedless onto a creature is by hand, except where
   a Maneuver's row applies it (Rage is a Talent, and a Talent cannot apply an Effect yet); a

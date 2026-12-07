@@ -34,7 +34,7 @@ import { usableByRule } from "../rules/engine.mjs";
 import { effectsContext, armClaimLine, effectReadAs, effectAppliedTag, conditionInfo } from "../helpers/effects.mjs";
 import { cycleRuleState, addEffect, removeEffect, removeGiven, removeUsed } from "../rules/effects-state.mjs";
 // THE MANEUVERS TAB (0.28.0): which Maneuvers apply now, the Favorites first, no row twice.
-import { situationOf, statusOf } from "../helpers/situation.mjs";
+import { situationOf, statusOf, resolveUseTraits, actRaiseMark } from "../helpers/situation.mjs";
 import { arrangeManeuvers } from "../rules/visible.mjs";
 // Prone, for the Crawl the Overview shows (0.43.0): a Prone mover's drag is a Crawl.
 // What the character cannot do (0.45.0): the kinds of movement its Conditions forbid.
@@ -762,7 +762,11 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           // `lockedTips` idiom, so a player reads what a Talent does without opening it.
           tip: talentTip(t),
           // A spell Talent (PHB v4.21) carries the Cast ❷ ❸ ❹ on its row.
-          spell: t.system.isSpell ? { casts: castButtons() } : null,
+          // What a Condition adds to a Cast of it (0.53.0): the mark beside the buttons.
+          spell: t.system.isSpell ? {
+            casts: castButtons(),
+            raise: actRaiseMark(this.document, "cast", t.system.traits, Object.values(SW.CAST_KINDS).map(k => k.cost))
+          } : null,
           // A Talent with a cost in its name is used from its row (0.15.0, ruling 176).
           usable: !t.system.isSpell && (((t.system.cost !== "passive") && !!t.system.glyph) || usableByRule(t)),
           useHint: game.i18n.format("STARWROUGHT.Sheet.useTalent", { name: SW.plainName(t.name), glyph: t.system.glyph ?? "" }),
@@ -983,6 +987,8 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           }),
       traits: item.system.totalTraits,
       defaultStrike: SW.DEFAULT_STRIKE,
+      // What a Condition adds to a Strike with it (0.53.0; ruling 608): the mark beside its pills.
+      strikeRaise: actRaiseMark(actor, "strike", item.system.traits, Object.values(SW.STRIKE_KINDS).map(k => k.cost)),
       // A natural weapon (the Unarmed Strike every character has since 0.29.0) is always in hand:
       // its row has no stow control.
       natural: !!item.system.natural,
@@ -1140,6 +1146,9 @@ export class SwCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const actor = this.document;
     // Read once: every row is judged against the same moment.
     const situation = situationOf(actor);
+    // What each of the character's own rows performs as part of itself is read first (0.53.0), so
+    // a Condition's "+1" on such a row is the one its use will be charged (Well-Read while Heedless).
+    await resolveUseTraits(actor, situation, actor.items.filter(i => i.type === "action"));
     const esc = foundry.utils.escapeHTML;
     const useHint = game.i18n.localize("STARWROUGHT.Sheet.basicUseHint");
     // SELECTED MOVEMENT (0.43.0, ruling 455): the Rush, Leap or Squeeze that stands selected for

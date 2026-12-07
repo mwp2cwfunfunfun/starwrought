@@ -23,6 +23,10 @@ import { AttackCoordinator } from "../../combat/attack-coordinator.mjs";
 import { castOutcomes } from "../../combat/attack-source.mjs";
 // 0.47.0: an Effect that lasts `UNTIL: attack` ends with a Cast at no target.
 import { endEventWindows } from "../../rules/effects-state.mjs";
+// WHAT A CAST IS PAID AT (0.53.0; ruling 608): the kind's cost and what a Condition adds for the
+// traits of the Cast row and of the spell.
+import { priced, raisesCosts } from "../../rules/cost.mjs";
+import { nativeTraits } from "../../helpers/content.mjs";
 
 /** @param {typeof Actor} Base */
 export const CastMixin = Base => class extends Base {
@@ -75,6 +79,23 @@ export const CastMixin = Base => class extends Base {
     const castLabel = `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[kind.cost]}`;
     const name = SW.plainName(talent.name);
 
+    // WHAT THIS CAST IS PAID AT (0.53.0; ruling 608; Mike: "Heedless' extra action should always
+    // apply to all maneuvers with the Concentrate trait", and "build them all now"): the kind's
+    // own cost, and whatever a Condition of the caster's adds for the traits of the Cast row and
+    // of the spell. Asked only of a Cast that pays here, in an encounter: a finished preparation
+    // and the flow's blind dice were priced where they were paid. This client prices to decide
+    // "Prepare or declare" and to pay a Cast with no defender; a declared Cast pays the number the
+    // attack's record keeps (attack-source.mjs, `maneuverFrom`), which a cancelled Cast gives back.
+    const pays = !blind && !prepared;
+    const price = (pays && this.inEncounter && raisesCosts(this))
+      ? priced(this, kind.cost, [...(await nativeTraits(this, "cast")), ...(talent.system.traits ?? [])])
+      : { n: kind.cost, listed: kind.cost, extra: 0, words: "", reason: "" };
+    // What a spend says: the kind, what is paid, and why when that is more than the kind's own cost.
+    const paidLabel = (p = price) => `${game.i18n.localize(kind.label)} ${SW.ACTION_GLYPHS[p.n] ?? p.n}${(p.extra && p.words) ? ` (${p.words})` : ""}: ${name}`;
+    // PREPARED WHEN THE KIND IS, OR WHEN ITS PRICE REACHES THREE (ruling 376, by the book): a Quick
+    // Cast of a spell that carries Concentrate costs three while Heedless.
+    const prepares = pays && !!this.inEncounter && (!!kind.prepared || (price.n >= SW.PREPARED_THRESHOLD));
+
     // The targets: the ones a finished preparation remembered, else the one named, else the user's
     // targets, else the one this token is remembered as having (SwActor#declaredTargets).
     const remembered = (askedTargets ?? []).map(uuid => this.#tokenForUuid(uuid)).filter(t => t?.actor);
@@ -94,15 +115,21 @@ export const CastMixin = Base => class extends Base {
 
     // A Cast outside this actor's Opportunity waits for the GM (0.19.0); a finished preparation
     // and the flow's blind roll were gated when they began.
-    if (!blind && !prepared && !(await this.mayActNow({ label: `${castLabel}: ${name}` }))) return null;
+    if (pays && !(await this.mayActNow({ label: paidLabel() }))) return null;
 
     // Prepare first (PHB v4.21: a Focused or Committed Cast is Prepared under the three-action
     // rule in an encounter) and resolve at the next Opportunity; a finished preparation paid already.
-    if (!blind && !prepared && kind.prepared && this.inEncounter) {
+    if (prepares) {
       return this.prepare({
         kind: "cast",
         label: `${name}: ${castLabel}`,
-        cost: kind.cost,
+        cost: price.n,
+        // The kind's own cost, and why this costs more (0.53.0): only when a Condition raised it,
+        // so every other Prepared Cast is stored exactly as before.
+        ...(price.extra ? {
+          listed: price.listed,
+          note: game.i18n.format("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays: SW.ACTION_GLYPHS[price.n] ?? price.n })
+        } : {}),
         talentId: talent.id,
         cast,
         targetUuid: targetToken?.document?.uuid ?? "",
@@ -116,7 +143,12 @@ export const CastMixin = Base => class extends Base {
     if (!blind && targets.length) {
       const pub = await AttackCoordinator.declare({ attacker: this, talentId: talent.id, cast, targets, prepared });
       if (pub && !prepared) {
-        await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+        // The number the record keeps (0.53.0), so the spend and a cancelled Cast's return agree.
+        const kept = pub.maneuver?.cost;
+        const due = ((kept !== null) && (kept !== undefined) && Number.isFinite(Number(kept)))
+          ? { ...price, n: Math.max(0, Number(kept)), extra: Math.max(0, Number(kept) - price.listed), words: String(pub.maneuver.raised ?? "") }
+          : price;
+        await this.spendActions(due.n, { label: paidLabel(due) });
         // A Cast the caster's Condition forbids is said, and goes on (0.45.0; a finished
         // preparation was said where it was Prepared).
         await this.sayForbidden?.({ word: "cast", name: game.i18n.format("STARWROUGHT.Forbidden.cast", { spell: name }) });
@@ -160,7 +192,7 @@ export const CastMixin = Base => class extends Base {
       // finished preparation when it began.
       beforeRoll: async () => {
         if (!(prepared || blind)) {
-          await this.spendActions(kind.cost, { label: `${castLabel}: ${name}` });
+          await this.spendActions(price.n, { label: paidLabel() });
           await this.sayForbidden?.({ word: "cast", name: game.i18n.format("STARWROUGHT.Forbidden.cast", { spell: name }) });
         }
         // A Cast is an attack (0.27.0, ruling 273): a bound caster's Bind ends before the roll. A

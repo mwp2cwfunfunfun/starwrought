@@ -1,0 +1,77 @@
+{
+  "_id": "9590c0d42f835d17",
+  "name": "Loose and Move",
+  "type": "action",
+  "img": "icons/svg/target.svg",
+  "system": {
+    "cost": "0",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "category": "Ranged Actions",
+    "basic": false,
+    "traits": [],
+    "prerequisites": "Loose and Move",
+    "requirements": "You have just made a ranged Strike.",
+    "trigger": "",
+    "frequency": "Once per round",
+    "range": "",
+    "target": "",
+    "duration": "",
+    "description": "<p><i>The shot is away and you are no longer where you stood.</i></p>",
+    "effect": "<p>Step.</p>",
+    "automation": "[VISIBLE ranged weapon]\n[EFFECT SUBORDINATE: Step]\n[LIMIT 1 round]",
+    "rules": [
+      {
+        "any": [
+          {
+            "test": "weapon",
+            "reach": "ranged"
+          }
+        ],
+        "kind": "visible",
+        "line": 1,
+        "text": "[VISIBLE ranged weapon]"
+      },
+      {
+        "to": {
+          "name": "Step",
+          "slug": "step",
+          "type": "act",
+          "act": "step"
+        },
+        "used": null,
+        "limit": null,
+        "when": null,
+        "kind": "subordinate",
+        "line": 2,
+        "text": "[EFFECT SUBORDINATE: Step]"
+      },
+      {
+        "n": 1,
+        "per": "round",
+        "target": false,
+        "kind": "limit",
+        "line": 3,
+        "text": "[LIMIT 1 round]"
+      }
+    ],
+    "source": "data/actions_martial.xlsx"
+  },
+  "folder": "16a780eebafb1959",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "8e0f826948cf8a46"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!9590c0d42f835d17"
+}

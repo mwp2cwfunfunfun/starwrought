@@ -21,6 +21,11 @@ import * as SW from "../config.mjs";
 // The words a row may be run by (0.40.0). rules/native.mjs imports the name rules and nothing
 // else, so this static import closes no circle either.
 import { MANEUVER_FAMILY, nativeWordOf } from "../rules/native.mjs";
+// The traits kept for a Maneuver the system runs, for when its row cannot be read (0.53.0). That
+// module imports nothing of the system's, so this closes no circle.
+import { resolverOf } from "../documents/maneuvers.mjs";
+// What a thing is paid at (0.53.0; ruling 608). rules/cost.mjs imports nothing that comes back here.
+import { priced, raisesCosts } from "../rules/cost.mjs";
 
 const INDEX_PATH = "systems/starwrought/content/constellations.json";
 const SYNC_PATH = "systems/starwrought/content/sync.json";
@@ -417,6 +422,137 @@ export async function findNative(actor, word, { anywhere = true } = {}) {
   if (world) return world;
   const pack = game.packs.get(`${SW.SYSTEM_ID}.actions`);
   return pack ? pick(await pack.getDocuments()) : null;
+}
+
+/* -------------------------------------------- */
+/*  The traits of a use (0.53.0)                */
+/* -------------------------------------------- */
+
+/**
+ * The Basic Maneuvers as they are held now, with no read: the list `loadBasicActions` last built.
+ * The ready hook loads it and loads it again whenever it is forgotten (starwrought.mjs), so it is
+ * empty only in the moment before either read comes back, when the kept traits stand in. For the
+ * readers that cannot wait (the attack coordinator, the ruler and the drag's hook).
+ * @returns {Item[]}
+ */
+export function basicActionsNow() {
+  return basicActions ?? [];
+}
+
+/** The row among these items that the system runs for a word: one that declares it, else one named for it. */
+function nativeRowAmong(items, word) {
+  let named = null;
+  for (const item of items ?? []) {
+    if (item?.type !== "action") continue;
+    const found = nativeWordOf(item, MANEUVER_FAMILY);
+    if (found?.word !== word) continue;
+    if (found.declared) return item;
+    named ??= item;
+  }
+  return named;
+}
+
+/**
+ * THE TRAITS OF A MANEUVER THE SYSTEM RUNS (0.53.0; ruling 608), by its word: the traits of the row
+ * (the actor's own, else the Basic Maneuver), and only when no row can be read the traits the
+ * system keeps for the word (`RESOLVERS[word].traits`, which the build holds level with the
+ * shipped row). What a Strike, a drag, a Reload or a raised shield reads to know whether a
+ * Condition raises its cost, as Recenter has since 0.37.0 (`SwActor#recenterCost`).
+ * @param {Actor|null} actor
+ * @param {string} word  A Maneuver word of rules/native.mjs ("strike", "move", "reload").
+ * @param {Item|null} [row]  The row, when the caller has it in hand.
+ * @returns {Promise<string[]>}
+ */
+export async function nativeTraits(actor, word, row = null) {
+  const found = row ?? await findNative(actor, word, { anywhere: false });
+  return found ? [...(found.system?.traits ?? [])] : [...(resolverOf(word)?.traits ?? [])];
+}
+
+/**
+ * WHAT A MANEUVER THE SYSTEM RUNS ITSELF IS PAID AT (0.53.0; ruling 608): its cost, and what a
+ * Condition of the actor's adds for the traits of its row (`nativeTraits`: the row handed in, else
+ * the actor's own or the Basic one, else the traits the system keeps for the word). In an
+ * encounter alone: outside one nothing is paid, and no row is looked up for nothing. Asked by
+ * Raise a Shield and the visor (documents/item.mjs), Reload (documents/actor/carrying.mjs) and
+ * the system's own Gain Control (documents/actor/bind.mjs).
+ * @param {Actor|null} actor
+ * @param {string} word      A key of `RESOLVERS`.
+ * @param {number} listed    What it costs before any raise.
+ * @param {Item|null} [row]  The row the use came from, when the caller has it.
+ * @returns {Promise<{n: number, listed: number, extra: number, raise: object, words: string, reason: string}>}
+ */
+export async function nativePrice(actor, word, listed, row = null) {
+  if (!actor?.inEncounter || !raisesCosts(actor)) return priced(null, listed, []);
+  return priced(actor, listed, await nativeTraits(actor, word, row));
+}
+
+/**
+ * The same for a Maneuver no word runs, found by its name (0.53.0): a draw or a stow is an
+ * Interact, and costs what the Interact row costs this creature.
+ * @param {Actor|null} actor
+ * @param {string} slug    The Maneuver's slug ("interact").
+ * @param {number} listed
+ * @returns {Promise<{n: number, listed: number, extra: number, raise: object, words: string, reason: string}>}
+ */
+export async function rowPrice(actor, slug, listed) {
+  if (!actor?.inEncounter || !raisesCosts(actor)) return priced(null, listed, []);
+  const row = await findManeuver(actor, slug);
+  return priced(actor, listed, row?.system?.traits ?? []);
+}
+
+/**
+ * `nativeTraits` with no read, for the attack coordinator, the ruler and the drag's hook: the
+ * actor's own row, else the Basic Maneuvers as they are held now, else the kept traits.
+ * @param {Actor|null} actor
+ * @param {string} word
+ * @returns {string[]}
+ */
+export function nativeTraitsNow(actor, word) {
+  const found = nativeRowAmong(actor?.items, word) ?? nativeRowAmong(basicActionsNow(), word);
+  return found ? [...(found.system?.traits ?? [])] : [...(resolverOf(word)?.traits ?? [])];
+}
+
+/** The word of the row each of the system's own acts is (rules/parts.mjs, `ACTS`). */
+const ACT_ROWS = Object.freeze({ strike: "strike", move: "move", step: "step" });
+
+/**
+ * What a row performs as part of itself, from its stored `SUBORDINATE` rules: one entry for each
+ * line, in the shape a `use` hook's `perform` has. For the Maneuvers tab, which has no use to ask.
+ * @param {object|null} item
+ * @returns {Array<{slug: string, name: string, act?: string}>}
+ */
+export function performsOf(item) {
+  return (item?.system?.rules ?? [])
+    .filter(rule => (rule?.kind === "subordinate") && rule.to?.slug)
+    .map(rule => ({ slug: String(rule.to.slug), name: String(rule.to.name ?? rule.to.slug), ...((rule.to.type === "act") ? { act: String(rule.to.act) } : {}) }));
+}
+
+/**
+ * THE TRAITS OF A USE (0.53.0; Mike, 2026-12-06, of a row that performs other Maneuvers: the use
+ * costs more "if either one" carries the trait, "once"): the row's own traits and the traits of
+ * everything it performs as part of itself, in one list, so a Condition raises the use once
+ * whichever of them carries the trait. A Maneuver part is its row (found as
+ * `SwItem##performSubordinate` finds it); a Strike, a Move or a Step part is the row of that act;
+ * an Interact part is the Interact row. The ONE function the charge (`SwItem##useWithRules`) and
+ * the Maneuvers tab (helpers/situation.mjs) share.
+ * @param {Actor|null} actor
+ * @param {object|null} item  The row, or a Talent used as a Maneuver.
+ * @param {Array<{slug?: string, act?: string}>} [performs]  What this use performs; the row's
+ *        stored `SUBORDINATE` lines when not given.
+ * @returns {Promise<string[]>}
+ */
+export async function useTraits(actor, item, performs = performsOf(item)) {
+  const out = [...(item?.system?.traits ?? [])];
+  for (const part of performs ?? []) {
+    if (!part) continue;
+    const act = (part.act && (part.act !== "maneuver")) ? String(part.act) : null;
+    if (act && Object.hasOwn(ACT_ROWS, act)) out.push(...(await nativeTraits(actor, ACT_ROWS[act])));
+    else {
+      const row = await findManeuver(actor, act ?? part.slug);
+      out.push(...(row?.system?.traits ?? []));
+    }
+  }
+  return out;
 }
 
 /* -------------------------------------------- */

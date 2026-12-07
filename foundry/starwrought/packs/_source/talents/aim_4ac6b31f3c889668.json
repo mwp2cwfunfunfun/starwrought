@@ -1,0 +1,95 @@
+{
+  "_id": "4ac6b31f3c889668",
+  "name": "Aim",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "ranged",
+    "constellationName": "Ranged",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Ranged Training"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Aim Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Aim ❶</strong></p><p><strong>Requirements</strong> You are wielding a ranged weapon.</p><p>Choose one creature you can Observe within your weapon's range. Your next ranged Strike against it before the end of your next Opportunity gains a +1 Situation bonus, and on a Hit you may choose the Zone it strikes.</p></div>",
+    "description": "<p><i>You take a breath, settle the weapon, and let the target come to the point of it.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Aim]\n[EFFECT ATK: 1 situation; IF: EFFECT(Aiming); IF: CLAIM(on your next ranged Strike at the creature you Aimed at)]",
+    "rules": [
+      {
+        "name": "Aim",
+        "slug": "aim",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Aim]"
+      },
+      {
+        "value": 1,
+        "type": "situation",
+        "to": {
+          "name": "Attacks",
+          "slug": "attacks",
+          "type": "scope"
+        },
+        "when": null,
+        "for": null,
+        "while": null,
+        "against": null,
+        "seen": false,
+        "limit": null,
+        "claim": {
+          "text": "on your next ranged Strike at the creature you Aimed at"
+        },
+        "marked": false,
+        "has": [
+          {
+            "name": "Aiming",
+            "slug": "aiming",
+            "condition": null,
+            "on": "self"
+          }
+        ],
+        "kind": "bonus",
+        "line": 2,
+        "text": "[EFFECT ATK: 1 situation; IF: EFFECT(Aiming); IF: CLAIM(on your next ranged Strike at the creature you Aimed at)]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "05f172d6ee21ee08",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "1985e4c016d7f846"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!4ac6b31f3c889668"
+}

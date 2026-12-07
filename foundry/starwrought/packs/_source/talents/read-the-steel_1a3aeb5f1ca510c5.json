@@ -1,0 +1,65 @@
+{
+  "_id": "1a3aeb5f1ca510c5",
+  "name": "Read the Steel",
+  "type": "talent",
+  "img": "systems/starwrought/assets/icons/talent.svg",
+  "system": {
+    "constellation": "melee",
+    "constellationName": "Melee",
+    "tier": "T",
+    "root": false,
+    "bloodlineRoot": false,
+    "capstone": false,
+    "requires": [
+      "Melee Training"
+    ],
+    "prerequisites": "",
+    "attribute": "",
+    "effect": "You gain the Read the Steel Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Read the Steel ❶</strong></p><p>Study one creature you can see. Until the end of the encounter you know the Protection and the armor type of each of its Zones, and your Strikes against it ignore 1 Protection.</p></div>",
+    "description": "<p><i>You read an opponent's armor the way a smith would, plate by plate, looking for where it gives.</i></p>",
+    "cost": "passive",
+    "costMax": "",
+    "costMode": "to",
+    "reaction": false,
+    "reactionCost": "",
+    "grant": {
+      "n": 0,
+      "mode": "",
+      "scope": "",
+      "constellation": ""
+    },
+    "choice": {
+      "prompt": "",
+      "value": ""
+    },
+    "freeTalent": "",
+    "automation": "[MANEUVER Read the Steel]",
+    "rules": [
+      {
+        "name": "Read the Steel",
+        "slug": "read-the-steel",
+        "enabled": true,
+        "kind": "maneuver",
+        "line": 1,
+        "text": "[MANEUVER Read the Steel]"
+      }
+    ],
+    "traits": [],
+    "source": "STARWROUGHT Playtest v4.24"
+  },
+  "folder": "2a19b71d960a8b80",
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "starwrought": {
+      "contentHash": "20d2a4b5cc6aecc2"
+    }
+  },
+  "effects": [],
+  "_stats": {
+    "systemId": "starwrought"
+  },
+  "_key": "!items!1a3aeb5f1ca510c5"
+}

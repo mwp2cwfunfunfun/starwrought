@@ -71,6 +71,8 @@
               <a class="sw-strike-button sw-strike-committed" data-action="attackWith" data-strike="committed"
                  data-tooltip="{{localize 'STARWROUGHT.Strike.committedHint'}}"><span class="sw-action-glyph">{{swCostPips (swStrikeGlyph "committed")}}</span> <span class="sw-strike-word">{{localize "STARWROUGHT.Strike.committed"}}</span></a>
             </span>
+            {{!-- A Condition raises the cost of a Strike with this row (0.53.0). --}}
+            {{#if atk.strikeRaise}}<span class="sw-cost-raise" data-tooltip="{{atk.strikeRaise.tip}}" aria-label="{{atk.strikeRaise.tip}}">+{{atk.strikeRaise.n}}</span>{{/if}}
           </td>
           <td class="sw-item-controls">
             <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a>

@@ -17,7 +17,7 @@
 
 import * as SW from "../config.mjs";
 import { gapBetween } from "../canvas/geometry.mjs";
-import { postureName as postureNameOf } from "../helpers/answers.mjs";
+import { postureName as postureNameOf, answerPrice } from "../helpers/answers.mjs";
 // The engine's parts, one module each (0.10.1): the modifiers a roll starts from, the dialog, the
 // card and Settle Position. This file is the entry point and the order of a roll; it keeps
 // roll, resolveAgainst and the public statics so every caller still says `SwCheck.x`.
@@ -160,8 +160,19 @@ export class SwCheck {
         cfg.reactionNote = game.i18n.localize("STARWROUGHT.Reaction.needsRigid");
         ui.notifications.warn(cfg.reactionNote);
       }
+      const price = answerPrice(actor, { reaction: cfg.reaction });
+      cfg.answerCost = { n: price.n, extra: price.extra, words: price.words, due: true };
       await this.chargeReaction(actor, cfg.reaction);
       cfg.reactionCharged = true;
+    } else if ((cfg.kind === "defense") && cfg.posture?.talentId) {
+      // A POSTURE IS PAID FOR TOO when a Condition raised its price above nought (0.53.0; ruling
+      // 608 with 377: a free Maneuver raised costs one), here, where its Defense is rolled.
+      const price = answerPrice(actor, { posture: cfg.posture });
+      if (price.n > 0) {
+        cfg.answerCost = { n: price.n, extra: price.extra, words: price.words, due: true };
+        await this.chargeReaction(actor, null, { posture: cfg.posture });
+        cfg.reactionCharged = true;
+      }
     }
 
     // The caller's last word once the dialog has settled: an attack spends its Strike here, or
@@ -382,6 +393,9 @@ export class SwCheck {
     // A reroll (0.5.3) resolves a Blow whose Reaction was paid when the first die landed: true
     // here skips the charge and prints the Reaction as already paid. Null means "charge as usual".
     reactionCharged: alreadyCharged = null,
+    // A reroll of a card whose Posture cost something when the first die landed (0.53.0; the
+    // review): the first card's own word, so a charge its button never made is still owed.
+    postureOwed = null,
     // A reroll names the card it replaces and why (0.5.3); both ride into the flags and the card.
     rerollOf = null, rerollReason = "",
     // The attacker's rules about this defender (0.15.0, ruling 175; `MARKED`), read per pairing
@@ -518,11 +532,20 @@ export class SwCheck {
 
     // PHB v4.10, Answering an Attack: the Reaction is paid when the Blow resolves. On an attack
     // this client charges the defender when it owns them; a Defense roll charged before the die.
+    // WHAT THE ANSWER IS PAID AT (0.53.0; ruling 608): a Reaction's ❶ and what a Condition of the
+    // defender's adds for the traits of the Talent that grants it; and a Posture, which is free,
+    // costs its raise (ruling 377). A Posture is charged only where that price is above nought.
+    // A REROLL NEVER MAKES A POSTURE COST SOMETHING IT DID NOT COST WHEN THE FIRST DIE LANDED, and
+    // never forgets one that did (the review of 0.53.0): the first card says whether it was owed
+    // (`postureOwed`, its flag `answerDue`), and one whose Charge button was never pressed is still
+    // owed on the new card, as a Reaction's is.
+    const answerDue = (reaction || posture) ? answerPrice(defender, { reaction, posture }) : null;
+    const postureDue = !reaction && !!posture && (rerollOf ? (postureOwed === true) : ((answerDue?.n ?? 0) > 0));
     let reactionCharged = false;
-    if (reaction) {
+    if (reaction || postureDue) {
       if (alreadyCharged === true) reactionCharged = true;
-      else reactionCharged = isAttack ? await this.chargeReaction(defender, reaction) : true;
-    }
+      else reactionCharged = isAttack ? await this.chargeReaction(defender, reaction, { posture }) : true;
+    } else if (posture && (alreadyCharged === true)) reactionCharged = true;
 
     const cfg = {
       actor: roller,
@@ -561,6 +584,8 @@ export class SwCheck {
       attacker: isAttack ? null : attacker,
       defenderRigid: defender?.rigidImplement ?? null,
       reactionCharged,
+      // What the card prints beside the answer, and whether a Posture owes anything (0.53.0).
+      answerCost: answerDue ? { n: answerDue.n, extra: answerDue.extra, words: answerDue.words, due: !!reaction || postureDue } : null,
       reactionNote: (reaction && SW.REACTIONS[reaction].rigid && !defender?.rigidImplement)
         ? game.i18n.localize("STARWROUGHT.Reaction.needsRigid") : null,
       defenseNote: null,
@@ -686,16 +711,28 @@ export class SwCheck {
    * Pay for a Reaction: its cost from the same six actions (PHB v4.21: a Reaction Talent's ❶↺ is
    * spent the moment the attack it answers lands). Owned actors only; a card offers the button to
    * whoever owns the defender otherwise. A ⓿↺ answer costs nothing and spends nothing.
+   *
+   * AT ITS PRICE SINCE 0.53.0 (ruling 608; helpers/answers.mjs, `answerPrice`): the Reaction's cost
+   * and what a Condition of the actor's adds for the traits of the Talent that grants it. A
+   * POSTURE is paid for here too, when a Condition raised its price above nought (ruling 377: a
+   * free Maneuver raised costs one). The one place an answer is charged: the Defense roll, the
+   * attack's resolution and the card's button all come here. Paid in full, never Prepared.
    * @param {Actor} actor
-   * @param {string} key  A key of SW.REACTIONS.
+   * @param {string|null} key  A key of SW.REACTIONS, or null for a Posture.
+   * @param {object} [options]
+   * @param {{talentId?: string, name?: string}|null} [options.posture]  The Posture, when `key` is null.
    * @returns {Promise<boolean>} whether the charge was made
    */
-  static async chargeReaction(actor, key) {
-    const reaction = SW.REACTIONS[key];
-    if (!actor?.isOwner || !reaction) return false;
-    if (!reaction.cost) return true;
-    await actor.spendActions(reaction.cost, {
-      label: `${game.i18n.localize(reaction.label)} ${SW.ACTION_GLYPHS[reaction.cost]}${SW.REACTION_GLYPH}`
+  static async chargeReaction(actor, key, { posture = null } = {}) {
+    const reaction = key ? SW.REACTIONS[key] : null;
+    const stance = (!reaction && posture?.talentId) ? posture : null;
+    if (!actor?.isOwner || (!reaction && !stance)) return false;
+    const price = answerPrice(actor, reaction ? { reaction: key } : { posture: stance });
+    if (!price.n) return true;
+    const name = reaction ? game.i18n.localize(reaction.label)
+      : SW.plainName(stance.name || postureNameOf(actor, stance) || game.i18n.localize("STARWROUGHT.Reaction.posture"));
+    await actor.spendActions(price.n, {
+      label: `${name} ${SW.ACTION_GLYPHS[price.n] ?? price.n}${SW.REACTION_GLYPH}${price.extra ? ` (${price.words})` : ""}`
     });
     return true;
   }
@@ -826,6 +863,8 @@ export class SwCheck {
       // Paid when the first die landed: never again. A first card whose Charge button was never
       // pressed still owes the ❶, so that card's state carries over and the charge runs as usual.
       reactionCharged: flags.reactionCharged ? true : null,
+      // A Posture that cost something when the first die landed (0.53.0): still owed if unpaid.
+      postureOwed: (flags.answerDue === true) && !!flags.posture?.talentId && !flags.reaction,
       rerollOf: message.id,
       rerollReason: reason,
       // 0.27.0: copied, never worked out again: the Bind they came from is gone.

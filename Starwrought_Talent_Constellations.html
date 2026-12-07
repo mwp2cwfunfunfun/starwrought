@@ -6410,6 +6410,7 @@ let TREES = {
     "enabled": true,
     "effect": "You are Trained in Melee. Strikes and other Maneuvers involving melee weapons are usually Melee checks. <br><br>Special Intuitive weapons use your full Melee Proficiency Bonus. Practiced or Technical weapons do not; see Chapter 5: Equipment for rules on Weapon Traits.<br><br>You gain the Intercept ❶↺ Reaction:<br>Requirements You are wielding a melee weapon.<br>Trigger A foe moves from outside your Total Reach to inside it, or attempts to Strike you with an Unwieldy weapon from inside its Unwieldy distance.<br><br>Make a Quick Strike against them. If it is a Critical Hit, their action is interrupted.",
     "automation": "[RESOLVE intercept]",
+    "desc": "<i>You know how to stand in a fight with a weapon in your hand, and how to punish anyone who walks into its reach.</i>",
     "root": true,
     "rules": [
      {
@@ -6426,29 +6427,52 @@ let TREES = {
     "name": "Weapon Familiarity",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "Choose a Weapon Group or a Technical weapon. You are Familiar with weapons in that group or that Technical weapon.",
-    "choice": "Weapon Group or Technical Weapon",
+    "automation": "[CHOICE Weapon Group or Technical Weapon]",
+    "desc": "<i>You have trained with one family of weapons until its weight and balance hold no surprises.</i>",
     "requires": [
      "Melee Training"
+    ],
+    "rules": [
+     {
+      "prompt": "Weapon Group or Technical Weapon",
+      "kind": "choice",
+      "line": 1,
+      "text": "[CHOICE Weapon Group or Technical Weapon]"
+     }
     ]
    },
    {
     "name": "Quick Draw",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Use a Reaction ⓿↺ to draw or stow an item, weapon, or shield in each hand (or in both hands, if it requires two hands).",
+    "enabled": true,
+    "effect": "You gain the Quick Draw Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Quick Draw ⓿↺</strong></p><p>Draw or stow an item, weapon or shield in each hand, or one that needs both hands.</p></div>",
+    "automation": "[MANEUVER Quick Draw]",
+    "desc": "<i>Your hand finds the hilt before the thought is finished.</i>",
     "requires": [
      "Melee Training"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Quick Draw",
+      "slug": "quick-draw",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Quick Draw]"
+     }
+    ],
+    "effectSource": "You gain the Quick Draw Maneuver.<br><br>@Maneuver[Quick Draw]"
    },
    {
     "name": "Turn the Weapon",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You may deal bludgeoning damage with any Familiar melee weapon you wield, striking with the pommel, the haft, or the flat. Its damage die drops one step when you do (d12 to d10 to d8 to d6 to d4).",
+    "desc": "<i>Every weapon has a blunt end, and you know how to use it.</i>",
     "requires": [
      "Weapon Familiarity"
     ]
@@ -6457,38 +6481,91 @@ let TREES = {
     "name": "Sure Grip",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "+2 Situation bonus to your Guard against Disarm regarding a Familiar weapon. When a Disarm against you would succeed, you keep hold of the weapon and suffer only the loosened grip.",
+    "enabled": true,
+    "effect": "You gain a +2 Situation bonus to your Guard against a Disarm of a weapon you are Familiar with. When a Disarm would take a Familiar weapon from your grip, you keep hold of it and your grip is loosened instead.",
+    "automation": "[EFFECT DEF: 2 situation, guard; IF: CLAIM(against a Disarm of a weapon you are Familiar with)]",
+    "desc": "<i>Your weapon stays in your hand when a lesser grip would have lost it.</i>",
     "requires": [
      "Weapon Familiarity"
+    ],
+    "rules": [
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Guard",
+       "slug": "guard",
+       "type": "constellation"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": {
+       "text": "against a Disarm of a weapon you are Familiar with"
+      },
+      "marked": false,
+      "kind": "bonus",
+      "line": 1,
+      "text": "[EFFECT DEF: 2 situation, guard; IF: CLAIM(against a Disarm of a weapon you are Familiar with)]"
+     }
     ]
    },
    {
-    "name": "Read the Steel ❶",
+    "name": "Read the Steel",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Study one creature you can see. Until the end of the encounter you know the Protection and the material of each of its Zones, and your Strikes against it ignore 1 Protection.",
+    "enabled": true,
+    "effect": "You gain the Read the Steel Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Read the Steel ❶</strong></p><p>Study one creature you can see. Until the end of the encounter you know the Protection and the armor type of each of its Zones, and your Strikes against it ignore 1 Protection.</p></div>",
+    "automation": "[MANEUVER Read the Steel]",
+    "desc": "<i>You read an opponent's armor the way a smith would, plate by plate, looking for where it gives.</i>",
     "requires": [
      "Melee Training"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Read the Steel",
+      "slug": "read-the-steel",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Read the Steel]"
+     }
+    ],
+    "effectSource": "You gain the Read the Steel Maneuver.<br><br>@Maneuver[Read the Steel]"
    },
    {
     "name": "Reactive Strike",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
-    "effect": "Your Intercept ❶↺ also triggers when an Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach. You may only use this with weapons in which you are at least Expert. On a Critical Hit, the triggering Maneuver is disrupted: it fails, and any actions still to come in it are lost.",
+    "enabled": true,
+    "effect": "Your Intercept ❶↺ also triggers when an Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach. You gain the Reactive Strike Maneuver for those triggers.<br><br><div class=\"sw-maneuver-block\"><p><strong>Reactive Strike ❶↺</strong></p><p><strong>Trigger</strong> An Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach.</p><p><strong>Requirements</strong> You are wielding a melee weapon in which you are at least Expert.</p><p>Make a Quick Strike against the triggering creature, as an Intercept. On a Critical Hit, the triggering Maneuver is disrupted: it fails, and any actions still to come in it are lost.</p></div>",
+    "automation": "[MANEUVER Reactive Strike]",
+    "desc": "<i>A reaching hand or a turned back within your reach is an invitation you accept.</i>",
     "requires": [
      "Weapon Familiarity"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Reactive Strike",
+      "slug": "reactive-strike",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Reactive Strike]"
+     }
+    ],
+    "effectSource": "Your Intercept ❶↺ also triggers when an Observed creature within your Reach begins a Manipulate Maneuver, or a Motion Maneuver that would carry it out of your Reach. You gain the Reactive Strike Maneuver for those triggers.<br><br>@Maneuver[Reactive Strike]"
    },
    {
     "name": "Feeling",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "You read the pressure in the bind before you commit to it. When your Gain Control Misses, the target does not take Control of your weapon; the Bind is simply neutral.",
+    "enabled": true,
+    "effect": "When you critically fail to Gain Control, the target does not take Control of your weapon; the Bind is simply neutral.",
+    "desc": "<i>You read the pressure in the bind before you commit to it.</i>",
     "requires": [
      "Melee Training"
     ]
@@ -6497,8 +6574,9 @@ let TREES = {
     "name": "Winding",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
-    "effect": "While you Control a foe's weapon, your Committed Strike ❸ against that foe is not Weighted, and your Strikes against that foe do not end the Bind. You cut from the bind without leaving it.",
+    "enabled": true,
+    "effect": "While you Control a foe's weapon, your Committed Strike ❸ against that foe is not Weighted, and your Strikes against that foe do not end the Bind.",
+    "desc": "<i>You cut from the bind without leaving it.</i>",
     "requires": [
      "Weapon Familiarity"
     ]
@@ -6507,17 +6585,43 @@ let TREES = {
     "name": "Master Cut",
     "tier": "E",
     "cost": 1,
-    "enabled": false,
-    "effect": "When you Counter, you gain a +2 Situation bonus to the Defense you roll against the triggering attack. Your parry and your cut are one motion.",
+    "enabled": true,
+    "effect": "When you Riposte, that Quick Strike gains a +2 Situation bonus to its attack roll.",
+    "automation": "[EFFECT ATK: 2 situation; IF: CLAIM(on a Riposte)]",
+    "desc": "<i>Your parry and your cut are one motion.</i>",
     "requires": [
      "Weapon Familiarity"
+    ],
+    "rules": [
+     {
+      "value": 2,
+      "type": "situation",
+      "to": {
+       "name": "Attacks",
+       "slug": "attacks",
+       "type": "scope"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": {
+       "text": "on a Riposte"
+      },
+      "marked": false,
+      "kind": "bonus",
+      "line": 1,
+      "text": "[EFFECT ATK: 2 situation; IF: CLAIM(on a Riposte)]"
+     }
     ]
    }
   ]
  },
  "Ranged": {
   "category": "Weapon",
-  "enabled": false,
+  "enabled": true,
   "feeds": "Agility",
   "meta": "Weapon • Agility",
   "sparks": "",
@@ -6526,36 +6630,94 @@ let TREES = {
     "name": "Ranged Training",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
+    "enabled": true,
     "effect": "You are Trained in Ranged: add this Constellation's Proficiency Bonus to your attack rolls with any weapon that leaves your hand: bows, crossbows, slings, and thrown weapons (a dagger uses Melee in your hand and Ranged in the air).<br><b>Special</b> Intuitive weapons use your full Ranged Proficiency Bonus. Practiced or Technical weapons do not; see Chapter 5: Equipment.",
+    "desc": "<i>You can put an arrow, a bolt, a stone or a thrown blade where you mean it to go.</i>",
     "root": true
    },
    {
-    "name": "Aim ❶",
+    "name": "Aim",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "<b>Concentrate</b> Choose one creature you can Observe within your weapon's range. Your next ranged Strike against it before the end of your next Opportunity gains a +1 Situation bonus, and on a Hit you may choose the Zone it strikes.",
+    "enabled": true,
+    "effect": "You gain the Aim Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Aim ❶</strong></p><p><strong>Requirements</strong> You are wielding a ranged weapon.</p><p>Choose one creature you can Observe within your weapon's range. Your next ranged Strike against it before the end of your next Opportunity gains a +1 Situation bonus, and on a Hit you may choose the Zone it strikes.</p></div>",
+    "automation": "[MANEUVER Aim]\n[EFFECT ATK: 1 situation; IF: EFFECT(Aiming); IF: CLAIM(on your next ranged Strike at the creature you Aimed at)]",
+    "desc": "<i>You take a breath, settle the weapon, and let the target come to the point of it.</i>",
     "requires": [
      "Ranged Training"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Aim",
+      "slug": "aim",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Aim]"
+     },
+     {
+      "value": 1,
+      "type": "situation",
+      "to": {
+       "name": "Attacks",
+       "slug": "attacks",
+       "type": "scope"
+      },
+      "when": null,
+      "for": null,
+      "while": null,
+      "against": null,
+      "seen": false,
+      "limit": null,
+      "claim": {
+       "text": "on your next ranged Strike at the creature you Aimed at"
+      },
+      "marked": false,
+      "has": [
+       {
+        "name": "Aiming",
+        "slug": "aiming",
+        "condition": null,
+        "on": "self"
+       }
+      ],
+      "kind": "bonus",
+      "line": 2,
+      "text": "[EFFECT ATK: 1 situation; IF: EFFECT(Aiming); IF: CLAIM(on your next ranged Strike at the creature you Aimed at)]"
+     }
+    ],
+    "effectSource": "You gain the Aim Maneuver.<br><br>@Maneuver[Aim]"
    },
    {
     "name": "Loose and Move",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "After making a ranged Strike, you may Step ⓿ once per round.",
+    "enabled": true,
+    "effect": "You gain the Loose and Move Maneuver.<br><br><div class=\"sw-maneuver-block\"><p><strong>Loose and Move ⓿</strong></p><p><strong>Requirements</strong> You have just made a ranged Strike.</p><p>Step.</p></div>",
+    "automation": "[MANEUVER Loose and Move]",
+    "desc": "<i>You are already moving as the string comes back to rest.</i>",
     "requires": [
      "Ranged Training"
-    ]
+    ],
+    "rules": [
+     {
+      "name": "Loose and Move",
+      "slug": "loose-and-move",
+      "enabled": true,
+      "kind": "maneuver",
+      "line": 1,
+      "text": "[MANEUVER Loose and Move]"
+     }
+    ],
+    "effectSource": "You gain the Loose and Move Maneuver.<br><br>@Maneuver[Loose and Move]"
    },
    {
     "name": "Steady Release",
     "tier": "T",
     "cost": 1,
-    "enabled": false,
-    "effect": "Your ranged Strikes ignore a target's Lesser Cover (the +1 it grants, and the Zone rule) if you have not Moved this round. Patience finds the gap.",
+    "enabled": true,
+    "effect": "Your ranged Strikes ignore a target's Lesser Cover (the +1 it grants, and the Zone rule) if you have not Moved this round.",
+    "desc": "<i>Patience finds the gap.</i>",
     "requires": [
      "Ranged Training"
     ]

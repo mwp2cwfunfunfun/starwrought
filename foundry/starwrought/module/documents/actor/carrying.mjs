@@ -9,6 +9,12 @@ import { setting } from "../../helpers/settings.mjs";
 // What Reload may load (0.29.0), pure: the weapons in hand that take ammunition and are not full;
 // and what it takes from the pack to load them (0.30.0).
 import { reloadOptions, ammunitionFor, takeAmmunition } from "../../data/items/weapon-traits.mjs";
+// A draw or a stow that is a part of a row (0.53.0; rules/parts.mjs): the record, and its one writer.
+import { PARTS_FLAG, interactPart, withPartMade } from "../../rules/parts.mjs";
+import { writeParts } from "../parts.mjs";
+import { encounterContext } from "../../rules/scene.mjs";
+// What a draw, a stow and a Reload are paid at (0.53.0; ruling 608).
+import { nativePrice, rowPrice } from "../../helpers/content.mjs";
 
 /** @param {typeof Actor} Base */
 export const CarryingMixin = Base => class extends Base {
@@ -48,8 +54,25 @@ export const CarryingMixin = Base => class extends Base {
       // Drawing it or putting it away: one Interact, a Maneuver, so outside this actor's
       // Opportunity it waits for the GM (0.19.0).
       const label = game.i18n.format("STARWROUGHT.Actions.interactLabel", { name: item.name });
-      if (!(await this.mayActNow({ label }))) return;
-      await this.spendActions(1, { label });
+      // AN INTERACT THAT IS A PART OF A ROW (0.53.0; Quick Draw's two): the row paid, so this
+      // draw or stow is free and asks nobody. Marked as it is made, and said on a card of its
+      // own, since no spend card will say what came to hand.
+      const part = await this.#interactAsPart();
+      if (part) {
+        await ChatMessage.create({
+          speaker: ChatMessage.getSpeaker({ actor: this }),
+          content: `<div class="starwrought action-card sw-spend-card" data-actor-uuid="${this.uuid}">
+            <h3>${foundry.utils.escapeHTML(label)}</h3>
+            <p>${game.i18n.format("STARWROUGHT.Parts.interactNote", { parent: foundry.utils.escapeHTML(part.name) })}</p></div>`
+        });
+      } else {
+        // WHAT IT COSTS (0.53.0; ruling 608): one action, and what a Condition of this creature's
+        // adds for the traits of the Interact row (Manipulate, as it ships). Paid in full.
+        const price = await rowPrice(this, "interact", 1);
+        const paying = price.extra ? `${label} ${SW.ACTION_GLYPHS[price.n] ?? price.n} (${price.words})` : label;
+        if (!(await this.mayActNow({ label: paying }))) return;
+        await this.spendActions(price.n, { label: paying });
+      }
       // An Interact this creature's Condition forbids is said, and goes on (0.45.0).
       await this.sayForbidden?.({ word: "interact", slug: "interact", name: label });
     }
@@ -58,6 +81,38 @@ export const CarryingMixin = Base => class extends Base {
       await this.endBind();
     }
     return item.update({ "system.state": state });
+  }
+
+  /**
+   * Is this draw or stow a part of a row this creature is in the middle of (0.53.0)? Then the part
+   * is marked made, through the one writer of the record, and the row's chain goes on (a second
+   * Interact says so). Null when it is no part: an ordinary Interact, gated and paid.
+   * @returns {Promise<{name: string}|null>}
+   */
+  async #interactAsPart() {
+    const record = this.getFlag?.(SW.SYSTEM_ID, PARTS_FLAG) ?? null;
+    const encounter = encounterContext();
+    // Asked first of the record as it stands, so a creature with no such part writes nothing.
+    if (!interactPart(record, { encounter })) return null;
+    let written = null;
+    try {
+      // THE PART IS FOUND WHERE THE RECORD IS WRITTEN (the review of 0.53.0): two draws made one
+      // straight after the other each ask the record as it stands when their own write comes, so
+      // the second takes the row's second Interact. Found before the write, both picked the first
+      // part, and the second draw fell through to an ordinary Interact and was charged.
+      written = await writeParts(this, now => {
+        if (!now || (now.nonce !== record.nonce)) return null;
+        const at = interactPart(now, { encounter });
+        return at ? withPartMade(now, at.index) : null;
+      });
+    } catch (error) {
+      console.error(`STARWROUGHT | ${this.name}'s Interact could not be marked as a part of ${record?.name ?? "its Maneuver"}`, error);
+    }
+    if (!written) return null;
+    import("../item.mjs")
+      .then(({ SwItem }) => SwItem.continueParts(this))
+      .catch(err => console.error("STARWROUGHT | the next part of a Maneuver could not be started", err));
+    return { name: String(record.name ?? "") };
   }
 
   /* -------------------------------------------- */
@@ -124,8 +179,14 @@ export const CarryingMixin = Base => class extends Base {
     const plain = item ? SW.plainName(item.name) : L("STARWROUGHT.Reload.label");
     const n = Math.max(0, Number(weapon.system.reloadCost) || 0);
     const counted = this.inEncounter && !!this.system.actions && setting("trackActions", true);
-    const cost = (prepared || !counted) ? 0 : n;
-    const label = `${plain} ${SW.ACTION_GLYPHS[n] ?? ""}: ${weapon.name}`.trim();
+    // WHAT IT IS PAID AT (0.53.0; ruling 608): the weapon's Reload, and what a Condition of this
+    // creature's adds for the traits of the Reload row (Manipulate, as it ships). A Reload raised
+    // to three is Prepared, as any Reload of three is (ruling 376).
+    const price = (prepared || !counted) ? null : await nativePrice(this, "reload", n, item);
+    const cost = price ? price.n : 0;
+    const label = `${plain} ${SW.ACTION_GLYPHS[price?.extra ? price.n : n] ?? ""}${price?.extra ? ` (${price.words})` : ""}: ${weapon.name}`.trim();
+    const raisedTo = price?.extra
+      ? F("STARWROUGHT.Cost.raisedTo", { reason: price.reason, pays: SW.ACTION_GLYPHS[price.n] ?? price.n }) : "";
 
     // A Maneuver: outside this actor's Opportunity it waits for the GM (0.19.0). Finish was gated
     // when the Reload was begun.
@@ -136,7 +197,11 @@ export const CarryingMixin = Base => class extends Base {
     // which is what Finish uses again; with no such row in the world or the pack (it ships) the
     // Reload is paid whole and loads at once.
     if ((cost >= SW.PREPARED_THRESHOLD) && item) {
-      return this.prepare({ kind: "maneuver", label: `${plain}: ${weapon.name}`, cost, itemUuid: item.uuid, weaponId: weapon.id });
+      return this.prepare({
+        kind: "maneuver", label: `${plain}: ${weapon.name}`, cost, itemUuid: item.uuid, weaponId: weapon.id,
+        // The weapon's own Reload, and why this costs more (0.53.0): only when a Condition raised it.
+        ...(raisedTo ? { listed: n, note: raisedTo } : {})
+      });
     }
 
     const lines = [];
@@ -145,6 +210,7 @@ export const CarryingMixin = Base => class extends Base {
       if (this.announcesSpends) {
         lines.push(`${F("STARWROUGHT.Actions.spent", { name: this.name, spent: cost })} ${this.actionsLeftLine?.() ?? ""}`.trim());
       }
+      if (raisedTo) lines.push(raisedTo);
     }
     // A Reload this creature's Condition forbids is said, and goes on (0.45.0): beside the
     // payment, so one outside an encounter is said too. A Prepared one was said where it was Prepared.
